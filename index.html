@@ -221,7 +221,7 @@ function offlineNote(msg){
 async function prepareGame(){
  if(!('serviceWorker' in navigator))return offlineNote('Online play only in this browser.')
  try{
-  const reg=await navigator.serviceWorker.register('./sw.js')
+  const reg=await navigator.serviceWorker.register('./sw.js?party2',{updateViaCache:'none'})
   if(!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
