@@ -200,7 +200,7 @@ html.explore #c{width:100%;height:100%;margin:0;touch-action:none;image-renderin
  #worldUI .dialogue p{margin:1cqh 0 0;line-height:1.25}
  #worldUI .dialogue .go{grid-column:2;grid-row:1/3;align-self:center;max-width:22cqw}
 }
-</style>
+html:not(.isWide) .cards img{height:clamp(34px,12vw,63px);object-fit:contain} .strip img,#choose img{aspect-ratio:1;object-fit:contain}</style>
 <main><header><span class=brand>✦ Echoes of the Crystal</span><div class=tools><button class=mini id=sound onclick="music()">Sound off</button><button class=mini id=expand onclick="toggleWide()"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>Fullscreen</span></button></div></header><div id=stage><canvas width=720 height=450 id=c></canvas><div id=caption></div></div><section id=panel>Gathering the party…</section><nav id=nav></nav><div id=log aria-live=polite></div><div id=notice role=status></div><div id="worldUI"></div></main>
 <div id="bootGame" style="position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#070c19;color:#ffda89;z-index:99999"><img style="margin:auto" src="icon-192.png" width="100"><h2>Echoes of the Crystal</h2><span id="bootInfo">Preparing the first journey…</span></div><script>let installPrompt, offlineStatus='Preparing offline play…'
 const installed=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches
@@ -1086,6 +1086,8 @@ function wildlife(g,o,t,u,active,hit,enemy,wide,target){
  if(active)x-=hit*9
  }
  let a=beast[p][j],w=Math.round(a.width*z),H=Math.round(a.height*z*(1+.012*Math.sin(t/271+id)))
+ x=Math.max(15+w/2,Math.min(705-w/2,x))
+ arc=Math.min(arc,y-h-H-14)
  g.save()
  grounding(g,a,x,y,w,H,w/2,H,Math.min(105,beast[p][0].width*z*.41),h+arc,false)
  if(active&&hit>.38&&!enemy)g.filter='brightness(1.8)'
@@ -1329,12 +1331,12 @@ function combat(){
 }
 async function common(type,ally){
  if(busy||mode!=='fight'||b.picking)return
- let i=b.i,d=0,msg='',n=b.item
+ let i=b.i,d=0,msg='',n=b.item,vitality
  if(type===2){
   if(b.cmd!=='target'||!b.stock[n]||!Number.isInteger(ally)||!itemOK(n,ally))return
   let before=b.hp[ally];b.stock[n]--
-  if(n===2)b.hp[ally]=Math.min(cap(ally),50);else heal(ally,bag[n][2])
-  msg='+'+(b.hp[ally]-before)+' HP'
+  vitality=Math.min(cap(ally),n===2?50:before+bag[n][2])
+  msg='+'+(vitality-before)+' HP'
  }else if(b.cmd!=='main')return
  else if(type===0){d=attackValue(i);msg='−'+d}
  else{b.block[i]=true;msg='Defend'}
@@ -1349,11 +1351,22 @@ async function common(type,ally){
  b.msg=names[i]+' · '+(type===2?bag[n][0]+' → '+names[ally]:type?'Defend':'Attack')+' · '+(type===1?'50% less damage':msg)
  fx={basic:true,type,i,item:n,a:ally??i,k:0,d,msg,t:performance.now()}
  commandSound(i,type)
- render();await sleep(cmdTime(i,type));fx=null;b.life=Math.max(0,b.life-d)
+ render();await resolveAction(cmdTime(i,type),cmdBeat(i,type),d,()=>{if(type===2)b.hp[ally]=vitality})
  await advanceTurn(i)
 }
 function heal(i,v){if(b.hp[i])b.hp[i]=Math.min(cap(i),b.hp[i]+v)}
 const sleep=t=>new Promise(r=>setTimeout(r,t))
+async function resolveAction(ms,beat,damage,apply){
+ const action=fx,unit=b.units[b.index]
+ await sleep(Math.max(0,action.t+ms*beat-performance.now()))
+ if(apply)apply()
+ if(damage||apply){
+  unit.hp=Math.max(0,unit.hp-damage)
+  render()
+ }
+ await sleep(Math.max(0,action.t+ms-performance.now()))
+ fx=null
+}
 async function act(k,ally){
 if(busy||mode!=='fight')return
 if(b.i===4&&k===2){
@@ -1394,10 +1407,10 @@ if(i===4){
  if(k===1&&talent(i,16))heal(i,15)
  if(k===3)b.hp.forEach((_,j)=>{if(talent(i,7))shield(j,5);if(talent(i,12))heal(j,10)})
 }
-if(v){b.hp.forEach((x,a)=>heal(a,v));msg='Heal +'+v}
+if(v){msg='Heal +'+v}
 if(d)msg='−'+d
 b.msg=names[i]+' · '+skills[i][k][0]+' · '+msg
-fx={i,k,a:ally,t:performance.now(),msg,d};if(i===0)wolfAudio(k);else castAudio(i,k);tone([147,370,440,220,523][i]);tone(i===5?65:d?110:784,duration(i,k)*contact(i,k)/1000);render();await sleep(duration(i,k));fx=null;b.life=Math.max(0,b.life-d)
+fx={i,k,a:ally,t:performance.now(),msg,d};if(i===0)wolfAudio(k);else castAudio(i,k);tone([147,370,440,220,523][i]);tone(i===5?65:d?110:784,duration(i,k)*contact(i,k)/1000);render();await resolveAction(duration(i,k),contact(i,k),d,v?()=>b.hp.forEach((x,a)=>heal(a,v)):null)
 await advanceTurn(i)
 }
 function crop(img,x,y,w,h,key=true){
@@ -1451,45 +1464,10 @@ function spirit(g,i,t){
 
 const load=src=>new Promise(r=>{let img=new Image;img.onload=()=>r(img);img.onerror=()=>{document.getElementById('bootInfo').innerHTML='Check your connection. <button onclick=location.reload()>Retry</button>'};img.src=src})
 let bg
-const wolfFrames=[],order=[[1,28,2,29,3,30,4,31,5,6,32,8,32,9],[10,33,11,12,34,35,13,36,15,37,17,18],[19,38,20,21,39,22,40,23,41,24,25,26,42,27]]
-const times=[[0,.038,.08,.144,.191,.247,.302,.369,.421,.482,.563,.616,.798,.886],[0,.047,.096,.177,.233,.273,.313,.363,.404,.593,.665,.866],[0,.064,.114,.188,.257,.314,.398,.444,.497,.529,.601,.702,.783,.894]]
+
 function wolfAudio(k){
  let notes=[[[260,.15],[105,.51],[82,.95],[124,1.24],[93,1.32]],[[330,.52],[495,.77],[660,1.06],[880,1.42],[988,1.58],[1320,1.79]],[[98,.24],[196,.49],[294,.71],[57,1.38],[75,1.49],[165,1.86],[330,2.17]]]
  notes[k].forEach(([f,d])=>tone(f,d))
-}
-function prepareWolf(sheets){
- // Foot anchors are relative to the original atlas, including trailing particles.
- const feet=[[218,347],[220,347],[207,343],[195,723],[204,733],[218,733],null,[200,1157],[220,1157],
- [209,334],[211,326],[212,326],[215,751],null,[209,750],null,[207,1155],[212,1153],
- [194,333],[206,308],[216,281],[206,719],[210,746],[195,756],[210,1158],[210,1159],[207,1161]]
- for(let id of new Set(order.flat())){
-  let n=id-1,a=Math.floor(n/9),col=n%3,row=Math.floor(n%9/3),ys=a?[0,400,810,1228]:[0,402,791,1211]
-  let y=ys[row],sprite
-  if(id>27){
-   let m=id-28,J=m%5,R=Math.floor(m/5)
-   let anchors=[[168,265],[166,264],[145,263],[135,263],[162,262],[161,584],[156,580],[161,581],[155,582],[160,581],[169,896],[170,881],[150,855],[134,905],[157,896]]
-   y=R*324;feet[n]=anchors[m]
-   sprite=crop(sheets[3],J*324,y,323,322,false)
-  }else sprite=crop(sheets[a],418*col,y,418,ys[row+1]-y,false)
-  let c=sprite.getContext('2d')
-  let p=c.getImageData(0,0,sprite.width,sprite.height),d=p.data
-  for(let j=0;j<d.length;j+=4){
-   let r=d[j],g=d[j+1],b=d[j+2]
-   if(b>r+7&&b>g+4&&r<32&&g<43&&b<67){
-    let alpha=Math.max(0,Math.min(1,Math.max((r-15)/17,(g-23)/20,(b-40)/27)))
-    d[j+3]=255*alpha
-   }
-  }
-  c.putImageData(p,0,0)
-  if(id===15){
-   // Follow the space between the luminous arc and the helmet, never across the actor.
-   let body=crop(sprite,0,0,sprite.width,sprite.height,false),bc=body.getContext('2d')
-   bc.globalCompositeOperation='destination-out';bc.beginPath()
-   ;[[0,0],[418,0],[418,195],[325,190],[318,158],[285,158],[248,130],[215,123],[183,128],[143,161],[117,187],[65,197],[0,198]].forEach(([x,y])=>bc.lineTo(x,y))
-   bc.fill();sprite.body=body
-  }
-  wolfFrames[id]={sprite,x:feet[n][0],y:feet[n][1]-y}
- }
 }
 
 function castAudio(i,k){if(i===3)spellSound(k)
@@ -1497,48 +1475,19 @@ function castAudio(i,k){if(i===3)spellSound(k)
  const notes=i===1?[523,659,784,988,1046]:i===2&&k===2?[740,880,1109]:i===4&&k===3?[104,86,74,59,52]:i===4&&!k?[440,554,659,880,1108]:[]
  notes.forEach((f,j)=>tone(f,i===2?(.421+j*.105)*duration(i,k)/1000:i===4&&!k?[.581,.666,.752,.836,.921][j]*duration(i,k)/1000:(i===1?.32:.95)+j*.14))
 }
-function prepareCast(sheets){
- // Keep foot level fixed through the animation. Use the same scale across a row.
- sheets.forEach((sheet,s)=>{
- let cols=s===3?5:8,rows=s===3?4:3
- for(let r=0;r<rows;r++){
-  let n=13+s*3+r
-  frames[n]=[]
-  for(let j=0;j<cols;j++){
-   let x0=s===3?[0,280,560,840,1120,1402]:[0,256,512,768,1024,1280,1536,1792,2048]
-   if(s===3&&r===1)x0=[0,280,560,794,1120,1402]
-   let ys=s===3?[0,277,543,819,1122]:[0,249,506,768]
-   let X=x0[j],Y=ys[r],W=x0[j+1]-X,H=ys[r+1]-Y
-   if(s===2&&r===0){
-    let limits=[[0,256],[256,512],[512,768],[768,1024],[1078,1280],[1280,1526],[1598,1792],[1792,2048]]
-    X=limits[j][0];W=limits[j][1]-X
-   }
-   let a=crop(sheet,X,Y,W,H),p=a.getContext('2d').getImageData(0,0,W,H).data
-   let l=W,t=H,b=0,R=0
-   for(let q=0;q<W*H;q++)if(p[4*q+3]){let x=q%W,y=q/W|0;l=Math.min(x,l);t=Math.min(y,t);R=Math.max(x,R);b=Math.max(y,b)}
-   let f=crop(a,l,t,R-l+1,b-t+1,false)
-   f.zoom=[.563,.539,.536,.61,.58,.59,.645,.65,.70,.444,.461,.456,.51][n-13];frames[n].push(f)
-  }
- }
- })
-}
-
-function initMage(img){
- let edges=[[0,325,604,924,1317,1620],[0,325,620,917,1322,1620],[0,309,608,939,1315,1620]],ys=[0,306,615,971]
- for(let k=0;k<3;k++){
-  frames[26+k]=[]
-  for(let j=0;j<5;j++){
-   let x=edges[k][j],w=edges[k][j+1]-x,h=ys[k+1]-ys[k],a=crop(img,x,ys[k],w,h)
-   let d=a.getContext('2d').getImageData(0,0,w,h).data,l=w,r=0,t=h,b=0
-   for(let i=0;i<w*h;i++)if(d[i*4+3]){l=Math.min(l,i%w);r=Math.max(r,i%w);t=Math.min(t,i/w|0);b=Math.max(b,i/w|0)}
-   let f=crop(a,l,t,r-l+1,b-t+1,false);f.zoom=.416;frames[26+k].push(f)
-  }
+function prepareSummons(sheet){
+ // Suspense transforms during three abilities. Each row has its own cell bounds.
+ const ys=[0,249,506,768]
+ for(let r=0;r<3;r++){
+  frames[19+r]=Array.from({length:8},(_,j)=>{
+   const [x,end]=r===0?[[0,256],[256,512],[512,768],[768,1024],[1078,1280],[1280,1526],[1598,1792],[1792,2048]][j]:[j*256,(j+1)*256]
+   const cel=trimmedCell(sheet,x,ys[r],end-x,ys[r+1]-ys[r],0)
+   cel.pivot=cel.width/2
+   cel.zoom=[.645,.65,.70][r]
+   return cel
+  })
  }
 }
-const mageBeats=[
- [[0,10],[.058,5],[.107,11],[.146,0],[.185,6],[.23,1],[.27,7],[.311,12],[.38,8],[.425,2],[.475,13],[.553,3],[.684,2],[.743,9],[.802,4],[.877,14],[.949,10]],
- [[0,0],[.068,5],[.118,10],[.171,11],[.215,1],[.256,6],[.302,7],[.35,2],[.404,12],[.466,8],[.508,13],[.58,3],[.658,14],[.726,4],[.812,9],[.91,0]],
- [[0,10],[.066,11],[.126,6],[.181,1],[.24,7],[.29,12],[.36,2],[.422,3],[.54,2],[.589,8],[.655,13],[.717,4],[.774,0],[.819,5],[.861,14],[.934,9]]]
 function spellSound(k,start=0){
  if(!ac)return
  let at=ac.currentTime+start,d=[2.45,2.59,3.05][k]
@@ -1587,35 +1536,7 @@ function commandSound(i,m,t=0){
  else if(m===1){for(let j=0;j<3;j++)note(base*(j+1),base*(j+1)*.98,hit+j*.05,.48,.13/(j+1),'sine')}
  else [1,1.25,1.5,2].forEach((p,j)=>note(base*p,base*p*1.02,hit-.32+j*.119,.4,.107,'sine'))
 }
-function leafPose(img,j,X,y,w,h){
- // Separate the tossed leaves from the adjacent cloak along the empty gutter.
- let a=document.createElement('canvas');a.width=w+14;a.height=h
- let g=a.getContext('2d'),l=X[j],r=X[j+1]
- for(const [start,end,bound] of [[0,120,1161],[120,h,1178]]){
-  let x=j===5?l:bound,right=j===5?bound:r
-  g.drawImage(crop(img,x,y+start,right-x,end-start),x-l+(j===6?12:0),start)
- }
- return a
-}
-function commandAtlas(sheets){
- const xs=[
- [[0,212,408,599,799,1001,1193,1395,1586],[0,191,399,606,751,994,1192,1396,1586],[0,215,402,599,768,992,1201,1399,1586],[0,204,404,590,772,990,1195,1395,1586],[0,208,399,580,760,990,1208,1392,1586]],
- [[0,219,411,610,812,1011,1200,1395,1586],[0,210,399,615,812,996,1193,1396,1586],[0,215,409,602,811,1009,1189,1396,1586],[0,215,405,603,806,1015,1200,1392,1586],[0,210,407,600,809,1000,1206,1395,1586]],
- [[0,209,412,605,795,994,1194,1393,1586],[0,205,405,594,796,1002,1195,1395,1586],[0,198,400,605,791,991,1182,1394,1586],[0,201,401,586,787,993,1196,1380,1586],[0,203,399,595,788,994,1172,1390,1586]]]
- for(let m=0;m<3;m++)for(let i=0;i<5;i++){
-  let idx=29+5*m+i,row=frames[idx]=[],Y=[0,203,397,592,794,992]
-  for(let j=0;j<8;j++){
-   let X=xs[m][i],w=X[j+1]-X[j],h=Y[i+1]-Y[i],a=idx===43&&(j===5||j===6)?leafPose(sheets[m],j,X,Y[i],w,h):crop(sheets[m],X[j],Y[i],w,h)
-   w=a.width;let d=a.getContext('2d').getImageData(0,0,w,h).data,l=w,r=0,t=h,b=0
-   for(let q=0;q<w*h;q++)if(d[4*q+3]){
-    let u=q%w,v=q/w|0
-    l=Math.min(l,u);r=Math.max(r,u);t=Math.min(t,v);b=Math.max(b,v)
-   }
-   let tile=crop(a,l,t,r-l+1,b-t+1,false)
-   tile.zoom=[.754,.73,.79,.665,.705][i];row.push(tile)
-  }
- }
-}
+
 function commandPaint(g,f,u,source,tx,ty,phase,pulse,hit){
  let {i,type:m,a}=f,[x,y]=source,[X,Y]=pos[a],c=colors[i],C=Math.cos,S=Math.sin,T=2*Math.PI,h=cmdBeat(i,m),q=phase(h,h+.31)
  const layer=(alpha,fn)=>{if(alpha<=0)return;g.save();g.globalAlpha=alpha;fn();g.restore()}
@@ -1692,6 +1613,25 @@ function commandPaint(g,f,u,source,tx,ty,phase,pulse,hit){
 
 const frames=[],normalParty=[[351,339],[463,259],[455,416],[610,259],[610,416]],duration=(i,k)=>[[1980,2710,2570],[2010,2180,2400],[1840,2230,2460],[2450,2590,3050],[2740,2050,2280,2490],[1320]][i][i===5?0:k],contact=(e,k)=>[[.49,.676,.535],[.49,.58,.47],[.51,.59,.661],[.604,.654,.677],[.581,.58,.6,.58],[.53]][e]?.[e===5?0:k]??.53
 let demo=0,choice=0,pos=normalParty,layoutIndex=0
+// Pose indices: ready, alert, crouch, rush, strike, guard, raise, leap,
+// sweep, take item, use item, recoil, defeated. Anchor contact to the combat clock.
+function battlePose(i,action,u,h){
+ const pick=(...pairs)=>pairs.findLast(([at])=>u>=at)[1]
+ if(action===1)return pick([0,0],[.07,1],[.16,2],[.28,5])
+ if(action===2)return pick([0,0],[.08,1],[.18,9],[.36,10],[i===1?.502:i===0?.55:.545,1],[.83,0])
+ if(action===0)return pick([0,0],[.06,2],[.18,3],[.31,i===0?5:i===1?7:6],[h-.035,4],[h+.105,i===1?8:4],[.69,2],[.77,7],[.89,1],[.958,0])
+ if(!i){
+  if(action===3)return pick([0,0],[.08,2],[.22,3],[.39,5],[h-.045,4],[.62,5],[.8,3],[.9,2],[.957,0])
+  if(action===4)return pick([0,0],[.08,3],[.2,5],[.34,6],[h-.03,8],[.79,5],[.94,0])
+  return pick([0,0],[.036,2],[.11,7],[.23,6],[.425,7],[h-.018,8],[.705,2],[.795,3],[.895,1],[.962,0])
+ }
+ if(i===1){
+  if(action===3)return pick([0,0],[.09,2],[.18,3],[.25,7],[.375,6],[h-.028,4],[.59,8],[.735,2],[.79,7],[.91,1],[.964,0])
+  if(action===4)return pick([0,0],[.06,5],[.18,7],[.28,4],[.39,2],[.47,6],[h-.027,8],[.69,4],[.77,7],[.89,1],[.96,0])
+  return pick([0,0],[.065,2],[.13,3],[.24,7],[.31,4],[.395,6],[h-.024,8],[.535,3],[.61,4],[.685,6],[.76,8],[.83,7],[.925,1],[.975,0])
+ }
+ return pick([0,0],[.044,2],[.11,7],[.235,6],[.35,action===3?5:7],[.43,6],[h-.105,8],[h-.035,4],[h+.082,8],[.805,7],[.91,2],[.965,0])
+}
 const deepParty=[[392,339],[499,254],[477,416],[620,254],[620,416]]
 // Species, ground position and pixel scale. Draw rear ranks first.
 const encounters=[
@@ -1706,22 +1646,34 @@ function preview(k){
  fx={i,k,a:0,t:performance.now(),msg:i===4&&k===2?'Regen ×3':d?'−'+d:i===0?'Shield':k===3?'Magic −40%':'Heal',d}
  if(!i)wolfAudio(k);else castAudio(i,k);tone(i===5?82:320);tone(i===5?65:d?110:784,duration(i,k)*contact(i,k)/1000);go('studio')
 }
-prepareGame().then(()=>Promise.all(['a80fb221e414943a.png','479aaa88c5fa40b9.png','38bcb62de799ab3f.png','0b109f1bf01ef582.png','f5ff96da29f6c551.png','3d5f5c13da079b55.png','88d20863986ccda1.png','ac9cd1c3fd510d44.png','5a2ca5e3d558e6d8.png','419f59dad1014f64.png','d71e2c4d9ffb33e0.png','6eb29368b82792e5.png','f9cb162d7171c4eb.png','aab597b426b690c6.png','561d77f8d1f86e56.png','b620f7bf6d69cb15.png','6a76d09167f9d47d.png','83da2f5e9ad9c4d5.png','cdf5e2c8a8e53cba.png','6ec1d83b2b21c8ae.png','889e07ef5ba59f2c.png','5c063bdc5534a7e1.png','2b0537d0a7109164.png','47bf43e8c563c2b5.png','0ce67ceb72f28a41.png'].map(load))).then(([a,z,h,m,f,wiz,...sheets])=>{
-const rangerArt=sheets.pop(),healerArt=sheets.pop();loadWorld(...sheets.splice(-4))
-loadSpirits(sheets.pop());prepareWolf(sheets)
-prepareCast(sheets.slice(4,8));initMage(sheets[8]);commandAtlas(sheets.slice(9))
-for(let i=0;i<5;i++){
- let face=i===2?crop(f,15,4,1225,1235):crop(a,397*i,0,391,454)
- let thumb=document.createElement('canvas');thumb.width=160;thumb.height=180;thumb.getContext('2d').drawImage(face,0,0,160,180);faces.push(thumb.toDataURL())
+// Each battle cell has a fixed foot anchor at (120,150). Crop once at startup.
+const revised=[0,1,3]
+function trimmedCell(sheet,x,y,w,h,foot){
+ let a=crop(sheet,x,y,w,h,false),d=a.getContext('2d').getImageData(0,0,w,h).data
+ let left=w,right=0,top=h,bottom=0
+ for(let p=0;p<w*h;p++)if(d[4*p+3]){
+  let X=p%w,Y=p/w|0
+  left=Math.min(left,X);right=Math.max(right,X);top=Math.min(top,Y);bottom=Math.max(bottom,Y)
+ }
+ const f=crop(a,left,top,right-left+1,bottom-top+1,false)
+ f.pivot=foot-left;f.zoom=1
+ return f
 }
+prepareGame().then(()=>Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v2.png"].map(load))).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk])=>{
+ loadWorld(w,tiles,enemies,inn)
+ loadSpirits(spirits)
+ prepareSummons(spells)
+ revised.forEach((i,row)=>{
+  frames[i]=Array.from({length:13},(_,j)=>trimmedCell(party,j*240,row*160,240,160,120))
+  walkers[i]=Array.from({length:12},(_,j)=>trimmedCell(walk,j*112,row*112,112,112,56))
+  faces[i]=frames[i][0].toDataURL()
+ })
 bg=crop(z,0,0,1536,642,false)
-let rows=[0,252,490,726,982,1254],cuts=[[0,245,490,742,1012,1254],[0,250,483,755,1013,1254],[0,252,477,745,1010,1254],[0,247,487,730,1016,1254],[0,255,489,744,1005,1254]]
-for(let n=0;n<13;n++){
- let r=n%5,y=n<5?rows:[0,244,493,714,960,1254],x=n<5?cuts[r]:[[0,260,490,751,1011,1254],[0,253,495,746,1006,1254],[0,263,503,739,1011,1254],[0,256,500,745,993,1254],[0,253,479,724,996,1254]][r]
- if(n>=10){r=n-10;y=[0,306,617,971];x=[[0,330,607,921,1305,1619],[0,302,613,911,1305,1619],[0,322,607,943,1264,1619]][r]}
+for(let n=5;n<8;n++){
+ let r=n-5,y=[0,244,493,714,960],x=[[0,260,490,751,1011,1254],[0,253,495,746,1006,1254],[0,263,503,739,1011,1254]][r]
  frames[n]=[]
  for(let j=0;j<5;j++){
- let a=crop(n>=10?wiz:n<5?h:m,x[j],y[r],x[j+1]-x[j],y[r+1]-y[r]),w=a.width,H=a.height,Q=a.getContext('2d').getImageData(0,0,w,H).data,l=w,t=H,b=0,R=0
+ let a=crop(m,x[j],y[r],x[j+1]-x[j],y[r+1]-y[r]),w=a.width,H=a.height,Q=a.getContext('2d').getImageData(0,0,w,H).data,l=w,t=H,b=0,R=0
  for(let p=0;p<w*H;p++)if(Q[p*4+3]){let X=p%w,Y=p/w|0;l=Math.min(l,X);R=Math.max(R,X);t=Math.min(t,Y);b=Math.max(b,Y)}
  frames[n].push(crop(a,l,t,R-l+1,b-t+1,false))
  }}
@@ -1857,7 +1809,7 @@ let unit=F?formation(b.index,t):null,pack=F&&b.units.length>1
 pos=(field||mon===2||pack||F&&currentEnemy()[1]>=0)?deepParty:normalParty
 let u=fx?clamp((t-fx.t)/(fx.basic?cmdTime(fx.i,fx.type):(F&&fx.i===5?mobTime():duration(fx.i,fx.k)))):1,basic=fx?.basic&&u<1,e=u<1&&!basic?fx.i:-1,k=fx?.k??0,enemy=e===5,wide=enemy&&(P?k===1:aoe()),target=fx?.a??0
 let phase=(a,b)=>ease((u-a)/(b-a)),pulse=(a,b,c,d)=>phase(a,b)-phase(c,d),seq=(...v)=>v[Math.min(v.length-1,Math.floor(u*v.length))]
-let move=pulse(.16,.46,.72,.98),impact=basic?cmdBeat(fx.i,fx.type):contact(e,k),hit=pulse(impact-.03,impact+.01,impact+.02,impact+.18)
+let move=pulse(.16,.46,.72,.98),impact=basic?cmdBeat(fx.i,fx.type):contact(e,k),hit=e===1&&!fx.d?0:pulse(impact-.03,impact+.01,impact+.02,impact+.18)
 let damaging=enemy||fx?.d,ex=mon===2?191:151,floorY=370,ey=floorY-(mon===1?55+12*Math.sin(t/250):0),tx=ex,ty=ey-[72,75,132][mon]
 if(F){ex=tx=unit.x;floorY=unit.y;ey=floorY-unit.h;ty=ey-(unit.p>=0?beast[unit.p][0].height*unit.z*.52:[72,75,132][mon])}
 let wolf=e===0,slam=wolf&&k===2,zoom=basic?[.096,.046,.038][fx.type]*pulse(.06,.36,.73,.97):e===3?[.078,.089,.076][k]*pulse(.07,.32,.73,.972):wolf?[.083,.028,.098][k]*pulse(.09,.38,.7,.98):.05*move
@@ -1872,10 +1824,16 @@ for(let j=0;j<35;j++){g.fillStyle=j%2?'#ffdb90':'#b6fff4';g.fillRect((j*173+t/55
 function ring(x,y,r,col,scale=1){g.beginPath();g.ellipse(x,y,r,r*scale,0,0,7);g.strokeStyle=col;g.lineWidth=3;g.stroke()}
 function actor(n,j,x,y,lift=0,active=false,flash=0,scale=0){
  let a=frames[n][j],z=scale||(a.pivot?a.zoom:0)||[.60,.62,.66,.54,.58,.88,.83,1.45,.71,.74,.41,.41,.41][n]||a.zoom,w=a.width*z,h=a.height*z
+ // Keep the complete silhouette inside the camera, including high airborne targets.
+ {
+  const margin=13+225*zoom,edge=13+360*zoom,pivot=a.pivot? a.pivot*z:w/2
+  x=Math.min(720-edge-w+pivot,Math.max(edge+pivot,x))
+  lift=Math.min(y-h-margin,Math.max(y-450+margin,lift))
+ }
  g.save()
  let r=n===5?77*z:n===6?93*z:n===7?94*z:Math.min(66,Math.max(43,frames[n][0].width*z*.4))
  const ax=a.pivot?a.pivot*z:w/2;grounding(g,a,x,y,w,h,ax,h,r,lift,active,n===19||n===21)
- let breathe=lift===0&&(n<8)?Math.round(1.25*Math.sin(t/(297+13*n)+n)):0
+ let breathe=(n>=5||atRest)&&lift===0&&(n<8)?Math.round(1.25*Math.sin(t/(297+13*n)+n)):0
  h=Math.round(h)+breathe
  if(flash>.4)g.filter='brightness(1.85)'
  if(n===19||n===21){g.translate(x*2,0);g.scale(-1,1)}g.drawImage(a,Math.round(x-ax),Math.round(y-lift)-h,Math.round(w),Math.round(h))
@@ -1900,7 +1858,7 @@ if(enemy){
 }else if(!enemy&&fx?.d){ex-=hit*(mon===2?7:19);if(hit>.35)mj=[4,4,1][mon]}
 function monster(){
  if(F&&unit.p>=0){
- wildlife(g,unit,t,u,true,hit,enemy,wide,target)
+ wildlife(g,unit,t,u,true,enemy||fx?.d?hit:0,enemy,wide,target)
  return
  }
  if(P||F||mode==='loss'||mode!=='win'&&s.chapter<3)actor(5+mon,mj,ex,floorY,floorY-ey,false,!enemy&&fx?.d?hit:0)}
@@ -1954,53 +1912,43 @@ if(basic&&fx.i===i){
  const beats=[[0,.105,.242,.350,.451,.568,.691,.84],[0,.10,.22,.30,.395,.70,.82,.935],[0,.09,.206,.336,.425,.502,.592,.785]]
  j=beats[m].findLastIndex(start=>u>=start)
  }
- if(m===0)L+=(370-ey)*pulse(.25,.445,.57,.78);source=[x,y-L]
+ if(m===0)L+=(370-ey)*pulse(.25,impact-.04,.625,.81);source=[x,y-L]
 }else if(F&&b.block[i]&&b.hp[i]){n=34+i;j=i===2?5:4}
 if(i===e){
  let close=tx+(mon===2?163:105)
  if(!i){
-  const j=times[k].findLastIndex(a=>u>=a),id=order[k][j],a=wolfFrames[id]
-  let z=id>=28?.535:.41,lift=0
+  let lift=0
   if(k===0){
    const dash=pulse(.223,.448,.794,.911)
    x+=(tx+(mon===2?167:108)-x)*dash+12*pulse(.136,.214,.23,.32)-24*pulse(.423,.493,.522,.635)
    y+=(370-y)*dash
    lift=9*pulse(.251,.317,.34,.426)+5*pulse(.604,.675,.723,.804)+10*pulse(.791,.842,.851,.905)
-   if(id===8)z=.43
+
   }else if(k===1){
    x-=42*pulse(0,.22,.872,.995)
    lift=4*pulse(.243,.327,.353,.407)
-   if(id===15)z=.435
+
   }else{
    const dive=pulse(.105,.532,.786,.893)
    x+=(tx+(mon===2?149:97)-x)*dive
    y+=(370-y)*dive
    const up=clamp((u-.093)/.23),down=clamp((u-.408)/.122)
    lift=151*(2*up-up*up)*(1-down*down)+9*pulse(.782,.85,.85,.896)
-   if(id===41)z=.527
+
   }
-  if(k===0)lift+=(370-ey)*pulse(.24,.45,.63,.87);source=[x,y-lift]
-  grounding(g,a.sprite.body||a.sprite,x,y,a.sprite.width*z,a.sprite.height*z,a.x*z,a.y*z,50,lift,false)
-  if(F&&b.sh[0]&&k!==1&&u>.95)ring(x,y-50,62,'#99f3ffab')
-  const Y=y-lift
-  const drawPose=img=>g.drawImage(img,x-a.x*z,Y-a.y*z,img.width*z,img.height*z)
-  if(id===15){
-   drawPose(a.sprite.body)
-   g.save();g.globalAlpha=1-phase(.48,.54);drawPose(a.sprite);g.restore()
-  }else drawPose(a.sprite)
-  g.restore();return
+  if(k!==1)lift+=(370-ey)*pulse(.27,impact-.018,.67,.86);source=[x,y-lift]
+  L=lift
  }
  if(i===1){
-  n=13+k
   if(!k){
-   j=seq(0,0,1,1,2,3,3,2,4,4,5,5,5,6,7,0,0)
+
    let d=pulse(.185,.49,.755,.974);x+=(close-x)*d;y+=(370-y)*d
    L=112*Math.sin(pi*clamp((u-.195)/.298))+18*pulse(.76,.842,.86,.97)
   }else if(k===1){
-   j=seq(0,1,1,2,3,4,5,6,1,2,3,4,5,6,6,7,7,0)
-   x-=move*145;L=move*(24+12*Math.cos(u*17));y+=move*36
+
+   x-=move*133;L=move*(65+9*Math.cos(u*17));y-=move*8
   }else{
-   j=seq(0,0,1,2,3,4,5,2,3,4,5,2,3,4,5,6,6,7,7,0)
+
    let d=pulse(.12,.36,.803,.975);x+=(close-x+Math.cos(30*u)*23)*d;y+=(370-y)*d
    L=d*(24+19*Math.sin(31*u))
   }
@@ -2014,13 +1962,12 @@ if(i===e){
    x+=((pack||mon===2?pos[2][0]+7:pos[0][0]-110)-x)*cast}
  }
  if(i===3){
-  let step=mageBeats[k].findLast(pair=>u>=pair[0])[1]
-  n=step>=10?26+k:step>=5?22+k:10+k;j=step%5
+
   const stepOut=pulse(.015,.29,.825,.99),release=pulse(.41,.53,.601,.733)
   x-=stepOut*(x-(mon===2?386:362))+release*[17,22,0][k]
-  y+=(275-y)*stepOut
-  L=35*stepOut+[8*pulse(.2,.35,.45,.54),48*pulse(.09,.354,.67,.846),88*pulse(.12,.38,.536,.677)][k]+stepOut*3*Math.sin(19*u)+52*Math.sin(pi*stepOut)
-  if(step===3&&k!==2||k===1&&step===13||k===0&&step===13)x-=10
+  y+=(244-y)*stepOut
+  L=35*stepOut+[8*pulse(.2,.35,.45,.54),48*pulse(.09,.354,.67,.846),57*pulse(.12,.38,.536,.677)][k]+stepOut*3*Math.sin(19*u)+37*Math.sin(pi*stepOut)
+
  }
  if(i===4){
   if(k===2){x-=36*move;L=46*pulse(.34,.54,.72,.95);let step=seq(2,0,5,5,6,6,7,8,8,8,9,9,3,2);n=step<5?4:25;j=step%5}
@@ -2036,7 +1983,7 @@ if(i===e){
    }
   }
  }
- if(mon===1||pack){
+ if(F||mon===1||pack){
   let reach=370-ey
   if(i===1&&k===0)L+=reach*pulse(.29,.47,.63,.84)
   if(i===1&&k===2)L+=reach*pulse(.18,.34,.76,.94)
@@ -2047,12 +1994,12 @@ if(i===e){
 }
 if(hurt){x+=hurt*(i>=3?8:16);if(i===0&&n===0)j=0}
 if(F&&b.sh[i]&&!(wolf&&k===1))ring(x,y-50,62,'#99f3ffab')
-if(i===0&&n===0&&!(basic&&fx.i===0)&&!hurt&&(!F||b.hp[0])){
- let a=wolfFrames[1]
- let h=a.sprite.height*.41+Math.round(Math.sin(t/335))
- grounding(g,a.sprite,x,y,a.sprite.width*.41,h,a.x*.41,a.y*.41,46,0,F&&b.i===0)
- g.drawImage(a.sprite,x-a.x*.41,y-a.y*h/a.sprite.height,a.sprite.width*.41,h)
-}else actor(n,j,x,y,L,F&&b.i===i,hurt);g.restore()
+if(revised.includes(i)){
+ n=i
+ j=F&&!b.hp[i]?12:hurt>.16?11:basic&&fx.i===i?battlePose(i,fx.type,u,impact):
+   e===i?battlePose(i,k+3,u,impact):F&&b.block[i]?5:0
+}
+actor(n,j,x,y,L,F&&atRest&&b.i===i,hurt);g.restore()
 }
 const atRest=F?!busy&&!fx&&!b.bloom&&!b.ticking:P?u>=1:['field','allies','tree','home','talk'].includes(mode)
 if(!atRest)reappear=t
@@ -2160,8 +2107,8 @@ if(e===0){
  }else{
   sparks(...pos[0],phase(.11,.28),'#ffd356',18)
   layer(pulse(.435,.46,.51,.536),()=>{for(let i=0;i<3;i++)beam([[sx+14+i*16,sy-53],[sx+64+i*20,sy-145]],'#ffa52f',3)})
-  layer(pulse(.527,.548,.62,.747),()=>{let p=phase(.526,.73);ring(sx,370,29+195*p,'#ffd974',.21);ring(sx,370,20+161*p,'#6bdfff',.19)})
-  sparks(sx-26,370,phase(.535,.71),'#fdc85d',39)
+  layer(pulse(.527,.548,.62,.747),()=>{let p=phase(.526,.73);ring(sx,ey,29+195*p,'#ffd974',.21);ring(sx,ey,20+161*p,'#6bdfff',.19)})
+  sparks(sx-26,ey,phase(.535,.71),'#fdc85d',39)
   layer(pulse(.84,.876,.94,.995),()=>orbit(sx,sy-54,66,7,u*9,'#ffdd84'))
  }
 }
@@ -2239,7 +2186,7 @@ if(e===3){
   }
  }
  if(k===0){
-  let x0=mon===2?333:309,y0=185,p=phase(.455,.604)
+  let x0=sx-14,y0=sy-14,p=phase(.455,impact),arc=Math.max(0,Math.min(118,Math.min(y0,ey)-45))
   layer(pulse(.125,.275,.414,.508),()=>{
    let X=sx+4,Y=sy-32
    halo(X,Y,77,ember,.48)
@@ -2252,11 +2199,11 @@ if(e===3){
   })
   layer(pulse(.408,.46,.59,.648),()=>{
    for(let j=26;j>=0;j--){
-    let a=Math.max(0,p-j*.019),x=x0+(tx-x0)*a,y=y0+(ey-y0)*a-156*S(a*pi),w=1-j/28
+    let a=Math.max(0,p-j*.019),x=x0+(tx-x0)*a,y=y0+(ey-y0)*a-arc*S(a*pi),w=1-j/28
     disk(x,y,15*w,'#ea391b');disk(x,y,9*w,white)
     disk(x+22*S(j*.56)*w,y+11*C(j*.57),5*w,gold)
    }
-   halo(x0+(tx-x0)*p,y0+(ey-y0)*p-156*S(p*pi),57,ember,.9)
+   halo(x0+(tx-x0)*p,y0+(ey-y0)*p-arc*S(p*pi),57,ember,.9)
   })
   layer(pulse(.49,.607,.83,.982),()=>{
    let r=109*phase(.48,.616)
@@ -2275,7 +2222,7 @@ if(e===3){
   })
  }
  if(k===1){
-  let q=phase(.503,.632),x=297+(tx-297)*q,y=147+(ty-147)*q-58*S(pi*q)
+  let q=phase(.503,impact),x=sx+(tx-sx)*q,y=sy+(ty-sy)*q-55*S(pi*q)
   layer(pulse(.15,.35,.584,.69),()=>{
    
    let X=sx+12,Y=sy-70*phase(.205,.375)
