@@ -294,7 +294,7 @@ const sup=[['Nell','Armorer • +40 HP'],['Pip','Cardsharp • +18% accuracy'],[
 const skills=[
 [['Iron oath','26 damage · draw next strike'],['Night wall','Shield all 18 · draw strike'],['Gate crash','50 damage · shield self 22']],
 [['Rose Jeté','84 damage · 52% hit'],['Ribbon Waltz','+2 rage · guaranteed 16'],['Silk Pirouette','115 damage · 60% hit']],
-[['Ruby flash','38 damage · +1 hunger'],['Field lunch','Heal all 18 · reset hunger'],['Caado Flare','67 damage · +2 hunger']],
+[['Ruby flash','38 damage · +1 hunger'],['Field Lunch','Rice · heal all 18 · reset hunger'],['Caado Flare','67 damage · +2 hunger']],
 [['Cinder ink','18 + 17 burn × 3 rounds'],['Dark star','34 damage · +16 vs burning'],['Slow eclipse','34 + 28 blight × 3 rounds']],
 [['Banana Toss','Heal all 27 · chimp'],['Briar grip','30 damage · orangutan'],['Spring Howl','1 ally · 22 HP/round × 3'],['Silverback Roar','−40% magic · 3 turns']]
 ]
@@ -1297,6 +1297,7 @@ function pickAlly(){
  return '<label>Spring Howl · Choose an ally</label><h2>+'+(22+power(4)+(talent(4,3)?12:0)+(talent(4,8)?6:0))+' HP per round</h2><div class=line>Heals after each of '+(talent(4,18)?5:3)+' enemy turns. Recasting refreshes the duration.</div><div id=choose>'+names.map((n,i)=>btn('<img src="'+faces[i]+'"><span>'+n+'<small>'+(b.hp[i]?b.hp[i]+' / '+cap(i)+' HP':'Fallen')+(b.regen[i]?'<br>✿ '+b.regen[i]+' left':'')+'</small></span>','act(2,'+i+')','',!b.hp[i])).join('')+btn('Cancel','b.picking=false;render()')+'</div>'
 }
 const bag=[['Potion','Restore 60 HP',60],['High Potion','Restore 120 HP',120],['Dawn Feather','Revive with 50 HP',50]]
+const hungerCost=k=>k===1?0:k===2&&!talent(2,18)?2:1
 const attackValue=(i,burning=false)=>[19,22,21,14,16][i]+power(i)+bonus(i,'basic')+(i===3&&burning&&talent(3,12)?10:0)
 const incoming=j=>Math.max(1,Math.ceil((enemyD()-bonus(j,'def')-2*s.equipment[j][1])/(b.block[j]?2:1)))
 function openCmd(cmd){if(busy||mode!=='fight')return;b.cmd=cmd;b.picking=false;$('panel').scrollTop=0;render()}
@@ -1317,10 +1318,10 @@ function combat(){
  }).join('')+'</div>'
  const stats='<small>Rage '+b.rage+'/3 · Hunger '+b.hunger+'/3'+(b.dot[0]?' · Burn '+b.dot[0]:'')+(b.dot[1]?' · Blight '+b.dot[1]:'')+'</small>'
  if(cmd==='ability'){
- let note=['Shields stack to 65. Taunt draws single strikes.','Each rage boosts damage and accuracy. Hits spend all.','Eat before exceeding 3 hunger.','Burn and blight tick at round end. Recast to refresh.','Roar reduces party magic damage taken by 40%.'][i]
+ let note=['Shields stack to 65. Taunt draws single strikes.','Each rage boosts damage and accuracy. Hits spend all.','Field Lunch restores HP and resets hunger with a bowl of rice.','Burn and blight tick at round end. Recast to refresh.','Roar reduces party magic damage taken by 40%.'][i]
  return title('Ability')+'<div class=row><b>+'+power(i)+' power</b>'+stats+'</div><div class=line>'+note+'</div><div class=actionList>'+skills[i].map(([n,d],k)=>{
- let locked=k===2&&!has(i,2),hungry=i===2&&k!==1&&b.hunger+(k===2&&!talent(2,18)?2:1)>3
- return btn('<span>'+n+'</span><small>'+(locked?'Locked · Learn in Skills':hungry?'Use Field Lunch first':i===1&&k!==1?d.replace(/\d+%/,chance(k)+'%'):d)+'</small>','act('+k+')','',locked||hungry)
+ let locked=k===2&&!has(i,2),hungry=i===2&&b.hunger+hungerCost(k)>3
+ return btn('<span>'+n+'</span><small>'+(locked?'Locked · Learn in Skills':hungry?'Use Field Lunch first':i===2&&k===2?d.replace('+2 hunger','+'+hungerCost(k)+' hunger'):i===1&&k!==1?d.replace(/\d+%/,chance(k)+'%'):d)+'</small>','act('+k+')','',locked||hungry)
  }).join('')+'</div><small class=baseNote>Base values shown before power and talents.</small>'
  }
  let a=target();if(b.hp.some(Boolean))while(!b.hp[a])a=(a+1)%5
@@ -1343,7 +1344,7 @@ async function common(type,ally){
  else{b.block[i]=true;msg='Defend'}
  if(type===0){
 
- if(i===2&&talent(2,8))heal(i,6)
+ 
 
  }
  busy=true;b.cmd='main'
@@ -1352,6 +1353,7 @@ async function common(type,ally){
  commandSound(i,type)
  render();await resolveAction(cmdTime(i,type),cmdBeat(i,type),d,()=>{
   if(type===2)b.hp[ally]=vitality
+  if(i===2&&type===0&&talent(2,8))heal(i,6)
   if(i===1&&type===0&&talent(1,4))b.rage=Math.min(3,b.rage+1)
   if(i===0&&type===0&&talent(0,0))shield(0,4)
   if(i===0&&type===1&&talent(0,4))b.hp.forEach((_,j)=>shield(j,5))
@@ -1374,7 +1376,7 @@ async function resolveAction(ms,beat,damage,apply){
 async function act(k,ally){
 if(busy||mode!=='fight')return
 if(!Number.isInteger(k)||!skills[b.i]?.[k]||k===2&&!has(b.i,2))return
-if(b.i===2&&k!==1&&b.hunger+(k===2&&!talent(2,18)?2:1)>3)return
+if(b.i===2&&b.hunger+hungerCost(k)>3)return
 if(b.i===4&&k===2){
  if(ally===undefined){b.picking=true;render();return}
  if(!b.picking||!Number.isInteger(ally)||!b.hp[ally])return
@@ -1401,7 +1403,10 @@ if(i===1){
   msg=nextRage>b.rage?'Miss · rage rises':'Miss'
  }
 }
-if(i===2){if(k===1){v=18+p+(talent(2,2)?12:0);b.hunger=0;if(talent(2,14))b.hp.forEach((_,j)=>shield(j,12))}else{d=(k?67+(talent(2,10)?30:0):38+(talent(2,6)?15:0))+p;b.hunger+=k&&!talent(2,18)?2:1}}
+if(i===2){
+ if(k===1)v=18+p+(talent(2,2)?12:0)
+ else d=(k?67+(talent(2,10)?30:0):38+(talent(2,6)?15:0))+p
+}
 if(i===3){d=(k===0?18:k===1?34+(b.dot[0]?16:0):34)+p;d+=k===1&&talent(3,6)||!k&&talent(3,14)?18:0}
 if(i===4){
  if(k===3)msg='Magic −40%'
@@ -1412,9 +1417,9 @@ if(i===4){
 
 if(i===2){
  if(!k&&talent(i,0))d+=4
- if(k===1&&talent(i,4))heal(i,10)
+
  if(k===2&&talent(i,12))d+=14
- if(k===1&&talent(i,16))b.hp.forEach((_,j)=>shield(j,8))
+
 }
 if(i===3){
  if(!k&&talent(i,0))d+=3
@@ -1440,6 +1445,14 @@ fx={i,k,a:ally,t:performance.now(),msg,d};if(i===0)wolfAudio(k);else castAudio(i
   if(k===3){
    b.ward=talent(4,10)?4:3
    b.hp.forEach((_,j)=>{if(talent(4,7))shield(j,5);if(talent(4,12))heal(j,10)})
+  }
+ }
+ if(i===2){
+  b.hunger=k===1?0:b.hunger+hungerCost(k)
+  if(k===1){
+   if(talent(2,4))heal(2,10)
+   const barrier=(talent(2,14)?12:0)+(talent(2,16)?8:0)
+   if(barrier)b.hp.forEach((_,j)=>shield(j,barrier))
   }
  }
  if(v)b.hp.forEach((x,a)=>heal(a,v))
@@ -1507,8 +1520,8 @@ function wolfAudio(k){
 
 function castAudio(i,k){if(i===3)spellSound(k)
  if(ac&&i===4&&k===3){let t=ac.currentTime+1.16;for(let f of [89,123,173]){let o=ac.createOscillator(),b=ac.createBiquadFilter(),m=ac.createGain();o.type="sawtooth";o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.24,t+.15);o.frequency.exponentialRampToValueAtTime(f*.48,t+.86);b.frequency.value=480;m.gain.setValueAtTime(.001,t);m.gain.linearRampToValueAtTime(.068,t+.1);m.gain.exponentialRampToValueAtTime(.001,t+.9);o.connect(b);b.connect(m);m.connect(ac.destination);o.start(t);o.stop(t+.91)}}
- const notes=i===1?[523,659,784,988,1046]:i===2&&k===2?[740,880,1109]:i===4&&k===3?[104,86,74,59,52]:i===4&&!k?[440,554,659,880,1108]:[]
- notes.forEach((f,j)=>tone(f,i===2?(.421+j*.105)*duration(i,k)/1000:i===4&&!k?[.581,.666,.752,.836,.921][j]*duration(i,k)/1000:(i===1?.32:.95)+j*.14))
+ const notes=i===2&&k===1?[587,740,880]:i===1?[523,659,784,988,1046]:i===2&&k===2?[740,880,1109]:i===4&&k===3?[104,86,74,59,52]:i===4&&!k?[440,554,659,880,1108]:[]
+ notes.forEach((f,j)=>tone(f,i===2?(k===1?[.374,.594,.728][j]:.421+j*.105)*duration(i,k)/1000:i===4&&!k?[.581,.666,.752,.836,.921][j]*duration(i,k)/1000:(i===1?.32:.95)+j*.14))
 }
 function prepareSummons(source){
  // This sheet uses a green matte. Key it before measuring any bounds,
@@ -1564,7 +1577,7 @@ function showMarks(g,x,y,t,dots){
  g.restore()
 }
 
-const cmdTime=(i,m)=>[[1420,1510,1260,1540,1440],[1190,1280,1230,1430,1370],[1580,1680,1540,1780,1700]][m][i]
+const cmdTime=(i,m)=>[[1420,1510,1560,1540,1440],[1190,1280,1410,1430,1370],[1580,1680,1730,1780,1700]][m][i]
 const cmdBeat=(i,m)=>m===0?[.495,.476,.46,.509,.487][i]:m===1?.46:.764
 function tryCmd(m){
  let i=demo,a=m===2?[1,2,0,4,3][i]:i,d=m===0?attackValue(i):0
@@ -1613,7 +1626,7 @@ function commandPaint(g,f,u,source,tx,ty,phase,pulse,hit){
    crescent(tx,ty,79,.59,v,c);crescent(tx,ty,76,-.83,phase(.555,.79),'#ffc4dd')}
   if(i===2){
    layer(pulse(.24,.41,.46,.60),()=>{for(let l=0;l<4;l++)line([[x+28,y-37-l*9],[x+145-l*19,y-46-l*9]],l%2?'#ff7644':'#ffdb91',3)})
-   layer(1-v,()=>{let p=phase(.394,.472);if(p){line([[tx+120,ty-21],[tx+120-233*p,ty+13]],'#e83824',12);line([[tx+120,ty-21],[tx+120-233*p,ty+13]],'#fff9cd',4)}})}
+   layer(1-v,()=>{let p=phase(.394,.472);if(p){line([[tx+120,ty-21],[tx+120-Math.min(233,tx+97)*p,ty+13]],'#e83824',12);line([[tx+120,ty-21],[tx+120-Math.min(233,tx+97)*p,ty+13]],'#fff9cd',4)}})}
   if(i===3){
    const edge=Math.min(1,(ty-52)/95)
    crescent(tx+67,ty-38,85*edge,-2.2,v,c)
@@ -1628,7 +1641,15 @@ function commandPaint(g,f,u,source,tx,ty,phase,pulse,hit){
     glint(A,B,22,'#fff9bd')
    }
    if(i===1){for(let j of [-1,1])crescent(x-12,y-62,65,j*.85,phase(.25,.76),c);glint(x-12,y-62,21,'#fff4cd')}
-   if(i===2){crescent(x-15,y-61,86,1.15,phase(.23,.74),'#ff5331');for(let j=0;j<6;j++)glint(x-51+j*15,y-95+j*6,6+4*S(j+u*20),c)}
+   if(i===2){
+    const A=x-45,B=y-57,r=38+7*phase(.21,.46)
+    for(let j=0;j<2;j++){
+     const shape=Array.from({length:7},(_,l)=>[A+r*(.6-.12*j)*C(l*T/6),B+(r-7*j)*S(l*T/6)])
+     line(shape,j?'#dcfbff':'#51bcff',j?2:4)
+    }
+    for(let j=0;j<6;j++)glint(A+.6*r*C(j*T/6),B+r*S(j*T/6),4,'#ffffda')
+    glint(A,B,8+23*hit,'#a6faff')
+   }
    if(i===3){for(let j=0;j<2;j++)oval(x,y-58,64+j*8,64+j*8,j?c:'#ffe87e',0,2)
     line(Array.from({length:6},(_,j)=>[x+64*C(j*T*.4+u*2),y-58+64*S(j*T*.4+u*2)]),'#eed4ff',2)}
    if(i===4){for(let j=-2;j<=2;j++){
@@ -1637,7 +1658,7 @@ function commandPaint(g,f,u,source,tx,ty,phase,pulse,hit){
     oval(A+6,y-p*18*(4+Math.abs(j)),14,6,'#acff93',j*.7)}}})
   if(q>0)spray(x-32,y-63,q,c,9)
  }else{
-  let start=[.55,.502,.611,.545,.502][i],p=clamp((u-start)/(h-start)),A=x-[54,55,57,62,-43][i],B=y-[71,78,81,76,86][i]
+  let start=[.55,.502,.611,.545,.502][i],p=clamp((u-start)/(h-start)),A=x-[54,55,55,62,-43][i],B=y-[71,78,75,76,86][i]
   function point(r){
    const height=i===1||i===3?Math.min(i===3?85:102,Math.min(B,Y-60)-39):[68,102,134,85,91][i]
    return [A+(X-A)*r,B+(Y-60-B)*r-height*S(r*Math.PI)]
@@ -1668,11 +1689,25 @@ function commandPaint(g,f,u,source,tx,ty,phase,pulse,hit){
   g.strokeText(f.msg,A,B);g.fillText(f.msg,A,B)})
 }
 
-const frames=[],normalParty=[[351,339],[463,259],[455,416],[610,259],[610,416]],duration=(i,k)=>[[1980,2710,2570],[2010,2180,2400],[1840,2230,2460],[2450,2590,3050],[2740,2050,2280,2490],[1320]][i][i===5?0:k],contact=(e,k)=>[[.49,.676,.535],[.49,.58,.47],[.51,.59,.661],[.604,.654,.677],[.581,.58,.6,.58],[.53]][e]?.[e===5?0:k]??.53
+const frames=[],normalParty=[[351,339],[463,259],[455,416],[610,259],[610,416]],duration=(i,k)=>[[1980,2710,2570],[2010,2180,2400],[2110,2610,2670],[2450,2590,3050],[2740,2050,2280,2490],[1320]][i][i===5?0:k],contact=(e,k)=>[[.49,.676,.535],[.49,.58,.47],[.51,.728,.661],[.604,.654,.677],[.581,.58,.6,.58],[.53]][e]?.[e===5?0:k]??.53
 let demo=0,choice=0,pos=normalParty,layoutIndex=0
 const order=[[1,28,2,29,3,30,4,31,5,6,32,8,32,9],[10,33,11,12,34,35,13,36,15,37,17,18],[19,38,20,21,39,22,40,23,41,24,25,26,42,27]]
 const times=[[0,.038,.08,.144,.191,.247,.302,.369,.421,.482,.563,.616,.798,.886],[0,.047,.096,.177,.233,.273,.313,.363,.404,.593,.665,.866],[0,.064,.114,.188,.257,.314,.398,.444,.497,.529,.601,.702,.783,.894]]
 // Staff strike, ward, and crystal toss. Each release shares its command beat.
+const bladeTracks={
+ // Advance, rising cut, thrust and recovery.
+ 31:[[0,1],[.06,22],[.115,21],[.182,14],[.24,15],[.306,16],[.377,17],[.422,18],[.456,19],[.554,20],[.636,21],[.7,16],[.783,15],[.856,14],[.915,22],[.968,1]],
+ // Blue-card parry. Hold frame 6 while blocking.
+ 36:[[0,1],[.075,24],[.15,25],[.218,26],[.306,27],[.39,26],[.449,27],[.516,28],[.612,27],[.704,26],[.784,25],[.879,26],[.948,27]],
+ 41:[[0,1],[.071,24],[.143,29],[.215,30],[.301,31],[.415,30],[.483,31],[.565,30],[.611,32],[.738,29],[.828,33],[.903,24],[.964,1]],
+ // Ruby Flash charges a card against the sword before the leap.
+ 16:[[0,1],[.055,24],[.116,22],[.175,23],[.254,14],[.303,15],[.354,16],[.416,17],[.466,18],[.502,19],[.573,20],[.64,21],[.717,16],[.79,14],[.86,22],[.918,24],[.974,1]],
+ // Field Lunch. Lift rice twice, finish the bowl, then give thanks.
+ 17:[[0,1],[.045,37],[.099,38],[.158,39],[.213,40],[.256,41],[.301,42],[.34,43],[.374,44],[.424,45],[.472,41],[.516,42],[.556,43],[.594,44],[.638,45],[.699,46],[.786,47],[.862,48],[.947,37],[.981,1]],
+ // Three casts with a separate windup before each release.
+ 18:[[0,1],[.058,24],[.134,33],[.219,34],[.303,33],[.356,35],[.421,36],[.48,35],[.526,36],[.582,35],[.631,36],[.714,33],[.772,34],[.848,24],[.924,22],[.978,1]]
+}
+function bladeStep(row,u){return bladeTracks[row].findLastIndex(([start])=>u>=start)}
 const mageCommands=[
  [[0,0],[.06,3],[.121,37],[.23,7],[.312,6],[.389,38],[.458,4],[.507,39],[.563,40],[.65,36],[.711,7],[.79,37],[.865,3],[.94,1],[.98,0]],
  [[0,0],[.073,1],[.147,41],[.21,6],[.292,42],[.385,43],[.46,44],[.542,43],[.678,42],[.774,41],[.885,5]],
@@ -1805,7 +1840,7 @@ const encounters=[
 function fieldPreview(j){layoutIndex=j;fx=null;go('field')}
 function preview(k){
  choice=k;let i=Math.min(5,demo),d=[[26,0,50],[84,16,115],[38,0,67],[18,34,34],[0,30,0,0],[50,30]][i][k]
- fx={i,k,a:0,t:performance.now(),msg:i===4&&k===2?'Regen ×3':d?'−'+d:i===0?'Shield':k===3?'Magic −40%':'Heal',d}
+ fx={i,k,a:0,t:performance.now(),msg:i===4&&k===2?'Regen ×3':i===2&&k===1?'Heal +18':d?'−'+d:i===0?'Shield':k===3?'Magic −40%':'Heal',d}
  if(!i)wolfAudio(k);else castAudio(i,k);tone(i===5?82:[147,370,440,220,523][i]);tone(i===5?65:d?110:784,duration(i,k)*contact(i,k)/1000);go('studio')
 }
 // Each battle cell has a fixed foot anchor at (120,150). Crop once at startup.
@@ -1821,7 +1856,7 @@ function trimmedCell(sheet,x,y,w,h,foot){
  f.pivot=foot-left;f.zoom=1
  return f
 }
-prepareGame().then(()=>Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v2.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png"].map(load))).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet])=>{
+prepareGame().then(()=>Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v2.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png"].map(load))).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet])=>{
  loadMotion(motionSheet)
  loadWorld(w,tiles,enemies,inn)
  loadSpirits(spirits)
@@ -1847,19 +1882,17 @@ for(let n=5;n<8;n++){
 
 
 // Foot pivots keep the stance centered even when the blade or cape extends.
-const ranger=[[0, 0, 241, 270, 121], [244, 0, 192, 226, 98], [439, 0, 58, 116, 29], [500, 0, 59, 116, 30], [562, 0, 59, 116, 30], [624, 0, 50, 116, 25], [677, 0, 60, 116, 30], [740, 0, 56, 116, 28], [799, 0, 50, 116, 25], [852, 0, 60, 116, 30], [915, 0, 56, 116, 28], [974, 0, 54, 116, 27], [1031, 0, 56, 116, 28], [1090, 0, 55, 116, 28], [1148, 0, 208, 187, 84], [1359, 0, 203, 234, 86], [0, 273, 285, 192, 173], [288, 273, 262, 189, 165], [553, 273, 212, 228, 100], [768, 273, 233, 223, 123], [1004, 273, 183, 238, 81], [1190, 273, 200, 199, 96], [1393, 273, 202, 191, 89], [0, 514, 208, 232, 100], [211, 514, 178, 231, 76], [392, 514, 181, 230, 78], [576, 514, 207, 232, 96], [786, 514, 247, 228, 134], [1036, 514, 189, 214, 81], [1228, 514, 183, 225, 73], [1414, 514, 179, 225, 76], [0, 749, 180, 225, 79], [183, 749, 191, 242, 86], [377, 749, 223, 220, 126], [603, 749, 188, 230, 76], [794, 749, 185, 248, 79], [982, 749, 228, 221, 105], [1213, 749, 267, 217, 142], [0, 1000, 213, 199, 112]].map(([x,y,w,h,pivot])=>{
+const ranger=[[0,0,241,270,121],[244,0,192,226,98],[439,0,58,116,29],[500,0,59,116,30],[562,0,59,116,30],[624,0,50,116,25],[677,0,60,116,30],[740,0,56,116,28],[799,0,50,116,25],[852,0,60,116,30],[915,0,56,116,28],[974,0,54,116,27],[1031,0,56,116,28],[1090,0,55,116,28]].map(([x,y,w,h,pivot])=>{
  const a=crop(rangerArt,x,y,w,h,false);a.pivot=pivot;a.zoom=.5;return a
 })
 faces[2]=ranger[0].toDataURL()
 walkers[2]=[3,2,4,6,5,7,9,8,10,12,11,13].map(j=>ranger[j])
 const poses=(...ids)=>ids.map(j=>ranger[j])
-frames[2]=poses(1,18,19,38,14)
-frames[31]=poses(1,14,15,16,17,14,18,1)
-frames[36]=poses(1,19,20,21,22,21,20,23)
-frames[41]=poses(1,24,25,26,27,28,24,1)
-frames[16]=poses(1,14,15,16,17,38,19,18)
-frames[17]=poses(1,29,30,31,32,33,30,29)
-frames[18]=poses(1,34,35,36,37,38,34,1)
+// Keanu keeps the original portrait, walk and stance. The action atlas
+// shares one foot line for the sword, card, item and rice sequences.
+for(let j=0;j<35;j++)ranger[14+j]=trimmedCell(bladeSheet,j%5*240,Math.floor(j/5)*160,240,160,120)
+for(const [row,track] of Object.entries(bladeTracks))frames[row]=track.map(([,id])=>ranger[id])
+frames[2]=poses(1,28,22,21,14)
 // Atlas entries carry a separate horizontal foot pivot for asymmetric poses.
 const grove=[[0, 0, 240, 252, 120], [243, 0, 252, 246, 145], [498, 0, 65, 116, 33], [566, 0, 68, 116, 34], [637, 0, 65, 116, 33], [705, 0, 60, 116, 30], [768, 0, 53, 116, 27], [824, 0, 62, 116, 31], [889, 0, 60, 116, 30], [952, 0, 53, 116, 27], [1008, 0, 62, 116, 31], [1073, 0, 63, 116, 32], [1139, 0, 62, 116, 31], [1204, 0, 62, 116, 31], [1269, 0, 182, 243, 109], [1454, 0, 172, 242, 95], [0, 255, 182, 258, 102], [185, 255, 300, 181, 193], [488, 255, 256, 164, 169], [747, 255, 183, 242, 110], [933, 255, 206, 222, 124], [1142, 255, 184, 234, 114], [1329, 255, 196, 232, 110], [0, 516, 212, 247, 117], [215, 516, 179, 240, 108], [397, 516, 186, 241, 109], [586, 516, 173, 239, 111], [762, 516, 196, 240, 116], [961, 516, 249, 239, 102], [1213, 516, 171, 243, 114], [1387, 516, 202, 244, 116], [0, 766, 204, 242, 111], [207, 766, 203, 246, 114], [413, 766, 206, 255, 111]].map(([x,y,w,h,pivot])=>{
  const cel=crop(healerArt,x,y,w,h,false)
@@ -1986,6 +2019,7 @@ if(e===4&&k!==2&&(!F||b.hp[0])){
  pos[0]=[x+Math.max(0,landing+128-x)*pulse(.085,.274,.808,.96),y]
 }
 let wolf=e===0,slam=wolf&&k===2,zoom=basic?[.096,.046,.038][fx.type]*pulse(.06,.36,.73,.97):e===3?[.078,.089,.076][k]*pulse(.07,.32,.73,.972):wolf?[.083,.028,.098][k]*pulse(.09,.38,.7,.98):.05*move
+if(e===2&&k===1)zoom=.092*pulse(.04,.206,.743,.96)
 if(pack||F&&unit.p>=0)zoom*=.32
 g.save();g.imageSmoothingEnabled=false
 g.translate(360+(damaging?hit*(slam?5:3)*Math.sin(t*.15):0),225-56*zoom+(slam?hit*5*Math.cos(t*.114):e===3?hit*[2,4,6][k]*Math.sin(t*.096):0));g.scale(1+zoom,1+zoom);g.translate(-360,-225)
@@ -2069,6 +2103,12 @@ g.save()
 // Make space in the front rank during Lily’s traveling turns.
 if(i===0&&(e===1&&k!==1||basic&&(fx.i===1||fx.i===3)&&fx.type===0)&&(!F||b.hp[0]))
  x+=Math.max(36,tx+(mon===2?268:222)-x)*pulse(.105,.282,.76,.963)
+// Keep the high sword arc clear of the front rank.
+if((e===2&&!k||basic&&fx.i===2&&fx.type===0)&&(!F||b.hp[i])){
+ const space=pulse(.055,.215,.799,.981)
+ if(i===0){x+=14*space;y-=115*space}
+ if(i===1){x+=21*space;y-=21*space}
+}
 // Open a lane for the staff dash without moving a fallen ally.
 if(i===1&&(!F||b.hp[i])){
  const crossing=basic&&fx.i===3&&fx.type===0?pulse(.05,.19,.79,.975):
@@ -2099,17 +2139,17 @@ if(basic&&fx.i===i){
   j=[seq(0,1,2,3,4,5,5,6,6,6,7),seq(0,1,2,3,4,5,6,6,5,3,2,7),seq(0,1,2,3,4,3,4,5,6,6,7,7,7),seq(0,1,2,3,4,5,6,6,6,4,2,7),seq(0,1,2,3,4,5,6,6,6,5,2,7)][i]
  }
  if(i===2){
-  const beats=[[0,.075,.23,.413,.545,.659,.766,.929],[0,.092,.193,.305,.432,.55,.784,.911],[0,.09,.234,.397,.608,.716,.854,.938]]
-  j=beats[m].findLastIndex(v=>u>=v)
+  j=bladeStep(n,u)
+  if(m===0)L+=34*pulse(.249,.345,.36,.46)+28*pulse(.683,.773,.798,.921)
  }
  if(i===4){
  // Staff reaches the enemy at .487. Release the herbs at .502.
  const beats=[[0,.105,.242,.350,.451,.568,.691,.84],[0,.10,.22,.30,.395,.70,.82,.935],[0,.09,.206,.336,.425,.502,.592,.785]]
  j=beats[m].findLastIndex(start=>u>=start)
  }
- if(m===0)L+=(370-ey)*(i===1||i===3?pulse(.28,impact-.04,.69,.967):pulse(.25,impact-.04,.625,.81))
+ if(m===0)L+=(370-ey)*(i===1||i===2||i===3?pulse(.28,impact-.04,.69,.967):pulse(.25,impact-.04,.625,.81))
  source=[x,y-L]
-}else if(F&&b.block[i]&&b.hp[i]){n=34+i;j=i===2?5:4}
+}else if(F&&b.block[i]&&b.hp[i]){n=34+i;j=i===2?6:4}
 if(i===e){
  let close=tx+(mon===2?163:105)
  if(!i){
@@ -2152,12 +2192,18 @@ if(i===e){
   }
  }
  if(i===2){
-  n=16+k
-  if(!k){j=[0,.074,.196,.353,.484,.612,.702,.837].findLastIndex(v=>u>=v);x-=move*(x-close);y-=move*(y-370);L=53*pulse(.18,.35,.37,.52)}
-  if(k===1){j=[0,.082,.18,.31,.445,.58,.763,.869].findLastIndex(v=>u>=v);x-=18*move}
-  if(k===2){j=[0,.076,.19,.32,.41,.685,.78,.896].findLastIndex(v=>u>=v);const cast=pulse(.15,.405,.73,.977)
-   L=(pack||mon===2?40:88)*cast
-   x+=((pack||mon===2?pos[2][0]+7:pos[0][0]-110)-x)*cast}
+  n=16+k;j=bladeStep(n,u)
+  if(!k){
+   let dash=pulse(.24,.483,.69,.957)
+   x+=(close-12-x)*dash;y+=(370-y)*dash
+   L=59*pulse(.294,.388,.397,.508)+55*pulse(.69,.768,.782,.918)
+  }
+  if(k===1)x+=22*pulse(.04,.15,.901,.997)
+  if(k===2){
+   let cast=pulse(.15,.405,.73,.977)
+   L=46*cast
+   x+=12*cast
+  }
  }
  if(i===3){
 
@@ -2191,12 +2237,16 @@ if(i===e){
   let reach=370-ey
   if(i===1&&k===0)L+=reach*pulse(.325,.49,.755,.965)
   if(i===1&&k===2)L+=reach*pulse(.18,.36,.803,.975)
-  if(i===2&&k===0)L+=reach*pulse(.29,.49,.61,.83)
+  if(i===2&&k===0)L+=reach*pulse(.351,.49,.685,.842)
   if(i===4&&k===1)L+=(382-ey)*pulse(.43,.58,.64,.86)
  }
- source=i===0?[x,y-L]:i===2&&k===2?[x-61,y-77-L]:i===2&&k===1?[x-45,y-67-L]:[x-42,y-61-L]
+ source=i===0?[x,y-L]:i===2&&k===2?[x-55,y-78-L]:i===2&&k===1?[x-45,y-67-L]:[x-42,y-61-L]
 }
-if(hurt){x+=hurt*(i>=3?8:16);if(i===0&&n===0)j=0}
+if(hurt){
+ x+=hurt*(i>=3?8:16)
+ if(i===0&&n===0)j=0
+ if(i===2&&hurt>.15&&(!F||b.hp[2])){n=2;j=hurt>.52?1:2}
+}
 if(F&&b.hp[i]&&b.sh[i]&&!(wolf&&k===1))ring(x,y-L-50,62,'#99f3ffab')
 if(revised.includes(i)){
  if(F&&!b.hp[i]){n=i;j=12}
@@ -2244,7 +2294,7 @@ function sparks(x,y,v,col,count=20){
 function slash(x,y,v,angle){
  if(v<=0||v>=1)return
  g.save();g.translate(x,y);g.rotate(angle);if(enemy)g.scale(wide?.43:.66,.44)
- else if(e===1){const scale=Math.min(1,(x-24)/125,(y-25)/125,(427-y)/125);g.scale(scale,scale)}
+ else if(e===1||e===2){const scale=Math.min(1,(x-24)/125,(y-25)/125,(427-y)/125);g.scale(scale,scale)}
  g.globalAlpha=1-v*v
  g.beginPath();g.moveTo(-112,-20);g.quadraticCurveTo(0,35,120,-10);g.quadraticCurveTo(0,72,-112,-20);g.fillStyle=color;g.fill();g.strokeStyle='#fffbe3';g.lineWidth=3;g.stroke();g.restore()
 }
@@ -2375,26 +2425,49 @@ if(e===1){
  }
 }
 if(e===2){
- if(!k){color='#ff3c40';slash(tx,ty,v,-.68);layer(Math.sin(pi*v),()=>star(tx,ty,98,4,.77,'#fff0bd',.13))}
- if(k===1)layer(pulse(.27,.44,.71,.93),()=>{
-  for(let i=-1;i<=1;i++)path(Array.from({length:18},(_,j)=>[sx+3+i*11+5*S(u*22+j*.4),sy-21-j*2]),'#fff9ea',3)
-  pos.forEach(([X,Y],i)=>star(sx+(X-sx)*v,sy+(Y-sy-94)*v-106*S(v*pi),14,4,u*9,'#ffdd66'))})
+ if(!k){
+  layer(pulse(.119,.19,.25,.325),()=>{
+   const X=sx+25,Y=sy-23
+   ring(X,Y,23,'#ffa054',.93);orbit(X,Y,24,6,u*8,'#ffe791')
+   star(X,Y,15,4,u*5,'#ff426a');star(X,Y,8,4,u*5,'#fff8ec')
+  })
+  layer(pulse(.3,.44,.52,.638),()=>{
+   for(let j=0;j<3;j++)beam([[sx+78,sy+9*j],[sx+143+j*17,sy+10*j+9]],j===1?'#ffc537':'#f33257',3)
+  })
+  color='#ff3c40';slash(tx,ty,v,-.68);layer(Math.sin(pi*v),()=>star(tx,ty,Math.min(98,tx-17),4,.77,'#fff0bd',.13))}
+ if(k===1){
+  const X=sx+31,Y=sy+2
+  layer(pulse(.1,.21,.62,.705),()=>{
+   for(let i=-1;i<=1;i++)path(Array.from({length:15},(_,j)=>[X+6*i+2*S(u*27+i+j*.51),Y-j*1.63]),'#fff9e4aa',1.5)
+  })
+  const p=phase(.577,impact)
+  layer(pulse(.567,.62,.75,.92),()=>{
+   pos.forEach(([x,y],i)=>{
+    if(F&&!b.hp[i])return
+    const a=X+(x-X)*p,flightY=Y+(y-73-Y)*p-85*S(p*pi)
+    star(a,flightY,11,4,u*9,'#ffdc69');disk(a,flightY,3,'#fffbe2')
+    if(p===1)ward(x,y,phase(impact,.933),'#9affc2')
+   })
+  })
+ }
  if(k===2){
   let hues=['#ffc340','#4ecbff','#ff4765']
   layer(pulse(.13,.27,.41,.46),()=>orbit(sx,sy-13,54,10,u*9,'#ffed9a'))
   for(let j=0;j<3;j++){
-   let start=.421+j*.105,end=start+.24,p=clamp((u-start)/.24),c=hues[j]
+   let start=.421+j*.105,end=impact+j*.105,p=clamp((u-start)/.24),c=hues[j]
    // Keep the launch point fixed as the caster settles back into position.
-   let X0=(pack||mon===2?pos[2][0]+7:pos[0][0]-110)-61,Y0=pos[2][1]-(pack||mon===2?40:88)-77
-   let arc=j===0?-93:j===1?0:Math.min(85,396-Math.max(Y0,ty))
+   let X0=pos[2][0]+12-55,Y0=pos[2][1]-46-78
+   let arc=j===0?-Math.min(93,Math.min(Y0,ty)-58):j===1?0:Math.min(85,396-Math.max(Y0,ty))
    let xy=q=>[X0+(tx-X0)*q,Y0+(ty-Y0)*q+arc*S(q*pi)]
    if(p>0&&p<1){
     let [X,Y]=xy(p);beam(Array.from({length:16},(_,m)=>xy(Math.max(0,p-.012*m))),c,8)
     g.save();g.translate(X,Y);g.rotate(-.55+T*p*(j===1?-1:1));g.shadowColor=c;g.shadowBlur=18
     g.fillStyle=c;g.beginPath();g.roundRect(-33,-21,66,42,5);g.fill();g.shadowBlur=0;g.lineWidth=2;g.strokeStyle='white';g.stroke()
-    g.fillStyle='#141335';g.fillRect(-31,-14,62,7);g.fillStyle='#ffe5a0';g.fillRect(-25,-2,13,10);g.fillStyle='#301a3b';g.fillRect(-25,2,13,1);g.fillRect(-19,-2,1,10)
-    for(let m=0;m<4;m++)g.fillRect(-25+10*m,12,7,3)
-    disk(19,10,5,'#fff3bf');disk(24,10,5,'#a32454');star(21,-12,9,4,u*10,'white');g.restore()
+    g.strokeStyle='#ffefa6';g.lineWidth=2;g.strokeRect(-28,-16,56,32)
+    path([[0,-15],[14,0],[0,15],[-14,0]],'#171536',1,true)
+    star(0,0,11,j+4,u*6,'#fff8d8')
+    for(let dir of [-1,1])star(21*dir,9*dir,4,4,0,'#fff')
+    g.restore()
    }
    let r=phase(end,end+.115);sparks(tx,ty,r,c,21);layer(S(pi*r),()=>star(tx,ty,70*r,6,u*4,c))
   }
@@ -2576,6 +2649,7 @@ if(F&&b.ward&&enemy&&wide)pos.forEach(([x,y],i)=>{if(b.hp[i])layer(Math.sin(v*pi
 if(!enemy&&fx.d)sparks(tx,ty,v,e===3?['#ffb021','#ffaaff','#ffd267'][k]:color,18)
 if(u>impact&&(!wolf||u<impact+.29)&&(e!==3||u<impact+.266)){
  let x=enemy?(wide?505:pos[target][0]):fx.d||e===1?tx:480,y=e===4&&!fx.d?100:wolf&&k===1?114:enemy?175:e===3?ty-68-43*v:ty-65-44*v
+ if(e===2&&k===1){x=pos[2][0]+23;y=pos[2][1]-140-18*v}
  y=Math.max(87,y);if(e===4&&k===2){x=Math.min(615,pos[target][0]);y=pos[target][1]-172}g.font='bold 33px system-ui';g.textAlign='center';g.lineWidth=6;g.strokeStyle='#101528';g.fillStyle='#fff1b4';let margin=g.measureText(fx.msg).width/2+8
  x=Math.max(margin+36,Math.min(684-margin,x))
  g.globalAlpha*=1-phase(Math.min(.90,impact+.205),Math.min(.999,impact+(wolf?.29:e===3?.266:.41)))
