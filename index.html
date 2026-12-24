@@ -2243,8 +2243,8 @@ function spirit(g,i,t){
  g.restore()
 }
 
-const portraitPaths={0:"wolf-portrait.png",1:"lily-portrait.png",3:"ermagah-portrait.png"}
-const load=src=>new Promise(r=>{let img=new Image;img.onload=()=>r(img);img.onerror=()=>{if(src==='icon-180.png'||Object.values(portraitPaths).includes(src))return r(null);document.getElementById('bootInfo').innerHTML='Check your connection. <button onclick=location.reload()>Retry</button>'};img.src=src})
+const portraitPaths=["wolf-portrait.png","lily-portrait.png","keanu-portrait.png","ermagah-portrait.png","suspense-portrait.png"]
+const load=src=>new Promise(r=>{let img=new Image;img.onload=()=>r(img);img.onerror=()=>{if(src==='icon-180.png'||portraitPaths.includes(src))return r(null);document.getElementById('bootInfo').innerHTML='Check your connection. <button onclick=location.reload()>Retry</button>'};img.src=src})
 let bg
 
 function wolfAudio(k){
@@ -3105,7 +3105,7 @@ function key(e){
 }
 return {show,close,key,select,book,overview,choose,tree,guide,shieldInfo:()=>{if(hero===0)inspectShield(shieldRank())},companion:id=>inspectSupport(hero,id,true),details:()=>inspectSupport(hero,s.ally[hero]),active:()=>hero>=0}
 })()
-prepareGame().then(()=>Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png",...revised.map(i=>portraitPaths[i])].map(load))).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,...portraits])=>{
+prepareGame().then(()=>Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png",...portraitPaths].map(load))).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,...portraits])=>{
  statusGem=gem
  townArt=village
  loadMotion(motionSheet)
@@ -3118,12 +3118,6 @@ prepareGame().then(()=>Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png
  })
  revised.forEach((i,row)=>{
   frames[i]=Array.from({length:13},(_,j)=>trimmedCell(party,j*240,row*160,240,160,120))
-  // Keep the stance as a fallback if the separate portrait is unavailable.
-  const portrait=portraits[row]
-  statusFaces[i]=portrait||frames[i][0]
-  faces[i]=portrait
-   ? crop(portrait,0,0,portrait.width,portrait.height,false).toDataURL()
-   : frames[i][0].toDataURL()
  })
 for(let j=0;j<24;j++)frames[0].push(trimmedCell(wolfSheet,j%6*192,Math.floor(j/6)*160,192,160,96))
 for(let j=0;j<24;j++)frames[1].push(trimmedCell(lilySheet,j%6*240,Math.floor(j/6)*160,240,160,120))
@@ -3144,10 +3138,8 @@ for(let n=5;n<8;n++){
 const ranger=[[0,0,241,270,121],[244,0,192,226,98]].map(([x,y,w,h,pivot])=>{
  const a=crop(rangerArt,x,y,w,h,false);a.pivot=pivot;a.zoom=.5;return a
 })
-statusFaces[2]=ranger[0]
-faces[2]=ranger[0].toDataURL()
 const poses=(...ids)=>ids.map(j=>ranger[j])
-// Keanu keeps the original portrait and stance. The action atlas
+// Keanu keeps the original stance. The action atlas
 // shares one foot line for the sword, card, item and rice sequences.
 for(let j=0;j<35;j++)ranger[14+j]=trimmedCell(bladeSheet,j%5*240,Math.floor(j/5)*160,240,160,120)
 for(const [row,track] of Object.entries(bladeTracks))frames[row]=track.map(([,id])=>ranger[id])
@@ -3158,8 +3150,12 @@ const grove=[[0, 0, 240, 252, 120], [243, 0, 252, 246, 145], [498, 0, 65, 116, 3
  const cel=crop(healerArt,x,y,w,h,false)
  cel.pivot=pivot;cel.zoom=.5;return cel
 })
-statusFaces[4]=grove[0]
-faces[4]=grove[0].toDataURL()
+// Portrait order follows the party, independent of combat atlas rows.
+portraits.forEach((portrait,i)=>{
+ const fallback=i===2?ranger[0]:i===4?grove[0]:frames[i][0]
+ statusFaces[i]=portrait||fallback
+ faces[i]=(portrait?crop(portrait,0,0,portrait.width,portrait.height,false):fallback).toDataURL()
+})
 walkers[4]=grove.slice(2,14)
 function poseRow(ids){return ids.map(i=>grove[i])}
 frames[4]=poseRow([29,30,1,23,31])
