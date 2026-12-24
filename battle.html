@@ -301,6 +301,11 @@ html:not(.isWide) .cards img{height:clamp(34px,12vw,63px);object-fit:contain} .s
 @keyframes rageGlow{from{box-shadow:0 0 2px #ef304b}to{box-shadow:0 0 10px #ff9b35}}
 #abilityPage .rageMeter{margin:9px 0}
 @media(max-height:450px),(max-width:480px){.rageMeter{font-size:11px;margin:2px 0;padding:1px 4px 3px}.rageTicks{margin-top:1px}.rageTicks i{height:5px}}
+.appetite .rageTicks .lit{background:var(--rose)}
+.appetite b{color:#ffda85}
+.napIcon{position:absolute;right:1px;top:1px;background:#271647;color:#ffdd88;padding:1px 3px;font-size:12px;border-radius:4px}
+#panel .sleepRisk{border:2px solid #c09aff;background:linear-gradient(#553982,#251939);color:#fff2ff}
+#panel .sleepRisk small{color:#ecdfff}
 </style>
 
 <main><header><span class=brand>✦ Sections of the Crystal</span><div class=tools><button class=mini id=sound onclick="music()">Sound off</button><button class=mini id=expand onclick="toggleWide()"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>Fullscreen</span></button></div></header><div id=stage><canvas width=720 height=450 id=c></canvas><div id=caption></div></div><section id=panel>Gathering the party…</section><nav id=nav></nav><div id=log aria-live=polite></div><div id=supportDialog role=dialog aria-modal=true aria-labelledby=spiritName hidden></div><div id=heroStatus hidden role=dialog aria-modal=true aria-label="Character status"><div id=abilityPage hidden></div><div id=statusPage><canvas id=statusCanvas width=1200 height=700></canvas><canvas id=statusTall width=640 height=1490></canvas><div id=tallKeys></div><div id=statusKeys></div></div></div><div id=notice role=status></div><div id="worldUI"></div></main>
@@ -412,7 +417,7 @@ function supportEffect(i,id){
  switch(id){
  case 0:return 'Adds 28 max HP on top of 12 HP from Vitality, for 40 extra HP in total.'
  case 1:return 'Adds 15 percentage points to ability accuracy, up to 100%.'+(i===1?' Applies to all three dances.':' '+names[i]+'’s abilities are guaranteed to hit.')
- case 2:return 'Restores 5% of max HP ('+mealHP(i)+' HP) every third round.'+(i===2?' Also reduces hunger by 1 every second round.':' Only Keanu gets hunger relief.')
+ case 2:return 'Restores 5% of max HP ('+mealHP(i)+' HP) every third round.'+(i===2?' Also reduces Hunger by 2 every second round while awake.':' Only Keanu gets hunger relief.')
  case 3:return 'Adds 10% to offensive spell damage.'+[' Wolf’s skills are physical.',' Lily’s skills are physical.',' Applies to Ruby Flash and Caado Flare.',' Includes burn and blight.',' Briar Grip is physical. Healing is unaffected.'][i]
  case 4:return 'Restores 10 HP at the end of every round. Cannot revive a fallen hero.'
  case 5:return 'Adds 10 percentage points to loot chance when '+names[i]+' lands the finishing blow. Unlocks the flooded cache at the ferry.'
@@ -422,7 +427,7 @@ const lilyBaseHit=50
 const skills=[
 [['Iron oath','26 damage · draw next strike'],['Night wall','Shield all 18 · draw strike'],['Gate crash','50 damage · shield self 22']],
 [['Rose Jeté','84 damage · '+lilyBaseHit+'% base hit'],['Ribbon Waltz','16 damage · +8 Rage on miss · '+lilyBaseHit+'% base hit'],['Silk Pirouette','115 damage · '+lilyBaseHit+'% base hit']],
-[['Ruby flash','38 damage · +1 hunger'],['Field Lunch','Rice · heal all 18 · reset hunger'],['Caado Flare','67 damage · +2 hunger']],
+[['Ruby flash','38 damage · +5 Hunger'],['Field Lunch','Rice · heal ally 28 and self 20 · −6 Hunger'],['Caado Flare','67 damage · +8 Hunger']],
 [['Cinder ink','18 + 17 burn × 3 rounds'],['Dark star','34 damage · +16 vs burning'],['Slow eclipse','34 + 28 blight × 3 rounds']],
 [['Banana Toss','Heal all 27 · chimp'],['Briar grip','30 damage · orangutan'],['Spring Howl','1 ally · 22 HP/round × 3'],['Silverback Roar','−40% magic · 3 turns']]
 ]
@@ -1284,13 +1289,13 @@ const ways=[
 const specialty=[
  ['+10 shield from Night Wall','Gate Crash deals 18 more','Begin with 22 shield','Iron Oath deals 20 more','Gate Crash adds 20 shield','Begin with 12 shield for all'],
  ['+10% skill accuracy','First miss grants 2 extra Rage','+10% critical damage at 20 Rage','Waltz deals 22 more','Rose Jeté deals 25 more','Double base Rage on first miss'],
- ['Lunch heals 12 more','Recover 1 hunger per round','Ruby Flash deals 15 more','Flare deals 30 more','Lunch grants 12 shield','Flare costs only 1 hunger'],
+ ['Lunch heals the chosen ally for 12 more HP','Recover 1 Hunger per active turn unless exhausted','Ruby Flash deals 15 more','Flare deals 30 more','Lunch grants both diners 12 shield','Flare costs 6 Hunger'],
  ['Burn deals 9 more per tick','Blight deals 12 more per tick','Dark Star deals 18 more','Burn lasts another round','Cinder Ink deals 18 more','Blight lasts another round'],
  ['Bananas heal 12 more','Regen restores 12 more','Briar Grip deals 18 more','Roar lasts another round','Bananas add 12 shield','Regen lasts two more rounds']]
 const perks=[
  ['+4 self shield on basic attacks','Guard allies for 5 when defending','+2 to Night Wall','Start with 8 more shield','Iron Oath also shields Wolf for 8','Protect everyone for 6 at round end'],
  ['+3% skill accuracy','+2 Rage when Attack misses','First miss grants another 2 Rage','Heal 10 on a critical dance','+3 Rage when Ribbon Waltz misses','+12 damage on a successful dance'],
- ['+4 Ruby Flash damage','Lunch heals Keanu an extra 10','Start with 10 shield','Heal 6 on a basic attack','Flare deals 14 more','Lunch adds 8 more shield to all'],
+ ['+4 Ruby Flash damage','Lunch heals Keanu an extra 10','Start with 10 shield','Heal 6 on a basic attack','Flare deals 14 more','Lunch adds 8 shield to both diners'],
  ['+3 Cinder Ink damage','Dark Star gains 6 against burn','Blight deals 4 more per tick','Heal 5 each round','Basic attacks deal 10 more to burning foes','Dark Star deals 14 more against burn'],
  ['+4 to Banana Toss','Briar Grip deals 8 more','Roar adds 5 party shield','Regen restores 6 more per tick','Heal all for 10 when using Roar','Briar Grip heals Suspense for 15']]
 const perkNodes=[0,4,7,8,12,16]
@@ -1308,7 +1313,7 @@ function priceNode(n){return 1+Math.floor(n/6)}
 function skillsPage(scroll=0){
  let i=sel,n=level()
  let h=strip('skillsPage()')+btn('View abilities','openStatus(sel);statusUI.book()','wide')+'<p>'+names[i]+' · Lv '+n+' · '+s.sp[i]+' SP · '+(n<10?(thresholds[n]-s.xp)+' XP to next level':'Maximum level')+'</p><small>Learn either or both branches. Open each tier by learning one skill from the preceding tier.</small>'
- h+='<div class=stack>'+btn(skills[i][2][0]+' · '+(has(i,2)?'Learned':'2 SP')+'<small>'+skills[i][2][1]+'</small>','learnSpecial()',has(i,2)?'selected':'',!!has(i,2)||s.sp[i]<2)+'</div>'
+ h+='<div class=stack>'+btn(skills[i][2][0]+' · '+(has(i,2)?'Learned':'2 SP')+'<small>'+(i===2?'67 damage · +'+hungerCost(2)+' Hunger':skills[i][2][1])+'</small>','learnSpecial()',has(i,2)?'selected':'',!!has(i,2)||s.sp[i]<2)+'</div>'
  for(let j=0;j<10;j++){
  let ready=j<n&&(!j||talent(i,j*2-2)||talent(i,j*2-1))
  h+='<h3>Level '+(j+1)+(ready?'':' · Locked')+'</h3><div class="stack two">'+[j*2,j*2+1].map(k=>{
@@ -1369,7 +1374,7 @@ function randomPack(){
 }
 function storyStart(){line=0;fx=null;go('talk')}
 function backFromBattle(){
- if(b){b.rage=0;b.rageFlash=null}
+ if(b){clearAppetite();b.rage=0;b.rageFlash=null}
  const test=b?.kind==='test';simulated=0;training=false
  if(test)return lab()
  s.grace=8;save();roam()
@@ -1380,7 +1385,7 @@ function startWild(ids,kind='wild'){
  if(kind!=='test')simulated=0
  training=kind==='test'
  let j=bestiary[ids[0]][10]
- b={j,kind,ids,cmd:'main',stock:training?[5,3,2]:s.bag.slice(),block:names.map(()=>false),hp:names.map((_,i)=>cap(i)),sh:names.map((_,i)=>(talent(0,18)?12:0)+(i===0&&talent(0,6)?22:0)+(i===0&&talent(0,8)?8:0)+(i===2&&talent(2,7)?10:0)),r:1,i:0,rage:0,hunger:0,regen:names.map(()=>0),picking:false,ward:0,guard:false,msg:training?'Practice · no rewards':'Choose an action.',index:0}
+ b={j,kind,ids,cmd:'main',stock:training?[5,3,2]:s.bag.slice(),block:names.map(()=>false),hp:names.map((_,i)=>cap(i)),sh:names.map((_,i)=>(talent(0,18)?12:0)+(i===0&&talent(0,6)?22:0)+(i===0&&talent(0,8)?8:0)+(i===2&&talent(2,7)?10:0)),r:1,i:0,rage:0,hunger:0,nap:0,rest:0,restUsed:false,napStart:null,wakeStart:null,regen:names.map(()=>0),picking:false,ward:0,guard:false,msg:training?'Practice · no rewards':'Choose an action.',index:0}
  b.units=ids.map((id,index)=>({id,index,hp:bestiary[id][2],dot:[0,0]}))
  Object.defineProperties(b,{life:{get(){return this.units[this.index].hp},set(v){this.units[this.index].hp=v}},dot:{get(){return this.units[this.index].dot}}})
  b.i=beginRound();busy=false;fx=null;go('fight')
@@ -1407,7 +1412,7 @@ function finish(win){
  if(b.kind==='seal'&&!s.badges.includes(b.ids[0])){s.badges.push(b.ids[0]);b.earned++}
  const drops=[0,0,0]
  for(const u of b.units){
-  if(u.hp||u.slayer==null||!rollPercent(dropRate(u.slayer)))continue
+  if(u.hp||u.slayer==null||!rollPercent(u.dropChance??dropRate(u.slayer)))continue
   const slot=u.id>=8?2:u.id>=3?1:0
   drops[slot]++;b.stock[slot]++
  }
@@ -1417,7 +1422,7 @@ function finish(win){
  b.ids.forEach(id=>{s.counts[id]++;if(id===0&&s.quests[1]===1)s.kills=Math.min(3,s.kills+1)})
  save();tone(523);tone(659,.15);tone(784,.3)
  }
- go(win?'win':'loss')
+ clearAppetite();go(win?'win':'loss')
 }
 async function advanceTurn(i){
  if(!b.units.some(o=>o.hp))return finish(true)
@@ -1437,7 +1442,7 @@ async function advanceTurn(i){
  let a=target();while(!b.hp[a])a=(a+1)%5
  b.msg=currentEnemy()[0]+' · '+currentEnemy()[8]+' → '+(aoe()?'party':names[a])
  let ms=mobTime();fx={i:5,a,t:performance.now(),msg:aoe()?'Magic −'+partyDamageRange():'−'+incoming(a)};tone(82);tone(65,ms*.00053);render();await sleep(ms);fx=null
- b.hp.forEach((x,j)=>{if(x&&(aoe()||j===a)){let dmg=incoming(j),z=Math.min(b.sh[j],dmg);b.sh[j]-=z;b.hp[j]=Math.max(0,x-dmg+z)}})
+ b.hp.forEach((x,j)=>{if(x&&(aoe()||j===a)){let dmg=incoming(j),z=Math.min(b.sh[j],dmg);b.sh[j]-=z;b.hp[j]=Math.max(0,x-dmg+z);if(j===2&&!b.hp[j])clearAppetite()}})
  if(!b.hp.some(Boolean))return finish(false)
  }
  if(!b.units.some(o=>o.hp))return finish(true)
@@ -1450,8 +1455,12 @@ async function advanceTurn(i){
  const before=b.hp[j];heal(j,abilityValues(4,2).regen);b.regen[j]--;blooms.push({j,gain:b.hp[j]-before})
  })
  if(blooms.length){b.msg='Spring Howl · '+blooms.map(({j,gain})=>names[j]+' +'+gain).join(' · ');b.bloom={start:performance.now(),blooms};tone(660);render();await sleep(780);b.bloom=null}
- b.hunger=Math.max(0,b.hunger-(s.ally[2]===2&&b.r%2===0?1:0)-(talent(2,3)?1:0))
+ await endHungerRound()
  b.block.fill(false);b.ward=Math.max(0,b.ward-1);b.guard=false;b.r++;next=beginRound()
+ }
+ if(next===2&&b.nap){
+  b.i=2;b.msg='Keanu · Food Coma · Turn skipped';render();await sleep(680)
+  return advanceTurn(2)
  }
  b.i=next;busy=false;render()
 }
@@ -1682,6 +1691,7 @@ const initialStats=[[21,24,9,10,16,10],[18,10,24,7,10,21],[17,13,16,17,12,15],[7
 function attribute(i,j,id=s.ally[i],rage=currentRage()){
  const growth=(level()-1)
  const value=initialStats[i][j]+(spiritsData[id]?.stats[j]||0)+(j===0||j===3?power(i):growth)
+ if(i===2&&mode==='fight'&&b?.rest)return Math.round(value*1.2)
  return i===1&&j===0?Math.round(value*(100+ragePercent(rage))/100):value
 }
 const guardianHP=(i,id=s.ally[i])=>id===0?28:0
@@ -1703,7 +1713,7 @@ function skillPower(i,k,rage=currentRage()){
  return attribute(i,i<2||i===4&&k===1?0:3,s.ally[i],rage)-15
 }
 const btn=(t,fn,cl='',off=false)=>'<button class="'+cl+'" onclick="'+fn+'" '+(off?'disabled':'')+'>'+t+'</button>',bar=(n,m)=>'<div class=bar><div style="width:'+100*n/m+'%"></div></div>',pic=i=>'<img class=portrait src="'+faces[i]+'">',go=m=>{if(m==='home'){lab();return}root.classList.remove('explore');mode=m;render()},start=()=>{line=0;go('talk')},next=()=>{if(++line<talks[s.chapter].length)render();else if(s.chapter===3){s.won=true;save();roam();toast('Chapter complete · All forty aboard')}else battle(s.chapter)}
-function cards(fight=false){return '<div class=cards>'+names.map((n,i)=>btn((fight&&b.block[i]?'<span class=blocked>½</span>':'')+(fight&&b.regen[i]?'<span class=sprout>✿ '+b.regen[i]+'</span>':'')+'<img src="'+faces[i]+'">'+n+(fight?bar(b.hp[i],cap(i))+'<small>'+b.hp[i]+(b.sh[i]?' +'+b.sh[i]:'')+'</small>':'<small>'+s.sp[i]+' SP</small>'),fight?'openStatus('+i+')':'sel='+i+';render()',i===(fight?b.i:sel)?'on':'',fight&&busy)).join('')+'</div>'}
+function cards(fight=false){return '<div class=cards>'+names.map((n,i)=>btn((fight&&i===2&&(b.nap||b.rest)?'<span class=napIcon>'+(b.nap?'Zzz':'✦ '+b.rest)+'</span>':'')+(fight&&b.block[i]?'<span class=blocked>½</span>':'')+(fight&&b.regen[i]?'<span class=sprout>✿ '+b.regen[i]+'</span>':'')+'<img src="'+faces[i]+'">'+n+(fight?bar(b.hp[i],cap(i))+'<small>'+b.hp[i]+(b.sh[i]?' +'+b.sh[i]:'')+'</small>':'<small>'+s.sp[i]+' SP</small>'),fight?'openStatus('+i+')':'sel='+i+';render()',i===(fight?b.i:sel)?'on':'',fight&&busy)).join('')+'</div>'}
 function render(){if(mode==='world')return
 let h='',ch=s.chapter,i=sel,capText=mode==='talk'?['Lantern Span','Frostpine Aviary','Hour Gate','Bellwater Ferry'][ch]:mode==='win'||mode==='loss'?currentEnemy()[0]:places[Math.min(2,ch)],menu=['home','tree','allies'].includes(mode)
 $('nav').innerHTML=menu?['Journey','Skills','Support'].map((n,j)=>btn(n,"go('"+['home','tree','allies'][j]+"')",mode===['home','tree','allies'][j]?'on':'')).join(''):''
@@ -1726,7 +1736,7 @@ else h+='<p class=line>Select a guardian to preview bonuses or a swap.</p><div c
 else if(mode==='win'||mode==='loss')h=outcome(mode==='win')
 if($('panel').dataset.scene!==mode)$('panel').scrollTop=0
 $('panel').dataset.scene=mode
-$('log').textContent=mode==='fight'?(b.picking?'Spring Howl · Select a living party member':b.msg):''
+$('log').textContent=mode==='fight'?(b.picking?(b.i===2?'Field Lunch · Select another living ally':'Spring Howl · Select a living party member'):b.msg):''
 $('panel').innerHTML=h;$('caption').innerHTML='<span>'+capText+'</span>'
 }
 function cache(){s.cache=true;s.sp=s.sp.map(x=>x+1);save();render()}
@@ -1739,7 +1749,76 @@ function pickAlly(){
  return '<label>Spring Howl · Choose an ally</label><h2>+'+(abilityValues(4,2).regen)+' HP per round</h2><div class=line>Heals after each of '+abilityValues(4,2).rounds+' rounds. Recasting refreshes the duration.</div><div id=choose>'+names.map((n,i)=>btn('<img src="'+faces[i]+'"><span>'+n+'<small>'+(b.hp[i]?b.hp[i]+' / '+cap(i)+' HP':'Fallen')+(b.regen[i]?'<br>✿ '+b.regen[i]+' left':'')+'</small></span>','act(2,'+i+')','',!b.hp[i])).join('')+btn('Cancel','b.picking=false;render()')+'</div>'
 }
 const bag=[['Potion','Restore 60 HP',60],['High Potion','Restore 120 HP',120],['Dawn Feather','Revive with 50 HP',50]]
-const hungerCost=k=>k===1?0:k===2&&!talent(2,18)?2:1
+// Command keys: -3 item, -2 defend, -1 basic, 0 Flash, 1 Lunch, 2 Flare.
+const hungerLimit=20
+const hungerCost=k=>[0,-2,2,5,-6,talent(2,18)?6:8][k+3]
+function hungerPreview(k,h){
+ const cost=hungerCost(k),raw=Math.max(0,Math.min(hungerLimit,h+cost))
+ const coma=raw===hungerLimit
+ const after=coma?raw:Math.max(0,raw-(talent(2,3)?1:0))
+ return {cost,after,coma}
+}
+function hungerHint(k,h=b.hunger){
+ const {cost,after,coma}=hungerPreview(k,h)
+ return (cost>0?'+':'')+cost+' → '+after+'/20'+(coma?' · 💤 Sleep':'')
+}
+function hungerMeter(h,live=true){
+ const rest=live?b.rest:0,stage=h===20?4:Math.floor(h/5)
+ const state=['Satisfied','Peckish','Hungry','Starving','Food Coma'][stage]
+ const tint=['#79efaf','#ffe67c','#ff9b50','#ff585e','#cb9bff'][stage]
+ return '<div class="rageMeter appetite'+(stage===3?' fullRage':'')+'" style="--rose:'+tint+'" role=meter aria-label="Hunger" aria-valuemin=0 aria-valuemax=20 aria-valuenow="'+h+'"><div><strong>HUNGER '+h+'/20</strong><span>'+state+'</span><b>'+(rest?'Well Rested ×'+rest:h===20?'💤 1 turn':'')+'</b></div><div class=rageTicks>'+Array.from({length:20},(_,j)=>j<h?'<i class=lit></i>':'<i></i>').join('')+'</div></div>'
+}
+function clearAppetite(){
+ Object.assign(b,{hunger:0,nap:0,rest:0,restUsed:false,napStart:null,wakeStart:null})
+ b.hp[2]=Math.min(b.hp[2],cap(2))
+}
+async function keanuTurn(k){
+ const plan=hungerPreview(k,b.hunger)
+ b.hunger=plan.after
+ if(plan.coma){
+  b.rest=0;b.restUsed=false;b.nap=b.r+1;b.napStart=performance.now()
+  b.hp[2]=Math.min(cap(2),b.hp[2])
+  if(b.units.some(u=>u.hp)){
+   b.msg='Food Coma · Keanu sleeps through his next turn.'
+   render();await sleep(800)
+  }
+ }else if(b.rest)b.restUsed=true
+}
+async function endHungerRound(){
+ if(!b.hp[2])return
+ if(b.nap){
+  if(b.nap===b.r){
+   b.nap=0;b.hunger=0;b.rest=2;b.napStart=null;b.wakeStart=performance.now()
+   b.msg='Well Rested · All six stats +20% for two turns.'
+   tone(523);tone(660,.12);tone(784,.24);render();await sleep(1250);b.wakeStart=null
+  }
+  return
+ }
+ if(s.ally[2]===2&&b.r%2===0)b.hunger=Math.max(0,b.hunger-2)
+ // Keep defensive bonuses through the enemy phase of each active turn.
+ if(b.restUsed){
+  b.restUsed=false;b.rest--
+  b.hp[2]=Math.min(b.hp[2],cap(2))
+ }
+}
+function lunchOptions(){
+ const a=abilityValues(2,1)
+ const gain=(j,v)=>Math.min(v,cap(j)-b.hp[j])
+ return '<label>Field Lunch · Share rice</label><h2>Keanu +'+gain(2,a.selfHeal)+' HP</h2><div class=line>Hunger '+hungerHint(1)+(a.partyShield?' · Both gain '+a.partyShield+' shield':'')+'</div><div id=choose>'+names.map((name,j)=>j===2?'':btn('<img src="'+faces[j]+'"><span>'+name+'<small>'+(b.hp[j]?b.hp[j]+' / '+cap(j)+' · '+(gain(j,a.v)?'+'+gain(j,a.v)+' HP':'Full'):'Fallen')+'</small></span>','act(1,'+j+')','',!b.hp[j])).join('')+btn('Cancel',"openCmd('ability')")+'</div>'
+}
+function serveLunch(ally,meal){
+ const portions=[]
+ for(const j of ally===2?[2]:[2,ally]){
+  const before=b.hp[j]
+  heal(j,j===2?meal.selfHeal:meal.v)
+  if(meal.partyShield)shield(j,meal.partyShield)
+  portions.push({j,gain:b.hp[j]-before})
+ }
+ fx.portions=portions
+ fx.relief=b.hunger-hungerPreview(1,b.hunger).after
+ b.msg='Field Lunch · '+portions.map(({j,gain})=>names[j]+' +'+gain).join(' · ')+' · Hunger −'+fx.relief
+}
+
 const attackValue=(i,burning=false,rage=currentRage())=>attribute(i,0,s.ally[i],rage)+3+bonus(i,'basic')+(i===3&&burning&&talent(3,12)?10:0)
 const incoming=j=>Math.max(1,Math.ceil((enemyD()-Math.floor(attribute(j,aoe()?4:1)/3)-bonus(j,'def')-2*s.equipment[j][1])/(b.block[j]?2:1)))
 function partyDamageRange(){
@@ -1752,7 +1831,7 @@ function openCmd(cmd){if(busy||mode!=='fight')return;b.cmd=cmd;b.picking=false;$
 function chooseItem(n){if(!busy&&b.stock[n]){b.item=n;openCmd('target')}}
 function itemOK(n,j){return n===2?b.hp[j]===0:b.hp[j]>0&&b.hp[j]<cap(j)}
 function combat(){
- if(b.picking)return pickAlly()
+ if(b.picking)return b.i===2?lunchOptions():pickAlly()
  let i=b.i,cmd=b.cmd,back=btn('‹ Back',"openCmd('main')",'mini')
  const title=(t)=>'<div class=row><label>'+names[i]+'　/　'+t+'</label>'+back+'</div>'
  if(cmd==='escape')return '<label>Round '+b.r+'</label><h2>Escape this battle?</h2><p>Leave without rewards. Used items are spent.</p>'+btn('Keep fighting',"openCmd('main')",'wide gold')+btn('Escape',"if(!training)s.bag=b.stock.slice();backFromBattle()",'wide')
@@ -1764,24 +1843,24 @@ function combat(){
   let ok=b.hp.some((x,j)=>itemOK(n,j))
   return btn('<span>'+name+' ×'+b.stock[n]+'</span><small>'+desc+(!ok?' · No target':'')+'</small>','chooseItem('+n+')','',!ok||!b.stock[n])
  }).join('')+'</div>'
- const stats='<small>'+(i===1?'':'Rage '+b.rage+'/20 · ')+'Hunger '+b.hunger+'/3'+(b.dot[0]?' · Burn '+b.dot[0]:'')+(b.dot[1]?' · Blight '+b.dot[1]:'')+'</small>'
+ const stats='<small>'+(i===1?'':'Rage '+b.rage+'/20 · ')+(i===2?'':b.nap?'💤 Asleep':b.rest?'Rested ×'+b.rest:'Hunger '+b.hunger+'/20')+(b.dot[0]?' · Burn '+b.dot[0]:'')+(b.dot[1]?' · Blight '+b.dot[1]:'')+'</small>'
  if(cmd==='ability'){
- let note=['Shields stack to 65. Taunt draws single strikes.','Misses build Rage. Each point adds 2.5% ATK.','Field Lunch restores HP and resets hunger with a bowl of rice.','Burn and blight tick at round end. Recast to refresh.','Roar reduces party magic damage taken by 40%.'][i]
- return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===1?rageMeter(b.rage):'')+'<div class=line>'+note+'</div><div class=actionList>'+skills[i].map(([n,d],k)=>{
+ let note=['Shields stack to 65. Taunt draws single strikes.','Misses build Rage. Each point adds 2.5% ATK.','At 20, sleep one turn. Wake with +20% stats for two turns.','Burn and blight tick at round end. Recast to refresh.','Roar reduces party magic damage taken by 40%.'][i]
+ return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===1?rageMeter(b.rage):i===2?hungerMeter(b.hunger):'')+'<div class=line>'+note+'</div><div class=actionList>'+skills[i].map(([n,d],k)=>{
  const a=abilityValues(i,k)
- const text=a.locked?'Locked · 2 SP':a.hungry?'Use Field Lunch first':a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit':i===2?' · +'+hungerCost(k)+' hunger':i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?' · Taunt':''):a.v?'Heal all '+a.v:a.protection?'Shield all '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−40% magic · '+a.rounds+' rounds'
- return moveButton(k,'<span>'+moveInfo(i,k)[0]+'</span><small>'+text+'</small>','act('+k+')',a.locked||a.hungry)
+ const text=a.locked?'Locked · 2 SP':i===2?(k===1?'Heal '+a.v+' / '+a.selfHeal:a.d+' dmg')+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit':i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?' · Taunt':''):a.v?'Heal all '+a.v:a.protection?'Shield all '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−40% magic · '+a.rounds+' rounds'
+ return moveButton(k,'<span>'+moveInfo(i,k)[0]+'</span><small>'+text+'</small>','act('+k+')',a.locked)
  }).join('')+'</div><small class=baseNote>Tap an available ability to use it.</small>'
  }
  let a=target();if(b.hp.some(Boolean))while(!b.hp[a])a=(a+1)%5
  const warning=b.ids[b.index]===8&&b.r%3===0?' · '+(b.dot[0]?'Rewind blocked':'Burn stops rewind'):''
  let range=partyDamageRange()
  let forecast=aoe()?'Magic · '+range+' to all':'Strike · '+incoming(a)+' → '+names[a]
- return '<label class=forecast>Round '+b.r+' · '+forecast+warning+'</label>'+cards(true)+'<div class=box id=info>'+b.msg+'</div><div class=row><b>'+names[i]+'</b>'+stats+'</div>'+(i===1?rageMeter(b.rage):'')+'<div class=commands>'+
- moveButton(-1,'Attack<small>'+attackValue(i,b.dot[0])+' dmg · '+accuracy(i)+'%</small>','common(0)')+btn('Ability<small>'+jobs[i]+'</small>',"openCmd('ability')",'gold',busy)+moveButton(-2,'Defend<small>Half damage this round</small>','common(1)')+btn('Use Items<small>'+b.stock.reduce((a,x)=>a+x,0)+' remaining</small>',"openCmd('items')",'',busy)+btn('Escape',"openCmd('escape')",'',busy)+'</div>'
+ return '<label class=forecast>Round '+b.r+' · '+forecast+warning+'</label>'+cards(true)+'<div class=box id=info>'+b.msg+'</div><div class=row><b>'+names[i]+'</b>'+stats+'</div>'+(i===1?rageMeter(b.rage):i===2?hungerMeter(b.hunger):'')+'<div class=commands>'+
+ moveButton(-1,'Attack<small>'+attackValue(i,b.dot[0])+' dmg · '+accuracy(i)+'%'+(i===2?'<br>'+hungerHint(-1):'')+'</small>','common(0)')+btn('Ability<small>'+jobs[i]+'</small>',"openCmd('ability')",'gold',busy)+moveButton(-2,'Defend<small>Half damage'+(i===2?' · '+hungerHint(-2):' this round')+'</small>','common(1)')+btn('Use Items<small>'+b.stock.reduce((a,x)=>a+x,0)+' remaining'+(i===2?' · '+hungerHint(-3):'')+'</small>',"openCmd('items')",'',busy)+btn('Escape',"openCmd('escape')",'',busy)+'</div>'
 }
 async function common(type,ally){
- if(statusUI.active()||busy||mode!=='fight'||b.picking)return
+ if(statusUI.active()||busy||mode!=='fight'||b.i===2&&b.nap||b.picking)return
  if(![0,1,2].includes(type))return
  let i=b.i,d=0,msg='',n=b.item,vitality
  if(type===2){
@@ -1805,12 +1884,13 @@ async function common(type,ally){
  fx={basic:true,type,i,item:n,a:ally??i,k:0,d,msg,t:performance.now()}
  commandSound(i,type)
  render();await resolveAction(cmdTime(i,type),cmdBeat(i,type),d,()=>{
-  if(type===2)b.hp[ally]=vitality
+  if(type===2){if(ally===2&&!b.hp[2])clearAppetite();b.hp[ally]=vitality}
   if(i===2&&type===0&&talent(2,8))heal(i,6)
   if(i===1&&type===0&&msg==='Miss')lilyMiss(-1)
   if(i===0&&type===0&&talent(0,0))shield(0,4)
   if(i===0&&type===1&&talent(0,4))b.hp.forEach((_,j)=>shield(j,5))
  })
+ if(i===2)await keanuTurn([-1,-2,-3][type])
  await advanceTurn(i)
 }
 function heal(i,v){if(b.hp[i])b.hp[i]=Math.min(cap(i),b.hp[i]+v)}
@@ -1821,7 +1901,7 @@ async function resolveAction(ms,beat,damage,apply){
  if(apply)apply()
  if(damage||apply){
   unit.hp=Math.max(0,unit.hp-damage)
-  if(!unit.hp)unit.slayer=action.i
+  if(!unit.hp){unit.slayer=action.i;unit.dropChance=dropRate(action.i)}
   render()
  }
  await sleep(Math.max(0,action.t+ms-performance.now()))
@@ -1902,7 +1982,7 @@ function abilityValues(i,k,live=mode==='fight'){
   }
   if(i===2){
    if(k===1){
-    v=18+p+(t(2)?12:0);selfHeal=t(4)?10:0
+    v=28+p+(t(2)?12:0);selfHeal=20+p+(t(4)?10:0)
     partyShield=(t(14)?12:0)+(t(16)?8:0)
    }else d=spellDamage(i,p+(k?67+(t(10)?30:0)+(t(12)?14:0):38+(t(6)?15:0)+(t(0)?4:0)))
   }
@@ -1920,14 +2000,19 @@ function abilityValues(i,k,live=mode==='fight'){
   }
  }
  return {d,v,protection,hit,rage,hunger,burn,rounds,regen,partyShield,selfHeal,partyHeal,
-  locked:k===2&&!has(i,2),hungry:i===2&&k>=0&&hunger+hungerCost(k)>3}
+  locked:k===2&&!has(i,2),willSleep:i===2&&hungerPreview(k,hunger).coma}
 }
 
 async function act(k,ally){
-if(statusUI.active()||busy||mode!=='fight')return
+if(statusUI.active()||busy||mode!=='fight'||b.i===2&&b.nap)return
 if(!Number.isInteger(k)||!skills[b.i]?.[k]||k===2&&!has(b.i,2))return
-if(b.i===2&&b.hunger+hungerCost(k)>3)return
-if(b.i===4&&k===2){
+if(b.i===2&&k===1){
+ const solo=b.hp.every((v,j)=>j===2||!v)
+ if(ally===undefined&&solo)ally=2
+ else if(ally===undefined){b.picking=true;render();return}
+ else if(!b.picking||!Number.isInteger(ally)||ally===2||!b.hp[ally])return
+ b.picking=false
+}else if(b.i===4&&k===2){
  if(ally===undefined){b.picking=true;render();return}
  if(!b.picking||!Number.isInteger(ally)||!b.hp[ally])return
  b.picking=false
@@ -1943,7 +2028,7 @@ if(i===1&&!rollPercent(values.hit)){
 }
 if(i===4&&k===2)msg='Regen ×'+rounds
 if(i===4&&k===3)msg='Magic −40%'
-if(v)msg='Heal +'+v
+if(v)msg=i===2?'Sharing rice':'Heal +'+v
 const crit=d>0&&rollPercent(criticalRate(i))
 if(crit)d=criticalDamage(i,d)
 if(d)msg=(crit?'Crit! ':'')+'−'+d
@@ -1956,13 +2041,14 @@ fx={i,k,a:ally,t:performance.now(),msg,d};if(i===0)wolfAudio(k);else castAudio(i
  }
  if(i===4&&k===2)b.regen[ally]=rounds
  if(i===4&&k===3)b.ward=rounds
- if(i===2)b.hunger=k===1?0:b.hunger+hungerCost(k)
+ if(i===2&&k===1){serveLunch(ally,values);return}
  if(selfHeal)heal(i,selfHeal)
  if(v||partyHeal)b.hp.forEach((_,j)=>heal(j,v+partyHeal))
  if(partyShield)b.hp.forEach((_,j)=>shield(j,partyShield))
  if(protection)b.hp.forEach((_,j)=>{if(k===1||j===0)shield(j,protection)})
  if(i===3&&k!==1)b.dot[k/2]=rounds
 })
+if(i===2)await keanuTurn(k)
 await advanceTurn(i)
 }
 function crop(img,x,y,w,h,key=true){
@@ -2346,7 +2432,7 @@ const encounters=[
 function fieldPreview(j){layoutIndex=j;fx=null;go('field')}
 function preview(k){
  choice=k;let i=Math.min(5,demo),d=[[26,0,50],[84,16,115],[38,0,67],[18,34,34],[0,30,0,0],[50,30]][i][k]
- fx={i,k,a:0,t:performance.now(),msg:i===4&&k===2?'Regen ×3':i===2&&k===1?'Heal +18':d?'−'+d:i===0?'Shield':k===3?'Magic −40%':'Heal',d}
+ fx={i,k,a:0,t:performance.now(),msg:i===4&&k===2?'Regen ×3':i===2&&k===1?'Field Lunch':d?'−'+d:i===0?'Shield':k===3?'Magic −40%':'Heal',d}
  if(!i)wolfAudio(k);else castAudio(i,k);tone(i===5?82:[147,370,440,220,523][i]);tone(i===5?65:d?110:784,duration(i,k)*contact(i,k)/1000);go('studio')
 }
 // Each battle cell has a fixed foot anchor at (120,150). Crop once at startup.
@@ -2362,6 +2448,68 @@ function trimmedCell(sheet,x,y,w,h,foot){
  f.pivot=foot-left;f.zoom=1
  return f
 }
+function riceBowl(g,x,y){
+ const art=['    ww w    ','  wwwwwwww  ',' wwwcwwcwww ','wccwwwwwwccw','kkkkkkkkkkkk',' rrrrrrrrrr ',' krggggggrk ','  krrrrrrk  ','   kkkkkk   ','    krrk    ']
+ const colors={w:'#fff9d9',c:'#f3ce8a',k:'#291433',r:'#db4541',g:'#ffd063'}
+ art.forEach((row,j)=>[...row].forEach((p,i)=>{if(colors[p]){g.fillStyle=colors[p];g.fillRect(Math.round(x)+3*i-18,Math.round(y)+3*j-15,3,3)}}))
+}
+function mealLabel(g,label,x,y,c,size=21){
+ g.font='bold '+size+'px system-ui';g.textAlign='center';g.lineWidth=5;g.strokeStyle='#0c132d';g.fillStyle=c
+ g.strokeText(label,x,y);g.fillText(label,x,y)
+}
+function paintMeal(g,pos,action,u,beat){
+ const [x,y]=pos[action.a]
+ g.save()
+ if(action.a!==2&&u>.3&&u<.91){
+  g.globalAlpha=Math.min(1,(u-.3)*9,(.91-u)*9)
+  riceBowl(g,x-46,y-75-5*Math.sin(u*24))
+ }
+ if(action.portions){
+  const p=clamp((u-beat)/(1-beat))
+  g.globalAlpha=Math.min(1,(1-p)*5)
+  for(const {j,gain} of action.portions){
+   const [X,Y]=pos[j]
+   for(let n=0;n<10;n++){
+    const px=X+Math.sin(n*7+p*5)*42,py=Y-10-105*((p+n/10)%1)
+    g.fillStyle='#88ffbc';g.fillRect(px-4,py,10,3);g.fillRect(px,py-4,3,10)
+   }
+   mealLabel(g,'+'+gain+' HP',X,Y-128-p*18,'#98ffb6')
+  }
+  mealLabel(g,'HUNGER −'+action.relief,pos[2][0],pos[2][1]-18-p*10,'#ffdf83',18)
+ }
+ g.restore()
+}
+function paintRest(g,x,y,t){
+ g.save()
+ if(b.nap){
+  const elapsed=t-b.napStart
+  if(elapsed>320){
+   for(let i=0;i<3;i++){
+    const q=(elapsed/1850+i/3)%1
+    g.globalAlpha=Math.sin(Math.PI*q)
+    mealLabel(g,'Z',x+4+q*38,y-80-q*61,'#dbbaff',14+q*12)
+   }
+   if(elapsed%5200>2400){
+    g.globalAlpha=.95
+    for(const [dx,dy,r] of [[-13,-83,3],[-19,-92,5],[-30,-120,24]]){
+     g.fillStyle='#f4eaff';g.beginPath();g.arc(x+dx,y+dy,r,0,7);g.fill()
+    }
+    riceBowl(g,x-30,y-120)
+   }
+  }
+ }else if(b.wakeStart!=null){
+  const p=clamp((t-b.wakeStart)/1250)
+  g.globalAlpha=Math.sin(Math.PI*p)
+  for(let i=0;i<22;i++){
+   const a=i*2.4+p*.6,r=25+p*74
+   g.fillStyle=i%2?'#ffdb6b':'#80e2ff'
+   g.fillRect(x+Math.cos(a)*r,y-68+Math.sin(a)*r*.67,4,7)
+  }
+  mealLabel(g,'WELL RESTED!',x,y-157-10*p,'#ffdf82',23)
+ }
+ g.restore()
+}
+
 const statusFaces=[],statusGuardians=[]
 let statusGem
 function openStatus(i=s.leader){if(mode==='world'||mode==='fight'&&!busy)statusUI.show(i)}
@@ -2369,7 +2517,7 @@ const moveTypes={Physical:'#ff9786',Magic:'#d3acff',Healing:'#89efac',Protection
 const moveCards=[
  [['Iron Oath','Physical',26,'Strike and draw single-target attacks for this round.'],['Night Wall','Protection',18,'Shield every living ally and draw single-target attacks this round.'],['Gate Crash','Physical',50,'Strike, shield yourself and draw single-target attacks this round.']],
  [['Rose Jeté','Physical',84,'Leap into a spinning strike.'],['Ribbon Waltz','Physical',16,'A light strike that builds the most Rage on a miss.'],['Silk Pirouette','Physical',115,'Spin through the target.']],
- [['Ruby Flash','Hybrid',38,'Channel magic through a sword strike.'],['Field Lunch','Healing',18,'Share a bowl of rice with the party and clear Hunger.'],['Caado Flare','Magic',67,'Unleash a concentrated burst of magic.']],
+ [['Ruby Flash','Hybrid',38,'Channel magic through a sword strike.'],['Field Lunch','Healing',28,'Eat rice with one living ally, or alone if nobody else is standing. Full HP is allowed.'],['Caado Flare','Magic',67,'Unleash a concentrated burst of magic.']],
  [['Cinder Ink','Magic',18,'Ignite the target. Burn prevents Vesper’s rewind.'],['Dark Star','Magic',34,'Deal extra damage to a burning target without consuming Burn.'],['Slow Eclipse','Magic',34,'Inflict Blight. It stacks with Burn.']],
  [['Banana Toss','Healing',27,'Take chimp form and restore HP to all living allies.'],['Briar Grip','Physical',30,'Take orangutan form and crush one foe.'],['Spring Howl','Healing',22,'Take wolf form and restore HP after each enemy phase. Recasting refreshes the duration.'],['Silverback Roar','Utility',40,'Take silverback form to reduce incoming party magic damage by 40%.']]
 ]
@@ -2394,8 +2542,8 @@ function moveIcon(i,k){
 }
 function moveDetails(i,k){
  const live=mode==='fight',a=abilityValues(i,k),[name,type,base,desc]=moveInfo(i,k),t=n=>talent(i,n)
- const group=i===0&&k===1||i===2&&k===1||i===4&&(k===0||k===3)
- const target=k===-2?'Self':group?'All allies':i===4&&k===2?'One living ally':'One enemy'
+ const group=i===0&&k===1||i===4&&(k===0||k===3)
+ const target=i===2&&k===1?'Keanu + one ally':k===-2?'Self':group?'All allies':i===4&&k===2?'One living ally':'One enemy'
  const rows=[],add=(key,value)=>rows.push('<div><dt>'+key+'</dt><dd>'+value+'</dd></div>')
  const notes=[desc]
  add('Target',target)
@@ -2403,7 +2551,7 @@ function moveDetails(i,k){
  else if(i===4&&k===3)add('Magic reduction','40%')
  else {
   add('Scaling',type==='Hybrid'?'Attack + Magic Attack':type==='Magic'||type==='Healing'?'Magic Attack':i===1?'Attack + Agility':'Attack')
-  const label=a.d?'damage':a.protection?'shield':a.regen?'HP / round':'healing'
+  const label=a.d?'damage':a.protection?'shield':a.regen?'HP / round':i===2?'ally HP':'healing'
   add('Base '+label,base);add('Current '+label,a.d||a.protection||a.regen||a.v)
  }
  if(a.d){
@@ -2412,9 +2560,9 @@ function moveDetails(i,k){
   add('Critical',criticalRate(i)+'% · '+criticalDamage(i,a.d,a.rage)+' damage')
  }
  if(a.protection&&a.d)add('Self shield','+'+a.protection)
- if(a.partyShield)add('Party shield','+'+a.partyShield)
+ if(a.partyShield)add(i===2?'Shield per diner':'Party shield','+'+a.partyShield)
  if(a.partyHeal)add('Party HP','+'+a.partyHeal)
- if(a.selfHeal)add('Extra self HP','+'+a.selfHeal)
+ if(a.selfHeal)add(i===2?'Keanu HP':'Extra self HP','+'+a.selfHeal)
  if(a.rounds)add('Duration',a.rounds+' rounds')
  if(k===-1){
   if(i===0&&t(0))add('Self shield','+4')
@@ -2432,9 +2580,12 @@ function moveDetails(i,k){
   notes.push('Only misses build Rage. Each point adds 2.5% Attack until battle ends. Hits keep all Rage. Accuracy stays the same.'+(t(6)?' At 20 Rage, critical hits deal 165% damage.':'')+(t(8)?' Critical Jeté and Pirouette hits restore 10 HP.':''))
  }
  if(i===2){
-  add('Hunger',a.hunger+' / 3')
-  if(k>=0)add('After use',a.hungry?'Use Field Lunch first':(k===1?0:a.hunger+hungerCost(k))+' / 3')
-  notes.push('Hunger cannot exceed 3. Field Lunch resets it.'+(t(3)?' Recover 1 each round.':'')+(s.ally[2]===2?' Oro removes 1 every second round.':''))
+  const forecast=hungerPreview(k,a.hunger)
+  add('Hunger change',(forecast.cost>0?'+':'')+forecast.cost)
+  add('After use',live&&b.nap?'Asleep':forecast.after+'/20'+(forecast.coma?' · 💤 Food Coma':''))
+  if(k===1)add('Accuracy','Guaranteed')
+
+  notes.push('At 20 Hunger, finish the action and sleep through one turn. Wake at 0 with +20% to all six stats for two active turns. Misses still cost Hunger.'+(t(3)?' Recover 1 after each active turn unless exhausted.':'')+(s.ally[2]===2?' Oro removes 2 at the end of even rounds while awake.':''))
  }
  if(i===3){
   if(k===0||k===2)add(k?'Blight':'Burn',spellDamage(i,tickBase(k/2))+' / round')
@@ -2452,7 +2603,7 @@ function moveDetails(i,k){
   notes.push('Animal forms last for the action. Healing stops at max HP and cannot revive allies.')
  }
  const lock=a.locked?'<div class=unlock>Locked · Learn '+name+' for 2 SP in '+names[i]+'’s skill tree. You have '+s.sp[i]+' SP.'+(live?' Available outside battle.':btn('View skill tree','statusUI.tree()'))+'</div>':''
- return '<h2 style="color:'+moveTypes[type]+'">'+name+' <small>'+type+(i===0&&k>=0?' · Taunt':'')+'</small></h2>'+(i===1?rageMeter(a.rage):'')+lock+'<p>'+notes[0]+'</p><dl>'+rows.join('')+'</dl><p class=mechanic>'+notes.slice(1).join(' ')+'</p><small>'+sup[s.ally[i]][0]+' · '+spiritsData[s.ally[i]].passive+' · '+(live?'Round '+b.r:'Opening values')+'</small>'
+ return '<h2 style="color:'+moveTypes[type]+'">'+name+' <small>'+type+(i===0&&k>=0?' · Taunt':'')+'</small></h2>'+(i===1?rageMeter(a.rage):i===2?hungerMeter(a.hunger,live):'')+lock+'<p>'+notes[0]+'</p><dl>'+rows.join('')+'</dl><p class=mechanic>'+notes.slice(1).join(' ')+'</p><small>'+sup[s.ally[i]][0]+' · '+spiritsData[s.ally[i]].passive+' · '+(live?'Round '+b.r:'Opening values')+'</small>'
 }
 
 // A completed hold only inspects. Keep the original button until pointer release.
@@ -2484,7 +2635,7 @@ function trackMoveHold(e){
 window.addEventListener('blur',cancelMoveHold)
 function moveButton(k,label,action,unavailable=false){
  if(busy)return btn(label,'','inspectMove',true)
- return '<button class="inspectMove" aria-disabled="'+unavailable+'" onpointerdown="startMoveHold(event,'+k+')" onpointermove="trackMoveHold(event)" onpointerup="cancelMoveHold()" onpointercancel="cancelMoveHold()" onlostpointercapture="cancelMoveHold()" oncontextmenu="event.preventDefault()" onclick="if(!statusUI.active()&&!busy&&(!event.detail||!this.dataset.inspected)){'+(unavailable?'statusUI.show(b.i);statusUI.book('+k+')':action)+'}">'+label+'</button>'
+ return '<button class="inspectMove'+(b.i===2&&!unavailable&&hungerPreview(k,b.hunger).coma?' sleepRisk':'')+'" aria-disabled="'+unavailable+'" onpointerdown="startMoveHold(event,'+k+')" onpointermove="trackMoveHold(event)" onpointerup="cancelMoveHold()" onpointercancel="cancelMoveHold()" onlostpointercapture="cancelMoveHold()" oncontextmenu="event.preventDefault()" onclick="if(!statusUI.active()&&!busy&&(!event.detail||!this.dataset.inspected)){'+(unavailable?'statusUI.show(b.i);statusUI.book('+k+')':action)+'}">'+label+'</button>'
 }
 
 const statusUI=(()=>{
@@ -2557,7 +2708,8 @@ txt((maxHP-bonusHP-guardianHP(i))+' base & gear   +'+bonusHP+' Vitality'+(guardi
 txt('Party XP',396,214,21,white);txt(lab?'Practice':xp+(next?' / '+next:''),762,214,22,'#9dd5ff',700,'right')
 bar(396,224,365,13,lab?0:next?xp/next:1,'#68b4ff')
 txt(lab?'Simulated level':next?(next-xp)+' XP to level '+(level()+1):'Maximum level',396,261,18,dim,500)
-head('STATS',395,332,i===1?92:366)
+head('STATS',395,332,i===1||i===2?92:366)
+if(i===2)txt(mode==='fight'&&b.nap?'Food Coma · 20/20':mode==='fight'&&b.rest?'Well Rested ×'+b.rest+' · +20%':'Hunger '+(mode==='fight'?b.hunger:0)+'/20',761,332,17,gold,700,'right')
 if(i===1)txt('Rage '+currentRage()+'/20   ATK +'+ragePercent(currentRage())+'%',761,332,17,rageColors[rageStage(currentRage())],700,'right')
 for(let j=0;j<6;j++){
  let y=372+j*43,val=attribute(i,j)
@@ -2566,7 +2718,7 @@ for(let j=0;j<6;j++){
  const gain=spiritsData[s.ally[i]].stats[j]
  if(gain)txt('+'+gain,712,y,19,'#89efac',700,'right')
  bar(606,y-13,65,12,Math.min(1,val/Math.max(30,...labels.map((_,k)=>attribute(i,k)))),colors[j])
- txt(val,761,y,23,gain?'#89efac':colors[j],700,'right')
+ txt(val,761,y,23,i===2&&mode==='fight'&&b.rest?gold:gain?'#89efac':colors[j],700,'right')
 }
 head('EQUIPMENT',825,132,327)
 for(let j=0;j<2;j++){
@@ -2609,7 +2761,7 @@ function book(k=-1){
  page.hidden=false
  const menu=actions().map(n=>{
   const [name,type]=moveInfo(hero,n),v=abilityValues(hero,n)
-  return '<button data-move="'+n+'" style="color:'+(v.locked?'#afbdd1':moveTypes[type])+'" aria-pressed="'+(n===chosen)+'" onclick="statusUI.choose('+n+')">'+moveIcon(hero,n)+'<span>'+name+'<small>'+(v.locked?'Locked · 2 SP':v.hungry?'Needs lunch':type)+'</small></span></button>'
+  return '<button data-move="'+n+'" style="color:'+(v.locked?'#afbdd1':moveTypes[type])+'" aria-pressed="'+(n===chosen)+'" onclick="statusUI.choose('+n+')">'+moveIcon(hero,n)+'<span>'+name+'<small>'+(v.locked?'Locked · 2 SP':v.willSleep?'💤 Sleep':type)+'</small></span></button>'
  }).join('')
  page.innerHTML='<div class=bookNav>'+btn('‹ Back','statusUI.close()')+btn('Overview','statusUI.overview()')+btn('Abilities','statusUI.book('+chosen+')','active')+'<div>'+names.map((n,j)=>btn(n,'statusUI.show('+j+')',j===hero?'active':'')).join('')+'</div></div><div class=bookBody><div class=bookHero><img alt="" src="'+faces[hero]+'"><h2>'+names[hero]+'</h2><small>'+jobs[hero]+' · Lv '+level()+'</small></div><div class=bookMoves>'+menu+'</div><div class=bookDetail tabindex="0" aria-live=polite>'+moveDetails(hero,chosen)+'</div></div>'
  $('heroStatus').scrollTop=0
@@ -2732,6 +2884,7 @@ const poses=(...ids)=>ids.map(j=>ranger[j])
 for(let j=0;j<35;j++)ranger[14+j]=trimmedCell(bladeSheet,j%5*240,Math.floor(j/5)*160,240,160,120)
 for(const [row,track] of Object.entries(bladeTracks))frames[row]=track.map(([,id])=>ranger[id])
 frames[2]=poses(1,28,22,21,14)
+frames[45]=[21,22,48,37,22,23,24,1].map(j=>ranger[j])
 // Atlas entries carry a separate horizontal foot pivot for asymmetric poses.
 const grove=[[0, 0, 240, 252, 120], [243, 0, 252, 246, 145], [498, 0, 65, 116, 33], [566, 0, 68, 116, 34], [637, 0, 65, 116, 33], [705, 0, 60, 116, 30], [768, 0, 53, 116, 27], [824, 0, 62, 116, 31], [889, 0, 60, 116, 30], [952, 0, 53, 116, 27], [1008, 0, 62, 116, 31], [1073, 0, 63, 116, 32], [1139, 0, 62, 116, 31], [1204, 0, 62, 116, 31], [1269, 0, 182, 243, 109], [1454, 0, 172, 242, 95], [0, 255, 182, 258, 102], [185, 255, 300, 181, 193], [488, 255, 256, 164, 169], [747, 255, 183, 242, 110], [933, 255, 206, 222, 124], [1142, 255, 184, 234, 114], [1329, 255, 196, 232, 110], [0, 516, 212, 247, 117], [215, 516, 179, 240, 108], [397, 516, 186, 241, 109], [586, 516, 173, 239, 111], [762, 516, 196, 240, 116], [961, 516, 249, 239, 102], [1213, 516, 171, 243, 114], [1387, 516, 202, 244, 116], [0, 766, 204, 242, 111], [207, 766, 203, 246, 114], [413, 766, 206, 255, 111]].map(([x,y,w,h,pivot])=>{
  const cel=crop(healerArt,x,y,w,h,false)
@@ -3102,12 +3255,21 @@ if(revised.includes(i)){
   ;[n,j]=motion(i,k,u)
  }else{n=i;j=F&&b.block[i]?5:0}
 }
-actor(n,j,x,y,L,F&&atRest&&b.i===i,hurt);g.restore()
+if(F&&i===2&&b.hp[2]&&(b.nap||b.wakeStart!=null)){
+ const waking=b.wakeStart!=null,elapsed=t-(waking?b.wakeStart:b.napStart)
+ n=45
+ j=waking?(elapsed<120?0:elapsed<270?1:elapsed<440?2:elapsed<600?3:elapsed<740?4:elapsed<990?5:elapsed<1130?6:7):(elapsed<170?6:elapsed<360?2:0)
+ if(!waking&&elapsed>360)L+=Math.sin(elapsed/420)*1.7
+}
+if(F&&i===2&&b.rest&&b.hp[2]){g.shadowColor='#ffc740';g.shadowBlur=9+3*Math.sin(t/225)}
+actor(n,j,x,y,L,F&&atRest&&b.i===i,hurt)
+if(F&&i===2&&b.hp[2])paintRest(g,x,y,t)
+g.restore()
 }
 const atRest=F?!busy&&!fx&&!b.bloom&&!b.ticking:P?u>=1:['field','allies','tree','home','talk'].includes(mode)
 if(!atRest)reappear=t
 for(let i of [1,3,0,2,4])if(e!==i&&(!basic||fx.i!==i)){
- if(atRest&&(!F||b.hp[i]&&!b.block[i]))spirit(g,i,t)
+ if(atRest&&(!F||b.hp[i]&&!b.block[i]&&!(i===2&&b.nap)))spirit(g,i,t)
  hero(i)
 }
 if(enemy)monster();else if(e>=0)hero(e)
@@ -3267,6 +3429,7 @@ if(e===1){
   if(fx.d)for(let j=0;j<6;j++){color=j%2?'#ff528c':'#f6c3ff';slash(tx+10,ty,phase(.32+j*.071,.47+j*.071),j*1.24)}
  }
 }
+if(F&&e===2&&k===1)paintMeal(g,pos,fx,u,impact)
 if(e===2){
  if(!k){
   layer(pulse(.119,.19,.25,.325),()=>{
@@ -3286,7 +3449,7 @@ if(e===2){
   const p=phase(.577,impact)
   layer(pulse(.567,.62,.75,.92),()=>{
    pos.forEach(([x,y],i)=>{
-    if(F&&!b.hp[i])return
+    if(i!==2&&i!==target||F&&!b.hp[i])return
     const a=X+(x-X)*p,flightY=Y+(y-73-Y)*p-85*S(p*pi)
     star(a,flightY,11,4,u*9,'#ffdc69');disk(a,flightY,3,'#fffbe2')
     if(p===1)ward(x,y,phase(impact,.933),'#9affc2')
@@ -3490,7 +3653,7 @@ if(e===4){
 }
 if(F&&b.ward&&enemy&&wide)pos.forEach(([x,y],i)=>{if(b.hp[i])layer(Math.sin(v*pi),()=>{ring(x,y-45,55,'#cdadff');orbit(x,y-45,55,7,u*6,'#d8caff')})})
 if(!enemy&&fx.d)sparks(tx,ty,v,e===3?['#ffb021','#ffaaff','#ffd267'][k]:color,18)
-if(u>impact&&(!wolf||u<impact+.29)&&(e!==3||u<impact+.266)){
+if(u>impact&&!(F&&e===2&&k===1)&&(!wolf||u<impact+.29)&&(e!==3||u<impact+.266)){
  let x=enemy?(wide?505:pos[target][0]):fx.d||e===1?tx:480,y=e===4&&!fx.d?100:wolf&&k===1?114:enemy?175:e===3?ty-68-43*v:ty-65-44*v
  if(e===2&&k===1){x=pos[2][0]+23;y=pos[2][1]-140-18*v}
  y=Math.max(87,y);if(e===4&&k===2){x=Math.min(615,pos[target][0]);y=pos[target][1]-172}g.font='bold 33px system-ui';g.textAlign='center';g.lineWidth=6;g.strokeStyle='#101528';g.fillStyle='#fff1b4';let margin=g.measureText(fx.msg).width/2+8
