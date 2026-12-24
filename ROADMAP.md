@@ -28,3 +28,17 @@ These are proposed upgrades for a later balance pass. The initial Hunger system 
 | Bottomless Stomach | Raise maximum Hunger to 24. |
 | Breakfast of Champions | Raise Well Rested bonuses to 25%. |
 | Midnight Snack | Recover 10% of maximum HP on awakening. |
+
+## Future Character Guide expansion
+
+The current guides focus on combat. The following ideas remain for later updates.
+
+- Reveal character biographies as the story progresses, with spoiler protection for earlier chapters.
+- Describe relationships between party members and how they change.
+- Add support affinity history once the affinity system ships.
+- Unlock advanced combat strategies through play.
+- Offer individual combat challenges and interactive tutorials.
+- Track highest damage, enemies defeated, total healing and critical hits.
+- Add character-specific records, including Lily’s misses and Keanu’s Food Comas.
+
+Plan save migration and separate practice encounters from permanent records before enabling tracking.

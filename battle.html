@@ -306,6 +306,44 @@ html:not(.isWide) .cards img{height:clamp(34px,12vw,63px);object-fit:contain} .s
 .napIcon{position:absolute;right:1px;top:1px;background:#271647;color:#ffdd88;padding:1px 3px;font-size:12px;border-radius:4px}
 #panel .sleepRisk{border:2px solid #c09aff;background:linear-gradient(#553982,#251939);color:#fff2ff}
 #panel .sleepRisk small{color:#ecdfff}
+@container (max-width:950px){
+ .bookNav{flex-wrap:wrap}
+ .bookNav>div{width:100%;margin:0}
+ #heroStatus #abilityPage .bookNav button{flex:1;padding:4px;min-width:0;font-size:clamp(12px,2.1cqw,15px)}
+ #heroStatus #abilityPage .bookNav>button:nth-child(4){flex:1.65}
+}
+.guideScroll{display:grid;grid-template-columns:28% minmax(0,1fr);align-items:start;gap:14px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:3px 5px 12px;line-height:1.45}
+.guideScroll aside,.guideContent{min-width:0;padding:clamp(10px,1.6cqw,22px);border:1px solid #516c94;background:linear-gradient(145deg,#1b355b,#0b1930);border-radius:6px}
+.guideScroll aside{position:sticky;top:0;text-align:center}
+.guideScroll aside img{display:block;width:100%;aspect-ratio:1;object-fit:contain;image-rendering:pixelated;background:#091227;border:2px solid var(--accent)}
+.guideScroll blockquote{margin:12px 0 0;color:#fff2da;font:italic 1.05em/1.4 Georgia,serif}
+.guideTitle,.guideLinks{display:flex;gap:10px;align-items:center;color:var(--accent)}
+.guideTitle svg{width:2em;flex:none}
+#abilityPage .guideTitle h2,.guideContent strong{color:var(--accent)}
+.guideContent p{margin:.5em 0 .8em}
+.guideContent details{margin-top:7px;border:1px solid #445f83;background:#09172e;border-radius:5px}
+.guideContent summary{padding:11px;color:#ffda87;font-weight:700;cursor:pointer;touch-action:manipulation}
+.guideContent details[open] summary{background:#1b3454;border-bottom:1px solid #405678}
+.guideContent details>div{padding:6px 11px 10px}
+.guideContent table{width:100%;border-collapse:collapse;font-size:.94em;font-variant-numeric:tabular-nums}
+.guideContent th,.guideContent td{padding:6px 4px;text-align:left;border-bottom:1px solid #314967;overflow-wrap:anywhere}
+.guideContent thead th{color:#bbcee4}
+.guideContent td:last-child{color:var(--accent);font-weight:600}
+.guideContent article{padding:8px 0;border-bottom:1px solid #314967}
+.priority{display:inline-block;padding:3px 7px;margin:2px 5px 2px 0;background:#203751;border-radius:5px;color:var(--accent)}
+#heroStatus #abilityPage .guideAlly{display:flex;align-items:center;text-align:left;gap:10px;margin:6px 0;width:100%;padding:8px}
+.guideAlly img{width:45px;height:45px;image-rendering:pixelated}
+.guideLinks{margin-top:12px;flex-wrap:wrap}
+@container (max-width:620px){
+ .guideScroll{display:block;font-size:14px;padding:0 0 8px}
+ .guideScroll aside{display:flex;text-align:left;align-items:center;gap:12px;margin-bottom:8px}
+ .guideScroll aside img{width:32%}
+ .guideScroll blockquote{margin-top:5px;font-size:1em}
+ .guideContent details>div{padding:5px 7px}
+ .guideContent table{font-size:12px}
+ .guideContent th,.guideContent td{padding:6px 3px}
+}
+@container (max-width:620px) or (max-height:580px){.guideScroll aside{position:static}}
 </style>
 
 <main><header><span class=brand>✦ Sections of the Crystal</span><div class=tools><button class=mini id=sound onclick="music()">Sound off</button><button class=mini id=expand onclick="toggleWide()"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>Fullscreen</span></button></div></header><div id=stage><canvas width=720 height=450 id=c></canvas><div id=caption></div></div><section id=panel>Gathering the party…</section><nav id=nav></nav><div id=log aria-live=polite></div><div id=supportDialog role=dialog aria-modal=true aria-labelledby=spiritName hidden></div><div id=heroStatus hidden role=dialog aria-modal=true aria-label="Character status"><div id=abilityPage hidden></div><div id=statusPage><canvas id=statusCanvas width=1200 height=700></canvas><canvas id=statusTall width=640 height=1490></canvas><div id=tallKeys></div><div id=statusKeys></div></div></div><div id=notice role=status></div><div id="worldUI"></div></main>
@@ -1195,15 +1233,15 @@ function supportTable(i,from,to){
  return '<div class=compare><h3>'+names[i]+'</h3><p>'+(from<0?'':spiritsData[from].passive+' → ')+spiritsData[to].passive+'</p><table><thead><tr><th>Stat</th><th>'+(from<0?'Solo':sup[from][0])+'</th><th>'+sup[to][0]+'</th><th>Change</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
 }
 let supportPreview=null
-function inspectSupport(i,id){
+function inspectSupport(i,id,readOnly=false){
  if(supportPreview||!spiritsData[id]||!names[i])return
- const current=s.ally[i],other=s.ally.indexOf(id),g=spiritsData[id],same=current===id,swap=!same&&other>=0
- if(!same&&(statusUI.active()||!['world','allies'].includes(mode)))return
- supportPreview={i,id,current,other,focus:document.activeElement}
+ const current=s.ally[i],other=s.ally.indexOf(id),g=spiritsData[id],same=current===id,swap=!readOnly&&!same&&other>=0
+ if(!same&&!readOnly&&(statusUI.active()||!['world','allies'].includes(mode)))return
+ supportPreview={i,id,current,other,readOnly,focus:document.activeElement}
  const box=$('supportDialog')
  box.innerHTML='<div class=spiritPanel><div class=spiritBody tabindex="0"><div class=spiritHead><img alt="" src="'+spiritIcons[id]+'"><div><h2 id=spiritName>'+g.name+' · '+g.job+'</h2><strong class=boost>'+supportBonus(id)+'</strong></div></div><p><b>'+g.passive+'</b> · '+supportEffect(i,id)+'</p><i>“'+g.quote+'”</i>'+
  (swap?'<p class=swapNotice>'+g.name+' is with '+names[other]+'. '+names[other]+' will receive '+sup[current][0]+'. '+supportEffect(other,current)+'</p>':'')+
- '<div class=compareGrid>'+supportTable(i,same?-1:current,id)+(swap?supportTable(other,id,current):'')+'</div><small>pp = percentage points. Solo excludes support. Loot chance applies on the finishing blow.</small></div><div class=spiritActions>'+btn(same?'Close':'Cancel','dismissSupport()')+(same?'':btn(swap?'Confirm swap':'Equip '+g.name,'confirmSupport()','gold'))+'</div></div>'
+ '<div class=compareGrid>'+supportTable(i,same?-1:current,id)+(swap?supportTable(other,id,current):'')+'</div><small>pp = percentage points. Solo excludes support. Loot chance applies on the finishing blow.</small></div><div class=spiritActions>'+btn(same||readOnly?'Close':'Cancel','dismissSupport()')+(same||readOnly?'':btn(swap?'Confirm swap':'Equip '+g.name,'confirmSupport()','gold'))+'</div></div>'
  box.hidden=false
  box.querySelector('button').focus?.()
 }
@@ -1215,7 +1253,7 @@ function dismissSupport(){
  prev?.focus?.focus?.({preventScroll:true})
 }
 function confirmSupport(){
- if(!supportPreview)return
+ if(!supportPreview||supportPreview.readOnly)return
  const {i,id,current,other}=supportPreview
  dismissSupport()
  if(statusUI.active()||!['world','allies'].includes(mode)||sel!==i||s.ally[i]!==current||s.ally.indexOf(id)!==other||current===id)return
@@ -2533,6 +2571,9 @@ const moveArt=[
 ]
 function moveIcon(i,k){
  const rows=moveArt[k===-1?0:k===-2?1:2+3*i+k]
+ return pixelGlyph(rows)
+}
+function pixelGlyph(rows){
  let path='',shine=''
  rows.forEach((bits,y)=>{for(let x=0;x<9;x++)if(bits&(1<<x)){
   const p='M'+(8-x)+' '+y+'h1v1h-1z'
@@ -2638,6 +2679,93 @@ function moveButton(k,label,action,unavailable=false){
  return '<button class="inspectMove'+(b.i===2&&!unavailable&&hungerPreview(k,b.hunger).coma?' sleepRisk':'')+'" aria-disabled="'+unavailable+'" onpointerdown="startMoveHold(event,'+k+')" onpointermove="trackMoveHold(event)" onpointerup="cancelMoveHold()" onpointercancel="cancelMoveHold()" onlostpointercapture="cancelMoveHold()" oncontextmenu="event.preventDefault()" onclick="if(!statusUI.active()&&!busy&&(!event.detail||!this.dataset.inspected)){'+(unavailable?'statusUI.show(b.i);statusUI.book('+k+')':action)+'}">'+label+'</button>'
 }
 
+const guideEntries=[
+ {color:'#96cbff',icon:[56,254,511,495,495,238,124,56,16],theme:'Shields & Taunt',
+ quote:'Stand behind me. Particularly if you intend to survive.',
+ role:'Wolf protects the party from heavy strikes. Watch the forecast before deciding whether to attack or build a barrier.',
+ styles:[
+ ['The Immovable Wall','Draw strikes and keep enough HP to survive when shields break.',1,4],
+ ['The Black Knight','Use Iron Oath for pressure and Gate Crash for damage with a self-shield.',0,1],
+ ['The Party Guardian','Build barriers before group attacks. Attack strengthens Night Wall. Agility helps Wolf act earlier among allies.',0,2]],
+ supports:[[0,'More HP and stronger defenses for taking repeated strikes.'],[2,'Raise Attack for stronger shields and recover HP every third round.'],[4,'Recover HP each round while protecting the party.']],
+ tip:'Use Iron Oath when the forecast targets a fragile ally. Against incoming magic, use Night Wall instead. If everyone is near 65 shield, save the turn for damage.',
+ pairs:[[1,'Draw single strikes while Lily builds Rage.'],[2,'Cover Keanu during Food Coma.'],[3,'Protect Ermagah while Burn and Blight tick.'],[4,'Ask Suspense to keep Spring Howl on Wolf.']]},
+ {color:'#ff9ab7',icon:[108,254,186,124,56,16,86,56,16],theme:'Rage',
+ quote:'I assure you, that was a deliberate miss.',
+ role:'Lily is a physical attacker with high critical potential. His misses increase Attack for the rest of the encounter.',
+ styles:[
+ ['The Precision Dancer','Raise accuracy for reliable damage in short fights.',2,0],
+ ['The Enraged Assassin','Stay alive long enough to turn missed strikes into lasting power.',0,1],
+ ['The Critical Performer','Combine strong hits with a higher chance of critical damage.',5,0]],
+ supports:[[1,'Gain accuracy on all three dances and improve critical chance.'],[2,'Increase the Attack that Rage multiplies.'],[5,'Raise accuracy and Luck, then aim for finishing blows.']],
+ tip:'Ribbon Waltz earns the most Rage on a miss, but deals less damage on a hit. In a short fight, open with Rose Jeté. At full Rage, favor your hardest available strike.',
+ pairs:[[0,'Let Wolf draw strikes while Lily builds Rage.'],[2,'A shared Field Lunch can keep Lily attacking instead of using a Potion.']]},
+ {color:'#ffc271',icon:[68,34,0,124,254,511,254,124,56],theme:'Hunger & Well Rested',
+ quote:'I could save the world right now. Or we could have lunch first.',
+ role:'Keanu blends sword attacks, spells and two-person healing. Manage Hunger to stay available or time a nap for a burst of power.',
+ styles:[
+ ['The Spellblade','Alternate basic attacks with Ruby Flash, which uses both offensive stats.',0,3],
+ ['The Hungry Hero','Push toward Food Coma with Flare. Build enough HP to survive the skipped turn.',3,1],
+ ['The Traveling Chef','Act early to heal an injured companion with Field Lunch.',3,2]],
+ supports:[[2,'Slow Hunger growth and recover HP every third round.'],[3,'Increase Ruby Flash and Caado Flare damage.'],[4,'Improve both portions of Field Lunch and recover HP passively.']],
+ tip:'Field Lunch works even at full HP. Use it before a dangerous round, or deliberately fill the meter when Wolf can cover you. Watch the purple sleep warning.',
+ pairs:[[0,'Have Wolf draw single strikes while Keanu is asleep.'],[1,'Share rice with Lily so he can keep attacking.'],[4,'Handle a single injured ally while Suspense protects the party from magic.']]},
+ {color:'#d4adff',icon:[130,455,511,341,511,341,511,238,16],theme:'Burn & Blight',
+ quote:'Magic is a delicate art. Occasionally, it explodes.',
+ role:'Ermagah is an offensive caster. He can hit immediately or layer spells that damage an enemy before it acts.',
+ styles:[
+ ['The Archmage','Use Dark Star on a burning target for immediate damage. Only direct hits can crit.',3,5],
+ ['The Affliction Scholar','Apply Burn and Blight to a durable enemy and refresh them as they expire.',3,2],
+ ['The Battle Wizard','Add HP and physical protection to survive long enough for repeated spell ticks.',3,1]],
+ supports:[[3,'Boost direct spell damage and lingering effects.'],[0,'Protect the party’s lowest starting Vitality.'],[4,'Improve spell power and recover HP over time.']],
+ tip:'Cinder Ink → Slow Eclipse → Dark Star. If Eclipse is locked, go straight to Dark Star. Against Vesper, keep Burn active on rewind rounds.',
+ pairs:[[0,'Wolf can draw strikes while Ermagah sets up both effects.'],[4,'Silverback Roar helps Ermagah survive party-wide magic while his spells work.']]},
+ {color:'#8eefbd',icon:[108,108,387,403,56,124,254,238,0],theme:'Animal transformations',
+ quote:'Sometimes medicine is the answer. Sometimes it’s a very large gorilla.',
+ role:'Suspense is the main healer. Choose an animal form each action to heal, protect the group or attack.',
+ styles:[
+ ['The Wild Healer','Raise healing strength and act early when allies are injured.',3,2],
+ ['The Beast Guardian','Survive heavy attacks and time Silverback Roar around enemy magic.',4,1],
+ ['The Feral Fighter','Strengthen Briar Grip while keeping your healing effective.',0,3]],
+ supports:[[4,'Increase healing and keep the healer healthy.'],[0,'Survive incoming attacks with more HP and defense.'],[2,'Strengthen Briar Grip and add durability.']],
+ tip:'Cast Spring Howl on Wolf, then use Silverback Roar before an enemy magic phase. Follow with Banana Toss once several allies need HP.',
+ pairs:[[0,'Regeneration offsets the strikes Wolf draws with Taunt.'],[2,'Let Keanu heal one injured hero while Suspense sets up protection.'],[3,'Reduce incoming magic to give Ermagah time for lingering damage.']]}
+]
+function guideTable(head,rows){
+ return '<table><thead><tr>'+head.map(x=>'<th scope=col>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((v,j)=>j?'<td>'+v+'</td>':'<th scope=row>'+v+'</th>').join('')+'</tr>').join('')+'</tbody></table>'
+}
+function mechanicGuide(i){
+ const live=mode==='fight',moves=skills[i].map((_,k)=>abilityValues(i,k)),[a,b1,c,d]=moves
+ const title=k=>moveInfo(i,k)[0]+(moves[k]?.locked?' <small>Locked · 2 SP</small>':'')
+ const table=guideTable
+ if(i===0)return '<p>All three skills draw single strikes to Wolf until round end. Taunt cannot redirect party-wide magic. Shields absorb damage before HP and stack up to 65 per hero.</p>'+
+ table(['Skill','Damage','Shield'],moves.map((m,k)=>[title(k),m.d||'—',m.protection?'+'+m.protection+(k===1?' each':' self'):'—']))+
+ (live?'<p>Wolf has '+b.sh[0]+'/65 shield. '+(b.guard&&b.hp[0]?'Taunt is active.':'Taunt is inactive.')+'</p>':'')
+ if(i===1){
+  const r=a.rage
+  return rageMeter(r)+'<p>Start at zero. Only missed attacks and dances add Rage. Hits preserve it. Each point adds 2.5% Attack after equipment and support, up to 50%. Battle end clears it.</p>'+
+  table(['On a miss','Base','First miss','Next miss'],[-1,0,1,2].map((k,j)=>[title(k),'+'+ragePerMiss[j],'+'+rageGain(k,0),'+'+rageGain(k,r)]))+
+  '<p>Next miss includes learned bonuses and the 20-point cap. Basic accuracy is '+accuracy(1)+'% and dance accuracy is '+a.hit+'%. More accuracy means fewer chances to build Rage.</p>'+
+  table(['Rage','Bonus','Attack'],[0,5,10,15,20].map(n=>[n,'+'+ragePercent(n)+'%',attribute(1,0,s.ally[1],n)]))+
+  (talent(1,6)?'<p>At 20 Rage, Opening Night raises critical damage to 165%.</p>':'')
+ }
+ if(i===2){
+  const h=a.hunger,asleep=live&&b.nap
+  return hungerMeter(h,live)+'<p>At 20 Hunger, finish your action and skip one personal turn. While asleep you can take damage, receive shields and heal. Wake at zero with +20% to all six stats for two active turns.</p>'+
+  table(['Action','Base','Your cost','After use'],[-1,0,1,2,-2,-3].map((k,j)=>{
+   const v=hungerPreview(k,h),signed=n=>n>0?'+'+n:n
+   return [k===-3?'Item':title(k),signed([2,5,-6,8,-2,0][j]),signed(v.cost),asleep?'Asleep':v.coma?'20 · Sleep':v.after]
+  }))+'<p>Even a miss costs Hunger. '+(talent(2,3)?'After use includes 1 point of recovery unless you reach 20. ':'')+(s.ally[2]===2?'Oro removes 2 more at the end of even rounds while awake. ':'')+'Field Lunch heals Keanu for up to '+b1.selfHeal+' HP and one living ally for '+b1.v+' HP. He can eat alone if no allies are standing.</p>'
+ }
+ if(i===3)return '<p>Burn and Blight can affect the same enemy. Each ticks before that enemy acts. Recasting refreshes its duration. Dark Star gets extra damage against a burning foe without consuming Burn.</p>'+
+ table(['Effect','Source','Base','Your damage'],[0,1].map(k=>[k?'Blight':'Burn',title(2*k),(k?28:17)+' × 3',spellDamage(3,tickBase(k))+' × '+moves[2*k].rounds]))+
+ '<p>Damage per round × rounds. Together they deal '+spellDamage(3,tickBase(0)+tickBase(1))+' per tick. Dark Star deals '+b1.d+' damage '+(b1.burn?'against this burning target.':'before the Burn bonus.')+'</p>'+
+ (live?'<p>'+currentEnemy()[0]+' · Burn '+b.dot[0]+' / Blight '+b.dot[1]+' rounds remaining.</p>':'')
+ return '<p>Each form lasts one action. Regeneration and magical protection persist. Healing cannot revive fallen allies. Recasting refreshes the duration.</p>'+
+ table(['Form','Ability','Current effect'],[['Chimpanzee',title(0),'Heal all · '+a.v+' HP'],['Orangutan',title(1),b1.d+' physical damage'],['Wolf',title(2),c.regen+' HP × '+c.rounds+' rounds'],['Silverback',title(3),'−40% magic damage · '+d.rounds+' rounds']])+
+ '<p>Spring Howl heals one ally after each enemy phase.'+(live?' Ward remaining · '+b.ward+' rounds. '+b.regen.map((n,j)=>n?names[j]+' × '+n:'').filter(Boolean).join(' · '):'')+'</p>'
+}
+
 const statusUI=(()=>{
 const labels=supportStats
 const tips=['Increases damage from physical attacks.','Reduces physical damage taken and adds 2 max HP per point.','Improves hit chance and helps you act earlier each round.','Increases spell damage and the amount of HP restored by healing.','Reduces magical damage taken.','Raises critical chance and loot odds when this hero defeats an enemy.']
@@ -2676,10 +2804,10 @@ const art=[
 fade(0,0,1200,700,'#112443','#050d20')
 for(let n=0;n<250;n++)box(n*913%1200,n*n*41%700,2,2,'#b5d8ff29')
 panel(8,14,89,55)
-txt('Overview',170,50,25,gold,700,'center');box(102,65,136,3,gold)
-panel(258,14,144,55);txt('Abilities',330,50,24,white,700,'center');txt('‹ Back',52,50,21,white,700,'center')
+txt('Overview',166,50,22,gold,700,'center');box(107,65,118,3,gold)
+panel(236,14,123,55);txt('Abilities',298,50,21,white,700,'center');panel(369,14,198,55);txt('Character Guide',468,50,21,white,700,'center');txt('‹ Back',52,50,21,white,700,'center')
 const order=mode==='fight'?b.order:initiative()
-txt(mode==='fight'&&!b.hp[i]?'KO':order.includes(i)?'Turn '+(order.indexOf(i)+1):'Next round',500,50,20,dim,600,'center')
+const turn=mode==='fight'&&!b.hp[i]?'KO':order.includes(i)?'Turn '+(order.indexOf(i)+1):'Next round'
 for(let n=0;n<5;n++){
  const x=583+n*120
  if(n===i){fade(x,12,114,61,'#365988','#163455');box(x,72,114,3,gold)}
@@ -2695,7 +2823,7 @@ for(let [x,y,s,t] of [[39,109,1,1],[341,109,-1,1],[39,411,1,-1],[341,411,-1,-1]]
 }
 txt(a.name,190,464,46,white,700,'center','serif',295)
 txt(i?a.job:'Black Paladin',190,497,24,gold,600,'center')
-txt(roles[i],190,526,19,dim,500,'center')
+txt(roles[i]+' · '+turn,190,526,18,dim,500,'center','sans-serif',292)
 box(52,550,276,1,'#496080');jewel(190,550,4,gold)
 txt('LEVEL',49,593,16,dim,700);txt(String(level()).padStart(2,'0'),160,596,30,white,700,'right')
 box(178,566,1,36,'#496080');txt('SP',202,593,17,dim);txt(String(a.sp),316,596,30,aqua,700,'right')
@@ -2748,6 +2876,31 @@ g.restore()
 
 let hero=-1,row=-1,previous
 let reading=false,chosen=-1
+function statusNav(tab){
+ return '<div class=bookNav>'+btn('‹ Back','statusUI.close()')+btn('Overview','statusUI.overview()')+btn('Abilities','statusUI.book('+(tab==='guide'?-1:chosen)+')',tab==='skills'?'active':'')+btn('Character Guide','statusUI.guide()',tab==='guide'?'active':'')+'<div>'+names.map((n,j)=>btn(n,'statusUI.show('+j+')',j===hero?'active':'')).join('')+'</div></div>'
+}
+function guide(){
+ if(hero<0)return
+ reading='guide'
+ const i=hero,g=guideEntries[i],page=$('abilityPage')
+ $('statusPage').hidden=true;page.hidden=false
+ const section=(name,body,open=false)=>'<details'+(open?' open':'')+'><summary>'+name+'</summary><div>'+body+'</div></details>'
+ const styles=g.styles.map(([name,tip,a,b])=>'<article><strong>'+name+'</strong><p>'+tip+'</p>'+[a,b].map(j=>'<span class=priority>'+supportStats[j]+' '+attribute(i,j)+'</span>').join('')+'</article>').join('')
+ const supportList=g.supports.slice()
+ if(!supportList.some(([id])=>id===s.ally[i]))supportList.push([s.ally[i],supportBonus(s.ally[i])])
+ const companions=supportList.map(([id,tip])=>btn('<img alt="" src="'+spiritIcons[id]+'"><span><strong>'+sup[id][0]+(id===s.ally[i]?' · Equipped':'')+' ›</strong><small>'+tip+'</small></span>','statusUI.companion('+id+')','guideAlly')).join('')
+ const pairs=g.pairs.map(([id,tip])=>'<p><strong>'+names[id]+'</strong> · '+tip+'</p>').join('')
+ const role='<h2>'+names[i]+'</h2><small>'+jobs[i]+' · Lv '+level()+'</small>'
+ const portrait='<aside><img alt="" src="'+faces[i]+'"><div>'+role+'<blockquote>“'+g.quote+'”</blockquote></div></aside>'
+ const summary='<div class=guideTitle>'+pixelGlyph(g.icon)+'<h2>'+g.theme+'</h2></div><p>'+g.role+'</p>'
+ const gearLine='<p>'+[0,1].map(j=>tiers[s.equipment[i][j]]+' '+gear[j][i]).join(' · ')+' · '+sup[s.ally[i]][0]+'</p>'
+ const contents=summary+section('Unique mechanics',mechanicGuide(i)+gearLine,true)+section('Playstyles & recommended attributes',styles)+section('Support synergies','<p>Tap a companion for a read-only comparison.</p>'+companions)+section('Combat tips & combinations','<p>'+g.tip+'</p>')+section('Party synergies',pairs)
+ const shortcuts='<div class=guideLinks>'+btn('View abilities','statusUI.book()')+(mode==='world'?btn('Skill tree · '+s.sp[i]+' SP','statusUI.tree()'):'')+'</div>'
+ page.innerHTML=statusNav('guide')+'<div class=guideScroll tabindex="0" style="--accent:'+g.color+'">'+portrait+'<div class=guideContent>'+contents+shortcuts+'</div></div>'
+ $('heroStatus').scrollTop=0
+ page.querySelector('.guideScroll').focus?.({preventScroll:true})
+}
+
 const actions=()=>[-1,...skills[hero].map((_,k)=>k),-2]
 function overview(){
  reading=false;$('abilityPage').hidden=true;$('statusPage').hidden=false;$('heroStatus').scrollTop=0
@@ -2755,7 +2908,7 @@ function overview(){
  $($('statusTall').offsetWidth?'tallKeys':'statusKeys').querySelector('button').focus?.()
 }
 function book(k=-1){
- reading=true;chosen=actions().includes(k)?k:-1
+ reading='skills';chosen=actions().includes(k)?k:-1
  $('statusPage').hidden=true
  const page=$('abilityPage')
  page.hidden=false
@@ -2763,7 +2916,7 @@ function book(k=-1){
   const [name,type]=moveInfo(hero,n),v=abilityValues(hero,n)
   return '<button data-move="'+n+'" style="color:'+(v.locked?'#afbdd1':moveTypes[type])+'" aria-pressed="'+(n===chosen)+'" onclick="statusUI.choose('+n+')">'+moveIcon(hero,n)+'<span>'+name+'<small>'+(v.locked?'Locked · 2 SP':v.willSleep?'💤 Sleep':type)+'</small></span></button>'
  }).join('')
- page.innerHTML='<div class=bookNav>'+btn('‹ Back','statusUI.close()')+btn('Overview','statusUI.overview()')+btn('Abilities','statusUI.book('+chosen+')','active')+'<div>'+names.map((n,j)=>btn(n,'statusUI.show('+j+')',j===hero?'active':'')).join('')+'</div></div><div class=bookBody><div class=bookHero><img alt="" src="'+faces[hero]+'"><h2>'+names[hero]+'</h2><small>'+jobs[hero]+' · Lv '+level()+'</small></div><div class=bookMoves>'+menu+'</div><div class=bookDetail tabindex="0" aria-live=polite>'+moveDetails(hero,chosen)+'</div></div>'
+ page.innerHTML=statusNav('skills')+'<div class=bookBody><div class=bookHero><img alt="" src="'+faces[hero]+'"><h2>'+names[hero]+'</h2><small>'+jobs[hero]+' · Lv '+level()+'</small></div><div class=bookMoves>'+menu+'</div><div class=bookDetail tabindex="0" aria-live=polite>'+moveDetails(hero,chosen)+'</div></div>'
  $('heroStatus').scrollTop=0
  page.querySelector('[aria-pressed=true]').focus?.({preventScroll:true})
 }
@@ -2806,26 +2959,26 @@ function show(i){
  if(hero<0){
   previous=document.activeElement
   const button=(label,x,y,w,h,action)=>'<button aria-label="'+label+'" onclick="statusUI.'+action+'" style="left:'+x/12+'%;top:'+y/7+'%;width:'+w/12+'%;height:'+h/7+'%"></button>'
-  $('statusKeys').innerHTML=button('Back',0,0,104,86,'close()')+button('Overview',104,0,146,86,'overview()')+button('Abilities',250,0,165,86,'book()')+names.map((n,j)=>button(n,582+120*j,0,118,86,'show('+j+')')).join('')+labels.map((n,j)=>button(n,374,342+43*j,410,43,'select('+j+')')).join('')+button('Support details',800,358,378,266,'details()')
+  $('statusKeys').innerHTML=button('Back',0,0,104,86,'close()')+button('Overview',104,0,126,86,'overview()')+button('Abilities',230,0,134,86,'book()')+button('Character Guide',364,0,206,86,'guide()')+names.map((n,j)=>button(n,582+120*j,0,118,86,'show('+j+')')).join('')+labels.map((n,j)=>button(n,374,342+43*j,410,43,'select('+j+')')).join('')+button('Support details',800,358,378,266,'details()')
   const tall=(label,x,y,w,h,action)=>button(label,x*1200/640,y*700/1490,w*1200/640,h*700/1490,action)
-  $('tallKeys').innerHTML=tall('Back',10,0,104,80,'close()')+tall('Overview',114,0,146,80,'overview()')+tall('Abilities',260,0,165,80,'book()')+names.map((n,j)=>tall(n,20+120*j,80,120,86,'show('+j+')')).join('')+labels.map((n,j)=>tall(n,15,635+64*j,610,64,'select('+j+')')).join('')+tall('Support details',6,1145,465,335,'details()')
+  $('tallKeys').innerHTML=tall('Back',10,0,104,80,'close()')+tall('Overview',114,0,126,80,'overview()')+tall('Abilities',240,0,134,80,'book()')+tall('Character Guide',374,0,206,80,'guide()')+names.map((n,j)=>tall(n,20+120*j,80,120,86,'show('+j+')')).join('')+labels.map((n,j)=>tall(n,15,635+64*j,610,64,'select('+j+')')).join('')+tall('Support details',6,1145,465,335,'details()')
   $('heroStatus').hidden=false
   $('heroStatus').scrollTop=0
   $($('statusTall').offsetWidth?'tallKeys':'statusKeys').querySelector('button').focus?.()
  }
- hero=i;row=-1;if(reading)book();else draw()
+ hero=i;row=-1;if(reading==='guide')guide();else if(reading)book();else draw()
 }
 function select(j){row=j;draw()}
 function close(){reading=false;$('abilityPage').hidden=true;$('statusPage').hidden=false;hero=-1;$('heroStatus').hidden=true;previous?.focus?.()}
 function key(e){
  if(e.key==='Escape'||e.key==='m')close()
  else if(['ArrowLeft','ArrowRight'].includes(e.key))show((hero+(e.key==='ArrowLeft'?4:1))%5)
- else if(reading&&['ArrowUp','ArrowDown'].includes(e.key)&&!e.target?.classList?.contains('bookDetail')){
+ else if(reading==='skills'&&['ArrowUp','ArrowDown'].includes(e.key)&&!e.target?.classList?.contains('bookDetail')){
   const keys=actions();choose(keys[(keys.indexOf(chosen)+(e.key==='ArrowUp'?-1:1)+keys.length)%keys.length])
   $('abilityPage').querySelector('[aria-pressed=true]').focus()
  }
  else if(reading&&e.key==='Tab'){
-  const buttons=[...$('abilityPage').querySelectorAll('button,[tabindex]')]
+  const buttons=[...$('abilityPage').querySelectorAll('button,[tabindex],summary')].filter(el=>!el.closest('details:not([open])')||el.tagName==='SUMMARY')
   buttons[(buttons.indexOf(document.activeElement)+(e.shiftKey?-1:1)+buttons.length)%buttons.length].focus()
  }else if(reading)return
  else if(['ArrowUp','ArrowDown'].includes(e.key))select((row<0?(e.key==='ArrowUp'?5:0):(row+(e.key==='ArrowUp'?5:1))%6))
@@ -2835,7 +2988,7 @@ function key(e){
  }else return
  e.preventDefault()
 }
-return {show,close,key,select,book,overview,choose,tree,details:()=>inspectSupport(hero,s.ally[hero]),active:()=>hero>=0}
+return {show,close,key,select,book,overview,choose,tree,guide,companion:id=>inspectSupport(hero,id,true),details:()=>inspectSupport(hero,s.ally[hero]),active:()=>hero>=0}
 })()
 prepareGame().then(()=>Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png",...revised.map(i=>portraitPaths[i])].map(load))).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,...portraits])=>{
  statusGem=gem
