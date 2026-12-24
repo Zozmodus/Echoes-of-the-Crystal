@@ -2103,9 +2103,9 @@ function oathMeter(tap=true){
 }
 function oathInfo(){
  const r=resolveNow(),next=5+5*Math.floor(r/5),live=mode==='fight'
- return oathMeter(false)+'<p>Barrier '+(live?b.sh[0]:0)+' / '+barrierCap(0)+' · Counter '+counterStatus()+' — '+(r>=10?'100% chance · '+reprisalRate(r)+'% of Shield Bash ('+reprisalDamage()+' damage) · '+(b.reprised?0:1)+'/1 left':'requires 10 Resolve')+'</p>'+
- '<p>'+(r===20?'Hold for full counters or spend 20 on a finisher.':(next-r)+' to '+oathState(next)+' · '+(20-r)+' to maximum')+'</p>'+
- '<p>At 10, 15 and 20 Resolve, counter for 50%, 75% and 100% of Shield Bash. Once per enemy phase, retaliate against the first attacker to damage Wolf or his barrier after reaching 10, including a hit that unlocks it. Physical, magical and group hits count. No stance required.</p>'+
+ const summary=live?oathMeter(false)+'<p>Barrier '+b.sh[0]+' / '+barrierCap(0)+' · Counter '+counterStatus()+' — '+(r>=10?'100% chance · '+reprisalRate(r)+'% of Shield Bash ('+reprisalDamage()+' damage) · '+(b.reprised?0:1)+'/1 left':'requires 10 Resolve')+'</p>'+
+ '<p>'+(r===20?'Hold for full counters or spend 20 on a finisher.':(next-r)+' to '+oathState(next)+' · '+(20-r)+' to maximum')+'</p>':'<p>Resolve builds during combat and resets after each battle. Wolf’s barrier capacity is '+barrierCap(0)+'.</p>'
+ return summary+'<p>At 10, 15 and 20 Resolve, counter for 50%, 75% and 100% of Shield Bash. Once per enemy phase, retaliate against the first attacker to damage Wolf or his barrier after reaching 10, including a hit that unlocks it. Physical, magical and group hits count. No stance required.</p>'+
  '<details><summary>How to gain Resolve</summary><p>Shield Bash +1 · Iron Oath or Night Wall +2 · Gate Crash or Defend +3 · Items +0.</p><p>Wolf absorbs +2 · Redirect +3 · Ally absorbs +1 each · Save an ally with a barrier +5. Incoming cap +6 per enemy phase. One absorption per recipient per attack.</p></details>'
 }
 function inspectResolve(){
@@ -3113,11 +3113,13 @@ for(let [x,y,s,t] of [[39,109,1,1],[341,109,-1,1],[39,411,1,-1],[341,411,-1,-1]]
 txt(a.name,190,464,46,white,700,'center','serif',295)
 txt(i?a.job:'Black Paladin',190,497,24,gold,600,'center')
 txt(roles[i]+' · '+turn,190,526,18,dim,500,'center','sans-serif',292)
-if(!i){
+if(i===0&&mode==='fight'){
  const r=resolveNow()
- txt('RESOLVE  '+r+'/20   ·   '+(mode==='fight'?oathState(r):'Battle start'),190,546,15,gold,700,'center')
+ txt('RESOLVE  '+r+'/20   ·   '+oathState(r),190,546,15,gold,700,'center')
  for(let j=0;j<20;j++)box(53+j*13+Math.floor(j/5)*5,552,11,8,j<r?oathColor(r):'#425979')
-}else box(52,550,276,1,'#496080');if(i)jewel(190,550,4,gold)
+}else{
+ box(52,550,276,1,'#496080');jewel(190,550,4,gold)
+}
 txt('LEVEL',49,593,16,dim,700);txt(String(level()).padStart(2,'0'),160,596,30,white,700,'right')
 box(178,566,1,36,'#496080');txt('SP',202,593,17,dim);txt(String(a.sp),316,596,30,aqua,700,'right')
 icon(6,395,115,2.5,'#fc807f');txt('HP',435,136,22,white)
