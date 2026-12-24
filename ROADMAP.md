@@ -64,9 +64,9 @@ Explore side quests, crafting, hidden treasure, optional bosses and Wolf’s per
 
 ## Combat development plan
 
-Design proposals only. Tune the values in practice before release. Develop Wolf first, then Ermagah, then Suspense. Include meter and guide updates with each hero. Follow with a party balance and mobile interface pass, then expand skill trees, equipment and Support Affinity.
+Wolf’s core Resolve update is in the game. Ermagah and Suspense remain planned, in that order. Include meter and guide updates with each hero. Follow with a party balance and mobile interface pass, then expand skill trees, equipment and Support Affinity.
 
-### Wolf · Resolve · pending gameplay approval
+### Wolf · Resolve · implemented
 
 The BLACK Paladin protects allies to earn Resolve. His shield and Bastion Plate let him stay in front. Prefer Nell for durability, Oro for offensive pressure or Una for sustained recovery.
 
@@ -82,7 +82,7 @@ The BLACK Paladin protects allies to earn Resolve. His shield and Bastion Plate 
 
 Award action points once on use. Count absorption once per recipient per enemy action, regardless of hit count. Cap all incoming gains together at 6 per enemy phase. Require actual absorption. Compare damage after mitigation to HP immediately before the hit to detect a save.
 
-**Level scaling under review.** Replace the fixed 65 cap for Wolf with 65 + 5 × (level − 1). Keep allies at 65 initially. Keep the existing level growth of +3 Attack and +1 Vitality per level in active barriers. Night Wall starts at 24 and Gate Crash at 28 with Oathkeeper and Nell. Add 30% of Attack above 21 and 70% of Vitality above 30, rounding the combined adjustment as today. Include gear, supports and talents once. Apply +2.5% per Resolve to active barriers using the meter before the action, round to nearest, then limit by remaining capacity. Include Iron Oath's unlocked self-barrier. Keep starting, passive, item and other heroes' barriers at their listed amounts. Preview effective gain and cap in combat, gear comparisons and status.
+**Level scaling.** Replace the fixed 65 cap for Wolf with 65 + 5 × (level − 1). Keep allies at 65 initially. Keep the existing level growth of +3 Attack and +1 Vitality per level in active barriers. Night Wall starts at 24 and Gate Crash at 28 with Oathkeeper and Nell. Add 30% of Attack above 21 and 70% of Vitality above 30, rounding the combined adjustment as today. Include gear, supports and talents once. Apply +2.5% per Resolve to active barriers using the meter before the action, round to nearest, then limit by remaining capacity. Include Iron Oath's unlocked self-barrier. Keep starting, passive, item and other heroes' barriers at their listed amounts. Preview effective gain and cap in combat, gear comparisons and status.
 
 **Shield Reprisal.** Once per enemy phase, Wolf automatically counters the first eligible enemy that damages his HP or barrier while he survives at 10+ Resolve. Check after awarding that action's Resolve. No stance requirement. Taunt still redirects eligible hits and Defend still mitigates damage. Include physical and magical attacks, single and multiple targets, full barrier absorption and future enemy damage ticks with a living source. Finish the incoming action before retaliating. Count a multi-hit sequence once. Only strike the attacker. Skip misses, zero damage, lethal hits, recoil, environmental damage and defeated sources. No turn cost, Resolve change from the counter itself, miss, critical hit, on-hit triggers or reaction chains. Resolve attacker defeat before continuing the queue or awarding victory.
 
@@ -99,9 +99,9 @@ Round to nearest. Use a short shield lunge for physical hits (about 0.75 s) and 
 **Oath Unbroken at 20.** Blue and gold shield glow and spectral wolves signal a choice. Hold for +50% barriers and full counters, or spend the turn and 20 points on one finisher.
 
 - Last Bastion grants 40 barrier to each living member before Resolve (+50% makes 60). Reduce physical damage by 25% and draw eligible strikes for two enemy phases including this one. Respect individual caps. Show a spectral fortress and five wolves.
-- Judgment of the Pack strikes all enemies for a proposed 175% of Gate Crash damage (already scaled with 60% Attack and 40% Vitality) plus half Wolf's current barrier. Snapshot once, then spend his entire barrier. Show a flying shield and charging pack. Tune base damage against groups and bosses.
+- Judgment of the Pack strikes all enemies for 175% of Gate Crash damage (already scaled with 60% Attack and 40% Vitality) plus half Wolf's current barrier. Snapshot once, then spend his entire barrier. Show a flying shield and charging pack. Tune base damage against groups and bosses.
 
-#### Resolve meter, guide and previews · first release proposal
+#### Resolve meter, guide and previews · first release
 
 - Put a tappable 20-plate meter below Wolf's HP and barrier on his command panel. Use a steel rim, gold wolf-head shield, dark empty plates and markers every five points. Keep green HP and cyan barrier distinct. Show the numeric count, state and counter readiness in text. Keep a miniature meter on Wolf's party card during other turns.
 - Show actual gains beside Wolf during existing animations. Signal thresholds, play a brief cue with spectral wolves on entering Oath Unbroken and disperse gold energy when spending it. Respect audio and motion settings. Avoid extra waits.

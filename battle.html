@@ -350,6 +350,33 @@ html:not(.isWide) .cards img{height:clamp(34px,12vw,63px);object-fit:contain} .s
 #worldUI .shieldList{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
 #supportDialog .compare table th{overflow-wrap:anywhere}
 #heroStatus #abilityPage .bookMoves img.shieldArt{width:clamp(24px,3.5cqw,44px);height:auto}
+.oathMeter,#panel button.oathMeter{display:flex;align-items:center;gap:6px;width:100%;padding:4px 6px;margin:3px 0;min-height:44px;background:linear-gradient(120deg,#182e54,#071428);border:1px solid #8eacd1;border-radius:6px;text-align:left;color:#ffe0a1;font:600 12px/1.25 system-ui}
+.oathMark svg{width:22px;display:block;color:#ffc657}
+.oathTrack{flex:1;min-width:0}
+.oathSide{font:600 11px/1.3 system-ui;color:#93eaff;text-align:right}
+.plates{display:flex;gap:1px;position:relative;overflow:hidden;margin-top:3px}
+.plates i{flex:1;height:10px;background:#061027;border-top:1px solid #677a97;clip-path:polygon(0 0,100% 0,100% 77%,50% 100%,0 77%)}
+.plates i:nth-child(5n):not(:last-child){margin-right:3px;box-shadow:inset -1px 0 #ffce6b}
+.plates i.lit{background:linear-gradient(#fff8,var(--fill) 35%,var(--fill) 70%,#263968);border-color:#cbe5ff}
+.plates.tier3 i.lit,.plates.tier4 i.lit{border-color:#ffc443}
+@media(prefers-reduced-motion:no-preference){.plates.tier4:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 39%,#fffe 50%,transparent 61%);animation:oathGlow 2s infinite}}
+@keyframes oathGlow{from{transform:translateX(-80%)}to{transform:translateX(80%)}}
+.cards .plates{gap:0;margin:1px 0}.cards .plates i{height:5px}.cards .plates i:nth-child(5n){margin-right:1px}
+.cards .plates i.lit{background:var(--fill)}
+#supportDialog summary{cursor:pointer;color:#ffda87;padding:9px 0}
+#panel[data-scene=fight]{overflow-y:auto}
+.bookMoves{overflow-y:auto;min-height:0}
+#panel .cards button{min-width:0}
+.cards .oathMini{display:block;cursor:pointer;font-size:10px;color:#ffda87;line-height:1.1;padding:2px 0}
+#panel .oathMeter .oathMark,#abilityPage .oathMeter .oathMark{flex:none}
+.oathMeter .oathSide{flex:none;text-align:right}
+#panel .commands button,#panel .actionList button{min-width:0;overflow-wrap:anywhere}
+#panel .actionList button:has(.oathUltimate){border-left-color:#ffd577;color:#ffdf93;background:linear-gradient(130deg,#3c4470,#18254b)}
+@container (height < 455px){
+ html.isWide #panel[data-scene=fight] .oathMeter{margin:2px 0;padding:3px 5px;font-size:11px}
+ html.isWide #panel[data-scene=fight] .row:has(+.oathMeter){flex-wrap:wrap;line-height:1.2;gap:2px}
+ html.isWide #panel[data-scene=fight] .commands:has(.inspectMove){margin-top:3px;gap:4px}
+}
 </style>
 
 <main><header><span class=brand>✦ Sections of the Crystal</span><div class=tools><button class=mini id=sound onclick="music()">Sound off</button><button class=mini id=expand onclick="toggleWide()"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>Fullscreen</span></button></div></header><div id=stage><canvas width=720 height=450 id=c></canvas><div id=caption></div></div><section id=panel>Gathering the party…</section><nav id=nav></nav><div id=log aria-live=polite></div><div id=supportDialog role=dialog aria-modal=true aria-labelledby=spiritName hidden></div><div id=heroStatus hidden role=dialog aria-modal=true aria-label="Character status"><div id=abilityPage hidden></div><div id=statusPage><canvas id=statusCanvas width=1200 height=700></canvas><canvas id=statusTall width=640 height=1490></canvas><div id=tallKeys></div><div id=statusKeys></div></div></div><div id=notice role=status></div><div id="worldUI"></div></main>
@@ -1245,14 +1272,14 @@ function shieldIcon(n){
  return '<img alt="" class=shieldArt src="'+shieldPicture(n).toDataURL()+'">'
 }
 // Anchor growth to level 1 with Oathkeeper and Nell, rounding only after weighting.
-function wolfTechnique(k,n=shieldRank()){
- const atk=attribute(0,0,s.ally[0],0,n)-21,vit=attribute(0,1,s.ally[0],0,n)-30
+function wolfTechnique(k,n=shieldRank(),id=s.ally[0],r=resolveNow()){
+ const atk=attribute(0,0,id,0,n)-21,vit=attribute(0,1,id,0,n)-30
  const boost=w=>Math.round((atk*w+vit*(10-w))/10)
  const t=j=>talent(0,j)
  if(k===-1)return {d:24+boost(7)+bonus(0,'basic'),protection:0}
- if(k===0)return {d:32+boost(7)+(t(10)?20:0),protection:t(12)?8:0}
- if(k===1)return {d:0,protection:24+boost(3)+(t(2)?10:0)+(t(7)?2:0)}
- return {d:56+boost(6)+(t(3)?18:0),protection:28+boost(3)+(t(14)?20:0)}
+ if(k===0)return {d:32+boost(7)+(t(10)?20:0),protection:oathBarrier(t(12)?8:0,r)}
+ if(k===1)return {d:0,protection:oathBarrier(24+boost(3)+(t(2)?10:0)+(t(7)?2:0),r)}
+ return {d:56+boost(6)+(t(3)?18:0),protection:oathBarrier(28+boost(3)+(t(14)?20:0),r)}
 }
 function ownedRanks(i,k){
  return [...new Set([0,...(s.owned?.[i]?.[k]||[]),s.equipment[i][k]])].sort((a,b)=>a-b)
@@ -1269,21 +1296,22 @@ function shieldChoice(n,store){
 }
 function shieldStats(n){
  const val=j=>attribute(0,j,s.ally[0],0,n),move=k=>wolfTechnique(k,n)
- return [val(0),val(1),val(4),cap(0,s.ally[0],n),move(-1).d,move(0).d,Math.min(65,move(1).protection),move(2).d,Math.min(65,move(2).protection)]
+ return [val(0),val(1),val(4),cap(0,s.ally[0],n),move(-1).d,move(0).d,Math.min(barrierCap(0),move(1).protection),move(2).d,Math.min(barrierCap(0),move(2).protection)]
 }
 function inspectShield(n,store=0){
  if(supportPreview||!wolfShields[n])return
  const readOnly=statusUI.active(),from=shieldRank(),same=n===from,own=ownedRanks(0,0).includes(n),item=wolfShields[n]
  if(readOnly?!same:mode!=='world'||sel!==0||(!own&&(!store||n>shopRank())))return
- const prev=shieldStats(same?0:from),next=shieldStats(n)
- const rows=['Attack','Vitality','Magic Defense','Max HP','Shield Bash','Iron Oath','Night Wall','Gate Crash','Self-shield'].map((label,k)=>{
+ const compareRank=x=>[...shieldStats(x),reprisalDamage(10,x),reprisalDamage(15,x),reprisalDamage(20,x),judgment(x)]
+ const prev=compareRank(same?0:from),next=compareRank(n)
+ const rows=['Attack','Vitality','Magic Defense','Max HP','Shield Bash','Iron Oath','Night Wall','Gate Crash','Self-shield','Counter 10','Counter 15','Counter 20','Judgment'].map((label,k)=>{
   const diff=next[k]-prev[k]
   return '<tr><th scope=row>'+label+'</th><td>'+prev[k]+'</td><td>'+next[k]+'</td><td class="'+(diff>0?'boost':diff<0?'decrease':'')+'">'+(diff>0?'+':'')+(diff||'—')+'</td></tr>'
  }).join('')
  const action=readOnly||same?'':own?btn('Equip','confirmShield()','gold'):btn('Buy & equip · '+costs[n]+' gold','confirmShield()','gold',s.gold<costs[n]||from>=n)
  const box=$('supportDialog')
  supportPreview={readOnly:true,shield:true,n,from,store,own,focus:document.activeElement}
- box.innerHTML='<div class=spiritPanel><div class=spiritBody tabindex="0"><div class=spiritHead>'+shieldIcon(n)+'<div><h2 id=spiritName>'+item.name+'</h2><small>'+item.tier+' shield · Wolf only'+(same?' · Equipped':'')+'</small></div></div><p><strong class=boost>'+shieldLine(n)+'</strong>'+(n?' · +'+2*item.stats[1]+' HP from Vitality':' · No attribute bonuses')+'</p><i>'+item.lore+'</i><div class=compareGrid><div class=compare><h3>'+(same?'Equipped effects':gearName(0,0)+' → '+item.name)+'</h3><table><thead><tr><th>Stat</th><th>'+(same?'Base':'Now')+'</th><th>'+(same?'Equipped':'Preview')+'</th><th>Change</th></tr></thead><tbody>'+rows+'</tbody></table></div></div><small>'+(same?'Base uses Oathkeeper with your current build. ':'')+'Barrier amounts start from zero and cap at 65.'+(!own&&from>=n?' The forge only sells upgrades.':!own&&s.gold<costs[n]?' You need '+(costs[n]-s.gold)+' more gold.':'')+'</small></div><div class=spiritActions>'+btn(action?'Cancel':'Close','dismissSupport()')+action+'</div></div>'
+ box.innerHTML='<div class=spiritPanel><div class=spiritBody tabindex="0"><div class=spiritHead>'+shieldIcon(n)+'<div><h2 id=spiritName>'+item.name+'</h2><small>'+item.tier+' shield · Wolf only'+(same?' · Equipped':'')+'</small></div></div><p><strong class=boost>'+shieldLine(n)+'</strong>'+(n?' · +'+2*item.stats[1]+' HP from Vitality':' · No attribute bonuses')+'</p><i>'+item.lore+'</i><div class=compareGrid><div class=compare><h3>'+(same?'Equipped effects':gearName(0,0)+' → '+item.name)+'</h3><table><thead><tr><th>Stat</th><th>'+(same?'Base':'Now')+'</th><th>'+(same?'Equipped':'Preview')+'</th><th>Change</th></tr></thead><tbody>'+rows+'</tbody></table></div></div><small>'+(same?'Base uses Oathkeeper with your current build. ':'')+'From empty · Wolf cap '+barrierCap(0)+' · allies 65 · Resolve '+resolveNow()+'/20. Judgment includes current barrier.'+(!own&&from>=n?' The forge only sells upgrades.':!own&&s.gold<costs[n]?' You need '+(costs[n]-s.gold)+' more gold.':'')+'</small></div><div class=spiritActions>'+btn(action?'Cancel':'Close','dismissSupport()')+action+'</div></div>'
  box.hidden=false;box.querySelector('button').focus?.()
 }
 function confirmShield(){
@@ -1333,9 +1361,10 @@ function supportValues(i,id){
  return [cap(i,id),...supportStats.map((_,j)=>attribute(i,j,id)),accuracy(i,id),criticalRate(i,id),dropRate(i,id)]
 }
 function supportTable(i,from,to){
- const a=supportValues(i,from),b=supportValues(i,to)
- const rows=['Max HP',...supportStats,'Basic hit','Critical','Loot'].map((label,k)=>{
-  const d=b[k]-a[k],unit=k>=7?'%':''
+ const values=id=>i?supportValues(i,id):[...supportValues(i,id),wolfTechnique(1,shieldRank(),id).protection,reprisalDamage(20,shieldRank(),id),judgment(shieldRank(),id)]
+ const a=values(from),b=values(to)
+ const rows=['Max HP',...supportStats,'Basic hit','Critical','Loot',...(i?[]:['Night Wall','Counter 20','Judgment'])].map((label,k)=>{
+  const d=b[k]-a[k],unit=k>=7&&k<=9?'%':''
   return '<tr><th scope=row>'+label+'</th><td>'+a[k]+unit+'</td><td>'+b[k]+unit+'</td><td class="'+(d>0?'boost':d<0?'decrease':'')+'">'+(d?(d>0?'+':'')+d+(unit?' pp':''):'—')+'</td></tr>'
  }).join('')
  return '<div class=compare><h3>'+names[i]+'</h3><p>'+(from<0?'':spiritsData[from].passive+' → ')+spiritsData[to].passive+'</p><table><thead><tr><th>Stat</th><th>'+(from<0?'Solo':sup[from][0])+'</th><th>'+sup[to][0]+'</th><th>Change</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
@@ -1371,7 +1400,7 @@ function confirmSupport(){
 function supportKey(e){
  if(e.key==='Escape'||e.key==='m'){e.preventDefault();dismissSupport()}
  else if(e.key==='Tab'){
-  const list=[...$('supportDialog').querySelectorAll('[tabindex],button')]
+  const list=[...$('supportDialog').querySelectorAll('[tabindex],button,summary')]
   if(list.length){e.preventDefault();list[(list.indexOf(document.activeElement)+(e.shiftKey?-1:1)+list.length)%list.length].focus()}
  }
 }
@@ -1520,25 +1549,109 @@ function randomPack(){
 }
 function storyStart(){line=0;fx=null;go('talk')}
 function backFromBattle(){
- if(b){clearAppetite();b.rage=0;b.rageFlash=null}
+ if(b){clearAppetite();resetOath();b.rage=0;b.rageFlash=null}
  const test=b?.kind==='test';simulated=0;training=false
  if(test)return lab()
  s.grace=8;save();roam()
 }
-function shield(j,x){if(b.hp[j])b.sh[j]=Math.min(65,b.sh[j]+x)}
+const resolveLimit=20
+const resolveNow=()=>mode==='fight'&&b?b.resolve||0:0
+const barrierCap=i=>i===0?65+5*(level()-1):65
+const oathState=r=>['Steadfast','Determined','Defiant','Unyielding','Oath Unbroken'][Math.floor(r/5)]
+const reprisalRate=r=>r===20?100:r>=15?75:r>=10?50:0
+const reprisalDamage=(r=resolveNow(),n=shieldRank(),id=s.ally[0])=>Math.round(wolfTechnique(-1,n,id).d*reprisalRate(r)/100)
+const oathBarrier=(v,r=resolveNow())=>Math.round(v*(40+r)/40)
+const judgment=(n=shieldRank(),id=s.ally[0],shield=mode==='fight'?b.sh[0]:0)=>Math.round(wolfTechnique(2,n,id).d*1.75+shield*.5)
+const oathPoints=k=>k===-1?1:k===-2||k===2?3:k===0||k===1?2:0
+const defendingParty=()=>b.hp[0]>0&&(b.guard||b.bastion>0)
+function resetOath(){
+ Object.assign(b,{resolve:0,bastion:0,reprised:false,absorbedPoints:0,oathFlash:null,oathFx:null,guard:false})
+}
+function earnResolve(points){
+ if(!b.hp[0]||points<=0)return
+ const before=b.resolve
+ b.resolve=Math.min(resolveLimit,before+points)
+ if(before===b.resolve)return
+ b.oathFlash={t:performance.now(),gain:b.resolve-before,r:b.resolve,threshold:Math.floor(before/5)!==Math.floor(b.resolve/5)}
+ if(b.resolve===20){tone(440);tone(659,.08);tone(880,.16)}
+}
+function strikeFoe(unit,amount,i){
+ if(!unit.hp)return
+ unit.hp=Math.max(0,unit.hp-amount)
+ if(!unit.hp){unit.slayer=i;unit.dropChance=dropRate(i)}
+}
+// Resolve all recipients before evaluating a reaction. The source stays selected until it finishes.
+async function receiveStrike(source,targets,magic,redirected=false){
+ let gains=redirected?3:0,hitWolf=false
+ for(const [j,dmg] of targets){
+  if(!b.hp[j]||!(dmg>0))continue
+  const before=b.hp[j],z=Math.min(b.sh[j],dmg)
+  b.sh[j]-=z;b.hp[j]=Math.max(0,before-dmg+z)
+  if(j===0)hitWolf=true
+  if(z>0)gains+=j===0?2:1+(dmg>=before&&b.hp[j]>0?5:0)
+  if(j===2&&!b.hp[j])clearAppetite()
+ }
+ if(!b.hp[0]){const left=b.bastion;resetOath();b.bastion=left;render();return}
+ const earned=Math.min(6-b.absorbedPoints,gains)
+ b.absorbedPoints+=earned;earnResolve(earned)
+ if(hitWolf&&source?.hp>0&&!b.reprised&&b.resolve>=10){
+  b.reprised=true
+  await oathAction(magic?1:0,source)
+ }else render()
+}
+const oathNames=['Shield Reprisal','Spectral Reprisal','Last Bastion','Judgment of the Pack']
+async function oathAction(kind,source){
+ const counter=kind<2,wall=kind===2,d=counter?reprisalDamage():wall?0:judgment()
+ const ms=[750,850,2110,2180][kind],t=performance.now()
+ b.oathFx={t,ms,kind,d,r:b.resolve,targets:counter?[source.index]:b.units.filter(o=>o.hp).map(o=>o.index)}
+ b.msg=oathNames[kind]+' · '+(wall?'+60 barrier':(counter?bestiary[source.id][0]:'All foes')+' −'+d)
+ if(kind===3||counter&&b.resolve===20){
+  for(const offset of kind===3?[0,.16,.3]:[0])if(ac){
+   const voice=ac.createOscillator(),gain=ac.createGain(),at=ac.currentTime+offset
+   voice.frequency.setValueAtTime(242,at);voice.frequency.exponentialRampToValueAtTime(574,at+.18);voice.frequency.exponentialRampToValueAtTime(301,at+.62)
+   gain.gain.setValueAtTime(.001,at);gain.gain.linearRampToValueAtTime(.036,at+.14);gain.gain.exponentialRampToValueAtTime(.001,at+.62)
+   voice.connect(gain);gain.connect(ac.destination);voice.start(at);voice.stop(at+.64)
+  }
+ }
+ tone([165,330,196,147][kind]);tone(wall?392:247,.1)
+ render()
+ await sleep(Math.max(0,t+ms*.56-performance.now()))
+ if(counter)strikeFoe(source,d,0)
+ else{
+  if(wall){
+   b.bastion=2
+   b.hp.forEach((hp,j)=>shield(j,oathBarrier(40)))
+  }else{
+   b.units.forEach(unit=>strikeFoe(unit,d,0))
+   b.sh[0]=0
+  }
+  b.resolve=0;b.oathFlash=null
+ }
+ tone(wall?523:98);tone(wall?784:196,.07);render()
+ await sleep(Math.max(0,t+ms-performance.now()))
+ b.oathFx=null
+}
+async function unleash(k){
+ if(mode!=='fight'||busy||statusUI.active()||supportPreview||b.i!==0||!b.hp[0]||b.resolve!==20||b.cmd!=='ability'||![3,4].includes(k))return
+ busy=true;b.cmd='main';$('panel').scrollTop=0
+ await oathAction(k-1)
+ await advanceTurn(0)
+}
+
+function shield(j,x){if(b.hp[j])b.sh[j]=Math.min(barrierCap(j),b.sh[j]+x)}
 function startWild(ids,kind='wild'){
  toast('');pendingFight=false;route=[];goal=null;hold=''
  if(kind!=='test')simulated=0
  training=kind==='test'
  let j=bestiary[ids[0]][10]
  b={j,kind,ids,cmd:'main',stock:training?[5,3,2]:s.bag.slice(),block:names.map(()=>false),hp:names.map((_,i)=>cap(i)),sh:names.map((_,i)=>(talent(0,18)?12:0)+(i===0&&talent(0,6)?22:0)+(i===0&&talent(0,8)?8:0)+(i===2&&talent(2,7)?10:0)),r:1,i:0,rage:0,hunger:0,nap:0,rest:0,restUsed:false,napStart:null,wakeStart:null,regen:names.map(()=>0),picking:false,ward:0,guard:false,msg:training?'Practice · no rewards':'Choose an action.',index:0}
- b.units=ids.map((id,index)=>({id,index,hp:bestiary[id][2],dot:[0,0]}))
+ resetOath();b.units=ids.map((id,index)=>({id,index,hp:bestiary[id][2],dot:[0,0]}))
  Object.defineProperties(b,{life:{get(){return this.units[this.index].hp},set(v){this.units[this.index].hp=v}},dot:{get(){return this.units[this.index].dot}}})
  b.i=beginRound();busy=false;fx=null;go('fight')
 }
 function currentEnemy(){return bestiary[b.ids[b.index]]}
 function aim(i){if(!b.units[i]?.hp)return;b.index=i;b.j=currentEnemy()[10]}
-function selectEnemy(i){if(busy)return;aim(i);render()}
+function selectEnemy(i){if(supportPreview||busy)return;aim(i);render()}
 function targets(){
  if(b.units.length===1)return ''
  return '<div class=enemyline>'+b.units.map(({hp,id},i)=>btn(String.fromCharCode(65+i)+' '+bestiary[id][0]+' · '+hp,'selectEnemy('+i+')',i===b.index?'on':'',busy||!hp)).join('')+'</div>'
@@ -1550,7 +1663,7 @@ function outcome(win){
 }
 function finish(win){
  if(b.finished)return
- b.finished=true;b.rage=0;b.rageFlash=null
+ b.finished=true;resetOath();b.rage=0;b.rageFlash=null
  busy=false;fx=null
  if(win&&!training){
  let old=level(),sum=k=>b.ids.reduce((n,id)=>n+bestiary[id][k],0)
@@ -1585,10 +1698,11 @@ async function advanceTurn(i){
  b.ticking=null
  if(!b.life)continue
  if(!b.hp.some(Boolean))return finish(false)
+ let original=(b.r+1+b.index)%5;while(!b.hp[original])original=(original+1)%5
  let a=target();while(!b.hp[a])a=(a+1)%5
  b.msg=currentEnemy()[0]+' · '+currentEnemy()[8]+' → '+(aoe()?'party':names[a])
  let ms=mobTime();fx={i:5,a,t:performance.now(),msg:aoe()?'Magic −'+partyDamageRange():'−'+incoming(a)};tone(82);tone(65,ms*.00053);render();await sleep(ms);fx=null
- b.hp.forEach((x,j)=>{if(x&&(aoe()||j===a)){let dmg=incoming(j),z=Math.min(b.sh[j],dmg);b.sh[j]-=z;b.hp[j]=Math.max(0,x-dmg+z);if(j===2&&!b.hp[j])clearAppetite()}})
+ await receiveStrike(unit,b.hp.flatMap((hp,j)=>hp&&(aoe()||j===a)?[[j,incoming(j)]]:[]),aoe(),!aoe()&&a===0&&original!==0)
  if(!b.hp.some(Boolean))return finish(false)
  }
  if(!b.units.some(o=>o.hp))return finish(true)
@@ -1602,13 +1716,13 @@ async function advanceTurn(i){
  })
  if(blooms.length){b.msg='Spring Howl · '+blooms.map(({j,gain})=>names[j]+' +'+gain).join(' · ');b.bloom={start:performance.now(),blooms};tone(660);render();await sleep(780);b.bloom=null}
  await endHungerRound()
- b.block.fill(false);b.ward=Math.max(0,b.ward-1);b.guard=false;b.r++;next=beginRound()
+ b.reprised=false;b.absorbedPoints=0;b.bastion=Math.max(0,b.bastion-1);b.block.fill(false);b.ward=Math.max(0,b.ward-1);b.guard=false;b.r++;next=beginRound()
  }
  if(next===2&&b.nap){
   b.i=2;b.msg='Keanu · Food Coma · Turn skipped';render();await sleep(680)
   return advanceTurn(2)
  }
- b.i=next;busy=false;render()
+ b.i=next;busy=false;$('panel').scrollTop=0;render()
 }
 
 const creatureTiming=[
@@ -1859,7 +1973,7 @@ function skillPower(i,k,rage=currentRage()){
  return attribute(i,i<2||i===4&&k===1?0:3,s.ally[i],rage)-15
 }
 const btn=(t,fn,cl='',off=false)=>'<button class="'+cl+'" onclick="'+fn+'" '+(off?'disabled':'')+'>'+t+'</button>',bar=(n,m)=>'<div class=bar><div style="width:'+100*n/m+'%"></div></div>',pic=i=>'<img class=portrait src="'+faces[i]+'">',go=m=>{if(m==='home'){lab();return}root.classList.remove('explore');mode=m;render()},start=()=>{line=0;go('talk')},next=()=>{if(++line<talks[s.chapter].length)render();else if(s.chapter===3){s.won=true;save();roam();toast('Chapter complete · All forty aboard')}else battle(s.chapter)}
-function cards(fight=false){return '<div class=cards>'+names.map((n,i)=>btn((fight&&i===2&&(b.nap||b.rest)?'<span class=napIcon>'+(b.nap?'Zzz':'✦ '+b.rest)+'</span>':'')+(fight&&b.block[i]?'<span class=blocked>½</span>':'')+(fight&&b.regen[i]?'<span class=sprout>✿ '+b.regen[i]+'</span>':'')+'<img src="'+faces[i]+'">'+n+(fight?bar(b.hp[i],cap(i))+'<small>'+b.hp[i]+(b.sh[i]?' +'+b.sh[i]:'')+'</small>':'<small>'+s.sp[i]+' SP</small>'),fight?'openStatus('+i+')':'sel='+i+';render()',i===(fight?b.i:sel)?'on':'',fight&&busy)).join('')+'</div>'}
+function cards(fight=false){return '<div class=cards>'+names.map((n,i)=>btn((fight&&i===2&&(b.nap||b.rest)?'<span class=napIcon>'+(b.nap?'Zzz':'✦ '+b.rest)+'</span>':'')+(fight&&b.block[i]?'<span class=blocked>½</span>':'')+(fight&&b.regen[i]?'<span class=sprout>✿ '+b.regen[i]+'</span>':'')+'<img src="'+faces[i]+'">'+n+(fight?bar(b.hp[i],cap(i))+'<small>'+b.hp[i]+(b.sh[i]?'<span style="color:#87edff"> +'+b.sh[i]+'</span>':'')+'</small>'+(i===0?'<span class=oathMini onclick="event.stopPropagation();inspectResolve()">R '+resolveNow()+'/20'+plates(resolveNow())+'</span>':''):'<small>'+s.sp[i]+' SP</small>'),fight?'openStatus('+i+')':'sel='+i+';render()',i===(fight?b.i:sel)?'on':'',fight&&busy)).join('')+'</div>'}
 function render(){if(mode==='world')return
 let h='',ch=s.chapter,i=sel,capText=mode==='talk'?['Lantern Span','Frostpine Aviary','Hour Gate','Bellwater Ferry'][ch]:mode==='win'||mode==='loss'?currentEnemy()[0]:places[Math.min(2,ch)],menu=['home','tree','allies'].includes(mode)
 $('nav').innerHTML=menu?['Journey','Skills','Support'].map((n,j)=>btn(n,"go('"+['home','tree','allies'][j]+"')",mode===['home','tree','allies'][j]?'on':'')).join(''):''
@@ -1889,7 +2003,7 @@ function cache(){s.cache=true;s.sp=s.sp.map(x=>x+1);save();render()}
 function learn(k){s.sp[sel]--;s.nodes[sel]|=1<<k;save();tone(800);render()}
 function equip(j){let old=s.ally.indexOf(j);if(old>=0)s.ally[old]=s.ally[sel];s.ally[sel]=j;save();render()}
 function battle(j){startWild([[2],[4],[8]][j],'story')}
-const aoe=()=>b.r%2===0,enemyD=()=>aoe()?Math.round(currentEnemy()[4]*(b.ward?.6:1)):currentEnemy()[3],target=()=>b.guard&&b.hp[0]?0:((b.r+1+b.index)%5)
+const aoe=()=>b.r%2===0,enemyD=()=>aoe()?Math.round(currentEnemy()[4]*(b.ward?.6:1)):currentEnemy()[3],target=()=>defendingParty()?0:((b.r+1+b.index)%5)
 const chance=()=>Math.min(100,accuracy(1)+(s.ally[1]===1?15:0)+(talent(1,2)?10:0)+(talent(1,0)?3:0))
 function pickAlly(){
  return '<label>Spring Howl · Choose an ally</label><h2>+'+(abilityValues(4,2).regen)+' HP per round</h2><div class=line>Heals after each of '+abilityValues(4,2).rounds+' rounds. Recasting refreshes the duration.</div><div id=choose>'+names.map((n,i)=>btn('<img src="'+faces[i]+'"><span>'+n+'<small>'+(b.hp[i]?b.hp[i]+' / '+cap(i)+' HP':'Fallen')+(b.regen[i]?'<br>✿ '+b.regen[i]+' left':'')+'</small></span>','act(2,'+i+')','',!b.hp[i])).join('')+btn('Cancel','b.picking=false;render()')+'</div>'
@@ -1966,16 +2080,72 @@ function serveLunch(ally,meal){
 }
 
 const attackValue=(i,burning=false,rage=currentRage())=>i===0?wolfTechnique(-1).d:attribute(i,0,s.ally[i],rage)+3+bonus(i,'basic')+(i===3&&burning&&talent(3,12)?10:0)
-const incoming=j=>Math.max(1,Math.ceil((enemyD()-Math.floor(attribute(j,aoe()?4:1)/3)-bonus(j,'def')-2*s.equipment[j][1])/(b.block[j]?2:1)))
+const incoming=j=>Math.max(1,Math.ceil((enemyD()-Math.floor(attribute(j,aoe()?4:1)/3)-bonus(j,'def')-2*s.equipment[j][1])*(!aoe()&&b.bastion?.75:1)/(b.block[j]?2:1)))
 function partyDamageRange(){
  const hits=b.hp.flatMap((hp,j)=>hp?[incoming(j)]:[])
  if(!hits.length)return '0'
  const low=Math.min(...hits),high=Math.max(...hits)
  return low===high?String(low):low+'–'+high
 }
-function openCmd(cmd){if(busy||mode!=='fight')return;b.cmd=cmd;b.picking=false;$('panel').scrollTop=0;render()}
+function openCmd(cmd){if(supportPreview||busy||mode!=='fight')return;b.cmd=cmd;b.picking=false;$('panel').scrollTop=0;render()}
 function chooseItem(n){if(!busy&&b.stock[n]){b.item=n;openCmd('target')}}
 function itemOK(n,j){return n===2?b.hp[j]===0:b.hp[j]>0&&b.hp[j]<cap(j)}
+const oathGlyph=[257,387,455,511,511,254,108,56,16]
+const oathColor=r=>['#4686ca','#3882f8','#71cdff','#72ceff','#ffca55'][Math.floor(r/5)]
+function plates(r){
+ return '<span class="plates tier'+Math.floor(r/5)+'" style="--fill:'+oathColor(r)+'">'+Array.from({length:20},(_,j)=>'<i'+(j<r?' class=lit':'')+'></i>').join('')+'</span>'
+}
+const counterStatus=()=>resolveNow()<10?'Locked':b.reprised?'Used':'Ready'
+function oathMeter(tap=true){
+ const r=resolveNow(),live=mode==='fight'
+ const face='<span class=oathMark>'+pixelGlyph(oathGlyph)+'</span><span class=oathTrack><strong>Resolve '+r+'/20 · '+oathState(r)+'</strong>'+plates(r)+'</span><span class=oathSide>+'+r*2.5+'% barrier<br>'+(r>=10?'⚔ ':'')+counterStatus()+'</span>'
+ return tap?'<button class=oathMeter onclick="inspectResolve()" '+(busy?'disabled':'')+'>'+face+'</button>':'<div class=oathMeter>'+face+'</div>'
+}
+function oathInfo(){
+ const r=resolveNow(),next=5+5*Math.floor(r/5),live=mode==='fight'
+ return oathMeter(false)+'<p>Barrier '+(live?b.sh[0]:0)+' / '+barrierCap(0)+' · Counter '+counterStatus()+' — '+(r>=10?'100% chance · '+reprisalRate(r)+'% of Shield Bash ('+reprisalDamage()+' damage) · '+(b.reprised?0:1)+'/1 left':'requires 10 Resolve')+'</p>'+
+ '<p>'+(r===20?'Hold for full counters or spend 20 on a finisher.':(next-r)+' to '+oathState(next)+' · '+(20-r)+' to maximum')+'</p>'+
+ '<p>At 10, 15 and 20 Resolve, counter for 50%, 75% and 100% of Shield Bash. Once per enemy phase, retaliate against the first attacker to damage Wolf or his barrier after reaching 10, including a hit that unlocks it. Physical, magical and group hits count. No stance required.</p>'+
+ '<details><summary>How to gain Resolve</summary><p>Shield Bash +1 · Iron Oath or Night Wall +2 · Gate Crash or Defend +3 · Items +0.</p><p>Wolf absorbs +2 · Redirect +3 · Ally absorbs +1 each · Save an ally with a barrier +5. Incoming cap +6 per enemy phase. One absorption per recipient per attack.</p></details>'
+}
+function inspectResolve(){
+ if(mode!=='fight'||busy||supportPreview||statusUI.active())return
+ cancelMoveHold()
+ supportPreview={readOnly:true,focus:document.activeElement}
+ const box=$('supportDialog')
+ box.innerHTML='<div class=spiritPanel><div class=spiritBody tabindex="0"><h2 id=spiritName>Wolf · Resolve</h2>'+oathInfo()+'<p>Oath Unbroken unlocks Last Bastion and Judgment of the Pack.</p></div><div class=spiritActions>'+btn('Close','dismissSupport()')+'</div></div>'
+ box.hidden=false;box.querySelector('button').focus?.()
+}
+function oathHint(k){
+ const r=resolveNow()
+ return 'Resolve '+r+' → '+Math.min(20,r+oathPoints(k))
+}
+function oathDetail(k){
+ const wall=k===3,passive=k===5
+ return '<h2>'+(passive?'Shield Reprisal':oathNames[k-1])+'</h2>'+oathInfo()+(passive?
+ '<p>Automatic physical damage against a surviving attacker. No cost, critical hits, misses or chained reactions. Wolf must survive. Enemy damage over time requires a living source.</p>':
+ '<p class=mechanic>Oath Unbroken · '+(resolveNow()===20?'Ready':'Requires 20 Resolve')+' · Spend one action and 20 Resolve.</p>'+(wall?
+ '<p>All living allies gain up to 60 barrier (40 + 50%). Take 25% less physical damage and draw single strikes to Wolf for two enemy phases, including this one.</p>'+barrierPreview(60,true):
+ '<p>Hit every enemy for '+judgment()+' physical damage each. Uses 175% of Gate Crash plus half the current barrier. Spends all '+(mode==='fight'?b.sh[0]:0)+' barrier. No critical hit.</p>'))
+}
+function barrierPreview(value,all){
+ if(mode!=='fight')return ''
+ return b.hp.map((hp,j)=>{
+  if(!hp||j&&!all)return ''
+  const now=b.sh[j],end=Math.min(barrierCap(j),now+value)
+  return names[j]+' '+now+' → '+end+'/'+barrierCap(j)+' (+'+(end-now)+', '+(value-end+now)+' excess)'
+ }).filter(Boolean).join('<br>')
+}
+function oathGuide(){
+ return oathInfo()+'<p>Start at zero. Keep points through waves. Falling or leaving battle resets Resolve. Each point adds 2.5% to active barriers before the action earns points. Gear, levels and support count once. Wolf starts at 65 capacity and gains 5 per level. Allies cap at 65.</p>'+
+ guideTable(['Action','Resolve'],[['Shield Bash','+1'],['Iron Oath / Night Wall','+2'],['Gate Crash / Defend','+3'],['Wolf absorbs / redirects','+2 / +3'],['Ally absorbs / saved','+1 each / +5']])+
+ '<p><b>Oath Unbroken</b> · Hold at 20 for +50% barriers and full counters, or spend a turn and all points.</p><p>Last Bastion grants up to 60 barrier each, reduces physical damage 25% and draws strikes for two phases. Judgment of the Pack spends your barrier to deal '+judgment()+' damage to each enemy with your current build.</p><p>Compare shields for Vitality and Attack. Choose Nell for survival, Oro for counter damage or Una for recovery. See Abilities for live previews.</p>'
+}
+function oathButtons(){
+ if(b.i!==0||b.resolve!==20)return ''
+ return [3,4].map(k=>moveButton(k,'<span class=oathUltimate>✦ '+oathNames[k-1]+'</span><small>−20 Resolve · '+(k===3?'60 barrier each':judgment()+' to all')+'</small>','unleash('+k+')')).join('')
+}
+
 function combat(){
  if(b.picking)return b.i===2?lunchOptions():pickAlly()
  let i=b.i,cmd=b.cmd,back=btn('‹ Back',"openCmd('main')",'mini')
@@ -1991,22 +2161,22 @@ function combat(){
  }).join('')+'</div>'
  const stats='<small>'+(i===1?'':'Rage '+b.rage+'/20 · ')+(i===2?'':b.nap?'💤 Asleep':b.rest?'Rested ×'+b.rest:'Hunger '+b.hunger+'/20')+(b.dot[0]?' · Burn '+b.dot[0]:'')+(b.dot[1]?' · Blight '+b.dot[1]:'')+'</small>'
  if(cmd==='ability'){
- let note=['Shields stack to 65. Taunt draws single strikes.','Misses build Rage. Each point adds 2.5% ATK.','At 20, sleep one turn. Wake with +20% stats for two turns.','Burn and blight tick at round end. Recast to refresh.','Roar reduces party magic damage taken by 40%.'][i]
- return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===1?rageMeter(b.rage):i===2?hungerMeter(b.hunger):'')+'<div class=line>'+note+'</div><div class=actionList>'+skills[i].map(([n,d],k)=>{
+ let note=['Barrier '+b.sh[0]+'/'+barrierCap(0)+' · Taunt draws strikes. Finishers at 20.','Misses build Rage. Each point adds 2.5% ATK.','At 20, sleep one turn. Wake with +20% stats for two turns.','Burn and blight tick at round end. Recast to refresh.','Roar reduces party magic damage taken by 40%.'][i]
+ return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===0?oathMeter():i===1?rageMeter(b.rage):i===2?hungerMeter(b.hunger):'')+'<div class=line>'+note+'</div><div class=actionList>'+skills[i].map(([n,d],k)=>{
  const a=abilityValues(i,k)
  const text=a.locked?'Locked · 2 SP':i===2?(k===1?'Heal '+a.v+' / '+a.selfHeal:a.d+' dmg')+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit':i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?' · Taunt':''):a.v?'Heal all '+a.v:a.protection?'Shield all '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−40% magic · '+a.rounds+' rounds'
- return moveButton(k,'<span>'+moveInfo(i,k)[0]+'</span><small>'+text+'</small>','act('+k+')',a.locked)
- }).join('')+'</div><small class=baseNote>Tap an available ability to use it.</small>'
+ return moveButton(k,'<span>'+moveInfo(i,k)[0]+'</span><small>'+text+(i===0&&!a.locked?' · '+oathHint(k):'')+'</small>','act('+k+')',a.locked)
+ }).join('')+oathButtons()+'</div><small class=baseNote>Tap an available ability to use it.</small>'
  }
  let a=target();if(b.hp.some(Boolean))while(!b.hp[a])a=(a+1)%5
  const warning=b.ids[b.index]===8&&b.r%3===0?' · '+(b.dot[0]?'Rewind blocked':'Burn stops rewind'):''
  let range=partyDamageRange()
  let forecast=aoe()?'Magic · '+range+' to all':'Strike · '+incoming(a)+' → '+names[a]
- return '<label class=forecast>Round '+b.r+' · '+forecast+warning+'</label>'+cards(true)+'<div class=box id=info>'+b.msg+'</div><div class=row><b>'+names[i]+'</b>'+stats+'</div>'+(i===1?rageMeter(b.rage):i===2?hungerMeter(b.hunger):'')+'<div class=commands>'+
- moveButton(-1,'Attack<small>'+attackValue(i,b.dot[0])+' dmg · '+accuracy(i)+'%'+(i===2?'<br>'+hungerHint(-1):'')+'</small>','common(0)')+btn('Ability<small>'+jobs[i]+'</small>',"openCmd('ability')",'gold',busy)+moveButton(-2,'Defend<small>Half damage'+(i===2?' · '+hungerHint(-2):' this round')+'</small>','common(1)')+btn('Use Items<small>'+b.stock.reduce((a,x)=>a+x,0)+' remaining'+(i===2?' · '+hungerHint(-3):'')+'</small>',"openCmd('items')",'',busy)+btn('Escape',"openCmd('escape')",'',busy)+'</div>'
+ return '<label class=forecast>Round '+b.r+' · '+forecast+(b.bastion?' · Bastion ×'+b.bastion:'')+warning+'</label>'+cards(true)+'<div class=box id=info>'+b.msg+'</div><div class=row><b>'+names[i]+(i===0?' · Barrier '+b.sh[0]+'/'+barrierCap(0):'')+'</b>'+stats+'</div>'+(i===0?oathMeter():i===1?rageMeter(b.rage):i===2?hungerMeter(b.hunger):'')+'<div class=commands>'+
+ moveButton(-1,'Attack<small>'+attackValue(i,b.dot[0])+' dmg · '+accuracy(i)+'%'+(i===0?'<br>'+oathHint(-1):i===2?'<br>'+hungerHint(-1):'')+'</small>','common(0)')+btn('Ability<small>'+jobs[i]+'</small>',"openCmd('ability')",'gold',busy)+moveButton(-2,'Defend<small>Half damage'+(i===0?'<br>'+oathHint(-2):i===2?' · '+hungerHint(-2):' this round')+'</small>','common(1)')+btn('Use Items<small>'+b.stock.reduce((a,x)=>a+x,0)+' remaining'+(i===2?' · '+hungerHint(-3):'')+'</small>',"openCmd('items')",'',busy)+btn('Escape',"openCmd('escape')",'',busy)+'</div>'
 }
 async function common(type,ally){
- if(statusUI.active()||busy||mode!=='fight'||b.i===2&&b.nap||b.picking)return
+ if(supportPreview||statusUI.active()||busy||mode!=='fight'||b.i===2&&b.nap||b.picking)return
  if(![0,1,2].includes(type))return
  let i=b.i,d=0,msg='',n=b.item,vitality
  if(type===2){
@@ -2033,6 +2203,7 @@ async function common(type,ally){
   if(type===2){if(ally===2&&!b.hp[2])clearAppetite();b.hp[ally]=vitality}
   if(i===2&&type===0&&talent(2,8))heal(i,6)
   if(i===1&&type===0&&msg==='Miss')lilyMiss(-1)
+  if(i===0&&type!==2)earnResolve(type?3:1)
   if(i===0&&type===0&&talent(0,0))shield(0,4)
   if(i===0&&type===1&&talent(0,4))b.hp.forEach((_,j)=>shield(j,5))
  })
@@ -2114,7 +2285,7 @@ function abilityValues(i,k,live=mode==='fight'){
  if(k===-1){d=attackValue(i,burn,rage);hit=accuracy(i)}
  if(k>=0){
   let p=i===0?0:skillPower(i,k,rage)
-  if(i===0)({d,protection}=wolfTechnique(k))
+  if(i===0)({d,protection}=wolfTechnique(k,shieldRank(),s.ally[0],live?resolveNow():0))
   if(i===1){
    hit=chance()
    if(k===1)d=16+p+(t(10)?22:0)
@@ -2146,7 +2317,7 @@ function abilityValues(i,k,live=mode==='fight'){
 }
 
 async function act(k,ally){
-if(statusUI.active()||busy||mode!=='fight'||b.i===2&&b.nap)return
+if(supportPreview||statusUI.active()||busy||mode!=='fight'||b.i===2&&b.nap)return
 if(!Number.isInteger(k)||!skills[b.i]?.[k]||k===2&&!has(b.i,2))return
 if(b.i===2&&k===1){
  const solo=b.hp.every((v,j)=>j===2||!v)
@@ -2188,6 +2359,7 @@ fx={i,k,a:ally,t:performance.now(),msg,d};if(i===0)wolfAudio(k);else castAudio(i
  if(v||partyHeal)b.hp.forEach((_,j)=>heal(j,v+partyHeal))
  if(partyShield)b.hp.forEach((_,j)=>shield(j,partyShield))
  if(protection)b.hp.forEach((_,j)=>{if(k===1||j===0)shield(j,protection)})
+ if(i===0)earnResolve(oathPoints(k))
  if(i===3&&k!==1)b.dot[k/2]=rounds
 })
 if(i===2)await keanuTurn(k)
@@ -2654,7 +2826,7 @@ function paintRest(g,x,y,t){
 
 const statusFaces=[],statusGuardians=[]
 let statusGem
-function openStatus(i=s.leader){if(mode==='world'||mode==='fight'&&!busy)statusUI.show(i)}
+function openStatus(i=s.leader){if(!supportPreview&&(mode==='world'||mode==='fight'&&!busy))statusUI.show(i)}
 const moveTypes={Physical:'#ff9786',Magic:'#d3acff',Healing:'#89efac',Protection:'#86c4ff',Hybrid:'#ffb16a',Utility:'#ffdb83'}
 const moveCards=[
  [['Iron Oath','Physical',26,'Charge behind the shield and draw single strikes for the rest of this round.'],['Night Wall','Protection',18,'Plant the shield to raise a barrier for every living ally and draw single strikes this round.'],['Gate Crash','Physical',50,'Channel spectral wolves through the shield, charge one foe and gain a barrier. Draw single strikes this round.']],
@@ -2663,7 +2835,7 @@ const moveCards=[
  [['Cinder Ink','Magic',18,'Ignite the target. Burn prevents Vesper’s rewind.'],['Dark Star','Magic',34,'Deal extra damage to a burning target without consuming Burn.'],['Slow Eclipse','Magic',34,'Inflict Blight. It stacks with Burn.']],
  [['Banana Toss','Healing',27,'Take chimp form and restore HP to all living allies.'],['Briar Grip','Physical',30,'Take orangutan form and crush one foe.'],['Spring Howl','Healing',22,'Take wolf form and restore HP after each enemy phase. Recasting refreshes the duration.'],['Silverback Roar','Utility',40,'Take silverback form to reduce incoming party magic damage by 40%.']]
 ]
-const moveInfo=(i,k)=>k===-1&&i===0?['Shield Bash','Physical',24,'Drive the reinforced edge of the shield into one enemy.']:k===-1?['Attack','Physical',initialStats[i][0]+3,'Make a basic physical attack.']:k===-2?['Defend','Protection',50,'Halve incoming damage for the rest of this round.']:moveCards[i][k]
+const moveInfo=(i,k)=>i===0&&k>=3?[k===5?'Shield Reprisal':oathNames[k-1],k===3?'Protection':'Physical']:k===-1&&i===0?['Shield Bash','Physical',24,'Drive the reinforced edge of the shield into one enemy.']:k===-1?['Attack','Physical',initialStats[i][0]+3,'Make a basic physical attack.']:k===-2?['Defend','Protection',50,'Halve incoming damage for the rest of this round.']:moveCards[i][k]
 // Nine pixels per row. Each silhouette has a bright upper edge.
 const moveArt=[
  [3,7,14,28,184,112,56,72,128],[56,254,254,238,238,108,124,56,16],
@@ -2674,6 +2846,7 @@ const moveArt=[
  [4,12,12,28,60,248,240,96,0],[0,68,170,170,16,56,124,238,68],[130,198,254,124,214,124,56,40,16],[16,56,84,146,146,84,56,16,146]
 ]
 function moveIcon(i,k){
+ if(!i&&k>=3)return pixelGlyph(k===4?oathGlyph:k===3?[341,511,511,186,186,511,495,455,455]:[257,130,68,40,16,170,198,170,257])
  if(i===0&&k===-1)return shieldIcon(shieldRank())
  const rows=moveArt[k===-1?0:k===-2?1:2+3*i+k]
  return pixelGlyph(rows)
@@ -2687,6 +2860,7 @@ function pixelGlyph(rows){
  return '<svg viewBox="0 0 9 9" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="'+path+'"/><path fill="#fff4d6" d="'+shine+'"/></svg>'
 }
 function moveDetails(i,k){
+ if(!i&&k>=3)return oathDetail(k)
  const live=mode==='fight',a=abilityValues(i,k),[name,type,base,desc]=moveInfo(i,k),t=n=>talent(i,n)
  const group=i===0&&k===1||i===4&&(k===0||k===3)
  const target=i===2&&k===1?'Keanu + one ally':k===-2?'Self':group?'All allies':i===4&&k===2?'One living ally':'One enemy'
@@ -2718,8 +2892,16 @@ function moveDetails(i,k){
  if(i===0){
   if(k===2)add('Barrier scaling','30% ATK + 70% VIT')
   add('Shield',gearName(0,0))
-  notes.push('Shields absorb damage and stack up to 65. Taunt leaves party-wide magic unchanged.')
-  if(live)add('Shield now',b.sh[0]+' / 65'+(b.guard?' · Taunting':''))
+  add('Resolve',oathHint(k))
+  add('Barrier bonus','+'+resolveNow()*2.5+'%')
+  add('Counter',counterStatus()+' · '+reprisalDamage()+' dmg')
+  if(k>=0)add('Taunt','Through this round')
+  notes.push('Wolf caps at '+barrierCap(0)+', allies at 65. Taunt draws single strikes. Absorption and redirects can add Resolve during the enemy phase.')
+  if(live)add('Barrier now',b.sh[0]+' / '+barrierCap(0)+(defendingParty()?' · Taunting':''))
+  if(a.protection){
+   add('Before Resolve',wolfTechnique(k,shieldRank(),s.ally[0],0).protection)
+   if(live)notes.push('<br>'+barrierPreview(a.protection,k===1))
+  }
  }
  if(i===1){
   add('Attack before Rage',attribute(1,0,s.ally[1],0))
@@ -2761,11 +2943,11 @@ function cancelMoveHold(){
  heldMove=null
 }
 function startMoveHold(e,k){
- if(busy||mode!=='fight'||statusUI.active()||e.button!==0||e.isPrimary===false)return
+ if(supportPreview||busy||mode!=='fight'||statusUI.active()||e.button!==0||e.isPrimary===false)return
  cancelMoveHold()
  const node=e.currentTarget,actor=b.i,turn=b
  const timer=setTimeout(()=>{
-  if(!busy&&mode==='fight'&&turn===b&&actor===b.i&&node.isConnected&&!statusUI.active()){
+  if(!supportPreview&&!busy&&mode==='fight'&&turn===b&&actor===b.i&&node.isConnected&&!statusUI.active()){
    node.dataset.inspected='1'
    statusUI.show(actor);statusUI.book(k)
   }
@@ -2787,15 +2969,15 @@ function moveButton(k,label,action,unavailable=false){
 }
 
 const guideEntries=[
- {color:'#96cbff',icon:[56,254,511,495,495,238,124,56,16],theme:'Shields & Taunt',
+ {color:'#96cbff',icon:[56,254,511,495,495,238,124,56,16],theme:'Resolve & Shield Reprisal',
  quote:'Stand behind me. Particularly if you intend to survive.',
  role:'Wolf fights exclusively with shields. Shield Bash and Iron Oath turn Attack and Vitality into physical damage. Watch the forecast before deciding whether to attack or build a barrier.',
  styles:[
  ['The Immovable Wall','Draw strikes and keep enough HP to survive when shields break.',1,4],
- ['The Black Knight','Use Iron Oath for pressure and Gate Crash for damage with a self-shield.',0,1],
- ['The Party Guardian','Build barriers before group attacks. Vitality strengthens Night Wall. Agility helps Wolf act earlier among allies.',1,2]],
+ ['The Avenging Knight','Redirect strikes with Iron Oath. Hold 10+ Resolve for counters and Defend to preserve barriers.',0,1],
+ ['The Alpha','Use Gate Crash to build your barrier and cash it in with Judgment of the Pack against groups.',1,0]],
  supports:[[0,'More HP and stronger defenses for taking repeated strikes.'],[2,'Raise Attack for stronger shields and recover HP every third round.'],[4,'Recover HP each round while protecting the party.']],
- tip:'Use Iron Oath when the forecast targets a fragile ally. Against incoming magic, use Night Wall instead. If everyone is near 65 shield, save the turn for damage.',
+ tip:'Use Iron Oath when the forecast targets a fragile ally. Against incoming magic, use Night Wall instead. If everyone is near their barrier cap, save the turn for damage.',
  pairs:[[1,'Draw single strikes while Lily builds Rage.'],[2,'Cover Keanu during Food Coma.'],[3,'Protect Ermagah while Burn and Blight tick.'],[4,'Ask Suspense to keep Spring Howl on Wolf.']]},
  {color:'#ff9ab7',icon:[108,254,186,124,56,16,86,56,16],theme:'Rage',
  quote:'I assure you, that was a deliberate miss.',
@@ -2845,9 +3027,9 @@ function mechanicGuide(i){
  const live=mode==='fight',moves=skills[i].map((_,k)=>abilityValues(i,k)),[a,b1,c,d]=moves
  const title=k=>moveInfo(i,k)[0]+(moves[k]?.locked?' <small>Locked · 2 SP</small>':'')
  const table=guideTable
- if(i===0)return '<p>Shield Bash and Iron Oath scale with 70% Attack and 30% Vitality. Gate Crash uses 60% Attack and 40% Vitality. Night Wall and the Gate Crash barrier use 30% Attack and 70% Vitality.</p><p>All three skills draw single strikes to Wolf until round end. Taunt cannot redirect party-wide magic. Shields absorb damage before HP and stack up to 65 per hero.</p>'+
+ if(i===0)return oathGuide()+'<p>Shield Bash and Iron Oath scale with 70% Attack and 30% Vitality. Gate Crash uses 60% Attack and 40% Vitality. Night Wall and the Gate Crash barrier use 30% Attack and 70% Vitality.</p><p>All three skills draw single strikes to Wolf until round end. Taunt cannot redirect party-wide magic. Shields absorb damage before HP and stack to individual limits.</p>'+
  table(['Skill','Damage','Shield'],moves.map((m,k)=>[title(k),m.d||'—',m.protection?'+'+m.protection+(k===1?' each':' self'):'—']))+
- (live?'<p>Wolf has '+b.sh[0]+'/65 shield. '+(b.guard&&b.hp[0]?'Taunt is active.':'Taunt is inactive.')+'</p>':'')
+ (live?'<p>Wolf has '+b.sh[0]+'/'+barrierCap(0)+' shield. '+(defendingParty()?'Taunt is active.':'Taunt is inactive.')+'</p>':'')
  if(i===1){
   const r=a.rage
   return rageMeter(r)+'<p>Start at zero. Only missed attacks and dances add Rage. Hits preserve it. Each point adds 2.5% Attack after equipment and support, up to 50%. Battle end clears it.</p>'+
@@ -2931,7 +3113,11 @@ for(let [x,y,s,t] of [[39,109,1,1],[341,109,-1,1],[39,411,1,-1],[341,411,-1,-1]]
 txt(a.name,190,464,46,white,700,'center','serif',295)
 txt(i?a.job:'Black Paladin',190,497,24,gold,600,'center')
 txt(roles[i]+' · '+turn,190,526,18,dim,500,'center','sans-serif',292)
-box(52,550,276,1,'#496080');jewel(190,550,4,gold)
+if(!i){
+ const r=resolveNow()
+ txt('RESOLVE  '+r+'/20   ·   '+(mode==='fight'?oathState(r):'Battle start'),190,546,15,gold,700,'center')
+ for(let j=0;j<20;j++)box(53+j*13+Math.floor(j/5)*5,552,11,8,j<r?oathColor(r):'#425979')
+}else box(52,550,276,1,'#496080');if(i)jewel(190,550,4,gold)
 txt('LEVEL',49,593,16,dim,700);txt(String(level()).padStart(2,'0'),160,596,30,white,700,'right')
 box(178,566,1,36,'#496080');txt('SP',202,593,17,dim);txt(String(a.sp),316,596,30,aqua,700,'right')
 icon(6,395,115,2.5,'#fc807f');txt('HP',435,136,22,white)
@@ -3016,7 +3202,7 @@ function guide(){
  page.querySelector('.guideScroll').focus?.({preventScroll:true})
 }
 
-const actions=()=>[-1,...skills[hero].map((_,k)=>k),-2]
+const actions=()=>[-1,...skills[hero].map((_,k)=>k),-2,...(hero===0?[5,3,4]:[])]
 function overview(){
  reading=false;$('abilityPage').hidden=true;$('statusPage').hidden=false;$('heroStatus').scrollTop=0
  draw()
@@ -3029,7 +3215,7 @@ function book(k=-1){
  page.hidden=false
  const menu=actions().map(n=>{
   const [name,type]=moveInfo(hero,n),v=abilityValues(hero,n)
-  return '<button data-move="'+n+'" style="color:'+(v.locked?'#afbdd1':moveTypes[type])+'" aria-pressed="'+(n===chosen)+'" onclick="statusUI.choose('+n+')">'+moveIcon(hero,n)+'<span>'+name+'<small>'+(v.locked?'Locked · 2 SP':v.willSleep?'💤 Sleep':type)+'</small></span></button>'
+  return '<button data-move="'+n+'" style="color:'+(v.locked?'#afbdd1':moveTypes[type])+'" aria-pressed="'+(n===chosen)+'" onclick="statusUI.choose('+n+')">'+moveIcon(hero,n)+'<span>'+name+'<small>'+(!hero&&n>=3?(n===5?'Passive':resolveNow()===20?'Ready':'20 Resolve'):v.locked?'Locked · 2 SP':v.willSleep?'💤 Sleep':type)+'</small></span></button>'
  }).join('')
  page.innerHTML=statusNav('skills')+'<div class=bookBody><div class=bookHero><img alt="" src="'+faces[hero]+'"><h2>'+names[hero]+'</h2><small>'+jobs[hero]+' · Lv '+level()+'</small></div><div class=bookMoves>'+menu+'</div><div class=bookDetail tabindex="0" aria-live=polite>'+moveDetails(hero,chosen)+'</div></div>'
  $('heroStatus').scrollTop=0
@@ -3258,6 +3444,105 @@ function groveLife(g,x,y,t,height){
  g.restore()
 }
 
+// Timelines share one contact beat with oathAction. Keep the defender anchored at the boots.
+const oathPoses=[
+ [5,17,18,29,13,31,14,3,16,4,34,7,2,1,0],
+ [5,17,18,33,20,21,22,23,24,35,19,34,5,1,0],
+ [0,1,17,18,33,17,20,21,22,23,24,20,33,18,17,34,5,1,0],
+ [0,13,29,31,14,3,30,16,22,23,24,35,19,7,34,33,2,1,0]
+]
+function paintOath(g,t,behind){
+ const a=b.oathFx,h=b.oathFlash,[x,y]=pos[0],r=resolveNow()
+ if(!b.hp[0])return
+ const gold='#ffda80',blue='#82dcff'
+ const spirit=(X,Y,w)=>g.drawImage(wolfSpirit(),Math.round(X-w/2),Math.round(Y-w*.25),w,w*.5)
+ function circle(X,Y,R,c,sy=1){
+  g.beginPath();g.ellipse(X,Y,R,R*sy,0,0,2*pi);g.strokeStyle=c;g.lineWidth=2.5;g.stroke()
+ }
+ function motes(X,Y,R,n,angle,c){
+  g.fillStyle=c
+  for(let i=0;i<n;i++){let p=angle+i*2*pi/n;g.fillRect(X+R*Math.cos(p)-2,Y+R*Math.sin(p)-2,4,5)}
+ }
+ function caption(text,X,Y,c){
+  g.textAlign='center';g.font='bold 21px system-ui';g.lineWidth=5;g.strokeStyle='#08152d';g.fillStyle=c
+  g.strokeText(text,X,Y);g.fillText(text,X,Y)
+ }
+ g.save()
+ if(a){
+  const u=clamp((t-a.t)/a.ms),phase=(x,y)=>ease((u-x)/(y-x)),fade=phase(0,.12)*(1-phase(.77,1))
+  const wall=a.kind===2,pack=a.kind===3,magic=a.kind===1
+  const p=phase(.21,.56),burst=phase(.55,.84)
+  g.globalAlpha=fade
+  if(behind&&wall){
+   const rise=phase(.1,.55)
+   for(let i=0;i<7;i++){
+    let X=302+i*57,H=Math.floor((i%2?147:195)*rise)
+    g.fillStyle='#275cadb0';g.fillRect(X,304-H,56,H)
+    g.fillStyle=gold;g.fillRect(X,304-H,56,3)
+    for(let j=0;j<3;j++)g.fillRect(X+j*20,294-H,14,10)
+    g.fillStyle='#8bebff';g.fillRect(X+24,324-H,7,22)
+   }
+   circle(501,312,201*rise,gold,.42);circle(501,312,185*rise,blue,.42)
+  }
+  if(!behind){
+   if(wall){
+    pos.forEach(([X,Y],j)=>{
+     if(!b.hp[j])return
+     g.globalAlpha=fade*phase(.17,.43)
+     spirit(X,Y-100-p*48,98)
+     if(u>.5){circle(X,Y-60,55*phase(.5,.67),blue,1.26);circle(X,Y-60,60*phase(.5,.67),gold,1.25)}
+    })
+    if(u>.54)caption('Last Bastion  +60',490,94,gold)
+   }else{
+    if(u<.32){
+     const v=phase(0,.32)
+     motes(x-39,y-53,9+v*42,13,v*2,magic?blue:gold)
+    }
+    if(magic||pack){
+     circle(x-43,y-65,44,blue);circle(x-43,y-65,36,gold)
+     motes(x-43,y-65,40,12,u*6,gold)
+    }
+    for(const id of a.targets){
+     const m=formation(id,t),X=m.x,Y=m.y-m.h-(m.p>=0?beast[m.p][0].height*m.z*.5:[72,75,132][bestiary[m.id][10]])
+     const q=pack?p*(1-phase(.65,.94)):p
+     const cx=x-45+(X-x+45)*q,cy=y-65+(Y-y+65)*q-36*Math.sin(q*pi)
+     g.globalAlpha=fade*(1-burst)
+     if(pack){
+      g.globalAlpha=fade*(1-phase(.60,.76))
+      for(let j=-1;j<=1;j++)spirit(cx+Math.abs(j)*25,cy+j*34,104)
+      g.globalAlpha=fade;g.save();g.translate(cx,cy);g.rotate(u*19);g.drawImage(shieldPicture(shieldRank()),-26,-26,52,52);g.restore()
+     }else if(u>.2)spirit(cx,cy-18,a.r===20?148:108)
+     if(u>.53){
+      g.globalAlpha=fade*(1-burst)
+      circle(X,Y,12+burst*56,a.r===20?gold:blue)
+      motes(X,Y,10+burst*68,16,u,gold)
+      g.globalAlpha=fade
+      caption('−'+a.d,X,Y-62-22*burst,gold)
+     }
+    }
+    caption(oathNames[a.kind],363,91,a.r===20?gold:blue)
+   }
+  }
+ }
+ if(!behind&&h){
+  let f=clamp((t-h.t)/960)
+  if(f<1){
+   g.globalAlpha=1-ease((f-.63)/.37)
+   if(h.threshold){
+    motes(x,y-65,54+f*21,14,4*f,h.r>=15?gold:blue)
+    if(h.r===20){spirit(x-75,y-125-44*f,112);spirit(x+70,y-115-42*f,105)}
+   }
+   caption('+'+h.gain+' Resolve'+(h.threshold?' · '+oathState(h.r):''),x,153-34*f,h.gain>=3||h.threshold?gold:blue)
+  }
+ }
+ if(behind&&!a&&r>=5&& !fx){
+  g.globalAlpha=.54+.2*Math.sin(t/211)
+  circle(x,y-3,52,r>=15?gold:blue,.23)
+  if(r>=10)motes(x,y-62,62,r>=15?9:5,t/610,r>=15?gold:blue)
+ }
+ g.restore()
+}
+
 function draw(t){
 if(mode==='world'){paintWorld(t);requestAnimationFrame(draw);return}
 let g=ctx,P=mode==='studio',F=mode==='fight',mon=P?Math.max(0,demo-5):F?b.j:Math.min(2,s.chapter)
@@ -3347,6 +3632,7 @@ if(field){
   actor(5+species,flying?Math.floor(clock/230)%2:0,x,y,flying?47+8*Math.sin(clock/285):0,false,0,z)
  })
 }else if(F)for(let o of b.units)if(o.hp&&o.index!==b.index)wildlife(g,formation(o.index,t),t,u,false,0,false,false,0)
+if(F)paintOath(g,t,true)
 if(!enemy)monster()
 if(pack&&!busy)for(let o of b.units)if(o.hp){
  let {x,y}=formation(o.index,t)
@@ -3526,6 +3812,17 @@ if(F&&i===2&&b.hp[2]&&(b.nap||b.wakeStart!=null)){
  if(!waking&&elapsed>360)L+=Math.sin(elapsed/420)*1.7
 }
 if(F&&i===2&&b.rest&&b.hp[2]){g.shadowColor='#ffc740';g.shadowBlur=9+3*Math.sin(t/225)}
+if(F&&i===0&&b.hp[0]){
+ if(b.oathFx){
+  const a=b.oathFx,p=clamp((t-a.t)/a.ms),poses=oathPoses[a.kind]
+  n=0;j=poses[Math.min(poses.length-1,Math.floor(p*poses.length))]
+  if(a.kind===0){
+   const m=formation(a.targets[0],t),q=ease((p-.18)/.35)-ease((p-.62)/.34)
+   x+=(m.x+87-x)*q;y+=(m.y-y)*q;L=18*Math.sin(q*pi)+m.h*q
+  }
+ }
+ if(b.resolve===20){g.shadowColor='#ffcd58';g.shadowBlur=9+4*Math.sin(t/160)}
+}
 actor(n,j,x,y,L,F&&atRest&&b.i===i,hurt)
 if(F&&i===2&&b.hp[2])paintRest(g,x,y,t)
 g.restore()
@@ -3925,5 +4222,5 @@ if(u>impact&&!(F&&e===2&&k===1)&&(!wolf||u<impact+.29)&&(e!==3||u<impact+.266)){
  g.globalAlpha*=1-phase(Math.min(.90,impact+.205),Math.min(.999,impact+(wolf?.29:e===3?.266:.41)))
  g.strokeText(fx.msg,x,y);g.fillText(fx.msg,x,y)}
 }
-g.restore();if(F)paintRageGain(g,t);requestAnimationFrame(draw)}
+g.restore();if(F){paintOath(g,t,false);paintRageGain(g,t)}requestAnimationFrame(draw)}
 </script></html>
