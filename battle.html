@@ -344,6 +344,12 @@ html:not(.isWide) .cards img{height:clamp(34px,12vw,63px);object-fit:contain} .s
  .guideContent th,.guideContent td{padding:6px 3px}
 }
 @container (max-width:620px) or (max-height:580px){.guideScroll aside{position:static}}
+#worldUI button.shieldChoice{display:flex;align-items:center;gap:12px;text-align:left}
+.shieldArt{width:54px;height:54px;image-rendering:pixelated;flex:none}
+.shieldChoice small:first-child{color:#89efac}
+#worldUI .shieldList{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
+#supportDialog .compare table th{overflow-wrap:anywhere}
+#heroStatus #abilityPage .bookMoves img.shieldArt{width:clamp(24px,3.5cqw,44px);height:auto}
 </style>
 
 <main><header><span class=brand>✦ Sections of the Crystal</span><div class=tools><button class=mini id=sound onclick="music()">Sound off</button><button class=mini id=expand onclick="toggleWide()"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>Fullscreen</span></button></div></header><div id=stage><canvas width=720 height=450 id=c></canvas><div id=caption></div></div><section id=panel>Gathering the party…</section><nav id=nav></nav><div id=log aria-live=polite></div><div id=supportDialog role=dialog aria-modal=true aria-labelledby=spiritName hidden></div><div id=heroStatus hidden role=dialog aria-modal=true aria-label="Character status"><div id=abilityPage hidden></div><div id=statusPage><canvas id=statusCanvas width=1200 height=700></canvas><canvas id=statusTall width=640 height=1490></canvas><div id=tallKeys></div><div id=statusKeys></div></div></div><div id=notice role=status></div><div id="worldUI"></div></main>
@@ -463,7 +469,7 @@ function supportEffect(i,id){
 }
 const lilyBaseHit=50
 const skills=[
-[['Iron oath','26 damage · draw next strike'],['Night wall','Shield all 18 · draw strike'],['Gate crash','50 damage · shield self 22']],
+[['Iron Oath','Shield strike · Taunt'],['Night Wall','Barrier for all · Taunt'],['Gate Crash','Spectral charge · self-shield · Taunt']],
 [['Rose Jeté','84 damage · '+lilyBaseHit+'% base hit'],['Ribbon Waltz','16 damage · +8 Rage on miss · '+lilyBaseHit+'% base hit'],['Silk Pirouette','115 damage · '+lilyBaseHit+'% base hit']],
 [['Ruby flash','38 damage · +5 Hunger'],['Field Lunch','Rice · heal ally 28 and self 20 · −6 Hunger'],['Caado Flare','67 damage · +8 Hunger']],
 [['Cinder ink','18 + 17 burn × 3 rounds'],['Dark star','34 damage · +16 vs burning'],['Slow eclipse','34 + 28 blight × 3 rounds']],
@@ -1195,28 +1201,130 @@ function claim(i){if(!complete(i)||s.quests[i]!==1)return;s.quests[i]=2;s.gold+=
 const treasure=[[45,0,2],[65,2,1],[80,1,2],[130,2,2],[100,1,3],[120,2,2],[145,1,3],[200,2,3]]
 function chest(i){if(s.opened.includes(i))return toast('Empty chest')
  let [gold,n,qty]=treasure[i];s.opened.push(i);s.gold+=gold;s.bag[n]+=qty;save();tone(523);tone(784,.14);say('Treasure found',gold+' gold and '+qty+' × '+bag[n][0]+'.')}
-const gear=[['Oathblade','Twin stilettos','Ledger saber','Inkstaff','Briar crook'],['Bastion plate','Silk coat','Duelist coat','Star robes','Canopy mantle']]
+// The first slot keeps its existing numeric save IDs. Wolf's IDs always resolve to shields.
+const wolfShields=[
+ {name:'Oathkeeper',tier:'Starting',stats:[0,0,0,0,0,0],colors:['#262940','#57647c','#b6cde1','#ffdc8b'],lore:'Its battered steel bears the marks of promises Wolf has kept.'},
+ {name:'Brass Bulwark',tier:'Brass',stats:[4,2,0,0,1,0],colors:['#512620','#a35327','#e5a84c','#fff0a1'],lore:'Heavy brass plates give each bash extra force. A double row of rivets holds them fast.'},
+ {name:'Moonsteel Aegis',tier:'Moonsteel',stats:[8,4,0,0,3,0],colors:['#192451','#345fa7','#96d4ff','#edffff'],lore:'Even the faintest trace of magic lights the crescent engraved in its polished face.'},
+ {name:'Starforged Bastion',tier:'Starforged',stats:[12,6,0,0,5,0],colors:['#171329','#47395c','#efb849','#81ffff'],lore:'Forged beneath a falling star, its crystal crest glows through the darkest night.'}
+]
+const shieldRank=()=>s.equipment[0][0]
+const gearName=(i,k,n=s.equipment[i][k])=>i===0&&k===0?wolfShields[n].name:gear[k][i]
+const shieldLine=n=>{const v=wolfShields[n].stats;return n?'+'+v[0]+' ATK · +'+v[1]+' VIT · +'+v[4]+' MDEF':'Starting shield'}
+const shieldPictures=[]
+function shieldPicture(n){
+ if(shieldPictures[n])return shieldPictures[n]
+ const image=document.createElement('canvas');image.width=image.height=20
+ const g=image.getContext('2d'),p=wolfShields[n].colors
+ function pixel(x,y,c,w=1,h=1){g.fillStyle=c;g.fillRect(x,y,w,h)}
+ const edges=[
+ [2,4,6,8,8,8,8,8,8,8,7,7,6,5,4,3,2,1],
+ [6,8,9,9,9,9,9,9,9,8,8,7,7,6,5,4,3,1],
+ [2,3,5,8,9,9,8,8,7,7,6,6,5,4,3,3,2,1],
+ [1,2,8,9,9,8,8,9,8,7,7,6,6,5,4,3,2,1]
+ ][n]
+ edges.forEach((r,j)=>{
+  for(let x=10-r;x<10+r;x++){
+   const edge=Math.min(x-10+r,9+r-x)
+   const rim=edge<2||j<2||j>14||edge<r-edges[j-2]
+   pixel(x,j+1,rim?edge===0&&x<10?'#fff1bd':p[2]:p[x<10?1:0])
+  }
+ })
+ const marks=[
+ ['10000001','11000011','11100111','01111110','00111100','01011010','00011000','00000000'],
+ ['00011000','00111100','01111110','11100111','11100111','01111110','00111100','00011000'],
+ ['00011110','00111000','01110000','01100000','01100000','01110001','00111111','00011110'],
+ ['00011000','00011000','00111100','11111111','01111110','00111100','00011000','00011000']
+ ][n]
+ marks.forEach((row,y)=>[...row].forEach((v,x)=>{if(v==='1')pixel(6+x,5+y,p[3])}))
+ if(n===1)for(const x of [2,16])for(const y of [4,7,10])pixel(x,y,p[3])
+ if(n===3)pixel(9,7,'#fff',1,3)
+ return shieldPictures[n]=image
+}
+function shieldIcon(n){
+ return '<img alt="" class=shieldArt src="'+shieldPicture(n).toDataURL()+'">'
+}
+// Anchor growth to level 1 with Oathkeeper and Nell, rounding only after weighting.
+function wolfTechnique(k,n=shieldRank()){
+ const atk=attribute(0,0,s.ally[0],0,n)-21,vit=attribute(0,1,s.ally[0],0,n)-30
+ const boost=w=>Math.round((atk*w+vit*(10-w))/10)
+ const t=j=>talent(0,j)
+ if(k===-1)return {d:24+boost(7)+bonus(0,'basic'),protection:0}
+ if(k===0)return {d:32+boost(7)+(t(10)?20:0),protection:t(12)?8:0}
+ if(k===1)return {d:0,protection:24+boost(3)+(t(2)?10:0)+(t(7)?2:0)}
+ return {d:56+boost(6)+(t(3)?18:0),protection:28+boost(3)+(t(14)?20:0)}
+}
+function ownedRanks(i,k){
+ return [...new Set([0,...(s.owned?.[i]?.[k]||[]),s.equipment[i][k]])].sort((a,b)=>a-b)
+}
+function grantGear(i,k,n){
+ if(!Number.isInteger(n)||!tiers[n]||!s.equipment[i]||![0,1].includes(k))return
+ s.owned??=names.map(()=>[[],[]])
+ s.owned[i][k]=[...new Set([...ownedRanks(i,k),n])].filter(Boolean)
+}
+function shieldChoice(n,store){
+ const own=ownedRanks(0,0).includes(n),now=n===shieldRank()
+ const info=now?'Equipped':own?'Owned':costs[n]+' gold'
+ return btn(shieldIcon(n)+'<span>'+gearName(0,0,n)+'<small>'+shieldLine(n)+'</small><small>'+info+' · Details ›</small></span>','inspectShield('+n+','+(store?1:0)+')','shieldChoice'+(now?' selected':''))
+}
+function shieldStats(n){
+ const val=j=>attribute(0,j,s.ally[0],0,n),move=k=>wolfTechnique(k,n)
+ return [val(0),val(1),val(4),cap(0,s.ally[0],n),move(-1).d,move(0).d,Math.min(65,move(1).protection),move(2).d,Math.min(65,move(2).protection)]
+}
+function inspectShield(n,store=0){
+ if(supportPreview||!wolfShields[n])return
+ const readOnly=statusUI.active(),from=shieldRank(),same=n===from,own=ownedRanks(0,0).includes(n),item=wolfShields[n]
+ if(readOnly?!same:mode!=='world'||sel!==0||(!own&&(!store||n>shopRank())))return
+ const prev=shieldStats(same?0:from),next=shieldStats(n)
+ const rows=['Attack','Vitality','Magic Defense','Max HP','Shield Bash','Iron Oath','Night Wall','Gate Crash','Self-shield'].map((label,k)=>{
+  const diff=next[k]-prev[k]
+  return '<tr><th scope=row>'+label+'</th><td>'+prev[k]+'</td><td>'+next[k]+'</td><td class="'+(diff>0?'boost':diff<0?'decrease':'')+'">'+(diff>0?'+':'')+(diff||'—')+'</td></tr>'
+ }).join('')
+ const action=readOnly||same?'':own?btn('Equip','confirmShield()','gold'):btn('Buy & equip · '+costs[n]+' gold','confirmShield()','gold',s.gold<costs[n]||from>=n)
+ const box=$('supportDialog')
+ supportPreview={readOnly:true,shield:true,n,from,store,own,focus:document.activeElement}
+ box.innerHTML='<div class=spiritPanel><div class=spiritBody tabindex="0"><div class=spiritHead>'+shieldIcon(n)+'<div><h2 id=spiritName>'+item.name+'</h2><small>'+item.tier+' shield · Wolf only'+(same?' · Equipped':'')+'</small></div></div><p><strong class=boost>'+shieldLine(n)+'</strong>'+(n?' · +'+2*item.stats[1]+' HP from Vitality':' · No attribute bonuses')+'</p><i>'+item.lore+'</i><div class=compareGrid><div class=compare><h3>'+(same?'Equipped effects':gearName(0,0)+' → '+item.name)+'</h3><table><thead><tr><th>Stat</th><th>'+(same?'Base':'Now')+'</th><th>'+(same?'Equipped':'Preview')+'</th><th>Change</th></tr></thead><tbody>'+rows+'</tbody></table></div></div><small>'+(same?'Base uses Oathkeeper with your current build. ':'')+'Barrier amounts start from zero and cap at 65.'+(!own&&from>=n?' The forge only sells upgrades.':!own&&s.gold<costs[n]?' You need '+(costs[n]-s.gold)+' more gold.':'')+'</small></div><div class=spiritActions>'+btn(action?'Cancel':'Close','dismissSupport()')+action+'</div></div>'
+ box.hidden=false;box.querySelector('button').focus?.()
+}
+function confirmShield(){
+ if(!supportPreview?.shield||statusUI.active())return
+ const {n,from,store,own}=supportPreview
+ dismissSupport()
+ if(mode!=='world'||sel!==0||shieldRank()!==from||from===n)return
+ if(own)wear(0,n,store)
+ else if(store)buyGear(0,n)
+}
+const shopRank=()=>[1,2,2,3][s.zone]||0
+
+const gear=[['Shield','Twin stilettos','Ledger saber','Inkstaff','Briar crook'],['Bastion plate','Silk coat','Duelist coat','Star robes','Canopy mantle']]
 const tiers=['Plain','Brass','Moonsteel','Starforged'],costs=[0,55,155,320]
 function strip(fn){return '<div class=strip>'+names.map((n,i)=>btn('<img src="'+faces[i]+'">'+n,'sel='+i+';'+fn,sel===i?'selected':'')).join('')+'</div>'}
 function shop(k){
- const rank=[1,2,2,3][s.zone],heading=['Forge','Armory','Apothecary','Provisioner'][k]
+ const rank=shopRank(),heading=['Forge','Armory','Apothecary','Provisioner'][k]
  let body='<p>'+s.gold+' gold</p>'
  if(k<2){
  body+=strip('shop('+k+')')+'<h3>'+names[sel]+' · '+gear[k][sel]+'</h3><div class=stack>'+tiers.slice(1,rank+1).map((t,j)=>{
- let n=j+1,now=s.equipment[sel][k],owned=s.owned?.[sel][k].includes(n)
+ if(sel===0&&k===0)return shieldChoice(j+1,true)
+ let n=j+1,now=s.equipment[sel][k],owned=ownedRanks(sel,k).includes(n)
  return btn(t+' · '+costs[n]+' gold<small>'+(k?'+'+22*n+' HP · −'+n*2+' damage':'+'+5*n+' power')+' · '+(now===n?'Equipped':owned?'Owned':'Buy & equip')+'</small>','buyGear('+k+','+n+')','',owned||now>=n||s.gold<costs[n])
  }).join('')+'</div>'
  }else body+='<div class=stack>'+bag.map(([n,d],j)=>btn(n+' · '+price(k,j)+' gold<small>'+d+' · Owned '+s.bag[j]+'</small>','buyItem('+k+','+j+')','',s.gold<price(k,j))).join('')+'</div>'
- sheet(heading,body,'roam()')
+ sheet(sel===0&&k===0?'Forge · Shields':heading,body,'roam()')
 }
 function price(k,j){return [15,35,55][j]-(k===3?5:0)}
 function buyItem(k,j){if(s.gold<price(k,j))return;s.gold-=price(k,j);s.bag[j]++;tone(660);save();shop(k)}
-function buyGear(k,n){if(s.gold<costs[n]||s.equipment[sel][k]>=n||s.owned?.[sel][k].includes(n))return;s.gold-=costs[n];s.owned??=names.map(()=>[[],[]]);s.owned[sel][k].push(n);s.equipment[sel][k]=n;tone(660);save();shop(k)}
-function gearMenu(){
- let head=strip('gearMenu()')+'<p>'+cap(sel)+' HP  ·  +'+power(sel)+' power</p>'
- sheet('Equipment',head+[0,1].map(k=>'<h3>'+gear[k][sel]+'</h3><div class="stack two">'+[0,...new Set(s.owned?.[sel][k]||[])].map(n=>btn(tiers[n]+'<small>'+(k?'+'+22*n+' HP · −'+n*2+' damage':'+'+n*5+' power')+'</small>','wear('+k+','+n+')',s.equipment[sel][k]===n?'selected':'')).join('')+'</div>').join('')+'<small>Buy gear in shops. Each hero keeps their own gear.</small>')
+function buyGear(k,n){
+ if(mode!=='world'||![0,1].includes(k)||!Number.isInteger(n)||n<1||n>shopRank()||s.gold<costs[n]||s.equipment[sel][k]>=n||ownedRanks(sel,k).includes(n))return
+ grantGear(sel,k,n);s.gold-=costs[n];s.equipment[sel][k]=n;tone(660);save();shop(k)
 }
-function wear(k,n){s.equipment[sel][k]=n;save();gearMenu()}
+function gearMenu(){
+ let head=strip('gearMenu()')+'<p>'+cap(sel)+' HP · '+(sel===0?'ATK '+attribute(0,0)+' · VIT '+attribute(0,1)+' · MDEF '+attribute(0,4):'+'+power(sel)+' power')+'</p>'
+ sheet('Equipment',head+[0,1].map(k=>sel===0&&k===0?'<h3>Shield · '+gearName(0,0)+'</h3><div class="stack shieldList">'+ownedRanks(0,0).map(n=>shieldChoice(n,false)).join('')+'</div>':'<h3>'+gear[k][sel]+'</h3><div class="stack two">'+ownedRanks(sel,k).map(n=>btn(tiers[n]+'<small>'+(k?'+'+22*n+' HP · −'+n*2+' damage':'+'+n*5+' power')+'</small>','wear('+k+','+n+')',s.equipment[sel][k]===n?'selected':'')).join('')+'</div>').join('')+'<small>Buy gear in shops. Each hero keeps their own gear.</small>')
+}
+function wear(k,n,store=false){
+ if(mode!=='world'||![0,1].includes(k)||!ownedRanks(sel,k).includes(n))return
+ grantGear(sel,k,n);s.equipment[sel][k]=n;save();if(store)shop(k);else gearMenu()
+}
 function items(){sheet('Items','<p>Use these supplies in battle. HP returns to full between encounters.</p>'+bag.map(([n,d],j)=>'<div class=shelf><b>'+n+' × '+s.bag[j]+'</b><small>'+d+'</small></div>').join('')+'<p>Moonmint × '+(s.quests[0]===2?0:s.found.length)+(s.bread&&!s.delivered?' · Birthday loaf for Tess at the ferry':'')+' · Seals '+s.badges.length+'/2</p>')}
 function support(){
  sheet('Support',strip('support()')+'<p>Choose a companion to preview changes for '+names[sel]+'.</p><div class="stack two">'+spiritsData.map((g,j)=>btn('<span class=guardian><img alt="" src="'+spiritIcons[j]+'">'+g.name+' · '+g.job+'</span><small class=boost>'+supportBonus(j)+'</small><small>'+g.passive+' · '+(names[s.ally.indexOf(j)]||'Available')+'</small>','inspectSupport('+sel+','+j+')',j===s.ally[sel]?'selected':'')).join('')+'</div>','openMenu()','broad')
@@ -1351,7 +1459,7 @@ function priceNode(n){return 1+Math.floor(n/6)}
 function skillsPage(scroll=0){
  let i=sel,n=level()
  let h=strip('skillsPage()')+btn('View abilities','openStatus(sel);statusUI.book()','wide')+'<p>'+names[i]+' · Lv '+n+' · '+s.sp[i]+' SP · '+(n<10?(thresholds[n]-s.xp)+' XP to next level':'Maximum level')+'</p><small>Learn either or both branches. Open each tier by learning one skill from the preceding tier.</small>'
- h+='<div class=stack>'+btn(skills[i][2][0]+' · '+(has(i,2)?'Learned':'2 SP')+'<small>'+(i===2?'67 damage · +'+hungerCost(2)+' Hunger':skills[i][2][1])+'</small>','learnSpecial()',has(i,2)?'selected':'',!!has(i,2)||s.sp[i]<2)+'</div>'
+ h+='<div class=stack>'+btn(skills[i][2][0]+' · '+(has(i,2)?'Learned':'2 SP')+'<small>'+(i===0?wolfTechnique(2).d+' damage · +'+wolfTechnique(2).protection+' shield':i===2?'67 damage · +'+hungerCost(2)+' Hunger':skills[i][2][1])+'</small>','learnSpecial()',has(i,2)?'selected':'',!!has(i,2)||s.sp[i]<2)+'</div>'
  for(let j=0;j<10;j++){
  let ready=j<n&&(!j||talent(i,j*2-2)||talent(i,j*2-1))
  h+='<h3>Level '+(j+1)+(ready?'':' · Locked')+'</h3><div class="stack two">'+[j*2,j*2+1].map(k=>{
@@ -1723,17 +1831,17 @@ s=readSlot(0)||fresh()
 function save(){if(s.started)writeSlot(0)}
 function music(){if(ac){ac.close();ac=null}else{ac=new AudioContext();tone(523);tone(784,.12)}$('sound').innerText=ac?'Sound on':'Sound off'}
 function tone(f,d=0){if(!ac)return;let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+d;o.type='triangle';o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.13,t);g.gain.exponentialRampToValueAtTime(.001,t+.32);o.start(t);o.stop(t+.33)}
-const level=()=>simulated||thresholds.filter(v=>v<=s.xp).length,has=(i,k)=>s.nodes[i]&(1<<k),power=i=>3*(level()-1)+s.equipment[i][0]*5+bonus(i,'power')
+const level=()=>simulated||thresholds.filter(v=>v<=s.xp).length,has=(i,k)=>s.nodes[i]&(1<<k),power=i=>3*(level()-1)+(i===0?0:s.equipment[i][0]*5)+bonus(i,'power')
 const initialStats=[[21,24,9,10,16,10],[18,10,24,7,10,21],[17,13,16,17,12,15],[7,9,12,26,22,14],[13,14,11,21,20,11]]
 // ATK, VIT, AGI, MATK, MDEF, LCK. Power applies once to either kind of offense.
-function attribute(i,j,id=s.ally[i],rage=currentRage()){
+function attribute(i,j,id=s.ally[i],rage=currentRage(),rank=shieldRank()){
  const growth=(level()-1)
- const value=initialStats[i][j]+(spiritsData[id]?.stats[j]||0)+(j===0||j===3?power(i):growth)
+ const value=initialStats[i][j]+(i===0?wolfShields[rank].stats[j]:0)+(spiritsData[id]?.stats[j]||0)+(j===0||j===3?power(i):growth)
  if(i===2&&mode==='fight'&&b?.rest)return Math.round(value*1.2)
  return i===1&&j===0?Math.round(value*(100+ragePercent(rage))/100):value
 }
 const guardianHP=(i,id=s.ally[i])=>id===0?28:0
-const cap=(i,id=s.ally[i])=>hpBase[i]+13*(level()-1)+22*s.equipment[i][1]+bonus(i,'hp')+guardianHP(i,id)+2*attribute(i,1,id)
+const cap=(i,id=s.ally[i],rank=shieldRank())=>hpBase[i]+13*(level()-1)+22*s.equipment[i][1]+bonus(i,'hp')+guardianHP(i,id)+2*attribute(i,1,id,0,rank)
 // Lily's starting Agility is already included in her base hit chance.
 const accuracy=(i,id=s.ally[i])=>Math.min(100,i===1
  ?lilyBaseHit+attribute(i,2,id)-initialStats[i][2]
@@ -1767,7 +1875,7 @@ h='<div class=row><label>Chapter I • Halcyon Falls</label><small>Lv '+level()+
 else if(mode==='rematch')h='<h2>Echo battles</h2>'+foes.slice(0,ch).map((n,j)=>btn(n,'battle('+j+')','wide')).join('')+btn('Back',"go('home')",'wide')
 else if(mode==='talk'){let [who,t]=talks[ch][line];h='<label>The Borrowed Hour • '+(line+1)+' / '+talks[ch].length+'</label><div id=dialog>'+pic(who)+'<div><h2>'+names[who]+'</h2><small>'+jobs[who]+'</small><p>'+t+'</p></div></div>'+btn(line+1<talks[ch].length?'Continue  ›':ch===3?'Complete chapter':'To battle  ›','next()','wide gold')}
 else if(menu){
-h=cards()+'<h2>'+names[i]+' · '+jobs[i]+'</h2><small>'+cap(i)+' HP　 +'+power(i)+' power　 '+sup[s.ally[i]][0]+' equipped</small>'
+h=cards()+'<h2>'+names[i]+' · '+jobs[i]+'</h2><small>'+cap(i)+' HP　 '+(i===0?gearName(0,0):'+'+power(i)+' power')+'　 '+sup[s.ally[i]][0]+' equipped</small>'
 if(mode==='tree')h+='<div class=box>'+skills[i].filter((_,j)=>j!==2).map(a=>'<b>'+a[0]+'</b> · '+a[1]).join('<br>')+'</div><label>'+s.sp[i]+' skill points • 1 per node</label><div class=grid>'+['Force|+6 power','Vigor|+32 HP',skills[i][2].join('|'),'Second wind|Recover 12 HP per round'].map((a,j)=>btn((has(i,j)?'✓ ':'')+a.replace('|','<small>')+'</small>','learn('+j+')',has(i,j)?'on':'',has(i,j)||!s.sp[i]||j>1&&!has(i,j-2))).join('')+'</div><p class=line>Unlock the upper skill in each column first. Power adds to damage, healing and shields.</p>'
 else h+='<p class=line>Select a guardian to preview bonuses or a swap.</p><div class=grid>'+sup.map(([n,d],j)=>btn('<span class="guardian"><img alt="" src="'+spiritIcons[j]+'">'+n+'</span>'+'<small>'+d+'<br>◆ '+(names[s.ally.indexOf(j)]||'Available')+'</small>','inspectSupport('+i+','+j+')',j===s.ally[i]?'on':'')).join('')+'</div>'
 }else if(mode==='fight'){capText='Lv '+(b.ids[b.index]+1)+' · '+currentEnemy()[0]+' · '+b.life+' HP'+bar(b.life,currentEnemy()[2])+(b.ward?'<small style="color:#c5abff">Magic −40% · '+b.ward+' turn'+(b.ward===1?'':'s')+'</small>':'');h=(b.cmd==='main'&&!b.picking?targets():'')+combat()}
@@ -1857,7 +1965,7 @@ function serveLunch(ally,meal){
  b.msg='Field Lunch · '+portions.map(({j,gain})=>names[j]+' +'+gain).join(' · ')+' · Hunger −'+fx.relief
 }
 
-const attackValue=(i,burning=false,rage=currentRage())=>attribute(i,0,s.ally[i],rage)+3+bonus(i,'basic')+(i===3&&burning&&talent(3,12)?10:0)
+const attackValue=(i,burning=false,rage=currentRage())=>i===0?wolfTechnique(-1).d:attribute(i,0,s.ally[i],rage)+3+bonus(i,'basic')+(i===3&&burning&&talent(3,12)?10:0)
 const incoming=j=>Math.max(1,Math.ceil((enemyD()-Math.floor(attribute(j,aoe()?4:1)/3)-bonus(j,'def')-2*s.equipment[j][1])/(b.block[j]?2:1)))
 function partyDamageRange(){
  const hits=b.hp.flatMap((hp,j)=>hp?[incoming(j)]:[])
@@ -2005,12 +2113,8 @@ function abilityValues(i,k,live=mode==='fight'){
  let d=0,v=0,protection=0,rounds=0,regen=0,hit=100,partyShield=0,selfHeal=0,partyHeal=0
  if(k===-1){d=attackValue(i,burn,rage);hit=accuracy(i)}
  if(k>=0){
-  let p=skillPower(i,k,rage)
-  if(i===0){
-   p+=k===1&&t(2)?10:k===2&&t(3)?18:k===0&&t(10)?20:0
-   if(k===1)protection=18+p+(t(7)?2:0)
-   else{d=(k?50:26)+p;protection=k?22+p+(t(14)?20:0):t(12)?8:0}
-  }
+  let p=i===0?0:skillPower(i,k,rage)
+  if(i===0)({d,protection}=wolfTechnique(k))
   if(i===1){
    hit=chance()
    if(k===1)d=16+p+(t(10)?22:0)
@@ -2553,13 +2657,13 @@ let statusGem
 function openStatus(i=s.leader){if(mode==='world'||mode==='fight'&&!busy)statusUI.show(i)}
 const moveTypes={Physical:'#ff9786',Magic:'#d3acff',Healing:'#89efac',Protection:'#86c4ff',Hybrid:'#ffb16a',Utility:'#ffdb83'}
 const moveCards=[
- [['Iron Oath','Physical',26,'Strike and draw single-target attacks for this round.'],['Night Wall','Protection',18,'Shield every living ally and draw single-target attacks this round.'],['Gate Crash','Physical',50,'Strike, shield yourself and draw single-target attacks this round.']],
+ [['Iron Oath','Physical',26,'Charge behind the shield and draw single strikes for the rest of this round.'],['Night Wall','Protection',18,'Plant the shield to raise a barrier for every living ally and draw single strikes this round.'],['Gate Crash','Physical',50,'Channel spectral wolves through the shield, charge one foe and gain a barrier. Draw single strikes this round.']],
  [['Rose Jeté','Physical',84,'Leap into a spinning strike.'],['Ribbon Waltz','Physical',16,'A light strike that builds the most Rage on a miss.'],['Silk Pirouette','Physical',115,'Spin through the target.']],
  [['Ruby Flash','Hybrid',38,'Channel magic through a sword strike.'],['Field Lunch','Healing',28,'Eat rice with one living ally, or alone if nobody else is standing. Full HP is allowed.'],['Caado Flare','Magic',67,'Unleash a concentrated burst of magic.']],
  [['Cinder Ink','Magic',18,'Ignite the target. Burn prevents Vesper’s rewind.'],['Dark Star','Magic',34,'Deal extra damage to a burning target without consuming Burn.'],['Slow Eclipse','Magic',34,'Inflict Blight. It stacks with Burn.']],
  [['Banana Toss','Healing',27,'Take chimp form and restore HP to all living allies.'],['Briar Grip','Physical',30,'Take orangutan form and crush one foe.'],['Spring Howl','Healing',22,'Take wolf form and restore HP after each enemy phase. Recasting refreshes the duration.'],['Silverback Roar','Utility',40,'Take silverback form to reduce incoming party magic damage by 40%.']]
 ]
-const moveInfo=(i,k)=>k===-1?['Attack','Physical',initialStats[i][0]+3,'Make a basic physical attack.']:k===-2?['Defend','Protection',50,'Halve incoming damage for the rest of this round.']:moveCards[i][k]
+const moveInfo=(i,k)=>k===-1&&i===0?['Shield Bash','Physical',24,'Drive the reinforced edge of the shield into one enemy.']:k===-1?['Attack','Physical',initialStats[i][0]+3,'Make a basic physical attack.']:k===-2?['Defend','Protection',50,'Halve incoming damage for the rest of this round.']:moveCards[i][k]
 // Nine pixels per row. Each silhouette has a bright upper edge.
 const moveArt=[
  [3,7,14,28,184,112,56,72,128],[56,254,254,238,238,108,124,56,16],
@@ -2570,6 +2674,7 @@ const moveArt=[
  [4,12,12,28,60,248,240,96,0],[0,68,170,170,16,56,124,238,68],[130,198,254,124,214,124,56,40,16],[16,56,84,146,146,84,56,16,146]
 ]
 function moveIcon(i,k){
+ if(i===0&&k===-1)return shieldIcon(shieldRank())
  const rows=moveArt[k===-1?0:k===-2?1:2+3*i+k]
  return pixelGlyph(rows)
 }
@@ -2591,7 +2696,7 @@ function moveDetails(i,k){
  if(k===-2)add('Reduction','50%')
  else if(i===4&&k===3)add('Magic reduction','40%')
  else {
-  add('Scaling',type==='Hybrid'?'Attack + Magic Attack':type==='Magic'||type==='Healing'?'Magic Attack':i===1?'Attack + Agility':'Attack')
+  add('Scaling',i===0?(k===1?'30% ATK + 70% VIT':k===2?'60% ATK + 40% VIT':'70% ATK + 30% VIT'):type==='Hybrid'?'Attack + Magic Attack':type==='Magic'||type==='Healing'?'Magic Attack':i===1?'Attack + Agility':'Attack')
   const label=a.d?'damage':a.protection?'shield':a.regen?'HP / round':i===2?'ally HP':'healing'
   add('Base '+label,base);add('Current '+label,a.d||a.protection||a.regen||a.v)
  }
@@ -2611,6 +2716,8 @@ function moveDetails(i,k){
  }
  if(k===-2&&i===0&&t(4))add('Party shield','+5')
  if(i===0){
+  if(k===2)add('Barrier scaling','30% ATK + 70% VIT')
+  add('Shield',gearName(0,0))
   notes.push('Shields absorb damage and stack up to 65. Taunt leaves party-wide magic unchanged.')
   if(live)add('Shield now',b.sh[0]+' / 65'+(b.guard?' · Taunting':''))
  }
@@ -2682,11 +2789,11 @@ function moveButton(k,label,action,unavailable=false){
 const guideEntries=[
  {color:'#96cbff',icon:[56,254,511,495,495,238,124,56,16],theme:'Shields & Taunt',
  quote:'Stand behind me. Particularly if you intend to survive.',
- role:'Wolf protects the party from heavy strikes. Watch the forecast before deciding whether to attack or build a barrier.',
+ role:'Wolf fights exclusively with shields. Shield Bash and Iron Oath turn Attack and Vitality into physical damage. Watch the forecast before deciding whether to attack or build a barrier.',
  styles:[
  ['The Immovable Wall','Draw strikes and keep enough HP to survive when shields break.',1,4],
  ['The Black Knight','Use Iron Oath for pressure and Gate Crash for damage with a self-shield.',0,1],
- ['The Party Guardian','Build barriers before group attacks. Attack strengthens Night Wall. Agility helps Wolf act earlier among allies.',0,2]],
+ ['The Party Guardian','Build barriers before group attacks. Vitality strengthens Night Wall. Agility helps Wolf act earlier among allies.',1,2]],
  supports:[[0,'More HP and stronger defenses for taking repeated strikes.'],[2,'Raise Attack for stronger shields and recover HP every third round.'],[4,'Recover HP each round while protecting the party.']],
  tip:'Use Iron Oath when the forecast targets a fragile ally. Against incoming magic, use Night Wall instead. If everyone is near 65 shield, save the turn for damage.',
  pairs:[[1,'Draw single strikes while Lily builds Rage.'],[2,'Cover Keanu during Food Coma.'],[3,'Protect Ermagah while Burn and Blight tick.'],[4,'Ask Suspense to keep Spring Howl on Wolf.']]},
@@ -2738,7 +2845,7 @@ function mechanicGuide(i){
  const live=mode==='fight',moves=skills[i].map((_,k)=>abilityValues(i,k)),[a,b1,c,d]=moves
  const title=k=>moveInfo(i,k)[0]+(moves[k]?.locked?' <small>Locked · 2 SP</small>':'')
  const table=guideTable
- if(i===0)return '<p>All three skills draw single strikes to Wolf until round end. Taunt cannot redirect party-wide magic. Shields absorb damage before HP and stack up to 65 per hero.</p>'+
+ if(i===0)return '<p>Shield Bash and Iron Oath scale with 70% Attack and 30% Vitality. Gate Crash uses 60% Attack and 40% Vitality. Night Wall and the Gate Crash barrier use 30% Attack and 70% Vitality.</p><p>All three skills draw single strikes to Wolf until round end. Taunt cannot redirect party-wide magic. Shields absorb damage before HP and stack up to 65 per hero.</p>'+
  table(['Skill','Damage','Shield'],moves.map((m,k)=>[title(k),m.d||'—',m.protection?'+'+m.protection+(k===1?' each':' self'):'—']))+
  (live?'<p>Wolf has '+b.sh[0]+'/65 shield. '+(b.guard&&b.hp[0]?'Taunt is active.':'Taunt is inactive.')+'</p>':'')
  if(i===1){
@@ -2852,6 +2959,14 @@ head('EQUIPMENT',825,132,327)
 for(let j=0;j<2;j++){
  let y=153+88*j
  box(824,y,61,61,'#536f91');box(826,y+2,57,57,'#09162b')
+ if(i===0&&!j){
+  const n=shieldRank(),item=wolfShields[n]
+  g.drawImage(shieldPicture(n),825,y+1,60,60)
+  txt('SHIELD ›',902,y+14,15,gold,700);txt(item.tier,1151,y+14,15,dim,500,'right')
+  txt(item.name,902,y+39,22,white,700,'left','sans-serif',251)
+  txt(n?shieldLine(n):'Tap for details',902,y+61,16,n?aqua:dim,600,'left','sans-serif',251)
+  continue
+ }
  if(i===1&&!j){icon(0,834,y+11,3,gold);icon(0,842,y+18,3,'#ff8f99')}
  else icon(j?7:i>=3?8:0,833,y+9,4,j?'#9fbfea':gold)
  txt(j?'ARMOR':'WEAPON',902,y+17,15,dim,700)
@@ -2893,7 +3008,7 @@ function guide(){
  const role='<h2>'+names[i]+'</h2><small>'+jobs[i]+' · Lv '+level()+'</small>'
  const portrait='<aside><img alt="" src="'+faces[i]+'"><div>'+role+'<blockquote>“'+g.quote+'”</blockquote></div></aside>'
  const summary='<div class=guideTitle>'+pixelGlyph(g.icon)+'<h2>'+g.theme+'</h2></div><p>'+g.role+'</p>'
- const gearLine='<p>'+[0,1].map(j=>tiers[s.equipment[i][j]]+' '+gear[j][i]).join(' · ')+' · '+sup[s.ally[i]][0]+'</p>'
+ const gearLine='<p>'+[0,1].map(j=>(i===0&&j===0?'':tiers[s.equipment[i][j]]+' ')+gearName(i,j)).join(' · ')+' · '+sup[s.ally[i]][0]+'</p>'
  const contents=summary+section('Unique mechanics',mechanicGuide(i)+gearLine,true)+section('Playstyles & recommended attributes',styles)+section('Support synergies','<p>Tap a companion for a read-only comparison.</p>'+companions)+section('Combat tips & combinations','<p>'+g.tip+'</p>')+section('Party synergies',pairs)
  const shortcuts='<div class=guideLinks>'+btn('View abilities','statusUI.book()')+(mode==='world'?btn('Skill tree · '+s.sp[i]+' SP','statusUI.tree()'):'')+'</div>'
  page.innerHTML=statusNav('guide')+'<div class=guideScroll tabindex="0" style="--accent:'+g.color+'">'+portrait+'<div class=guideContent>'+contents+shortcuts+'</div></div>'
@@ -2933,7 +3048,7 @@ function tree(){
 }
 
 function draw(){
- const party=names.map((name,i)=>({name,job:jobs[i],sp:s.sp[i],portrait:statusFaces[i],guardian:statusGuardians[s.ally[i]],crystal:statusGem,sprite:walkers[i][1],support:sup[s.ally[i]],gear:gear.map(list=>list[i])}))
+ const party=names.map((name,i)=>({name,job:jobs[i],sp:s.sp[i],portrait:statusFaces[i],guardian:statusGuardians[s.ally[i]],crystal:statusGem,sprite:walkers[i][1],support:sup[s.ally[i]],gear:gear.map((_,j)=>gearName(i,j))}))
  const canvas=$('statusCanvas')
  render(canvas,party,hero,row)
  const tall=$('statusTall'),g=tall.getContext('2d')
@@ -2956,12 +3071,12 @@ function draw(){
  for(const surface of [canvas,tall])surface.setAttribute('aria-label',names[hero]+' · Level '+level()+' · HP '+(mode==='fight'?b.hp[hero]:cap(hero))+' / '+cap(hero)+' · XP '+s.xp+' · SP '+s.sp[hero]+' · '+party[hero].gear.join(', ')+' · '+party[hero].support[0]+' · '+labels.map((n,j)=>n+' '+attribute(hero,j)).join(', ')+(row>=0?' · '+tips[row]:''))
 }
 function show(i){
- if(hero<0){
-  previous=document.activeElement
+ {
+  if(hero<0)previous=document.activeElement
   const button=(label,x,y,w,h,action)=>'<button aria-label="'+label+'" onclick="statusUI.'+action+'" style="left:'+x/12+'%;top:'+y/7+'%;width:'+w/12+'%;height:'+h/7+'%"></button>'
-  $('statusKeys').innerHTML=button('Back',0,0,104,86,'close()')+button('Overview',104,0,126,86,'overview()')+button('Abilities',230,0,134,86,'book()')+button('Character Guide',364,0,206,86,'guide()')+names.map((n,j)=>button(n,582+120*j,0,118,86,'show('+j+')')).join('')+labels.map((n,j)=>button(n,374,342+43*j,410,43,'select('+j+')')).join('')+button('Support details',800,358,378,266,'details()')
+  $('statusKeys').innerHTML=button('Back',0,0,104,86,'close()')+button('Overview',104,0,126,86,'overview()')+button('Abilities',230,0,134,86,'book()')+button('Character Guide',364,0,206,86,'guide()')+names.map((n,j)=>button(n,582+120*j,0,118,86,'show('+j+')')).join('')+labels.map((n,j)=>button(n,374,342+43*j,410,43,'select('+j+')')).join('')+(i===0?button('Shield details',805,141,373,86,'shieldInfo()'):'')+button('Support details',800,358,378,266,'details()')
   const tall=(label,x,y,w,h,action)=>button(label,x*1200/640,y*700/1490,w*1200/640,h*700/1490,action)
-  $('tallKeys').innerHTML=tall('Back',10,0,104,80,'close()')+tall('Overview',114,0,126,80,'overview()')+tall('Abilities',240,0,134,80,'book()')+tall('Character Guide',374,0,206,80,'guide()')+names.map((n,j)=>tall(n,20+120*j,80,120,86,'show('+j+')')).join('')+labels.map((n,j)=>tall(n,15,635+64*j,610,64,'select('+j+')')).join('')+tall('Support details',6,1145,465,335,'details()')
+  $('tallKeys').innerHTML=tall('Back',10,0,104,80,'close()')+tall('Overview',114,0,126,80,'overview()')+tall('Abilities',240,0,134,80,'book()')+tall('Character Guide',374,0,206,80,'guide()')+names.map((n,j)=>tall(n,20+120*j,80,120,86,'show('+j+')')).join('')+labels.map((n,j)=>tall(n,15,635+64*j,610,64,'select('+j+')')).join('')+(i===0?tall('Shield details',270,391,363,77,'shieldInfo()'):'')+tall('Support details',6,1145,465,335,'details()')
   $('heroStatus').hidden=false
   $('heroStatus').scrollTop=0
   $($('statusTall').offsetWidth?'tallKeys':'statusKeys').querySelector('button').focus?.()
@@ -2988,7 +3103,7 @@ function key(e){
  }else return
  e.preventDefault()
 }
-return {show,close,key,select,book,overview,choose,tree,guide,companion:id=>inspectSupport(hero,id,true),details:()=>inspectSupport(hero,s.ally[hero]),active:()=>hero>=0}
+return {show,close,key,select,book,overview,choose,tree,guide,shieldInfo:()=>{if(hero===0)inspectShield(shieldRank())},companion:id=>inspectSupport(hero,id,true),details:()=>inspectSupport(hero,s.ally[hero]),active:()=>hero>=0}
 })()
 prepareGame().then(()=>Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png",...revised.map(i=>portraitPaths[i])].map(load))).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,...portraits])=>{
  statusGem=gem
