@@ -399,16 +399,17 @@ const mealHP=i=>Math.round(cap(i,2)*.05)
 function supportEffect(i,id){
  switch(id){
  case 0:return 'Adds 28 max HP on top of 12 HP from Vitality, for 40 extra HP in total.'
- case 1:return 'Adds 15 percentage points to ability accuracy, up to 100%.'+(i===1?' Applies to Rose Jeté and Silk Pirouette.':' '+names[i]+'’s abilities are guaranteed to hit.')
+ case 1:return 'Adds 15 percentage points to ability accuracy, up to 100%.'+(i===1?' Applies to all three dances.':' '+names[i]+'’s abilities are guaranteed to hit.')
  case 2:return 'Restores 5% of max HP ('+mealHP(i)+' HP) every third round.'+(i===2?' Also reduces hunger by 1 every second round.':' Only Keanu gets hunger relief.')
  case 3:return 'Adds 10% to offensive spell damage.'+[' Wolf’s skills are physical.',' Lily’s skills are physical.',' Applies to Ruby Flash and Caado Flare.',' Includes burn and blight.',' Briar Grip is physical. Healing is unaffected.'][i]
  case 4:return 'Restores 10 HP at the end of every round. Cannot revive a fallen hero.'
  case 5:return 'Adds 10 percentage points to loot chance when '+names[i]+' lands the finishing blow. Unlocks the flooded cache at the ferry.'
  }
 }
+const lilyBaseHit=50
 const skills=[
 [['Iron oath','26 damage · draw next strike'],['Night wall','Shield all 18 · draw strike'],['Gate crash','50 damage · shield self 22']],
-[['Rose Jeté','84 damage · 52% hit'],['Ribbon Waltz','+2 rage · guaranteed 16'],['Silk Pirouette','115 damage · 60% hit']],
+[['Rose Jeté','84 damage · '+lilyBaseHit+'% base hit'],['Ribbon Waltz','16 damage · +2 rage · '+lilyBaseHit+'% base hit'],['Silk Pirouette','115 damage · '+lilyBaseHit+'% base hit']],
 [['Ruby flash','38 damage · +1 hunger'],['Field Lunch','Rice · heal all 18 · reset hunger'],['Caado Flare','67 damage · +2 hunger']],
 [['Cinder ink','18 + 17 burn × 3 rounds'],['Dark star','34 damage · +16 vs burning'],['Slow eclipse','34 + 28 blight × 3 rounds']],
 [['Banana Toss','Heal all 27 · chimp'],['Briar grip','30 damage · orangutan'],['Spring Howl','1 ally · 22 HP/round × 3'],['Silverback Roar','−40% magic · 3 turns']]
@@ -1671,7 +1672,10 @@ function attribute(i,j,id=s.ally[i]){
 }
 const guardianHP=(i,id=s.ally[i])=>id===0?28:0
 const cap=(i,id=s.ally[i])=>hpBase[i]+13*(level()-1)+22*s.equipment[i][1]+bonus(i,'hp')+guardianHP(i,id)+2*attribute(i,1,id)
-const accuracy=(i,id=s.ally[i])=>Math.min(100,82+attribute(i,2,id))
+// Lily's starting Agility is already included in her base hit chance.
+const accuracy=(i,id=s.ally[i])=>Math.min(100,i===1
+ ?lilyBaseHit+attribute(i,2,id)-initialStats[i][2]
+ :82+attribute(i,2,id))
 const criticalRate=(i,id=s.ally[i])=>Math.min(50,Math.round(attribute(i,5,id)*.7))
 const dropRate=(i,id=s.ally[i])=>Math.min(60,5+attribute(i,5,id)+(id===5?10:0))
 const rollPercent=n=>Math.random()*100<n
@@ -1715,7 +1719,8 @@ function cache(){s.cache=true;s.sp=s.sp.map(x=>x+1);save();render()}
 function learn(k){s.sp[sel]--;s.nodes[sel]|=1<<k;save();tone(800);render()}
 function equip(j){let old=s.ally.indexOf(j);if(old>=0)s.ally[old]=s.ally[sel];s.ally[sel]=j;save();render()}
 function battle(j){startWild([[2],[4],[8]][j],'story')}
-const aoe=()=>b.r%2===0,enemyD=()=>aoe()?Math.round(currentEnemy()[4]*(b.ward?.6:1)):currentEnemy()[3],target=()=>b.guard&&b.hp[0]?0:((b.r+1+b.index)%5),chance=(k,rage=b.rage)=>Math.min(100,(k===2?60:52)+attribute(1,2)-24+(s.ally[1]===1?15:0)+rage*16+(talent(1,2)?10:0)+(talent(1,0)?3:0))
+const aoe=()=>b.r%2===0,enemyD=()=>aoe()?Math.round(currentEnemy()[4]*(b.ward?.6:1)):currentEnemy()[3],target=()=>b.guard&&b.hp[0]?0:((b.r+1+b.index)%5)
+const chance=(k,rage=b.rage)=>Math.min(100,accuracy(1)+(s.ally[1]===1?15:0)+(k===1?0:rage*16)+(talent(1,2)?10:0)+(talent(1,0)?3:0))
 function pickAlly(){
  return '<label>Spring Howl · Choose an ally</label><h2>+'+(abilityValues(4,2).regen)+' HP per round</h2><div class=line>Heals after each of '+abilityValues(4,2).rounds+' rounds. Recasting refreshes the duration.</div><div id=choose>'+names.map((n,i)=>btn('<img src="'+faces[i]+'"><span>'+n+'<small>'+(b.hp[i]?b.hp[i]+' / '+cap(i)+' HP':'Fallen')+(b.regen[i]?'<br>✿ '+b.regen[i]+' left':'')+'</small></span>','act(2,'+i+')','',!b.hp[i])).join('')+btn('Cancel','b.picking=false;render()')+'</div>'
 }
@@ -1747,7 +1752,7 @@ function combat(){
  }).join('')+'</div>'
  const stats='<small>Rage '+b.rage+'/3 · Hunger '+b.hunger+'/3'+(b.dot[0]?' · Burn '+b.dot[0]:'')+(b.dot[1]?' · Blight '+b.dot[1]:'')+'</small>'
  if(cmd==='ability'){
- let note=['Shields stack to 65. Taunt draws single strikes.','Each rage boosts damage and accuracy. Hits spend all.','Field Lunch restores HP and resets hunger with a bowl of rice.','Burn and blight tick at round end. Recast to refresh.','Roar reduces party magic damage taken by 40%.'][i]
+ let note=['Shields stack to 65. Taunt draws single strikes.','Waltz builds Rage. Jeté and Pirouette spend it on hit.','Field Lunch restores HP and resets hunger with a bowl of rice.','Burn and blight tick at round end. Recast to refresh.','Roar reduces party magic damage taken by 40%.'][i]
  return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div><div class=line>'+note+'</div><div class=actionList>'+skills[i].map(([n,d],k)=>{
  const a=abilityValues(i,k)
  const text=a.locked?'Locked · 2 SP':a.hungry?'Use Field Lunch first':a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit':i===2?' · +'+hungerCost(k)+' hunger':i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?' · Taunt':''):a.v?'Heal all '+a.v:a.protection?'Shield all '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−40% magic · '+a.rounds+' rounds'
@@ -1826,9 +1831,9 @@ function abilityValues(i,k,live=mode==='fight'){
    else{d=(k?50:26)+p;protection=k?22+p+(t(14)?20:0):t(12)?8:0}
   }
   if(i===1){
+   hit=chance(k,rage)
    if(k===1){d=16+p+(t(10)?22:0);nextRage=Math.min(3,rage+(t(12)?3:2))}
    else{
-    hit=chance(k,rage)
     d=(k?115:84+(t(14)?25:0))+(t(6)?20:12)*rage+p+(t(16)?12:0)
     nextRage=0
    }
@@ -1870,8 +1875,10 @@ const i=b.i,values=abilityValues(i,k)
 let {d,v,protection,nextRage,rounds,partyShield,selfHeal,partyHeal}=values
 let msg=''
 if(i===0){b.guard=true;if(k===1)msg='Shield +'+protection}
-if(i===1&&k!==1&&!rollPercent(values.hit)){
- d=0;nextRage=Math.min(3,b.rage+2);msg=nextRage>b.rage?'Miss · rage rises':'Miss'
+if(i===1&&!rollPercent(values.hit)){
+ d=0
+ if(k!==1)nextRage=Math.min(3,b.rage+2)
+ msg=nextRage>b.rage?'Miss · rage rises':'Miss'
 }
 if(i===4&&k===2)msg='Regen ×'+rounds
 if(i===4&&k===3)msg='Magic −40%'
@@ -2300,7 +2307,7 @@ function openStatus(i=s.leader){if(mode==='world'||mode==='fight'&&!busy)statusU
 const moveTypes={Physical:'#ff9786',Magic:'#d3acff',Healing:'#89efac',Protection:'#86c4ff',Hybrid:'#ffb16a',Utility:'#ffdb83'}
 const moveCards=[
  [['Iron Oath','Physical',26,'Strike and draw single-target attacks for this round.'],['Night Wall','Protection',18,'Shield every living ally and draw single-target attacks this round.'],['Gate Crash','Physical',50,'Strike, shield yourself and draw single-target attacks this round.']],
- [['Rose Jeté','Physical',84,'Leap into a spinning strike. A hit spends all Rage. A miss adds 2.'],['Ribbon Waltz','Physical',16,'Build Rage with a guaranteed strike.'],['Silk Pirouette','Physical',115,'Spin through the target. A hit spends all Rage. A miss adds 2.']],
+ [['Rose Jeté','Physical',84,'Leap into a spinning strike. A hit spends all Rage. A miss adds 2.'],['Ribbon Waltz','Physical',16,'Build Rage even if the strike misses.'],['Silk Pirouette','Physical',115,'Spin through the target. A hit spends all Rage. A miss adds 2.']],
  [['Ruby Flash','Hybrid',38,'Channel magic through a sword strike.'],['Field Lunch','Healing',18,'Share a bowl of rice with the party and clear Hunger.'],['Caado Flare','Magic',67,'Unleash a concentrated burst of magic.']],
  [['Cinder Ink','Magic',18,'Ignite the target. Burn prevents Vesper’s rewind.'],['Dark Star','Magic',34,'Deal extra damage to a burning target without consuming Burn.'],['Slow Eclipse','Magic',34,'Inflict Blight. It stacks with Burn.']],
  [['Banana Toss','Healing',27,'Take chimp form and restore HP to all living allies.'],['Briar Grip','Physical',30,'Take orangutan form and crush one foe.'],['Spring Howl','Healing',22,'Take wolf form and restore HP after each enemy phase. Recasting refreshes the duration.'],['Silverback Roar','Utility',40,'Take silverback form to reduce incoming party magic damage by 40%.']]
@@ -2334,12 +2341,12 @@ function moveDetails(i,k){
  if(k===-2)add('Reduction','50%')
  else if(i===4&&k===3)add('Magic reduction','40%')
  else {
-  add('Scaling',type==='Hybrid'?'Attack + Magic Attack':type==='Magic'||type==='Healing'?'Magic Attack':i===1&&k>=0&&k!==1?'Attack + Agility':'Attack')
+  add('Scaling',type==='Hybrid'?'Attack + Magic Attack':type==='Magic'||type==='Healing'?'Magic Attack':i===1?'Attack + Agility':'Attack')
   const label=a.d?'damage':a.protection?'shield':a.regen?'HP / round':'healing'
   add('Base '+label,base);add('Current '+label,a.d||a.protection||a.regen||a.v)
  }
  if(a.d){
-  if(i===1&&k>=0&&k!==1)add('Base accuracy',(k===2?60:52)+'%')
+  if(i===1)add('Base accuracy',lilyBaseHit+'%')
   add('Accuracy',a.hit===100?'Guaranteed':a.hit+'%')
   add('Critical',criticalRate(i)+'% · '+Math.round(a.d*1.5)+' damage')
  }
@@ -3187,7 +3194,7 @@ if(e===1){
   let r=phase(.245,impact)
   for(let j=0;j<2;j++){let p=Array.from({length:75},(_,m)=>{let z=m/74*r;return [sx+(tx-sx)*z,sy+(ty-sy)*z+S(z*13-u*21+j*pi)*(26+z*17)]})
    path(p,j?'#af1042':'#ff638b',7);path(p,'#ffd2be',1.6)}
-  orbit(tx,ty,56*r,8,u*9,'#ffd5e3',.82)
+  if(fx.d)orbit(tx,ty,56*r,8,u*9,'#ffd5e3',.82)
  })
  if(k===2){
   layer(pulse(.19,.35,.7,.84),()=>{for(let j=0;j<3;j++){
