@@ -572,6 +572,7 @@ function marker(o){
  if(o.kind==='travel'&&targetZone()===locationOf(o.id)||o.kind==='exit'&&targetZone()!==s.zone)return '★'
  return ''
 }
+const walkCycle=[0,1,2,1]
 function paintWorld(t){
  let g=ctx;g.save();g.imageSmoothingEnabled=false
  function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.floor(x),Math.floor(y),w,h)}
@@ -601,7 +602,7 @@ function paintWorld(t){
  let progress=introStep===arrivals[i]?ease((t-sceneStart)/650):1
  let x=200+i*80+(i<3?-1:1)*115*(1-progress),y=271+Math.abs(i-2)*10
  if(intro[introStep][0]===i)oval(x,y,29,6,'#ffc95daa')
- person(i,x,y,progress<1?(i<3?2:1):0,progress<1?Math.floor(progress*8)%3:1,66)
+ person(i,x,y,progress<1?(i<3?2:1):0,progress<1?walkCycle[Math.floor(progress*8)%4]:1,66)
  }
  person(5,363,207,0,1,46)
  }
@@ -655,14 +656,14 @@ function paintWorld(t){
  }
  for(let o of npcs){
  let k=clamp((t-o.start)/620),x=(o.from+(o.x-o.from)*k)*30+15,y=o.y*30+25
- queue.push([y,()=>person(o.body,x,y,k<1?o.dir:0,k<1?Math.floor(k*6)%3:1,39)])
+ queue.push([y,()=>person(o.body,x,y,k<1?o.dir:0,k<1?walkCycle[Math.floor(k*8)%4]:1,39)])
  let m=marker(o)
  if(m)labels.push(()=>tag(m,x,y-51+Math.sin(t/270)*3,m==='✓'?'#93ffbe':'#ffe471',20))
  }
  if(route.length){let x=s.x,y=s.y;for(let d of route){x+=steps[d][0];y+=steps[d][1];oval(x*30+15,y*30+17,3,3,'#fff3a9')}}
  for(let i=4;i>=0;i--){
  let p=movers[i],x=p.x*30+15,y=p.y*30+25
- queue.push([y,()=>{if(!i)oval(x,y-1,16,5,'#ffe485');person(p.id,x,y,p.d,f<1?[0,1,2,1][Math.floor(f*2)+stepNum%2*2]:1,isRoad()?33:41)}])
+ queue.push([y,()=>{if(!i)oval(x,y-1,16,5,'#ffe485');person(p.id,x,y,p.d,f<1?walkCycle[Math.floor(f*2)+stepNum%2*2]:1,isRoad()?33:41)}])
  }
  g.save();g.translate(...cam);weather(g,z,t);g.restore();labels.forEach(fn=>fn());queue.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]())
  g.restore()
@@ -1857,14 +1858,17 @@ function trimmedCell(sheet,x,y,w,h,foot){
  f.pivot=foot-left;f.zoom=1
  return f
 }
-prepareGame().then(()=>Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v2.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png",...revised.map(i=>portraitPaths[i])].map(load))).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,...portraits])=>{
+prepareGame().then(()=>Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v3.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png",...revised.map(i=>portraitPaths[i])].map(load))).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,...portraits])=>{
  loadMotion(motionSheet)
  loadWorld(w,tiles,enemies,inn)
  loadSpirits(spirits)
  prepareSummons(spells)
  revised.forEach((i,row)=>{
   frames[i]=Array.from({length:13},(_,j)=>trimmedCell(party,j*240,row*160,240,160,120))
-  walkers[i]=Array.from({length:12},(_,j)=>trimmedCell(walk,j*112,row*112,112,112,56))
+  walkers[i]=Array.from({length:12},(_,j)=>i===0
+   // Wolf's cells share a fixed center and baseline, including the swinging cape.
+   ? crop(walk,j*112+2,2,108,108,false)
+   : trimmedCell(walk,j*112,row*112,112,112,56))
   // Keep the stance as a fallback if the separate portrait is unavailable.
   const portrait=portraits[row]
   faces[i]=portrait
