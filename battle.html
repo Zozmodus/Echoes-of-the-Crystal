@@ -233,9 +233,58 @@ html:not(.isWide) .cards img{height:clamp(34px,12vw,63px);object-fit:contain} .s
 #supportDialog button{min-width:100px;min-height:42px;font-size:15px;margin:0}
 #worldUI .guardian{flex-wrap:wrap;text-align:center}
 @container (max-width:420px){#worldUI .guardian{flex-direction:column;font-size:14px}#worldUI .guardian img{width:40px;height:40px}}
+#heroStatus [hidden]{display:none!important}
+#abilityPage{width:min(100cqw,1210px);height:min(100cqh,760px);padding:clamp(5px,1.3cqh,15px);display:flex;flex-direction:column;gap:8px;background:linear-gradient(#142e53,#061024);color:#fff5df;font:clamp(13px,1.55cqw,19px)/1.3 system-ui;container-type:inline-size}
+#heroStatus #abilityPage button{position:static;min-height:36px;padding:5px 9px;font-size:inherit;border:1px solid #506b96;border-radius:6px;background:#122644;color:#ebf4ff;line-height:1.15}
+#heroStatus #abilityPage button:is(.active,[aria-pressed=true],:hover){background:linear-gradient(#355783,#1a3962);border-color:#ffda87;color:#ffda87}
+.bookNav,.bookNav>div{display:flex;gap:5px;align-items:center}
+.bookNav>div{margin-left:auto}
+.bookBody{display:grid;gap:8px;grid-template-columns:23fr 26fr 51fr;min-height:0;flex:1}
+.bookHero,.bookMoves,.bookDetail{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.bookHero,.bookDetail{border:2px solid #526d94;background:linear-gradient(155deg,#1a345c,#09182f);padding:clamp(8px,1.4cqw,20px)}
+.bookHero{text-align:center}
+.bookHero img{width:100%;aspect-ratio:1;object-fit:contain;image-rendering:pixelated;border:2px solid #d3ac67;background:#081125}
+#abilityPage h2{font:700 1.48em Georgia,serif;color:#ffda87;margin:4px 0}
+#abilityPage small{font:500 .89em system-ui;color:#bbcee4;display:block}
+.bookMoves{display:flex;flex-direction:column;gap:5px}
+#heroStatus #abilityPage .bookMoves button{flex:1;display:flex;align-items:center;text-align:left;gap:8px;min-height:44px}
+.bookMoves svg{width:clamp(20px,3cqw,42px);flex:none}
+.bookDetail p{margin:.55em 0}
+.bookDetail dl{margin:8px 0}
+.bookDetail dl div{display:flex;justify-content:space-between;gap:6px;border-bottom:1px solid #486182;padding:4px 0}
+.bookDetail dt{color:#bbcee4}
+.bookDetail dd{margin:0;color:#80ebdb;text-align:right;font-weight:650}
+.mechanic,.unlock{background:#091a32;padding:8px;border-left:3px solid #ffda87}
+#heroStatus #abilityPage .unlock button{display:block;margin-top:5px;color:#ffda87}
+.inspectMove{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.inspectMove[aria-disabled=true]{color:#aebdd4;background:#192339}
+@container (max-width:735px){
+ .bookNav{flex-wrap:wrap}
+ .bookNav>div{width:100%;margin:0}
+ #heroStatus #abilityPage .bookNav button{flex:1;padding:4px 2px;font-size:clamp(11px,2.9cqw,14px)}
+ .bookBody{grid-template-columns:38fr 62fr;grid-template-rows:auto minmax(0,1fr);gap:5px}
+ .bookHero{grid-column:1/3;display:flex;align-items:center;gap:9px;padding:4px 8px}
+ .bookHero img{width:52px}
+ #heroStatus #abilityPage .bookMoves button{padding:5px;gap:4px;max-height:80px}
+ .bookDetail dl div{display:block}
+ .bookDetail dd{text-align:left}
+}
+@container (max-height:450px) and (max-width:735px){
+ .bookHero{display:none}
+ .bookBody{grid-template-columns:32fr 68fr;grid-template-rows:minmax(0,1fr)}
+ #heroStatus #abilityPage .bookMoves button{padding:2px 6px;min-height:39px}
+}
+
+@container (max-height:450px){
+ #heroStatus #abilityPage .bookMoves button{min-height:39px;padding:3px 6px}
+ .bookHero img{max-height:53cqh}
+ .bookHero{padding:6px}
+}
+#heroStatus #abilityPage .bookMoves button small{color:inherit;opacity:.9}
+#heroStatus #abilityPage .bookMoves button[aria-pressed=true]{box-shadow:inset 3px 0 #ffda87}
 </style>
 
-<main><header><span class=brand>✦ Sections of the Crystal</span><div class=tools><button class=mini id=sound onclick="music()">Sound off</button><button class=mini id=expand onclick="toggleWide()"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>Fullscreen</span></button></div></header><div id=stage><canvas width=720 height=450 id=c></canvas><div id=caption></div></div><section id=panel>Gathering the party…</section><nav id=nav></nav><div id=log aria-live=polite></div><div id=supportDialog role=dialog aria-modal=true aria-labelledby=spiritName hidden></div><div id=heroStatus hidden role=dialog aria-modal=true aria-label="Character status"><div id=statusPage><canvas id=statusCanvas width=1200 height=700></canvas><canvas id=statusTall width=640 height=1490></canvas><div id=tallKeys></div><div id=statusKeys></div></div></div><div id=notice role=status></div><div id="worldUI"></div></main>
+<main><header><span class=brand>✦ Sections of the Crystal</span><div class=tools><button class=mini id=sound onclick="music()">Sound off</button><button class=mini id=expand onclick="toggleWide()"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>Fullscreen</span></button></div></header><div id=stage><canvas width=720 height=450 id=c></canvas><div id=caption></div></div><section id=panel>Gathering the party…</section><nav id=nav></nav><div id=log aria-live=polite></div><div id=supportDialog role=dialog aria-modal=true aria-labelledby=spiritName hidden></div><div id=heroStatus hidden role=dialog aria-modal=true aria-label="Character status"><div id=abilityPage hidden></div><div id=statusPage><canvas id=statusCanvas width=1200 height=700></canvas><canvas id=statusTall width=640 height=1490></canvas><div id=tallKeys></div><div id=statusKeys></div></div></div><div id=notice role=status></div><div id="worldUI"></div></main>
 <div id="bootGame" style="position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#070c19;color:#ffda89;z-index:99999"><img style="margin:auto" src="icon-192.png" width="100"><h2>Sections of the Crystal</h2><span id="bootInfo">Preparing the first journey…</span></div><script>let installPrompt, offlineStatus='Preparing offline play…'
 const installed=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches
 window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();installPrompt=ev})
@@ -1228,7 +1277,7 @@ function explanation(i,n){
 function priceNode(n){return 1+Math.floor(n/6)}
 function skillsPage(scroll=0){
  let i=sel,n=level()
- let h=strip('skillsPage()')+'<p>'+names[i]+' · Lv '+n+' · '+s.sp[i]+' SP · '+(n<10?(thresholds[n]-s.xp)+' XP to next level':'Maximum level')+'</p><small>Learn either or both branches. Open each tier by learning one skill from the preceding tier.</small>'
+ let h=strip('skillsPage()')+btn('View abilities','openStatus(sel);statusUI.book()','wide')+'<p>'+names[i]+' · Lv '+n+' · '+s.sp[i]+' SP · '+(n<10?(thresholds[n]-s.xp)+' XP to next level':'Maximum level')+'</p><small>Learn either or both branches. Open each tier by learning one skill from the preceding tier.</small>'
  h+='<div class=stack>'+btn(skills[i][2][0]+' · '+(has(i,2)?'Learned':'2 SP')+'<small>'+skills[i][2][1]+'</small>','learnSpecial()',has(i,2)?'selected':'',!!has(i,2)||s.sp[i]<2)+'</div>'
  for(let j=0;j<10;j++){
  let ready=j<n&&(!j||talent(i,j*2-2)||talent(i,j*2-1))
@@ -1300,7 +1349,7 @@ function startWild(ids,kind='wild'){
  if(kind!=='test')simulated=0
  training=kind==='test'
  let j=bestiary[ids[0]][10]
- b={j,kind,ids,cmd:'main',stock:training?[5,3,2]:s.bag.slice(),block:names.map(()=>false),hp:names.map((_,i)=>cap(i)),sh:names.map((_,i)=>(talent(0,18)?12:0)+(i===0&&talent(0,6)?22:0)+(i===0&&talent(0,8)?8:0)+(i===2&&talent(2,7)?10:0)),r:1,i:0,rage:talent(1,18)?3:(talent(1,3)?1:0)+(talent(1,7)?1:0),hunger:0,regen:names.map(()=>0),picking:false,ward:0,guard:false,msg:training?'Practice · no rewards':'Choose an action.',index:0}
+ b={j,kind,ids,cmd:'main',stock:training?[5,3,2]:s.bag.slice(),block:names.map(()=>false),hp:names.map((_,i)=>cap(i)),sh:names.map((_,i)=>(talent(0,18)?12:0)+(i===0&&talent(0,6)?22:0)+(i===0&&talent(0,8)?8:0)+(i===2&&talent(2,7)?10:0)),r:1,i:0,rage:openingRage(),hunger:0,regen:names.map(()=>0),picking:false,ward:0,guard:false,msg:training?'Practice · no rewards':'Choose an action.',index:0}
  b.units=ids.map((id,index)=>({id,index,hp:bestiary[id][2],dot:[0,0]}))
  Object.defineProperties(b,{life:{get(){return this.units[this.index].hp},set(v){this.units[this.index].hp=v}},dot:{get(){return this.units[this.index].dot}}})
  b.i=beginRound();busy=false;fx=null;go('fight')
@@ -1349,7 +1398,7 @@ async function advanceTurn(i){
  if(!unit.hp)continue
  aim(unit.index)
  if(unit.id===8&&b.r%3===0){b.msg=b.dot[0]?'Burn broke Vesper’s rewind!':'Vesper rewinds time · +100 HP';if(!b.dot[0])b.life=Math.min(currentEnemy()[2],b.life+100);render();await sleep(850)}
- let dot=0;b.ticking=b.dot.slice();b.dot.forEach((x,a)=>{if(x){b.dot[a]--;dot+=Math.floor(attribute(3,3)/10);dot+=a?28+(talent(3,3)?12:0)+(talent(3,7)?4:0):17+(talent(3,2)?9:0)}})
+ let dot=0;b.ticking=b.dot.slice();b.dot.forEach((x,a)=>{if(x){b.dot[a]--;dot+=tickBase(a)}})
  if(dot){dot=spellDamage(3,dot);b.life=Math.max(0,b.life-dot);if(!b.life)unit.slayer=3;b.msg='Lingering magic · −'+dot;render();await sleep(460)}
  b.ticking=null
  if(!b.life)continue
@@ -1367,7 +1416,7 @@ async function advanceTurn(i){
  if(talent(0,16)&&b.hp[0])shield(j,6);heal(j,bonus(j,'regen')+(j===3&&talent(3,8)?5:0)+(s.ally[j]===4?10:0)+(s.ally[j]===2&&b.r%3===0?mealHP(j):0))
  if(!b.hp[j]){b.regen[j]=0;return}
  if(!left)return
- const before=b.hp[j];heal(j,22+skillPower(4,2)+(talent(4,8)?6:0)+(talent(4,3)?12:0));b.regen[j]--;blooms.push({j,gain:b.hp[j]-before})
+ const before=b.hp[j];heal(j,abilityValues(4,2).regen);b.regen[j]--;blooms.push({j,gain:b.hp[j]-before})
  })
  if(blooms.length){b.msg='Spring Howl · '+blooms.map(({j,gain})=>names[j]+' +'+gain).join(' · ');b.bloom={start:performance.now(),blooms};tone(660);render();await sleep(780);b.bloom=null}
  b.hunger=Math.max(0,b.hunger-(s.ally[2]===2&&b.r%2===0?1:0)-(talent(2,3)?1:0))
@@ -1649,9 +1698,9 @@ function cache(){s.cache=true;s.sp=s.sp.map(x=>x+1);save();render()}
 function learn(k){s.sp[sel]--;s.nodes[sel]|=1<<k;save();tone(800);render()}
 function equip(j){let old=s.ally.indexOf(j);if(old>=0)s.ally[old]=s.ally[sel];s.ally[sel]=j;save();render()}
 function battle(j){startWild([[2],[4],[8]][j],'story')}
-const aoe=()=>b.r%2===0,enemyD=()=>aoe()?Math.round(currentEnemy()[4]*(b.ward?.6:1)):currentEnemy()[3],target=()=>b.guard&&b.hp[0]?0:((b.r+1+b.index)%5),chance=k=>Math.min(100,(k===2?60:52)+attribute(1,2)-24+(s.ally[1]===1?15:0)+b.rage*16+(talent(1,2)?10:0)+(talent(1,0)?3:0))
+const aoe=()=>b.r%2===0,enemyD=()=>aoe()?Math.round(currentEnemy()[4]*(b.ward?.6:1)):currentEnemy()[3],target=()=>b.guard&&b.hp[0]?0:((b.r+1+b.index)%5),chance=(k,rage=b.rage)=>Math.min(100,(k===2?60:52)+attribute(1,2)-24+(s.ally[1]===1?15:0)+rage*16+(talent(1,2)?10:0)+(talent(1,0)?3:0))
 function pickAlly(){
- return '<label>Spring Howl · Choose an ally</label><h2>+'+(22+skillPower(4,2)+(talent(4,3)?12:0)+(talent(4,8)?6:0))+' HP per round</h2><div class=line>Heals after each of '+(talent(4,18)?5:3)+' enemy turns. Recasting refreshes the duration.</div><div id=choose>'+names.map((n,i)=>btn('<img src="'+faces[i]+'"><span>'+n+'<small>'+(b.hp[i]?b.hp[i]+' / '+cap(i)+' HP':'Fallen')+(b.regen[i]?'<br>✿ '+b.regen[i]+' left':'')+'</small></span>','act(2,'+i+')','',!b.hp[i])).join('')+btn('Cancel','b.picking=false;render()')+'</div>'
+ return '<label>Spring Howl · Choose an ally</label><h2>+'+(abilityValues(4,2).regen)+' HP per round</h2><div class=line>Heals after each of '+abilityValues(4,2).rounds+' rounds. Recasting refreshes the duration.</div><div id=choose>'+names.map((n,i)=>btn('<img src="'+faces[i]+'"><span>'+n+'<small>'+(b.hp[i]?b.hp[i]+' / '+cap(i)+' HP':'Fallen')+(b.regen[i]?'<br>✿ '+b.regen[i]+' left':'')+'</small></span>','act(2,'+i+')','',!b.hp[i])).join('')+btn('Cancel','b.picking=false;render()')+'</div>'
 }
 const bag=[['Potion','Restore 60 HP',60],['High Potion','Restore 120 HP',120],['Dawn Feather','Revive with 50 HP',50]]
 const hungerCost=k=>k===1?0:k===2&&!talent(2,18)?2:1
@@ -1682,20 +1731,21 @@ function combat(){
  const stats='<small>Rage '+b.rage+'/3 · Hunger '+b.hunger+'/3'+(b.dot[0]?' · Burn '+b.dot[0]:'')+(b.dot[1]?' · Blight '+b.dot[1]:'')+'</small>'
  if(cmd==='ability'){
  let note=['Shields stack to 65. Taunt draws single strikes.','Each rage boosts damage and accuracy. Hits spend all.','Field Lunch restores HP and resets hunger with a bowl of rice.','Burn and blight tick at round end. Recast to refresh.','Roar reduces party magic damage taken by 40%.'][i]
- return title('Ability')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div><div class=line>'+note+'</div><div class=actionList>'+skills[i].map(([n,d],k)=>{
- let locked=k===2&&!has(i,2),hungry=i===2&&b.hunger+hungerCost(k)>3
- return btn('<span>'+n+'</span><small>'+(locked?'Locked · Learn in Skills':hungry?'Use Field Lunch first':i===2&&k===2?d.replace('+2 hunger','+'+hungerCost(k)+' hunger'):i===1&&k!==1?d.replace(/\d+%/,chance(k)+'%'):d)+'</small>','act('+k+')','',locked||hungry)
- }).join('')+'</div><small class=baseNote>Base values before stats and talents.</small>'
+ return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div><div class=line>'+note+'</div><div class=actionList>'+skills[i].map(([n,d],k)=>{
+ const a=abilityValues(i,k)
+ const text=a.locked?'Locked · 2 SP':a.hungry?'Use Field Lunch first':a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit':i===2?' · +'+hungerCost(k)+' hunger':i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?' · Taunt':''):a.v?'Heal all '+a.v:a.protection?'Shield all '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−40% magic · '+a.rounds+' rounds'
+ return moveButton(k,'<span>'+moveInfo(i,k)[0]+'</span><small>'+text+'</small>','act('+k+')',a.locked||a.hungry)
+ }).join('')+'</div><small class=baseNote>Tap an available ability to use it.</small>'
  }
  let a=target();if(b.hp.some(Boolean))while(!b.hp[a])a=(a+1)%5
  const warning=b.ids[b.index]===8&&b.r%3===0?' · '+(b.dot[0]?'Rewind blocked':'Burn stops rewind'):''
  let range=partyDamageRange()
  let forecast=aoe()?'Magic · '+range+' to all':'Strike · '+incoming(a)+' → '+names[a]
  return '<label class=forecast>Round '+b.r+' · '+forecast+warning+'</label>'+cards(true)+'<div class=box id=info>'+b.msg+'</div><div class=row><b>'+names[i]+'</b>'+stats+'</div><div class=commands>'+
- btn('Attack<small>'+attackValue(i,b.dot[0])+' dmg · '+accuracy(i)+'%</small>','common(0)','',busy)+btn('Ability<small>'+jobs[i]+'</small>',"openCmd('ability')",'gold',busy)+btn('Defend<small>Half damage this round</small>','common(1)','',busy)+btn('Use Items<small>'+b.stock.reduce((a,x)=>a+x,0)+' remaining</small>',"openCmd('items')",'',busy)+btn('Escape',"openCmd('escape')",'',busy)+'</div>'
+ moveButton(-1,'Attack<small>'+attackValue(i,b.dot[0])+' dmg · '+accuracy(i)+'%</small>','common(0)')+btn('Ability<small>'+jobs[i]+'</small>',"openCmd('ability')",'gold',busy)+moveButton(-2,'Defend<small>Half damage this round</small>','common(1)')+btn('Use Items<small>'+b.stock.reduce((a,x)=>a+x,0)+' remaining</small>',"openCmd('items')",'',busy)+btn('Escape',"openCmd('escape')",'',busy)+'</div>'
 }
 async function common(type,ally){
- if(busy||mode!=='fight'||b.picking)return
+ if(statusUI.active()||busy||mode!=='fight'||b.picking)return
  if(![0,1,2].includes(type))return
  let i=b.i,d=0,msg='',n=b.item,vitality
  if(type===2){
@@ -1741,8 +1791,56 @@ async function resolveAction(ms,beat,damage,apply){
  await sleep(Math.max(0,action.t+ms-performance.now()))
  fx=null
 }
+// Calculate a successful action without spending resources, rolling dice or changing targets.
+function openingRage(){return talent(1,18)?3:(talent(1,3)?1:0)+(talent(1,7)?1:0)}
+function tickBase(k){
+ return Math.floor(attribute(3,3)/10)+(k?28+(talent(3,3)?12:0)+(talent(3,7)?4:0):17+(talent(3,2)?9:0))
+}
+function abilityValues(i,k,live=mode==='fight'){
+ const rage=live?b.rage:openingRage(),burn=live&&b.dot[0]>0,hunger=live?b.hunger:0
+ const t=n=>talent(i,n)
+ let d=0,v=0,protection=0,rounds=0,regen=0,hit=100,nextRage=rage,partyShield=0,selfHeal=0,partyHeal=0
+ if(k===-1){d=attackValue(i,burn);hit=accuracy(i)}
+ if(k>=0){
+  let p=skillPower(i,k)
+  if(i===0){
+   p+=k===1&&t(2)?10:k===2&&t(3)?18:k===0&&t(10)?20:0
+   if(k===1)protection=18+p+(t(7)?2:0)
+   else{d=(k?50:26)+p;protection=k?22+p+(t(14)?20:0):t(12)?8:0}
+  }
+  if(i===1){
+   if(k===1){d=16+p+(t(10)?22:0);nextRage=Math.min(3,rage+(t(12)?3:2))}
+   else{
+    hit=chance(k,rage)
+    d=(k?115:84+(t(14)?25:0))+(t(6)?20:12)*rage+p+(t(16)?12:0)
+    nextRage=0
+   }
+  }
+  if(i===2){
+   if(k===1){
+    v=18+p+(t(2)?12:0);selfHeal=t(4)?10:0
+    partyShield=(t(14)?12:0)+(t(16)?8:0)
+   }else d=spellDamage(i,p+(k?67+(t(10)?30:0)+(t(12)?14:0):38+(t(6)?15:0)+(t(0)?4:0)))
+  }
+  if(i===3){
+   d=p+(k===0?18:34)+(k===1&&t(6)||!k&&t(14)?18:0)+(!k&&t(0)?3:0)
+   if(k===1&&burn)d+=16+(t(4)?6:0)+(t(16)?14:0)
+   if(k!==1)rounds=3+(t(k?18:10)?1:0)
+   d=spellDamage(i,d)
+  }
+  if(i===4){
+   if(k===0){v=27+p+(t(2)?12:0)+(t(0)?4:0);partyShield=t(14)?12:0}
+   if(k===1){d=30+p+(t(6)?18:0)+(t(4)?8:0);selfHeal=t(16)?15:0}
+   if(k===2){rounds=t(18)?5:3;regen=22+p+(t(8)?6:0)+(t(3)?12:0)}
+   if(k===3){rounds=t(10)?4:3;partyShield=t(7)?5:0;partyHeal=t(12)?10:0}
+  }
+ }
+ return {d,v,protection,hit,nextRage,rage,hunger,burn,rounds,regen,partyShield,selfHeal,partyHeal,
+  locked:k===2&&!has(i,2),hungry:i===2&&k>=0&&hunger+hungerCost(k)>3}
+}
+
 async function act(k,ally){
-if(busy||mode!=='fight')return
+if(statusUI.active()||busy||mode!=='fight')return
 if(!Number.isInteger(k)||!skills[b.i]?.[k]||k===2&&!has(b.i,2))return
 if(b.i===2&&b.hunger+hungerCost(k)>3)return
 if(b.i===4&&k===2){
@@ -1751,54 +1849,16 @@ if(b.i===4&&k===2){
  b.picking=false
 }else if(b.picking)return
 busy=true;b.cmd='main'
-let i=b.i,p=skillPower(i,k),d=0,msg='',v=0,protection=0
-if(i===0){
- b.guard=true
- p+=k===1&&talent(0,2)?10:k===2&&talent(0,3)?18:k===0&&talent(0,10)?20:0
- if(k===1){protection=18+p+(talent(0,7)?2:0);msg='Shield +'+protection}
- else{d=(k?50:26)+p;protection=k?22+p+(talent(0,14)?20:0):talent(0,12)?8:0}
+const i=b.i,values=abilityValues(i,k)
+let {d,v,protection,nextRage,rounds,partyShield,selfHeal,partyHeal}=values
+let msg=''
+if(i===0){b.guard=true;if(k===1)msg='Shield +'+protection}
+if(i===1&&k!==1&&!rollPercent(values.hit)){
+ d=0;nextRage=Math.min(3,b.rage+2);msg=nextRage>b.rage?'Miss · rage rises':'Miss'
 }
-let nextRage=b.rage
-if(i===1){
- if(k===1){
-  d=16+p+(talent(1,10)?22:0)
-  nextRage=Math.min(3,b.rage+(talent(1,12)?3:2))
- }else if(Math.random()*100<chance(k)){
-  d=(k?115:84+(talent(1,14)?25:0))+(talent(1,6)?20:12)*b.rage+p+(talent(1,16)?12:0)
-  nextRage=0
- }else{
-  nextRage=Math.min(3,b.rage+2)
-  msg=nextRage>b.rage?'Miss · rage rises':'Miss'
- }
-}
-if(i===2){
- if(k===1)v=18+p+(talent(2,2)?12:0)
- else d=(k?67+(talent(2,10)?30:0):38+(talent(2,6)?15:0))+p
-}
-if(i===3){d=(k===0?18:k===1?34+(b.dot[0]?16:0):34)+p;d+=k===1&&talent(3,6)||!k&&talent(3,14)?18:0}
-if(i===4){
- if(k===3)msg='Magic −40%'
- else if(k===1)d=30+p+(talent(4,6)?18:0)
- else if(k===2)msg='Regen ×'+(talent(4,18)?5:3)
- else v=27+p+(talent(4,2)?12:0)
-}
-
-if(i===2){
- if(!k&&talent(i,0))d+=4
-
- if(k===2&&talent(i,12))d+=14
-
-}
-if(i===3){
- if(!k&&talent(i,0))d+=3
- if(k===1&&b.dot[0])d+=(talent(i,4)?6:0)+(talent(i,16)?14:0)
-}
-if(i===4){
- if(!k&&talent(i,0))v+=4
- if(k===1&&talent(i,4))d+=8
-}
-if(v){msg='Heal +'+v}
-if(d&&(i===3||i===2))d=spellDamage(i,d)
+if(i===4&&k===2)msg='Regen ×'+rounds
+if(i===4&&k===3)msg='Magic −40%'
+if(v)msg='Heal +'+v
 const crit=d>0&&rollPercent(criticalRate(i))
 if(crit)d=Math.round(d*1.5)
 if(d)msg=(crit?'Crit! ':'')+'−'+d
@@ -1809,26 +1869,14 @@ fx={i,k,a:ally,t:performance.now(),msg,d};if(i===0)wolfAudio(k);else castAudio(i
   if(crit&&k!==1&&talent(i,8))heal(i,10)
   b.msg=names[i]+' · '+skills[i][k][0]+' · '+msg
  }
- if(i===4){
-  if(k===0&&talent(4,14))b.hp.forEach((_,j)=>shield(j,12))
-  if(k===1&&talent(4,16))heal(4,15)
-  if(k===2)b.regen[ally]=talent(4,18)?5:3
-  if(k===3){
-   b.ward=talent(4,10)?4:3
-   b.hp.forEach((_,j)=>{if(talent(4,7))shield(j,5);if(talent(4,12))heal(j,10)})
-  }
- }
- if(i===2){
-  b.hunger=k===1?0:b.hunger+hungerCost(k)
-  if(k===1){
-   if(talent(2,4))heal(2,10)
-   const barrier=(talent(2,14)?12:0)+(talent(2,16)?8:0)
-   if(barrier)b.hp.forEach((_,j)=>shield(j,barrier))
-  }
- }
- if(v)b.hp.forEach((x,a)=>heal(a,v))
- if(protection)b.hp.forEach((_,a)=>{if(k===1||a===0)shield(a,protection)})
- if(i===3&&k!==1)b.dot[k/2]=3+(talent(3,k?18:10)?1:0)
+ if(i===4&&k===2)b.regen[ally]=rounds
+ if(i===4&&k===3)b.ward=rounds
+ if(i===2)b.hunger=k===1?0:b.hunger+hungerCost(k)
+ if(selfHeal)heal(i,selfHeal)
+ if(v||partyHeal)b.hp.forEach((_,j)=>heal(j,v+partyHeal))
+ if(partyShield)b.hp.forEach((_,j)=>shield(j,partyShield))
+ if(protection)b.hp.forEach((_,j)=>{if(k===1||j===0)shield(j,protection)})
+ if(i===3&&k!==1)b.dot[k/2]=rounds
 })
 await advanceTurn(i)
 }
@@ -2232,6 +2280,128 @@ function trimmedCell(sheet,x,y,w,h,foot){
 const statusFaces=[],statusGuardians=[]
 let statusGem
 function openStatus(i=s.leader){if(mode==='world'||mode==='fight'&&!busy)statusUI.show(i)}
+const moveTypes={Physical:'#ff9786',Magic:'#d3acff',Healing:'#89efac',Protection:'#86c4ff',Hybrid:'#ffb16a',Utility:'#ffdb83'}
+const moveCards=[
+ [['Iron Oath','Physical',26,'Strike and draw single-target attacks for this round.'],['Night Wall','Protection',18,'Shield every living ally and draw single-target attacks this round.'],['Gate Crash','Physical',50,'Strike, shield yourself and draw single-target attacks this round.']],
+ [['Rose Jeté','Physical',84,'Leap into a spinning strike. A hit spends all Rage. A miss adds 2.'],['Ribbon Waltz','Physical',16,'Build Rage with a guaranteed strike.'],['Silk Pirouette','Physical',115,'Spin through the target. A hit spends all Rage. A miss adds 2.']],
+ [['Ruby Flash','Hybrid',38,'Channel magic through a sword strike.'],['Field Lunch','Healing',18,'Share a bowl of rice with the party and clear Hunger.'],['Caado Flare','Magic',67,'Unleash a concentrated burst of magic.']],
+ [['Cinder Ink','Magic',18,'Ignite the target. Burn prevents Vesper’s rewind.'],['Dark Star','Magic',34,'Deal extra damage to a burning target without consuming Burn.'],['Slow Eclipse','Magic',34,'Inflict Blight. It stacks with Burn.']],
+ [['Banana Toss','Healing',27,'Take chimp form and restore HP to all living allies.'],['Briar Grip','Physical',30,'Take orangutan form and crush one foe.'],['Spring Howl','Healing',22,'Take wolf form and restore HP after each enemy phase. Recasting refreshes the duration.'],['Silverback Roar','Utility',40,'Take silverback form to reduce incoming party magic damage by 40%.']]
+]
+const moveInfo=(i,k)=>k===-1?['Attack','Physical',initialStats[i][0]+3,'Make a basic physical attack.']:k===-2?['Defend','Protection',50,'Halve incoming damage for the rest of this round.']:moveCards[i][k]
+// Nine pixels per row. Each silhouette has a bright upper edge.
+const moveArt=[
+ [3,7,14,28,184,112,56,72,128],[56,254,254,238,238,108,124,56,16],
+ [3,7,14,220,248,112,112,32,0],[16,56,124,254,170,170,254,130,0],[238,170,254,124,108,238,198,455,0],
+ [68,238,254,84,56,144,112,16,8],[6,15,25,48,96,204,134,252,0],[16,56,16,124,24,126,255,48,96],
+ [16,56,124,238,198,108,56,16,0],[68,34,0,124,254,254,124,56,124],[16,146,84,56,511,56,84,146,16],
+ [8,12,46,110,255,239,198,108,56],[16,16,84,56,495,56,84,16,16],[56,112,224,224,224,241,126,60,0],
+ [4,12,12,28,60,248,240,96,0],[0,68,170,170,16,56,124,238,68],[130,198,254,124,214,124,56,40,16],[16,56,84,146,146,84,56,16,146]
+]
+function moveIcon(i,k){
+ const rows=moveArt[k===-1?0:k===-2?1:2+3*i+k]
+ let path='',shine=''
+ rows.forEach((bits,y)=>{for(let x=0;x<9;x++)if(bits&(1<<x)){
+  const p='M'+(8-x)+' '+y+'h1v1h-1z'
+  if(!(rows[y-1]&(1<<x)))shine+=p;else path+=p
+ }})
+ return '<svg viewBox="0 0 9 9" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="'+path+'"/><path fill="#fff4d6" d="'+shine+'"/></svg>'
+}
+function moveDetails(i,k){
+ const live=mode==='fight',a=abilityValues(i,k),[name,type,base,desc]=moveInfo(i,k),t=n=>talent(i,n)
+ const group=i===0&&k===1||i===2&&k===1||i===4&&(k===0||k===3)
+ const target=k===-2?'Self':group?'All allies':i===4&&k===2?'One living ally':'One enemy'
+ const rows=[],add=(key,value)=>rows.push('<div><dt>'+key+'</dt><dd>'+value+'</dd></div>')
+ const notes=[desc]
+ add('Target',target)
+ if(k===-2)add('Reduction','50%')
+ else if(i===4&&k===3)add('Magic reduction','40%')
+ else {
+  add('Scaling',type==='Hybrid'?'Attack + Magic Attack':type==='Magic'||type==='Healing'?'Magic Attack':i===1&&k>=0&&k!==1?'Attack + Agility':'Attack')
+  const label=a.d?'damage':a.protection?'shield':a.regen?'HP / round':'healing'
+  add('Base '+label,base);add('Current '+label,a.d||a.protection||a.regen||a.v)
+ }
+ if(a.d){
+  if(i===1&&k>=0&&k!==1)add('Base accuracy',(k===2?60:52)+'%')
+  add('Accuracy',a.hit===100?'Guaranteed':a.hit+'%')
+  add('Critical',criticalRate(i)+'% · '+Math.round(a.d*1.5)+' damage')
+ }
+ if(a.protection&&a.d)add('Self shield','+'+a.protection)
+ if(a.partyShield)add('Party shield','+'+a.partyShield)
+ if(a.partyHeal)add('Party HP','+'+a.partyHeal)
+ if(a.selfHeal)add('Extra self HP','+'+a.selfHeal)
+ if(a.rounds)add('Duration',a.rounds+' rounds')
+ if(k===-1){
+  if(i===0&&t(0))add('Self shield','+4')
+  if(i===1&&t(4))add('Rage','+1')
+  if(i===2&&t(8))add('Self HP','+6')
+ }
+ if(k===-2&&i===0&&t(4))add('Party shield','+5')
+ if(i===0){
+  notes.push('Shields absorb damage and stack up to 65. Taunt leaves party-wide magic unchanged.')
+  if(live)add('Shield now',b.sh[0]+' / 65'+(b.guard?' · Taunting':''))
+ }
+ if(i===1){
+  add(live?'Rage now':'Starting Rage',a.rage+' / 3')
+  if(k===1)add('Rage after Waltz',a.nextRage+' / 3')
+  notes.push('Each Rage adds '+(t(6)?20:12)+' damage and 16 accuracy points to Jeté and Pirouette.'+(t(8)?' Their critical hits restore 10 HP.':''))
+ }
+ if(i===2){
+  add('Hunger',a.hunger+' / 3')
+  if(k>=0)add('After use',a.hungry?'Use Field Lunch first':(k===1?0:a.hunger+hungerCost(k))+' / 3')
+  notes.push('Hunger cannot exceed 3. Field Lunch resets it.'+(t(3)?' Recover 1 each round.':'')+(s.ally[2]===2?' Oro removes 1 every second round.':''))
+ }
+ if(i===3){
+  if(k===0||k===2)add(k?'Blight':'Burn',spellDamage(i,tickBase(k/2))+' / round')
+  if(live){
+   add('Enemy',currentEnemy()[0]);add('Burn / Blight',b.dot.join(' / ')+' rounds')
+   if(k===0||k===2){
+    const other=1-k/2
+    if(b.dot[other])add('Combined next tick',spellDamage(3,tickBase(0)+tickBase(1)))
+   }
+  }
+  notes.push('Burn and Blight tick before the foe acts. Recasting refreshes the effect.'+(a.burn?' This target is burning.':''))
+ }
+ if(i===4){
+  if(live){add('Ward left',b.ward+' rounds');const active=b.regen.map((n,j)=>n?names[j]+' '+n:'').filter(Boolean);if(active.length)add('Howl left',active.join(' · '))}
+  notes.push('Animal forms last for the action. Healing stops at max HP and cannot revive allies.')
+ }
+ const lock=a.locked?'<div class=unlock>Locked · Learn '+name+' for 2 SP in '+names[i]+'’s skill tree. You have '+s.sp[i]+' SP.'+(live?' Available outside battle.':btn('View skill tree','statusUI.tree()'))+'</div>':''
+ return '<h2 style="color:'+moveTypes[type]+'">'+name+' <small>'+type+(i===0&&k>=0?' · Taunt':'')+'</small></h2>'+lock+'<p>'+notes[0]+'</p><dl>'+rows.join('')+'</dl><p class=mechanic>'+notes.slice(1).join(' ')+'</p><small>'+sup[s.ally[i]][0]+' · '+spiritsData[s.ally[i]].passive+' · '+(live?'Round '+b.r:'Opening values')+'</small>'
+}
+
+// A completed hold only inspects. Keep the original button until pointer release.
+let heldMove=null
+function cancelMoveHold(){
+ if(heldMove)clearTimeout(heldMove.timer)
+ heldMove=null
+}
+function startMoveHold(e,k){
+ if(busy||mode!=='fight'||statusUI.active()||e.button!==0||e.isPrimary===false)return
+ cancelMoveHold()
+ const node=e.currentTarget,actor=b.i,turn=b
+ const timer=setTimeout(()=>{
+  if(!busy&&mode==='fight'&&turn===b&&actor===b.i&&node.isConnected&&!statusUI.active()){
+   node.dataset.inspected='1'
+   statusUI.show(actor);statusUI.book(k)
+  }
+  heldMove=null
+ },480)
+ heldMove={timer,x:e.clientX,y:e.clientY,id:e.pointerId}
+ node.dataset.inspected=''
+ node.setPointerCapture?.(e.pointerId)
+}
+function trackMoveHold(e){
+ if(heldMove&&heldMove.id===e.pointerId&&Math.hypot(e.clientX-heldMove.x,e.clientY-heldMove.y)>11){
+  e.currentTarget.dataset.inspected='1';cancelMoveHold()
+ }
+}
+window.addEventListener('blur',cancelMoveHold)
+function moveButton(k,label,action,unavailable=false){
+ if(busy)return btn(label,'','inspectMove',true)
+ return '<button class="inspectMove" aria-disabled="'+unavailable+'" onpointerdown="startMoveHold(event,'+k+')" onpointermove="trackMoveHold(event)" onpointerup="cancelMoveHold()" onpointercancel="cancelMoveHold()" onlostpointercapture="cancelMoveHold()" oncontextmenu="event.preventDefault()" onclick="if(!statusUI.active()&&!busy&&(!event.detail||!this.dataset.inspected)){'+(unavailable?'statusUI.show(b.i);statusUI.book('+k+')':action)+'}">'+label+'</button>'
+}
+
 const statusUI=(()=>{
 const labels=supportStats
 const tips=['Increases damage from physical attacks.','Reduces physical damage taken and adds 2 max HP per point.','Improves hit chance and helps you act earlier each round.','Increases spell damage and the amount of HP restored by healing.','Reduces magical damage taken.','Raises critical chance and loot odds when this hero defeats an enemy.']
@@ -2269,9 +2439,9 @@ const art=[
 }
 fade(0,0,1200,700,'#112443','#050d20')
 for(let n=0;n<250;n++)box(n*913%1200,n*n*41%700,2,2,'#b5d8ff29')
-g.save();g.beginPath();g.arc(52,42,31,0,Math.PI*2);g.clip();if(a.crystal)g.drawImage(a.crystal,20,10,65,65);else jewel(52,42,18,aqua);g.restore()
-txt('STATUS',95,56,36,white,700,'left','serif')
-panel(291,18,129,49);txt('‹ Back',355,50,22,gold,700,'center')
+panel(8,14,89,55)
+txt('Overview',170,50,25,gold,700,'center');box(102,65,136,3,gold)
+panel(258,14,144,55);txt('Abilities',330,50,24,white,700,'center');txt('‹ Back',52,50,21,white,700,'center')
 const order=mode==='fight'?b.order:initiative()
 txt(mode==='fight'&&!b.hp[i]?'KO':order.includes(i)?'Turn '+(order.indexOf(i)+1):'Next round',500,50,20,dim,600,'center')
 for(let n=0;n<5;n++){
@@ -2339,6 +2509,38 @@ g.restore()
 }
 
 let hero=-1,row=-1,previous
+let reading=false,chosen=-1
+const actions=()=>[-1,...skills[hero].map((_,k)=>k),-2]
+function overview(){
+ reading=false;$('abilityPage').hidden=true;$('statusPage').hidden=false;$('heroStatus').scrollTop=0
+ draw()
+ $($('statusTall').offsetWidth?'tallKeys':'statusKeys').querySelector('button').focus?.()
+}
+function book(k=-1){
+ reading=true;chosen=actions().includes(k)?k:-1
+ $('statusPage').hidden=true
+ const page=$('abilityPage')
+ page.hidden=false
+ const menu=actions().map(n=>{
+  const [name,type]=moveInfo(hero,n),v=abilityValues(hero,n)
+  return '<button data-move="'+n+'" style="color:'+(v.locked?'#afbdd1':moveTypes[type])+'" aria-pressed="'+(n===chosen)+'" onclick="statusUI.choose('+n+')">'+moveIcon(hero,n)+'<span>'+name+'<small>'+(v.locked?'Locked · 2 SP':v.hungry?'Needs lunch':type)+'</small></span></button>'
+ }).join('')
+ page.innerHTML='<div class=bookNav>'+btn('‹ Back','statusUI.close()')+btn('Overview','statusUI.overview()')+btn('Abilities','statusUI.book('+chosen+')','active')+'<div>'+names.map((n,j)=>btn(n,'statusUI.show('+j+')',j===hero?'active':'')).join('')+'</div></div><div class=bookBody><div class=bookHero><img alt="" src="'+faces[hero]+'"><h2>'+names[hero]+'</h2><small>'+jobs[hero]+' · Lv '+level()+'</small></div><div class=bookMoves>'+menu+'</div><div class=bookDetail tabindex="0" aria-live=polite>'+moveDetails(hero,chosen)+'</div></div>'
+ $('heroStatus').scrollTop=0
+ page.querySelector('[aria-pressed=true]').focus?.({preventScroll:true})
+}
+function choose(k){
+ chosen=k
+ const page=$('abilityPage')
+ for(const el of page.querySelectorAll('[data-move]'))el.setAttribute('aria-pressed',String(Number(el.dataset.move)===k))
+ const detail=page.querySelector('.bookDetail')
+ detail.innerHTML=moveDetails(hero,k);detail.scrollTop=0
+}
+function tree(){
+ if(mode!=='world')return
+ sel=hero;close();skillsPage()
+}
+
 function draw(){
  const party=names.map((name,i)=>({name,job:jobs[i],sp:s.sp[i],portrait:statusFaces[i],guardian:statusGuardians[s.ally[i]],crystal:statusGem,sprite:walkers[i][1],support:sup[s.ally[i]],gear:gear.map(list=>list[i])}))
  const canvas=$('statusCanvas')
@@ -2366,20 +2568,28 @@ function show(i){
  if(hero<0){
   previous=document.activeElement
   const button=(label,x,y,w,h,action)=>'<button aria-label="'+label+'" onclick="statusUI.'+action+'" style="left:'+x/12+'%;top:'+y/7+'%;width:'+w/12+'%;height:'+h/7+'%"></button>'
-  $('statusKeys').innerHTML=button('Back',267,0,166,86,'close()')+names.map((n,j)=>button(n,582+120*j,0,118,86,'show('+j+')')).join('')+labels.map((n,j)=>button(n,374,342+43*j,410,43,'select('+j+')')).join('')+button('Support details',800,358,378,266,'details()')
+  $('statusKeys').innerHTML=button('Back',0,0,104,86,'close()')+button('Overview',104,0,146,86,'overview()')+button('Abilities',250,0,165,86,'book()')+names.map((n,j)=>button(n,582+120*j,0,118,86,'show('+j+')')).join('')+labels.map((n,j)=>button(n,374,342+43*j,410,43,'select('+j+')')).join('')+button('Support details',800,358,378,266,'details()')
   const tall=(label,x,y,w,h,action)=>button(label,x*1200/640,y*700/1490,w*1200/640,h*700/1490,action)
-  $('tallKeys').innerHTML=tall('Back',275,0,160,80,'close()')+names.map((n,j)=>tall(n,20+120*j,80,120,86,'show('+j+')')).join('')+labels.map((n,j)=>tall(n,15,635+64*j,610,64,'select('+j+')')).join('')+tall('Support details',6,1145,465,335,'details()')
+  $('tallKeys').innerHTML=tall('Back',10,0,104,80,'close()')+tall('Overview',114,0,146,80,'overview()')+tall('Abilities',260,0,165,80,'book()')+names.map((n,j)=>tall(n,20+120*j,80,120,86,'show('+j+')')).join('')+labels.map((n,j)=>tall(n,15,635+64*j,610,64,'select('+j+')')).join('')+tall('Support details',6,1145,465,335,'details()')
   $('heroStatus').hidden=false
   $('heroStatus').scrollTop=0
   $($('statusTall').offsetWidth?'tallKeys':'statusKeys').querySelector('button').focus?.()
  }
- hero=i;row=-1;draw()
+ hero=i;row=-1;if(reading)book();else draw()
 }
 function select(j){row=j;draw()}
-function close(){hero=-1;$('heroStatus').hidden=true;previous?.focus?.()}
+function close(){reading=false;$('abilityPage').hidden=true;$('statusPage').hidden=false;hero=-1;$('heroStatus').hidden=true;previous?.focus?.()}
 function key(e){
  if(e.key==='Escape'||e.key==='m')close()
  else if(['ArrowLeft','ArrowRight'].includes(e.key))show((hero+(e.key==='ArrowLeft'?4:1))%5)
+ else if(reading&&['ArrowUp','ArrowDown'].includes(e.key)&&!e.target?.classList?.contains('bookDetail')){
+  const keys=actions();choose(keys[(keys.indexOf(chosen)+(e.key==='ArrowUp'?-1:1)+keys.length)%keys.length])
+  $('abilityPage').querySelector('[aria-pressed=true]').focus()
+ }
+ else if(reading&&e.key==='Tab'){
+  const buttons=[...$('abilityPage').querySelectorAll('button,[tabindex]')]
+  buttons[(buttons.indexOf(document.activeElement)+(e.shiftKey?-1:1)+buttons.length)%buttons.length].focus()
+ }else if(reading)return
  else if(['ArrowUp','ArrowDown'].includes(e.key))select((row<0?(e.key==='ArrowUp'?5:0):(row+(e.key==='ArrowUp'?5:1))%6))
  else if(e.key==='Tab'){
   const buttons=[...$($('statusTall').offsetWidth?'tallKeys':'statusKeys').querySelectorAll('button')]
@@ -2387,7 +2597,7 @@ function key(e){
  }else return
  e.preventDefault()
 }
-return {show,close,key,select,details:()=>inspectSupport(hero,s.ally[hero]),active:()=>hero>=0}
+return {show,close,key,select,book,overview,choose,tree,details:()=>inspectSupport(hero,s.ally[hero]),active:()=>hero>=0}
 })()
 prepareGame().then(()=>Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png",...revised.map(i=>portraitPaths[i])].map(load))).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,...portraits])=>{
  statusGem=gem
