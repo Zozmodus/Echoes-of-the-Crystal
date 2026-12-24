@@ -1,6 +1,6 @@
 const prefix='echoes-'+self.registration.scope+'-'
-const cacheName=prefix+'motion-a5435e9bc7'
-const files=["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v2.png","motion.webmanifest","choreography.png","index.html","manifest.webmanifest","party.webmanifest","icon-180.png","icon-192.png","icon-512.png","mask.png"]
+const cacheName=prefix+'wolf-afea20febbd5'
+const files=["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v2.png","motion.webmanifest","choreography.png","wolf-action.png","index.html","manifest.webmanifest","party.webmanifest","icon-180.png","icon-192.png","icon-512.png","mask.png"]
 const scope=self.registration.scope
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const store=await caches.open(cacheName)
@@ -10,7 +10,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
     const key=new URL(path,scope),url=new URL(path==='index.html'?'battle.html':path,scope)
     const res=await fetch(url,{cache:'reload'})
     if(!res.ok)throw Error(path)
-    if(path==='index.html'&&!(await res.clone().text()).includes('choreography.png'))throw Error('Stale game version')
+    if(path==='index.html'&&!(await res.clone().text()).includes('wolf-action.png'))throw Error('Stale game version')
     await store.put(key,res)
    }))
   }
