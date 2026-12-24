@@ -1858,15 +1858,17 @@ function trimmedCell(sheet,x,y,w,h,foot){
  f.pivot=foot-left;f.zoom=1
  return f
 }
-prepareGame().then(()=>Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v5.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png",...revised.map(i=>portraitPaths[i])].map(load))).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,...portraits])=>{
+prepareGame().then(()=>Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png",...revised.map(i=>portraitPaths[i])].map(load))).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,...portraits])=>{
  loadMotion(motionSheet)
  loadWorld(w,tiles,enemies,inn)
  loadSpirits(spirits)
  prepareSummons(spells)
+ // Map rows are independent of the portrait and combat atlases.
+ ;[0,1,3,2].forEach((id,row)=>{
+  walkers[id]=Array.from({length:12},(_,j)=>crop(walk,j*112+2,row*112+2,108,108,false))
+ })
  revised.forEach((i,row)=>{
   frames[i]=Array.from({length:13},(_,j)=>trimmedCell(party,j*240,row*160,240,160,120))
-  // Fixed centers and foot lines keep moving hats and capes from shifting the walker.
-  walkers[i]=Array.from({length:12},(_,j)=>crop(walk,j*112+2,row*112+2,108,108,false))
   // Keep the stance as a fallback if the separate portrait is unavailable.
   const portrait=portraits[row]
   faces[i]=portrait
@@ -1889,13 +1891,12 @@ for(let n=5;n<8;n++){
 
 
 // Foot pivots keep the stance centered even when the blade or cape extends.
-const ranger=[[0,0,241,270,121],[244,0,192,226,98],[439,0,58,116,29],[500,0,59,116,30],[562,0,59,116,30],[624,0,50,116,25],[677,0,60,116,30],[740,0,56,116,28],[799,0,50,116,25],[852,0,60,116,30],[915,0,56,116,28],[974,0,54,116,27],[1031,0,56,116,28],[1090,0,55,116,28]].map(([x,y,w,h,pivot])=>{
+const ranger=[[0,0,241,270,121],[244,0,192,226,98]].map(([x,y,w,h,pivot])=>{
  const a=crop(rangerArt,x,y,w,h,false);a.pivot=pivot;a.zoom=.5;return a
 })
 faces[2]=ranger[0].toDataURL()
-walkers[2]=[3,2,4,6,5,7,9,8,10,12,11,13].map(j=>ranger[j])
 const poses=(...ids)=>ids.map(j=>ranger[j])
-// Keanu keeps the original portrait, walk and stance. The action atlas
+// Keanu keeps the original portrait and stance. The action atlas
 // shares one foot line for the sword, card, item and rice sequences.
 for(let j=0;j<35;j++)ranger[14+j]=trimmedCell(bladeSheet,j%5*240,Math.floor(j/5)*160,240,160,120)
 for(const [row,track] of Object.entries(bladeTracks))frames[row]=track.map(([,id])=>ranger[id])
