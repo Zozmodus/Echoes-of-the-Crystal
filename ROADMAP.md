@@ -66,7 +66,7 @@ Explore side quests, crafting, hidden treasure, optional bosses and Wolf’s per
 
 Design proposals only. Tune the values in practice before release. Develop Wolf first, then Ermagah, then Suspense. Include meter and guide updates with each hero. Follow with a party balance and mobile interface pass, then expand skill trees, equipment and Support Affinity.
 
-### Wolf · Resolve · first design review
+### Wolf · Resolve · pending gameplay approval
 
 The BLACK Paladin protects allies to earn Resolve. His shield and Bastion Plate let him stay in front. Prefer Nell for durability, Oro for offensive pressure or Una for sustained recovery.
 
@@ -84,14 +84,47 @@ Award action points once on use. Count absorption once per recipient per enemy a
 
 **Level scaling under review.** Replace the fixed 65 cap for Wolf with 65 + 5 × (level − 1). Keep allies at 65 initially. Keep the existing level growth of +3 Attack and +1 Vitality per level in active barriers. Night Wall starts at 24 and Gate Crash at 28 with Oathkeeper and Nell. Add 30% of Attack above 21 and 70% of Vitality above 30, rounding the combined adjustment as today. Include gear, supports and talents once. Apply +2.5% per Resolve to active barriers using the meter before the action, round to nearest, then limit by remaining capacity. Include Iron Oath's unlocked self-barrier. Keep starting, passive, item and other heroes' barriers at their listed amounts. Preview effective gain and cap in combat, gear comparisons and status.
 
-**Shield Reprisal under review.** Once per enemy phase, after a surviving Wolf takes a single-target physical strike while Taunting or Defending, check Resolve including that strike. At 10–19 automatically hit the attacker for 75% of Shield Bash. At 20 deal 100%. Round to nearest. Fully absorbed hits qualify. No Resolve gain or cost from the counter itself, turn cost, crit, additional on-hit effects or reaction chains. Exclude magic, group attacks, damage over time and recoil. Resolve attacker defeat before continuing the enemy queue. Show a brief shield impact and spectral wolf lunge.
+**Shield Reprisal.** Once per enemy phase, Wolf automatically counters the first eligible enemy that damages his HP or barrier while he survives at 10+ Resolve. Check after awarding that action's Resolve. No stance requirement. Taunt still redirects eligible hits and Defend still mitigates damage. Include physical and magical attacks, single and multiple targets, full barrier absorption and future enemy damage ticks with a living source. Finish the incoming action before retaliating. Count a multi-hit sequence once. Only strike the attacker. Skip misses, zero damage, lethal hits, recoil, environmental damage and defeated sources. No turn cost, Resolve change from the counter itself, miss, critical hit, on-hit triggers or reaction chains. Resolve attacker defeat before continuing the queue or awarding victory.
+
+| Resolve | State | Meter cue | Guaranteed physical counter damage |
+| --- | --- | --- | --- |
+| 0–4 | Steadfast | Dark blue | Locked |
+| 5–9 | Determined | Royal blue shimmer | Locked |
+| 10–14 | Defiant | Silver edges and lit crossed shields | 50% of Shield Bash |
+| 15–19 | Unyielding | Gold highlights and particles | 75% of Shield Bash |
+| 20 | Oath Unbroken | Gold sweep and glowing wolf emblem | 100% of Shield Bash |
+
+Round to nearest. Use a short shield lunge for physical hits (about 0.75 s) and a ranged spectral wolf for magical hits (Spectral Reprisal, about 0.85 s). Both use Shield Bash damage. Emphasize the wolf and shockwave at 20. Show the reaction name and return to stance before the next enemy acts.
 
 **Oath Unbroken at 20.** Blue and gold shield glow and spectral wolves signal a choice. Hold for +50% barriers and full counters, or spend the turn and 20 points on one finisher.
 
 - Last Bastion grants 40 barrier to each living member before Resolve (+50% makes 60). Reduce physical damage by 25% and draw eligible strikes for two enemy phases including this one. Respect individual caps. Show a spectral fortress and five wolves.
-- Judgment of the Pack strikes all enemies using 60% Attack and 40% Vitality scaling plus half Wolf's current barrier as damage. Snapshot once, then spend his entire barrier. Show a flying shield and charging pack. Tune base damage against groups and bosses.
+- Judgment of the Pack strikes all enemies for a proposed 175% of Gate Crash damage (already scaled with 60% Attack and 40% Vitality) plus half Wolf's current barrier. Snapshot once, then spend his entire barrier. Show a flying shield and charging pack. Tune base damage against groups and bosses.
 
-Future talents include Unwavering Will (+5 starting Resolve), Guardian Instinct (+1 per redirect), Shield Mastery (+15 personal cap), Retaliation (adapt the original 20% counter chance to redirected hits below 10 Resolve), Undying Oath (once per battle spend 10 to survive at 1 HP) and Alpha Predator (spend only half the barrier on Judgment). Keep Retaliation within the same counter limit. Test Wolfheart with Judgment, Guardian’s Promise with party barriers, Bloodstained Bulwark at low HP and Eclipse and Thornwall alongside counters.
+#### Resolve meter, guide and previews · first release proposal
+
+- Put a tappable 20-plate meter below Wolf's HP and barrier on his command panel. Use a steel rim, gold wolf-head shield, dark empty plates and markers every five points. Keep green HP and cyan barrier distinct. Show the numeric count, state and counter readiness in text. Keep a miniature meter on Wolf's party card during other turns.
+- Show actual gains beside Wolf during existing animations. Signal thresholds, play a brief cue with spectral wolves on entering Oath Unbroken and disperse gold energy when spending it. Respect audio and motion settings. Avoid extra waits.
+- Tap to inspect current bonus, barrier capacity, counter availability (locked, ready or used), remaining uses, predicted damage, next threshold and gain table. Block commands while open and restore the previous selection on dismissal.
+- Show guaranteed changes separately from conditional gains on abilities. Preview raw and effective barrier, overflow, Taunt duration, counter strength and finisher costs. At level 5 with Oathkeeper, Nell, no talents, 16 Resolve and 64/85 barrier, Night Wall produces 42, adds 21 to Wolf and moves Resolve to 18.
+- Include a labeled example on Status outside battle and live numbers in battle. Cover generation, level growth, thresholds, reaction rules, both finishers, equipment and Nell, Oro and Una builds in the Character Guide. Explain when to hold Resolve, defend the party or spend barriers on damage.
+- Test crossing 10 on a hit, short and long battles, multi-enemy spells, final-enemy counter kills, KO, barrier overflow, menu cancellation and mobile readability. Compare damage and time per round with and without counters.
+
+#### Future Wolf skill paths · later balance pass
+
+| Path | Proposed talents |
+| --- | --- |
+| Guardian | Shield Mastery (+15 personal cap), Fortress (+2 cap per level), Guardian's Blessing (+15 ally cap while Wolf lives), Reinforced Wall (+15% Night Wall), Undying Oath (once per battle spend 10 Resolve to survive at 1 HP). |
+| Retribution | Retaliation (35% counter at 8–9 Resolve), Vengeful Shield (+15% counter damage), Relentless (second counter at 20 for half damage), Spellbreaker (countering magic lowers caster Magic Attack 10% for one round), Perfect Guard (+15% counter damage on full absorption), Fang and Steel (allow counter crits), Alpha Predator (Judgment spends half the barrier). |
+| Pack | Unwavering Will (+5 starting Resolve), Guardian Instinct (+1 per redirect), Pack Mentality (+2 once per round when an ally drops below 25% HP), Eternal Oath (retain 5 after a finisher), Call of the Alpha (extra wolf and damage on Judgment). |
+
+Test Wolfheart with Judgment, Guardian’s Promise with party barriers, Bloodstained Bulwark at low HP and Eclipse and Thornwall alongside counters.
+
+#### Future equipment and meter art
+
+At maximum Resolve, give Oathkeeper blue and gold spectral flames, Brass Bulwark bronze and amber sparks, Moonsteel Aegis silver-blue moonlight and Starforged Bastion gold stars and crystal fragments. Explore spectral thorns for Thornwall, black and violet energy for Eclipse and white and gold angelic light for Guardian's Promise.
+
+Extend the miniature party meters and larger active meters to Lily (red rose petals), Keanu (orange rice grains), Ermagah (violet runes) and Suspense (green leaves). Keep the shared tap controls and numerical labels while using each hero's own thresholds and rules.
 
 ### Ermagah · Arcane Instability
 
