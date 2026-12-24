@@ -289,6 +289,18 @@ html:not(.isWide) .cards img{height:clamp(34px,12vw,63px);object-fit:contain} .s
 #worldUI .disclaimer p{margin:clamp(12px,4cqh,28px) auto;color:#fff5df;font:clamp(16px,2.5cqw,21px)/1.55 Georgia,serif;text-wrap:pretty}
 #worldUI .disclaimer button{margin:auto;min-width:min(190px,100%);min-height:46px;font-size:17px}
 #worldUI .disclaimer button:focus-visible{outline:3px solid #85f0eb;outline-offset:4px}
+.rageMeter{margin:3px 0 6px;padding:3px 7px 6px;border-radius:5px;background:#0a1328;color:var(--rose);font:700 12px/1.4 system-ui;font-variant-numeric:tabular-nums}
+.rageMeter>div:first-child{display:flex;justify-content:space-between;gap:3px}
+.rageMeter span{color:#f8dbe4;font-weight:500}
+.rageMeter b{color:#ffdc9b}
+.rageTicks{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:2px;margin-top:3px}
+.rageTicks i{height:7px;background:#334361;border-radius:1px}
+.rageTicks .lit{background:var(--rose);box-shadow:inset 0 2px #ffffff50}
+.fullRage .lit{background:linear-gradient(#ffe49e 0 25%,#ff3d43 40%,#cf152e)}
+@media(prefers-reduced-motion:no-preference){.fullRage .rageTicks{animation:rageGlow 1.4s ease-in-out infinite alternate}}
+@keyframes rageGlow{from{box-shadow:0 0 2px #ef304b}to{box-shadow:0 0 10px #ff9b35}}
+#abilityPage .rageMeter{margin:9px 0}
+@media(max-height:450px),(max-width:480px){.rageMeter{font-size:11px;margin:2px 0;padding:1px 4px 3px}.rageTicks{margin-top:1px}.rageTicks i{height:5px}}
 </style>
 
 <main><header><span class=brand>✦ Sections of the Crystal</span><div class=tools><button class=mini id=sound onclick="music()">Sound off</button><button class=mini id=expand onclick="toggleWide()"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>Fullscreen</span></button></div></header><div id=stage><canvas width=720 height=450 id=c></canvas><div id=caption></div></div><section id=panel>Gathering the party…</section><nav id=nav></nav><div id=log aria-live=polite></div><div id=supportDialog role=dialog aria-modal=true aria-labelledby=spiritName hidden></div><div id=heroStatus hidden role=dialog aria-modal=true aria-label="Character status"><div id=abilityPage hidden></div><div id=statusPage><canvas id=statusCanvas width=1200 height=700></canvas><canvas id=statusTall width=640 height=1490></canvas><div id=tallKeys></div><div id=statusKeys></div></div></div><div id=notice role=status></div><div id="worldUI"></div></main>
@@ -409,7 +421,7 @@ function supportEffect(i,id){
 const lilyBaseHit=50
 const skills=[
 [['Iron oath','26 damage · draw next strike'],['Night wall','Shield all 18 · draw strike'],['Gate crash','50 damage · shield self 22']],
-[['Rose Jeté','84 damage · '+lilyBaseHit+'% base hit'],['Ribbon Waltz','16 damage · +2 rage · '+lilyBaseHit+'% base hit'],['Silk Pirouette','115 damage · '+lilyBaseHit+'% base hit']],
+[['Rose Jeté','84 damage · '+lilyBaseHit+'% base hit'],['Ribbon Waltz','16 damage · +8 Rage on miss · '+lilyBaseHit+'% base hit'],['Silk Pirouette','115 damage · '+lilyBaseHit+'% base hit']],
 [['Ruby flash','38 damage · +1 hunger'],['Field Lunch','Rice · heal all 18 · reset hunger'],['Caado Flare','67 damage · +2 hunger']],
 [['Cinder ink','18 + 17 burn × 3 rounds'],['Dark star','34 damage · +16 vs burning'],['Slow eclipse','34 + 28 blight × 3 rounds']],
 [['Banana Toss','Heal all 27 · chimp'],['Briar grip','30 damage · orangutan'],['Spring Howl','1 ally · 22 HP/round × 3'],['Silverback Roar','−40% magic · 3 turns']]
@@ -1271,13 +1283,13 @@ const ways=[
  ['Vine lash','Thick bark','Medic','Old roots','Knuckle','Shade','Spring sap','Canopy','Thorn crown','Heartwood','Wild growth','Grove','Orchard','Shelter','Elder ape','Seed bank','High canopy','Bramble','Great silverback','Tree of life']]
 const specialty=[
  ['+10 shield from Night Wall','Gate Crash deals 18 more','Begin with 22 shield','Iron Oath deals 20 more','Gate Crash adds 20 shield','Begin with 12 shield for all'],
- ['+10% skill accuracy','Begin with 1 rage','+8 damage per rage','Waltz deals 22 more','Rose Jeté deals 25 more','Start with 3 rage'],
+ ['+10% skill accuracy','First miss grants 2 extra Rage','+10% critical damage at 20 Rage','Waltz deals 22 more','Rose Jeté deals 25 more','Double base Rage on first miss'],
  ['Lunch heals 12 more','Recover 1 hunger per round','Ruby Flash deals 15 more','Flare deals 30 more','Lunch grants 12 shield','Flare costs only 1 hunger'],
  ['Burn deals 9 more per tick','Blight deals 12 more per tick','Dark Star deals 18 more','Burn lasts another round','Cinder Ink deals 18 more','Blight lasts another round'],
  ['Bananas heal 12 more','Regen restores 12 more','Briar Grip deals 18 more','Roar lasts another round','Bananas add 12 shield','Regen lasts two more rounds']]
 const perks=[
  ['+4 self shield on basic attacks','Guard allies for 5 when defending','+2 to Night Wall','Start with 8 more shield','Iron Oath also shields Wolf for 8','Protect everyone for 6 at round end'],
- ['+3% skill accuracy','Gain 1 rage on basic attacks','Start with a second rage point','Heal 10 on a critical dance','Waltz adds one extra rage','+12 damage on a successful dance'],
+ ['+3% skill accuracy','+2 Rage when Attack misses','First miss grants another 2 Rage','Heal 10 on a critical dance','+3 Rage when Ribbon Waltz misses','+12 damage on a successful dance'],
  ['+4 Ruby Flash damage','Lunch heals Keanu an extra 10','Start with 10 shield','Heal 6 on a basic attack','Flare deals 14 more','Lunch adds 8 more shield to all'],
  ['+3 Cinder Ink damage','Dark Star gains 6 against burn','Blight deals 4 more per tick','Heal 5 each round','Basic attacks deal 10 more to burning foes','Dark Star deals 14 more against burn'],
  ['+4 to Banana Toss','Briar Grip deals 8 more','Roar adds 5 party shield','Regen restores 6 more per tick','Heal all for 10 when using Roar','Briar Grip heals Suspense for 15']]
@@ -1357,6 +1369,7 @@ function randomPack(){
 }
 function storyStart(){line=0;fx=null;go('talk')}
 function backFromBattle(){
+ if(b){b.rage=0;b.rageFlash=null}
  const test=b?.kind==='test';simulated=0;training=false
  if(test)return lab()
  s.grace=8;save();roam()
@@ -1367,7 +1380,7 @@ function startWild(ids,kind='wild'){
  if(kind!=='test')simulated=0
  training=kind==='test'
  let j=bestiary[ids[0]][10]
- b={j,kind,ids,cmd:'main',stock:training?[5,3,2]:s.bag.slice(),block:names.map(()=>false),hp:names.map((_,i)=>cap(i)),sh:names.map((_,i)=>(talent(0,18)?12:0)+(i===0&&talent(0,6)?22:0)+(i===0&&talent(0,8)?8:0)+(i===2&&talent(2,7)?10:0)),r:1,i:0,rage:openingRage(),hunger:0,regen:names.map(()=>0),picking:false,ward:0,guard:false,msg:training?'Practice · no rewards':'Choose an action.',index:0}
+ b={j,kind,ids,cmd:'main',stock:training?[5,3,2]:s.bag.slice(),block:names.map(()=>false),hp:names.map((_,i)=>cap(i)),sh:names.map((_,i)=>(talent(0,18)?12:0)+(i===0&&talent(0,6)?22:0)+(i===0&&talent(0,8)?8:0)+(i===2&&talent(2,7)?10:0)),r:1,i:0,rage:0,hunger:0,regen:names.map(()=>0),picking:false,ward:0,guard:false,msg:training?'Practice · no rewards':'Choose an action.',index:0}
  b.units=ids.map((id,index)=>({id,index,hp:bestiary[id][2],dot:[0,0]}))
  Object.defineProperties(b,{life:{get(){return this.units[this.index].hp},set(v){this.units[this.index].hp=v}},dot:{get(){return this.units[this.index].dot}}})
  b.i=beginRound();busy=false;fx=null;go('fight')
@@ -1386,7 +1399,7 @@ function outcome(win){
 }
 function finish(win){
  if(b.finished)return
- b.finished=true
+ b.finished=true;b.rage=0;b.rageFlash=null
  busy=false;fx=null
  if(win&&!training){
  let old=level(),sum=k=>b.ids.reduce((n,id)=>n+bestiary[id][k],0)
@@ -1666,9 +1679,10 @@ function tone(f,d=0){if(!ac)return;let o=ac.createOscillator(),g=ac.createGain()
 const level=()=>simulated||thresholds.filter(v=>v<=s.xp).length,has=(i,k)=>s.nodes[i]&(1<<k),power=i=>3*(level()-1)+s.equipment[i][0]*5+bonus(i,'power')
 const initialStats=[[21,24,9,10,16,10],[18,10,24,7,10,21],[17,13,16,17,12,15],[7,9,12,26,22,14],[13,14,11,21,20,11]]
 // ATK, VIT, AGI, MATK, MDEF, LCK. Power applies once to either kind of offense.
-function attribute(i,j,id=s.ally[i]){
+function attribute(i,j,id=s.ally[i],rage=currentRage()){
  const growth=(level()-1)
- return initialStats[i][j]+(spiritsData[id]?.stats[j]||0)+(j===0||j===3?power(i):growth)
+ const value=initialStats[i][j]+(spiritsData[id]?.stats[j]||0)+(j===0||j===3?power(i):growth)
+ return i===1&&j===0?Math.round(value*(100+ragePercent(rage))/100):value
 }
 const guardianHP=(i,id=s.ally[i])=>id===0?28:0
 const cap=(i,id=s.ally[i])=>hpBase[i]+13*(level()-1)+22*s.equipment[i][1]+bonus(i,'hp')+guardianHP(i,id)+2*attribute(i,1,id)
@@ -1684,9 +1698,9 @@ function beginRound(){
  b.order=initiative().filter(i=>b.hp[i]>0)
  return b.order[0]
 }
-function skillPower(i,k){
+function skillPower(i,k,rage=currentRage()){
  if(i===2&&k===0)return Math.round((attribute(i,0)+attribute(i,3))/2)-15
- return attribute(i,i<2||i===4&&k===1?0:3)-15
+ return attribute(i,i<2||i===4&&k===1?0:3,s.ally[i],rage)-15
 }
 const btn=(t,fn,cl='',off=false)=>'<button class="'+cl+'" onclick="'+fn+'" '+(off?'disabled':'')+'>'+t+'</button>',bar=(n,m)=>'<div class=bar><div style="width:'+100*n/m+'%"></div></div>',pic=i=>'<img class=portrait src="'+faces[i]+'">',go=m=>{if(m==='home'){lab();return}root.classList.remove('explore');mode=m;render()},start=()=>{line=0;go('talk')},next=()=>{if(++line<talks[s.chapter].length)render();else if(s.chapter===3){s.won=true;save();roam();toast('Chapter complete · All forty aboard')}else battle(s.chapter)}
 function cards(fight=false){return '<div class=cards>'+names.map((n,i)=>btn((fight&&b.block[i]?'<span class=blocked>½</span>':'')+(fight&&b.regen[i]?'<span class=sprout>✿ '+b.regen[i]+'</span>':'')+'<img src="'+faces[i]+'">'+n+(fight?bar(b.hp[i],cap(i))+'<small>'+b.hp[i]+(b.sh[i]?' +'+b.sh[i]:'')+'</small>':'<small>'+s.sp[i]+' SP</small>'),fight?'openStatus('+i+')':'sel='+i+';render()',i===(fight?b.i:sel)?'on':'',fight&&busy)).join('')+'</div>'}
@@ -1720,13 +1734,13 @@ function learn(k){s.sp[sel]--;s.nodes[sel]|=1<<k;save();tone(800);render()}
 function equip(j){let old=s.ally.indexOf(j);if(old>=0)s.ally[old]=s.ally[sel];s.ally[sel]=j;save();render()}
 function battle(j){startWild([[2],[4],[8]][j],'story')}
 const aoe=()=>b.r%2===0,enemyD=()=>aoe()?Math.round(currentEnemy()[4]*(b.ward?.6:1)):currentEnemy()[3],target=()=>b.guard&&b.hp[0]?0:((b.r+1+b.index)%5)
-const chance=(k,rage=b.rage)=>Math.min(100,accuracy(1)+(s.ally[1]===1?15:0)+(k===1?0:rage*16)+(talent(1,2)?10:0)+(talent(1,0)?3:0))
+const chance=()=>Math.min(100,accuracy(1)+(s.ally[1]===1?15:0)+(talent(1,2)?10:0)+(talent(1,0)?3:0))
 function pickAlly(){
  return '<label>Spring Howl · Choose an ally</label><h2>+'+(abilityValues(4,2).regen)+' HP per round</h2><div class=line>Heals after each of '+abilityValues(4,2).rounds+' rounds. Recasting refreshes the duration.</div><div id=choose>'+names.map((n,i)=>btn('<img src="'+faces[i]+'"><span>'+n+'<small>'+(b.hp[i]?b.hp[i]+' / '+cap(i)+' HP':'Fallen')+(b.regen[i]?'<br>✿ '+b.regen[i]+' left':'')+'</small></span>','act(2,'+i+')','',!b.hp[i])).join('')+btn('Cancel','b.picking=false;render()')+'</div>'
 }
 const bag=[['Potion','Restore 60 HP',60],['High Potion','Restore 120 HP',120],['Dawn Feather','Revive with 50 HP',50]]
 const hungerCost=k=>k===1?0:k===2&&!talent(2,18)?2:1
-const attackValue=(i,burning=false)=>attribute(i,0)+3+bonus(i,'basic')+(i===3&&burning&&talent(3,12)?10:0)
+const attackValue=(i,burning=false,rage=currentRage())=>attribute(i,0,s.ally[i],rage)+3+bonus(i,'basic')+(i===3&&burning&&talent(3,12)?10:0)
 const incoming=j=>Math.max(1,Math.ceil((enemyD()-Math.floor(attribute(j,aoe()?4:1)/3)-bonus(j,'def')-2*s.equipment[j][1])/(b.block[j]?2:1)))
 function partyDamageRange(){
  const hits=b.hp.flatMap((hp,j)=>hp?[incoming(j)]:[])
@@ -1750,10 +1764,10 @@ function combat(){
   let ok=b.hp.some((x,j)=>itemOK(n,j))
   return btn('<span>'+name+' ×'+b.stock[n]+'</span><small>'+desc+(!ok?' · No target':'')+'</small>','chooseItem('+n+')','',!ok||!b.stock[n])
  }).join('')+'</div>'
- const stats='<small>Rage '+b.rage+'/3 · Hunger '+b.hunger+'/3'+(b.dot[0]?' · Burn '+b.dot[0]:'')+(b.dot[1]?' · Blight '+b.dot[1]:'')+'</small>'
+ const stats='<small>'+(i===1?'':'Rage '+b.rage+'/20 · ')+'Hunger '+b.hunger+'/3'+(b.dot[0]?' · Burn '+b.dot[0]:'')+(b.dot[1]?' · Blight '+b.dot[1]:'')+'</small>'
  if(cmd==='ability'){
- let note=['Shields stack to 65. Taunt draws single strikes.','Waltz builds Rage. Jeté and Pirouette spend it on hit.','Field Lunch restores HP and resets hunger with a bowl of rice.','Burn and blight tick at round end. Recast to refresh.','Roar reduces party magic damage taken by 40%.'][i]
- return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div><div class=line>'+note+'</div><div class=actionList>'+skills[i].map(([n,d],k)=>{
+ let note=['Shields stack to 65. Taunt draws single strikes.','Misses build Rage. Each point adds 2.5% ATK.','Field Lunch restores HP and resets hunger with a bowl of rice.','Burn and blight tick at round end. Recast to refresh.','Roar reduces party magic damage taken by 40%.'][i]
+ return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===1?rageMeter(b.rage):'')+'<div class=line>'+note+'</div><div class=actionList>'+skills[i].map(([n,d],k)=>{
  const a=abilityValues(i,k)
  const text=a.locked?'Locked · 2 SP':a.hungry?'Use Field Lunch first':a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit':i===2?' · +'+hungerCost(k)+' hunger':i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?' · Taunt':''):a.v?'Heal all '+a.v:a.protection?'Shield all '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−40% magic · '+a.rounds+' rounds'
  return moveButton(k,'<span>'+moveInfo(i,k)[0]+'</span><small>'+text+'</small>','act('+k+')',a.locked||a.hungry)
@@ -1763,7 +1777,7 @@ function combat(){
  const warning=b.ids[b.index]===8&&b.r%3===0?' · '+(b.dot[0]?'Rewind blocked':'Burn stops rewind'):''
  let range=partyDamageRange()
  let forecast=aoe()?'Magic · '+range+' to all':'Strike · '+incoming(a)+' → '+names[a]
- return '<label class=forecast>Round '+b.r+' · '+forecast+warning+'</label>'+cards(true)+'<div class=box id=info>'+b.msg+'</div><div class=row><b>'+names[i]+'</b>'+stats+'</div><div class=commands>'+
+ return '<label class=forecast>Round '+b.r+' · '+forecast+warning+'</label>'+cards(true)+'<div class=box id=info>'+b.msg+'</div><div class=row><b>'+names[i]+'</b>'+stats+'</div>'+(i===1?rageMeter(b.rage):'')+'<div class=commands>'+
  moveButton(-1,'Attack<small>'+attackValue(i,b.dot[0])+' dmg · '+accuracy(i)+'%</small>','common(0)')+btn('Ability<small>'+jobs[i]+'</small>',"openCmd('ability')",'gold',busy)+moveButton(-2,'Defend<small>Half damage this round</small>','common(1)')+btn('Use Items<small>'+b.stock.reduce((a,x)=>a+x,0)+' remaining</small>',"openCmd('items')",'',busy)+btn('Escape',"openCmd('escape')",'',busy)+'</div>'
 }
 async function common(type,ally){
@@ -1780,7 +1794,7 @@ async function common(type,ally){
   if(rollPercent(accuracy(i))){
    d=attackValue(i,b.dot[0])
    const crit=rollPercent(criticalRate(i))
-   if(crit)d=Math.round(d*1.5)
+   if(crit)d=criticalDamage(i,d)
    msg=(crit?'Crit! ':'')+'−'+d
   }else msg='Miss'
  }
@@ -1793,7 +1807,7 @@ async function common(type,ally){
  render();await resolveAction(cmdTime(i,type),cmdBeat(i,type),d,()=>{
   if(type===2)b.hp[ally]=vitality
   if(i===2&&type===0&&talent(2,8))heal(i,6)
-  if(i===1&&type===0&&talent(1,4))b.rage=Math.min(3,b.rage+1)
+  if(i===1&&type===0&&msg==='Miss')lilyMiss(-1)
   if(i===0&&type===0&&talent(0,0))shield(0,4)
   if(i===0&&type===1&&talent(0,4))b.hp.forEach((_,j)=>shield(j,5))
  })
@@ -1814,28 +1828,76 @@ async function resolveAction(ms,beat,damage,apply){
  fx=null
 }
 // Calculate a successful action without spending resources, rolling dice or changing targets.
-function openingRage(){return talent(1,18)?3:(talent(1,3)?1:0)+(talent(1,7)?1:0)}
+const rageLimit=20
+const ragePerMiss=[4,5,8,6] // Basic, Jeté, Waltz, Pirouette
+const currentRage=()=>mode==='fight'&&b?b.rage:0
+const ragePercent=r=>r*2.5
+const rageStage=r=>Math.floor(r/5)
+const rageNames=['Composed','Irritated','Frustrated','Furious','Enraged']
+const rageColors=['#ffc0d4','#ff819e','#ff426c','#f02839','#ffcc54']
+function rageGain(k,r){
+ if(k < -1||k>2||r>=rageLimit)return 0
+ // Only misses add points, so zero marks the first miss of the encounter.
+ let gain=ragePerMiss[k+1]
+ if(!r&&talent(1,18))gain*=2
+ if(!r)gain+=(talent(1,3)?2:0)+(talent(1,7)?2:0)
+ if(k===-1&&talent(1,4))gain+=2
+ if(k===1&&talent(1,12))gain+=3
+ return Math.min(rageLimit-r,gain)
+}
+function lilyMiss(k){
+ const gain=rageGain(k,b.rage)
+ if(!gain)return
+ b.rage+=gain
+ b.rageFlash={start:performance.now(),gain}
+ b.msg+=' · Rage +'+gain+' · ATK +'+ragePercent(b.rage)+'%'
+}
+function criticalDamage(i,d,r=currentRage()){
+ // A 10% boost to the normal 150% critical multiplier yields 165%.
+ return Math.round(d*(i===1&&r===rageLimit&&talent(1,6)?165:150)/100)
+}
+function rageMeter(r){
+ const stage=rageStage(r),full=r===rageLimit
+ return '<div class="rageMeter'+(full?' fullRage':'')+'" style="--rose:'+rageColors[stage]+'" role="meter" aria-label="Lily’s Rage" aria-valuemin="0" aria-valuemax="20" aria-valuenow="'+r+'" aria-valuetext="'+r+' of 20, '+rageNames[stage]+', Attack +'+ragePercent(r)+'%"><div><strong>'+(full?'ENRAGED':'RAGE')+' '+r+'/20</strong><span>'+(full?'':rageNames[stage])+'</span><b>ATK +'+ragePercent(r)+'%</b></div><div class=rageTicks>'+Array.from({length:rageLimit},(_,j)=>j<r?'<i class=lit></i>':'<i></i>').join('')+'</div></div>'
+}
+function paintRageGain(g,t){
+ const flash=b.rageFlash
+ if(!flash)return
+ const p=(t-flash.start)/1400
+ if(p<0||p>=1)return
+ const full=b.rage===rageLimit,x=pos[1][0],y=116-14*p
+ g.save()
+ g.globalAlpha=Math.min(1,(1-p)*4)
+ g.textAlign='center';g.strokeStyle='#160b21';g.lineWidth=5;g.lineJoin='round'
+ const text=(label,Y,color,size)=>{
+  g.font='bold '+size+'px system-ui';g.fillStyle=color
+  g.strokeText(label,x,Y);g.fillText(label,x,Y)
+ }
+ text(full?'ENRAGED!':'RAGE +'+flash.gain,y,full?'#ffdf72':'#ff92ac',25)
+ text('ATK +'+ragePercent(b.rage)+'%',y+23,'#fff0d6',19)
+ g.restore()
+}
+
 function tickBase(k){
  return Math.floor(attribute(3,3)/10)+(k?28+(talent(3,3)?12:0)+(talent(3,7)?4:0):17+(talent(3,2)?9:0))
 }
 function abilityValues(i,k,live=mode==='fight'){
- const rage=live?b.rage:openingRage(),burn=live&&b.dot[0]>0,hunger=live?b.hunger:0
+ const rage=live?b.rage:0,burn=live&&b.dot[0]>0,hunger=live?b.hunger:0
  const t=n=>talent(i,n)
- let d=0,v=0,protection=0,rounds=0,regen=0,hit=100,nextRage=rage,partyShield=0,selfHeal=0,partyHeal=0
- if(k===-1){d=attackValue(i,burn);hit=accuracy(i)}
+ let d=0,v=0,protection=0,rounds=0,regen=0,hit=100,partyShield=0,selfHeal=0,partyHeal=0
+ if(k===-1){d=attackValue(i,burn,rage);hit=accuracy(i)}
  if(k>=0){
-  let p=skillPower(i,k)
+  let p=skillPower(i,k,rage)
   if(i===0){
    p+=k===1&&t(2)?10:k===2&&t(3)?18:k===0&&t(10)?20:0
    if(k===1)protection=18+p+(t(7)?2:0)
    else{d=(k?50:26)+p;protection=k?22+p+(t(14)?20:0):t(12)?8:0}
   }
   if(i===1){
-   hit=chance(k,rage)
-   if(k===1){d=16+p+(t(10)?22:0);nextRage=Math.min(3,rage+(t(12)?3:2))}
+   hit=chance()
+   if(k===1)d=16+p+(t(10)?22:0)
    else{
-    d=(k?115:84+(t(14)?25:0))+(t(6)?20:12)*rage+p+(t(16)?12:0)
-    nextRage=0
+    d=(k?115:84+(t(14)?25:0))+p+(t(16)?12:0)
    }
   }
   if(i===2){
@@ -1857,7 +1919,7 @@ function abilityValues(i,k,live=mode==='fight'){
    if(k===3){rounds=t(10)?4:3;partyShield=t(7)?5:0;partyHeal=t(12)?10:0}
   }
  }
- return {d,v,protection,hit,nextRage,rage,hunger,burn,rounds,regen,partyShield,selfHeal,partyHeal,
+ return {d,v,protection,hit,rage,hunger,burn,rounds,regen,partyShield,selfHeal,partyHeal,
   locked:k===2&&!has(i,2),hungry:i===2&&k>=0&&hunger+hungerCost(k)>3}
 }
 
@@ -1872,26 +1934,25 @@ if(b.i===4&&k===2){
 }else if(b.picking)return
 busy=true;b.cmd='main'
 const i=b.i,values=abilityValues(i,k)
-let {d,v,protection,nextRage,rounds,partyShield,selfHeal,partyHeal}=values
+let {d,v,protection,rounds,partyShield,selfHeal,partyHeal}=values
 let msg=''
 if(i===0){b.guard=true;if(k===1)msg='Shield +'+protection}
 if(i===1&&!rollPercent(values.hit)){
  d=0
- if(k!==1)nextRage=Math.min(3,b.rage+2)
- msg=nextRage>b.rage?'Miss · rage rises':'Miss'
+ msg='Miss'
 }
 if(i===4&&k===2)msg='Regen ×'+rounds
 if(i===4&&k===3)msg='Magic −40%'
 if(v)msg='Heal +'+v
 const crit=d>0&&rollPercent(criticalRate(i))
-if(crit)d=Math.round(d*1.5)
+if(crit)d=criticalDamage(i,d)
 if(d)msg=(crit?'Crit! ':'')+'−'+d
 b.msg=names[i]+' · '+skills[i][k][0]+(i===1?'':' · '+msg)
 fx={i,k,a:ally,t:performance.now(),msg,d};if(i===0)wolfAudio(k);else castAudio(i,k);tone([147,370,440,220,523][i]);tone(i===5?65:d?110:784,duration(i,k)*contact(i,k)/1000);render();await resolveAction(duration(i,k),contact(i,k),d,()=>{
  if(i===1){
-  b.rage=nextRage
   if(crit&&k!==1&&talent(i,8))heal(i,10)
   b.msg=names[i]+' · '+skills[i][k][0]+' · '+msg
+  if(!d)lilyMiss(k)
  }
  if(i===4&&k===2)b.regen[ally]=rounds
  if(i===4&&k===3)b.ward=rounds
@@ -2307,7 +2368,7 @@ function openStatus(i=s.leader){if(mode==='world'||mode==='fight'&&!busy)statusU
 const moveTypes={Physical:'#ff9786',Magic:'#d3acff',Healing:'#89efac',Protection:'#86c4ff',Hybrid:'#ffb16a',Utility:'#ffdb83'}
 const moveCards=[
  [['Iron Oath','Physical',26,'Strike and draw single-target attacks for this round.'],['Night Wall','Protection',18,'Shield every living ally and draw single-target attacks this round.'],['Gate Crash','Physical',50,'Strike, shield yourself and draw single-target attacks this round.']],
- [['Rose Jeté','Physical',84,'Leap into a spinning strike. A hit spends all Rage. A miss adds 2.'],['Ribbon Waltz','Physical',16,'Build Rage even if the strike misses.'],['Silk Pirouette','Physical',115,'Spin through the target. A hit spends all Rage. A miss adds 2.']],
+ [['Rose Jeté','Physical',84,'Leap into a spinning strike.'],['Ribbon Waltz','Physical',16,'A light strike that builds the most Rage on a miss.'],['Silk Pirouette','Physical',115,'Spin through the target.']],
  [['Ruby Flash','Hybrid',38,'Channel magic through a sword strike.'],['Field Lunch','Healing',18,'Share a bowl of rice with the party and clear Hunger.'],['Caado Flare','Magic',67,'Unleash a concentrated burst of magic.']],
  [['Cinder Ink','Magic',18,'Ignite the target. Burn prevents Vesper’s rewind.'],['Dark Star','Magic',34,'Deal extra damage to a burning target without consuming Burn.'],['Slow Eclipse','Magic',34,'Inflict Blight. It stacks with Burn.']],
  [['Banana Toss','Healing',27,'Take chimp form and restore HP to all living allies.'],['Briar Grip','Physical',30,'Take orangutan form and crush one foe.'],['Spring Howl','Healing',22,'Take wolf form and restore HP after each enemy phase. Recasting refreshes the duration.'],['Silverback Roar','Utility',40,'Take silverback form to reduce incoming party magic damage by 40%.']]
@@ -2348,7 +2409,7 @@ function moveDetails(i,k){
  if(a.d){
   if(i===1)add('Base accuracy',lilyBaseHit+'%')
   add('Accuracy',a.hit===100?'Guaranteed':a.hit+'%')
-  add('Critical',criticalRate(i)+'% · '+Math.round(a.d*1.5)+' damage')
+  add('Critical',criticalRate(i)+'% · '+criticalDamage(i,a.d,a.rage)+' damage')
  }
  if(a.protection&&a.d)add('Self shield','+'+a.protection)
  if(a.partyShield)add('Party shield','+'+a.partyShield)
@@ -2357,7 +2418,6 @@ function moveDetails(i,k){
  if(a.rounds)add('Duration',a.rounds+' rounds')
  if(k===-1){
   if(i===0&&t(0))add('Self shield','+4')
-  if(i===1&&t(4))add('Rage','+1')
   if(i===2&&t(8))add('Self HP','+6')
  }
  if(k===-2&&i===0&&t(4))add('Party shield','+5')
@@ -2366,9 +2426,10 @@ function moveDetails(i,k){
   if(live)add('Shield now',b.sh[0]+' / 65'+(b.guard?' · Taunting':''))
  }
  if(i===1){
-  add(live?'Rage now':'Starting Rage',a.rage+' / 3')
-  if(k===1)add('Rage after Waltz',a.nextRage+' / 3')
-  notes.push('Each Rage adds '+(t(6)?20:12)+' damage and 16 accuracy points to Jeté and Pirouette.'+(t(8)?' Their critical hits restore 10 HP.':''))
+  add('Attack before Rage',attribute(1,0,s.ally[1],0))
+  add('Current Attack',attribute(1,0,s.ally[1],a.rage))
+  if(k!==-2)add('Rage on miss',a.rage===rageLimit?'At maximum':'+'+rageGain(k,a.rage))
+  notes.push('Only misses build Rage. Each point adds 2.5% Attack until battle ends. Hits keep all Rage. Accuracy stays the same.'+(t(6)?' At 20 Rage, critical hits deal 165% damage.':'')+(t(8)?' Critical Jeté and Pirouette hits restore 10 HP.':''))
  }
  if(i===2){
   add('Hunger',a.hunger+' / 3')
@@ -2391,7 +2452,7 @@ function moveDetails(i,k){
   notes.push('Animal forms last for the action. Healing stops at max HP and cannot revive allies.')
  }
  const lock=a.locked?'<div class=unlock>Locked · Learn '+name+' for 2 SP in '+names[i]+'’s skill tree. You have '+s.sp[i]+' SP.'+(live?' Available outside battle.':btn('View skill tree','statusUI.tree()'))+'</div>':''
- return '<h2 style="color:'+moveTypes[type]+'">'+name+' <small>'+type+(i===0&&k>=0?' · Taunt':'')+'</small></h2>'+lock+'<p>'+notes[0]+'</p><dl>'+rows.join('')+'</dl><p class=mechanic>'+notes.slice(1).join(' ')+'</p><small>'+sup[s.ally[i]][0]+' · '+spiritsData[s.ally[i]].passive+' · '+(live?'Round '+b.r:'Opening values')+'</small>'
+ return '<h2 style="color:'+moveTypes[type]+'">'+name+' <small>'+type+(i===0&&k>=0?' · Taunt':'')+'</small></h2>'+(i===1?rageMeter(a.rage):'')+lock+'<p>'+notes[0]+'</p><dl>'+rows.join('')+'</dl><p class=mechanic>'+notes.slice(1).join(' ')+'</p><small>'+sup[s.ally[i]][0]+' · '+spiritsData[s.ally[i]].passive+' · '+(live?'Round '+b.r:'Opening values')+'</small>'
 }
 
 // A completed hold only inspects. Keep the original button until pointer release.
@@ -2496,7 +2557,8 @@ txt((maxHP-bonusHP-guardianHP(i))+' base & gear   +'+bonusHP+' Vitality'+(guardi
 txt('Party XP',396,214,21,white);txt(lab?'Practice':xp+(next?' / '+next:''),762,214,22,'#9dd5ff',700,'right')
 bar(396,224,365,13,lab?0:next?xp/next:1,'#68b4ff')
 txt(lab?'Simulated level':next?(next-xp)+' XP to level '+(level()+1):'Maximum level',396,261,18,dim,500)
-head('STATS',395,332,366)
+head('STATS',395,332,i===1?92:366)
+if(i===1)txt('Rage '+currentRage()+'/20   ATK +'+ragePercent(currentRage())+'%',761,332,17,rageColors[rageStage(currentRage())],700,'right')
 for(let j=0;j<6;j++){
  let y=372+j*43,val=attribute(i,j)
  if(j===sel)box(384,y-27,390,39,'#355477')
@@ -2821,6 +2883,9 @@ function actor(n,j,x,y,lift=0,active=false,flash=0,scale=0){
  const ax=a.pivot?a.pivot*z:w/2;grounding(g,a,x,y,w,h,ax,h-tail,r,lift,active,n===19||n===21)
  let breathe=(n>=5||atRest)&&lift===0&&(n<8)?Math.round(1.25*Math.sin(t/(297+13*n)+n)):0
  h=Math.round(h)+breathe
+ if(F&&n===1&&b.hp[1]&&b.rage===rageLimit){
+  g.shadowColor='#ff2239';g.shadowBlur=11+3*Math.sin(t/240)
+ }
  if(flash>.4)g.filter='brightness(1.85)'
  if(n===19||n===21){g.translate(x*2,0);g.scale(-1,1)}
  const magic=front=>{
@@ -3433,5 +3498,5 @@ if(u>impact&&(!wolf||u<impact+.29)&&(e!==3||u<impact+.266)){
  g.globalAlpha*=1-phase(Math.min(.90,impact+.205),Math.min(.999,impact+(wolf?.29:e===3?.266:.41)))
  g.strokeText(fx.msg,x,y);g.fillText(fx.msg,x,y)}
 }
-g.restore();requestAnimationFrame(draw)}
+g.restore();if(F)paintRageGain(g,t);requestAnimationFrame(draw)}
 </script></html>
