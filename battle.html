@@ -212,9 +212,30 @@ html:not(.isWide) .cards img{height:clamp(34px,12vw,63px);object-fit:contain} .s
 }
 #heroStatus{overflow:auto;overscroll-behavior:contain}
 #heroStatus button:focus-visible{outline:2px solid #ffe596;outline-offset:-3px}
+#supportDialog:not([hidden]){position:fixed;inset:0;z-index:150;display:grid;place-items:center;background:#020817d9;container-type:size;padding:8px}
+.spiritPanel{width:min(96cqw,740px);max-height:96cqh;display:flex;flex-direction:column;border:1px solid #d0aa65;border-radius:12px;background:linear-gradient(140deg,#203c66,#09162c);color:#fff4dc;font:15px/1.4 system-ui;overflow:hidden}
+.spiritBody{padding:12px 16px;overflow:auto;overscroll-behavior:contain}
+.spiritHead,.spiritActions{display:flex;align-items:center;justify-content:center;gap:12px}
+.spiritHead img{width:64px;height:64px;image-rendering:pixelated}
+#supportDialog h2,#supportDialog h3{margin:0;color:#ffda87;font-size:1.22em}
+#supportDialog p{margin:7px 0}
+#supportDialog i,#supportDialog small{color:#c4d7ee}
+#supportDialog .swapNotice{border-left:3px solid #ffda87;padding:6px 10px;background:#10223a}
+.compareGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px;margin:10px 0}
+.compare{background:#0a1932;border:1px solid #536e93;border-radius:8px;padding:9px}
+.compare table{width:100%;border-collapse:collapse;text-align:right;font-size:clamp(12px,2.4cqw,15px);font-variant-numeric:tabular-nums}
+.compare th,.compare td{padding:3px 1px;border-bottom:1px solid #253c59;text-align:right}
+.compare th:first-child{text-align:left}
+.compare thead{color:#ffda87}
+#supportDialog .boost,#worldUI .boost{color:#89efac}
+#supportDialog .decrease{color:#ff988c}
+.spiritActions{flex:none;border-top:1px solid #506684;padding:7px;background:#0a1830}
+#supportDialog button{min-width:100px;min-height:42px;font-size:15px;margin:0}
+#worldUI .guardian{flex-wrap:wrap;text-align:center}
+@container (max-width:420px){#worldUI .guardian{flex-direction:column;font-size:14px}#worldUI .guardian img{width:40px;height:40px}}
 </style>
 
-<main><header><span class=brand>✦ Sections of the Crystal</span><div class=tools><button class=mini id=sound onclick="music()">Sound off</button><button class=mini id=expand onclick="toggleWide()"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>Fullscreen</span></button></div></header><div id=stage><canvas width=720 height=450 id=c></canvas><div id=caption></div></div><section id=panel>Gathering the party…</section><nav id=nav></nav><div id=log aria-live=polite></div><div id=heroStatus hidden role=dialog aria-modal=true aria-label="Character status"><div id=statusPage><canvas id=statusCanvas width=1200 height=700></canvas><canvas id=statusTall width=640 height=1490></canvas><div id=tallKeys></div><div id=statusKeys></div></div></div><div id=notice role=status></div><div id="worldUI"></div></main>
+<main><header><span class=brand>✦ Sections of the Crystal</span><div class=tools><button class=mini id=sound onclick="music()">Sound off</button><button class=mini id=expand onclick="toggleWide()"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>Fullscreen</span></button></div></header><div id=stage><canvas width=720 height=450 id=c></canvas><div id=caption></div></div><section id=panel>Gathering the party…</section><nav id=nav></nav><div id=log aria-live=polite></div><div id=supportDialog role=dialog aria-modal=true aria-labelledby=spiritName hidden></div><div id=heroStatus hidden role=dialog aria-modal=true aria-label="Character status"><div id=statusPage><canvas id=statusCanvas width=1200 height=700></canvas><canvas id=statusTall width=640 height=1490></canvas><div id=tallKeys></div><div id=statusKeys></div></div></div><div id=notice role=status></div><div id="worldUI"></div></main>
 <div id="bootGame" style="position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#070c19;color:#ffda89;z-index:99999"><img style="margin:auto" src="icon-192.png" width="100"><h2>Sections of the Crystal</h2><span id="bootInfo">Preparing the first journey…</span></div><script>let installPrompt, offlineStatus='Preparing offline play…'
 const installed=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches
 window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();installPrompt=ev})
@@ -299,11 +320,36 @@ function fullChanged(){
 document.addEventListener('fullscreenchange',fullChanged)
 document.addEventListener('webkitfullscreenchange',fullChanged)
 window.addEventListener('resize',layout)
-window.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&immersive&&!statusUI.active())toggleWide()})
+window.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&immersive&&!statusUI.active()&&!supportPreview)toggleWide()})
 layout()
 
 const $=id=>document.getElementById(id),ctx=$('c').getContext('2d'),names=['Wolf','Lily','Keanu','Ermagah','Suspense'],jobs=['BLACK Paladin','Closet Assassin','Caado-mancer','Kind Wizard','Healorilla'],colors=['#83caff','#ff7594','#ffd470','#c597ff','#74ffb2'],arts=[],faces=[],foes=['Tollpincher','The Hushwing','Vesper, Warden of Hours'],hpBase=[180,104,124,110,136],places=['Lantern Span','The drowned aviary','The hour gate'],max=[385,605,990]
-const sup=[['Nell','Armorer • +40 HP'],['Pip','Cardsharp • +18% accuracy'],['Oro','Cook • +6 power, feeds Keanu every other round'],['Vey','Lamplighter • +10 power'],['Una','Herbalist • +6 power, heals 10 HP each round'],['Tavi','Diver • +20 HP, opens the flooded cache']]
+// Indexed by the existing save's guardian IDs. Stat order matches initialStats.
+const supportStats=['Attack','Vitality','Agility','Magic Attack','Magic Defense','Luck']
+const spiritsData=[
+ {name:'Nell',job:'Armorer',stats:[0,6,0,0,3,0],passive:'Ironclad',quote:'There’s no such thing as armor that’s too sturdy.'},
+ {name:'Pip',job:'Cardsharp',stats:[0,0,3,0,0,6],passive:'Loaded Dice',quote:'Luck’s just a card you haven’t turned over yet.'},
+ {name:'Oro',job:'Cook',stats:[4,4,0,0,0,0],passive:'Hearty Meal',quote:'One more bowl. We’ve got a long road ahead.'},
+ {name:'Vey',job:'Lamplighter',stats:[0,0,0,6,3,0],passive:'Guiding Light',quote:'A single spark can show the way home.'},
+ {name:'Una',job:'Herbalist',stats:[0,4,0,5,0,0],passive:'Herbal Remedy',quote:'The bitter leaves go in first. Trust me.'},
+ {name:'Tavi',job:'Diver',stats:[0,0,5,0,0,4],passive:'Treasure Hunter',quote:'You’d be surprised what the river keeps.'}
+]
+function supportBonus(id){
+ return spiritsData[id].stats.map((v,j)=>v?'+'+v+' '+supportStats[j]:'').filter(Boolean).join(' · ')
+}
+const sup=spiritsData.map(({name,job},j)=>[name,job+' • '+supportBonus(j)])
+const spellDamage=(i,amount)=>s.ally[i]===3?Math.round(amount*1.1):amount
+const mealHP=i=>Math.round(cap(i,2)*.05)
+function supportEffect(i,id){
+ switch(id){
+ case 0:return 'Adds 28 max HP on top of 12 HP from Vitality, for 40 extra HP in total.'
+ case 1:return 'Adds 15 percentage points to ability accuracy, up to 100%.'+(i===1?' Applies to Rose Jeté and Silk Pirouette.':' '+names[i]+'’s abilities are guaranteed to hit.')
+ case 2:return 'Restores 5% of max HP ('+mealHP(i)+' HP) every third round.'+(i===2?' Also reduces hunger by 1 every second round.':' Only Keanu gets hunger relief.')
+ case 3:return 'Adds 10% to offensive spell damage.'+[' Wolf’s skills are physical.',' Lily’s skills are physical.',' Applies to Ruby Flash and Caado Flare.',' Includes burn and blight.',' Briar Grip is physical. Healing is unaffected.'][i]
+ case 4:return 'Restores 10 HP at the end of every round. Cannot revive a fallen hero.'
+ case 5:return 'Adds 10 percentage points to loot chance when '+names[i]+' lands the finishing blow. Unlocks the flooded cache at the ferry.'
+ }
+}
 const skills=[
 [['Iron oath','26 damage · draw next strike'],['Night wall','Shield all 18 · draw strike'],['Gate crash','50 damage · shield self 22']],
 [['Rose Jeté','84 damage · 52% hit'],['Ribbon Waltz','+2 rage · guaranteed 16'],['Silk Pirouette','115 damage · 60% hit']],
@@ -728,6 +774,7 @@ function walk(d,t){
 let pendingFight=false
 const keyDirs={ArrowUp:3,ArrowDown:0,ArrowLeft:1,ArrowRight:2,w:3,a:1,s:0,d:2}
 window.addEventListener('keydown',e=>{
+ if(supportPreview){supportKey(e);return}
  if(statusUI.active()){statusUI.key(e);return}
  if(mode!=='world'||e.ctrlKey||e.metaKey)return
  let k=e.key
@@ -1050,7 +1097,53 @@ function gearMenu(){
 function wear(k,n){s.equipment[sel][k]=n;save();gearMenu()}
 function items(){sheet('Items','<p>Use these supplies in battle. HP returns to full between encounters.</p>'+bag.map(([n,d],j)=>'<div class=shelf><b>'+n+' × '+s.bag[j]+'</b><small>'+d+'</small></div>').join('')+'<p>Moonmint × '+(s.quests[0]===2?0:s.found.length)+(s.bread&&!s.delivered?' · Birthday loaf for Tess at the ferry':'')+' · Seals '+s.badges.length+'/2</p>')}
 function support(){
- sheet('Guardian spirits',strip('support()')+'<p>'+names[sel]+' · '+sup[s.ally[sel]][0]+'</p><div class="stack two">'+sup.map(([n,d],j)=>btn('<span class=guardian><img src="'+spiritIcons[j]+'">'+n+'</span><small>'+d+' · '+(names[s.ally.indexOf(j)]||'Available')+'</small>','equip('+j+');support()',j===s.ally[sel]?'selected':'')).join('')+'</div>','openMenu()','broad')
+ sheet('Support',strip('support()')+'<p>Choose a companion to preview changes for '+names[sel]+'.</p><div class="stack two">'+spiritsData.map((g,j)=>btn('<span class=guardian><img alt="" src="'+spiritIcons[j]+'">'+g.name+' · '+g.job+'</span><small class=boost>'+supportBonus(j)+'</small><small>'+g.passive+' · '+(names[s.ally.indexOf(j)]||'Available')+'</small>','inspectSupport('+sel+','+j+')',j===s.ally[sel]?'selected':'')).join('')+'</div>','openMenu()','broad')
+}
+function supportValues(i,id){
+ return [cap(i,id),...supportStats.map((_,j)=>attribute(i,j,id)),accuracy(i,id),criticalRate(i,id),dropRate(i,id)]
+}
+function supportTable(i,from,to){
+ const a=supportValues(i,from),b=supportValues(i,to)
+ const rows=['Max HP',...supportStats,'Basic hit','Critical','Loot'].map((label,k)=>{
+  const d=b[k]-a[k],unit=k>=7?'%':''
+  return '<tr><th scope=row>'+label+'</th><td>'+a[k]+unit+'</td><td>'+b[k]+unit+'</td><td class="'+(d>0?'boost':d<0?'decrease':'')+'">'+(d?(d>0?'+':'')+d+(unit?' pp':''):'—')+'</td></tr>'
+ }).join('')
+ return '<div class=compare><h3>'+names[i]+'</h3><p>'+(from<0?'':spiritsData[from].passive+' → ')+spiritsData[to].passive+'</p><table><thead><tr><th>Stat</th><th>'+(from<0?'Solo':sup[from][0])+'</th><th>'+sup[to][0]+'</th><th>Change</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+}
+let supportPreview=null
+function inspectSupport(i,id){
+ if(supportPreview||!spiritsData[id]||!names[i])return
+ const current=s.ally[i],other=s.ally.indexOf(id),g=spiritsData[id],same=current===id,swap=!same&&other>=0
+ if(!same&&(statusUI.active()||!['world','allies'].includes(mode)))return
+ supportPreview={i,id,current,other,focus:document.activeElement}
+ const box=$('supportDialog')
+ box.innerHTML='<div class=spiritPanel><div class=spiritBody tabindex="0"><div class=spiritHead><img alt="" src="'+spiritIcons[id]+'"><div><h2 id=spiritName>'+g.name+' · '+g.job+'</h2><strong class=boost>'+supportBonus(id)+'</strong></div></div><p><b>'+g.passive+'</b> · '+supportEffect(i,id)+'</p><i>“'+g.quote+'”</i>'+
+ (swap?'<p class=swapNotice>'+g.name+' is with '+names[other]+'. '+names[other]+' will receive '+sup[current][0]+'. '+supportEffect(other,current)+'</p>':'')+
+ '<div class=compareGrid>'+supportTable(i,same?-1:current,id)+(swap?supportTable(other,id,current):'')+'</div><small>pp = percentage points. Solo excludes support. Loot chance applies on the finishing blow.</small></div><div class=spiritActions>'+btn(same?'Close':'Cancel','dismissSupport()')+(same?'':btn(swap?'Confirm swap':'Equip '+g.name,'confirmSupport()','gold'))+'</div></div>'
+ box.hidden=false
+ box.querySelector('button').focus?.()
+}
+function dismissSupport(){
+ const prev=supportPreview
+ supportPreview=null
+ $('supportDialog').hidden=true
+ $('supportDialog').innerHTML=''
+ prev?.focus?.focus?.({preventScroll:true})
+}
+function confirmSupport(){
+ if(!supportPreview)return
+ const {i,id,current,other}=supportPreview
+ dismissSupport()
+ if(statusUI.active()||!['world','allies'].includes(mode)||sel!==i||s.ally[i]!==current||s.ally.indexOf(id)!==other||current===id)return
+ equip(id)
+ if(mode==='world')support()
+}
+function supportKey(e){
+ if(e.key==='Escape'||e.key==='m'){e.preventDefault();dismissSupport()}
+ else if(e.key==='Tab'){
+  const list=[...$('supportDialog').querySelectorAll('[tabindex],button')]
+  if(list.length){e.preventDefault();list[(list.indexOf(document.activeElement)+(e.shiftKey?-1:1)+list.length)%list.length].focus()}
+ }
 }
 function openMenu(){
  if(pendingFight)return
@@ -1257,7 +1350,7 @@ async function advanceTurn(i){
  aim(unit.index)
  if(unit.id===8&&b.r%3===0){b.msg=b.dot[0]?'Burn broke Vesper’s rewind!':'Vesper rewinds time · +100 HP';if(!b.dot[0])b.life=Math.min(currentEnemy()[2],b.life+100);render();await sleep(850)}
  let dot=0;b.ticking=b.dot.slice();b.dot.forEach((x,a)=>{if(x){b.dot[a]--;dot+=Math.floor(attribute(3,3)/10);dot+=a?28+(talent(3,3)?12:0)+(talent(3,7)?4:0):17+(talent(3,2)?9:0)}})
- if(dot){b.life=Math.max(0,b.life-dot);if(!b.life)unit.slayer=3;b.msg='Lingering magic · −'+dot;render();await sleep(460)}
+ if(dot){dot=spellDamage(3,dot);b.life=Math.max(0,b.life-dot);if(!b.life)unit.slayer=3;b.msg='Lingering magic · −'+dot;render();await sleep(460)}
  b.ticking=null
  if(!b.life)continue
  if(!b.hp.some(Boolean))return finish(false)
@@ -1271,13 +1364,13 @@ async function advanceTurn(i){
  aim(b.units[chosen].hp?chosen:b.units.findIndex(o=>o.hp))
  let blooms=[]
  b.regen.forEach((left,j)=>{
- if(talent(0,16)&&b.hp[0])shield(j,6);heal(j,bonus(j,'regen')+(j===3&&talent(3,8)?5:0)+(s.ally[j]===4?10:0))
+ if(talent(0,16)&&b.hp[0])shield(j,6);heal(j,bonus(j,'regen')+(j===3&&talent(3,8)?5:0)+(s.ally[j]===4?10:0)+(s.ally[j]===2&&b.r%3===0?mealHP(j):0))
  if(!b.hp[j]){b.regen[j]=0;return}
  if(!left)return
  const before=b.hp[j];heal(j,22+skillPower(4,2)+(talent(4,8)?6:0)+(talent(4,3)?12:0));b.regen[j]--;blooms.push({j,gain:b.hp[j]-before})
  })
  if(blooms.length){b.msg='Spring Howl · '+blooms.map(({j,gain})=>names[j]+' +'+gain).join(' · ');b.bloom={start:performance.now(),blooms};tone(660);render();await sleep(780);b.bloom=null}
- if(s.ally[2]===2&&b.r%2===0||talent(2,3))b.hunger=Math.max(0,b.hunger-1)
+ b.hunger=Math.max(0,b.hunger-(s.ally[2]===2&&b.r%2===0?1:0)-(talent(2,3)?1:0))
  b.block.fill(false);b.ward=Math.max(0,b.ward-1);b.guard=false;b.r++;next=beginRound()
  }
  b.i=next;busy=false;render()
@@ -1503,18 +1596,18 @@ s=readSlot(0)||fresh()
 function save(){if(s.started)writeSlot(0)}
 function music(){if(ac){ac.close();ac=null}else{ac=new AudioContext();tone(523);tone(784,.12)}$('sound').innerText=ac?'Sound on':'Sound off'}
 function tone(f,d=0){if(!ac)return;let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+d;o.type='triangle';o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.13,t);g.gain.exponentialRampToValueAtTime(.001,t+.32);o.start(t);o.stop(t+.33)}
-const level=()=>simulated||thresholds.filter(v=>v<=s.xp).length,has=(i,k)=>s.nodes[i]&(1<<k),power=i=>3*(level()-1)+s.equipment[i][0]*5+bonus(i,'power')+[0,0,6,10,6,0][s.ally[i]]
+const level=()=>simulated||thresholds.filter(v=>v<=s.xp).length,has=(i,k)=>s.nodes[i]&(1<<k),power=i=>3*(level()-1)+s.equipment[i][0]*5+bonus(i,'power')
 const initialStats=[[21,24,9,10,16,10],[18,10,24,7,10,21],[17,13,16,17,12,15],[7,9,12,26,22,14],[13,14,11,21,20,11]]
 // ATK, VIT, AGI, MATK, MDEF, LCK. Power applies once to either kind of offense.
-function attribute(i,j){
+function attribute(i,j,id=s.ally[i]){
  const growth=(level()-1)
- return initialStats[i][j]+(j===0||j===3?power(i):growth)
+ return initialStats[i][j]+(spiritsData[id]?.stats[j]||0)+(j===0||j===3?power(i):growth)
 }
-const guardianHP=i=>[40,0,0,0,0,20][s.ally[i]]
-const cap=i=>hpBase[i]+13*(level()-1)+22*s.equipment[i][1]+bonus(i,'hp')+guardianHP(i)+2*attribute(i,1)
-const accuracy=i=>Math.min(100,82+attribute(i,2)+(s.ally[i]===1?18:0))
-const criticalRate=i=>Math.min(50,Math.round(attribute(i,5)*.7))
-const dropRate=i=>Math.min(60,5+attribute(i,5))
+const guardianHP=(i,id=s.ally[i])=>id===0?28:0
+const cap=(i,id=s.ally[i])=>hpBase[i]+13*(level()-1)+22*s.equipment[i][1]+bonus(i,'hp')+guardianHP(i,id)+2*attribute(i,1,id)
+const accuracy=(i,id=s.ally[i])=>Math.min(100,82+attribute(i,2,id))
+const criticalRate=(i,id=s.ally[i])=>Math.min(50,Math.round(attribute(i,5,id)*.7))
+const dropRate=(i,id=s.ally[i])=>Math.min(60,5+attribute(i,5,id)+(id===5?10:0))
 const rollPercent=n=>Math.random()*100<n
 const initiative=()=>names.map((_,i)=>i).sort((a,b)=>attribute(b,2)-attribute(a,2)||a-b)
 function beginRound(){
@@ -1544,7 +1637,7 @@ else if(mode==='talk'){let [who,t]=talks[ch][line];h='<label>The Borrowed Hour �
 else if(menu){
 h=cards()+'<h2>'+names[i]+' · '+jobs[i]+'</h2><small>'+cap(i)+' HP　 +'+power(i)+' power　 '+sup[s.ally[i]][0]+' equipped</small>'
 if(mode==='tree')h+='<div class=box>'+skills[i].filter((_,j)=>j!==2).map(a=>'<b>'+a[0]+'</b> · '+a[1]).join('<br>')+'</div><label>'+s.sp[i]+' skill points • 1 per node</label><div class=grid>'+['Force|+6 power','Vigor|+32 HP',skills[i][2].join('|'),'Second wind|Recover 12 HP per round'].map((a,j)=>btn((has(i,j)?'✓ ':'')+a.replace('|','<small>')+'</small>','learn('+j+')',has(i,j)?'on':'',has(i,j)||!s.sp[i]||j>1&&!has(i,j-2))).join('')+'</div><p class=line>Unlock the upper skill in each column first. Power adds to damage, healing and shields.</p>'
-else h+='<p class=line>Choose a guardian. Equipped guardians swap places.</p><div class=grid>'+sup.map(([n,d],j)=>btn('<span class="guardian"><img alt="" src="'+spiritIcons[j]+'">'+n+'</span>'+'<small>'+d+'<br>◆ '+(names[s.ally.indexOf(j)]||'Available')+'</small>','equip('+j+')',j===s.ally[i]?'on':'')).join('')+'</div>'
+else h+='<p class=line>Select a guardian to preview bonuses or a swap.</p><div class=grid>'+sup.map(([n,d],j)=>btn('<span class="guardian"><img alt="" src="'+spiritIcons[j]+'">'+n+'</span>'+'<small>'+d+'<br>◆ '+(names[s.ally.indexOf(j)]||'Available')+'</small>','inspectSupport('+i+','+j+')',j===s.ally[i]?'on':'')).join('')+'</div>'
 }else if(mode==='fight'){capText='Lv '+(b.ids[b.index]+1)+' · '+currentEnemy()[0]+' · '+b.life+' HP'+bar(b.life,currentEnemy()[2])+(b.ward?'<small style="color:#c5abff">Magic −40% · '+b.ward+' turn'+(b.ward===1?'':'s')+'</small>':'');h=(b.cmd==='main'&&!b.picking?targets():'')+combat()}
 else if(mode==='win'||mode==='loss')h=outcome(mode==='win')
 if($('panel').dataset.scene!==mode)$('panel').scrollTop=0
@@ -1556,7 +1649,7 @@ function cache(){s.cache=true;s.sp=s.sp.map(x=>x+1);save();render()}
 function learn(k){s.sp[sel]--;s.nodes[sel]|=1<<k;save();tone(800);render()}
 function equip(j){let old=s.ally.indexOf(j);if(old>=0)s.ally[old]=s.ally[sel];s.ally[sel]=j;save();render()}
 function battle(j){startWild([[2],[4],[8]][j],'story')}
-const aoe=()=>b.r%2===0,enemyD=()=>aoe()?Math.round(currentEnemy()[4]*(b.ward?.6:1)):currentEnemy()[3],target=()=>b.guard&&b.hp[0]?0:((b.r+1+b.index)%5),chance=k=>Math.min(100,(k===2?60:52)+attribute(1,2)-24+(s.ally[1]===1?18:0)+b.rage*16+(talent(1,2)?10:0)+(talent(1,0)?3:0))
+const aoe=()=>b.r%2===0,enemyD=()=>aoe()?Math.round(currentEnemy()[4]*(b.ward?.6:1)):currentEnemy()[3],target=()=>b.guard&&b.hp[0]?0:((b.r+1+b.index)%5),chance=k=>Math.min(100,(k===2?60:52)+attribute(1,2)-24+(s.ally[1]===1?15:0)+b.rage*16+(talent(1,2)?10:0)+(talent(1,0)?3:0))
 function pickAlly(){
  return '<label>Spring Howl · Choose an ally</label><h2>+'+(22+skillPower(4,2)+(talent(4,3)?12:0)+(talent(4,8)?6:0))+' HP per round</h2><div class=line>Heals after each of '+(talent(4,18)?5:3)+' enemy turns. Recasting refreshes the duration.</div><div id=choose>'+names.map((n,i)=>btn('<img src="'+faces[i]+'"><span>'+n+'<small>'+(b.hp[i]?b.hp[i]+' / '+cap(i)+' HP':'Fallen')+(b.regen[i]?'<br>✿ '+b.regen[i]+' left':'')+'</small></span>','act(2,'+i+')','',!b.hp[i])).join('')+btn('Cancel','b.picking=false;render()')+'</div>'
 }
@@ -1589,7 +1682,7 @@ function combat(){
  const stats='<small>Rage '+b.rage+'/3 · Hunger '+b.hunger+'/3'+(b.dot[0]?' · Burn '+b.dot[0]:'')+(b.dot[1]?' · Blight '+b.dot[1]:'')+'</small>'
  if(cmd==='ability'){
  let note=['Shields stack to 65. Taunt draws single strikes.','Each rage boosts damage and accuracy. Hits spend all.','Field Lunch restores HP and resets hunger with a bowl of rice.','Burn and blight tick at round end. Recast to refresh.','Roar reduces party magic damage taken by 40%.'][i]
- return title('Ability')+'<div class=row><b>+'+power(i)+' power</b>'+stats+'</div><div class=line>'+note+'</div><div class=actionList>'+skills[i].map(([n,d],k)=>{
+ return title('Ability')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div><div class=line>'+note+'</div><div class=actionList>'+skills[i].map(([n,d],k)=>{
  let locked=k===2&&!has(i,2),hungry=i===2&&b.hunger+hungerCost(k)>3
  return btn('<span>'+n+'</span><small>'+(locked?'Locked · Learn in Skills':hungry?'Use Field Lunch first':i===2&&k===2?d.replace('+2 hunger','+'+hungerCost(k)+' hunger'):i===1&&k!==1?d.replace(/\d+%/,chance(k)+'%'):d)+'</small>','act('+k+')','',locked||hungry)
  }).join('')+'</div><small class=baseNote>Base values before stats and talents.</small>'
@@ -1705,6 +1798,7 @@ if(i===4){
  if(k===1&&talent(i,4))d+=8
 }
 if(v){msg='Heal +'+v}
+if(d&&(i===3||i===2))d=spellDamage(i,d)
 const crit=d>0&&rollPercent(criticalRate(i))
 if(crit)d=Math.round(d*1.5)
 if(d)msg=(crit?'Crit! ':'')+'−'+d
@@ -2139,10 +2233,10 @@ const statusFaces=[],statusGuardians=[]
 let statusGem
 function openStatus(i=s.leader){if(mode==='world'||mode==='fight'&&!busy)statusUI.show(i)}
 const statusUI=(()=>{
-const labels=['Attack','Vitality','Agility','Magic Attack','Magic Defense','Luck']
+const labels=supportStats
 const tips=['Increases damage from physical attacks.','Reduces physical damage taken and adds 2 max HP per point.','Improves hit chance and helps you act earlier each round.','Increases spell damage and the amount of HP restored by healing.','Reduces magical damage taken.','Raises critical chance and loot odds when this hero defeats an enemy.']
 const roles=['Frontline protector','Precision striker','Sword & spell','Offensive caster','Healer & shapeshifter']
-const buffs=[['+40 max HP','Included in HP'],['+18% accuracy',''],['+6 power','Feeds Keanu every other round'],['+10 power',''],['+6 power','Restores 10 HP each round'],['+20 max HP','Opens the flooded cache']]
+
 const colors=['#ff9478','#80bfff','#58ead7','#c5a1ff','#88dff9','#ffda74']
 function render(canvas,party,i=0,sel=-1){
 const g=canvas.getContext('2d'),a=party[i],gold='#ffda87',white='#fff5df',dim='#aec6e2',aqua='#80ebdb'
@@ -2213,8 +2307,10 @@ for(let j=0;j<6;j++){
  let y=372+j*43,val=attribute(i,j)
  if(j===sel)box(384,y-27,390,39,'#355477')
  icon(j,395,y-20,2,colors[j]);txt(labels[j],430,y,20,white,600)
- bar(606,y-13,108,12,Math.min(1,val/Math.max(30,...labels.map((_,k)=>attribute(i,k)))),colors[j])
- txt(val,761,y,23,colors[j],700,'right')
+ const gain=spiritsData[s.ally[i]].stats[j]
+ if(gain)txt('+'+gain,712,y,19,'#89efac',700,'right')
+ bar(606,y-13,65,12,Math.min(1,val/Math.max(30,...labels.map((_,k)=>attribute(i,k)))),colors[j])
+ txt(val,761,y,23,gain?'#89efac':colors[j],700,'right')
 }
 head('EQUIPMENT',825,132,327)
 for(let j=0;j<2;j++){
@@ -2234,8 +2330,8 @@ g.drawImage(a.guardian,885-a.guardian.width*sc/2,471-a.guardian.height*sc/2,a.gu
 txt(a.support[0],961,463,32,white,700,'left','serif')
 txt(a.support[1].split(' •')[0],961,494,20,dim,500)
 box(825,537,327,1,'#405a81')
-txt(buffs[s.ally[i]][0],825,571,23,aqua,700)
-txt(s.ally[i]===2&&i!==2?'':buffs[s.ally[i]][1],825,599,17,dim,500)
+txt(supportBonus(s.ally[i]),825,570,19,'#89efac',700,'left','sans-serif',330)
+txt(spiritsData[s.ally[i]].passive,825,600,19,gold,600);txt('Details ›',1152,600,18,aqua,600,'right')
 box(24,640,1152,1,'#496080');jewel(39,666,5,gold)
 txt(sel<0?'Tap a stat for details. SP is unspent skill points.':tips[sel],59,673,20,white,500,'left','sans-serif',764)
 txt('Hit '+accuracy(i)+'%   Crit '+criticalRate(i)+'%   Loot '+dropRate(i)+'%',1170,673,17,gold,600,'right')
@@ -2270,9 +2366,9 @@ function show(i){
  if(hero<0){
   previous=document.activeElement
   const button=(label,x,y,w,h,action)=>'<button aria-label="'+label+'" onclick="statusUI.'+action+'" style="left:'+x/12+'%;top:'+y/7+'%;width:'+w/12+'%;height:'+h/7+'%"></button>'
-  $('statusKeys').innerHTML=button('Back',267,0,166,86,'close()')+names.map((n,j)=>button(n,582+120*j,0,118,86,'show('+j+')')).join('')+labels.map((n,j)=>button(n,374,342+43*j,410,43,'select('+j+')')).join('')
+  $('statusKeys').innerHTML=button('Back',267,0,166,86,'close()')+names.map((n,j)=>button(n,582+120*j,0,118,86,'show('+j+')')).join('')+labels.map((n,j)=>button(n,374,342+43*j,410,43,'select('+j+')')).join('')+button('Support details',800,358,378,266,'details()')
   const tall=(label,x,y,w,h,action)=>button(label,x*1200/640,y*700/1490,w*1200/640,h*700/1490,action)
-  $('tallKeys').innerHTML=tall('Back',275,0,160,80,'close()')+names.map((n,j)=>tall(n,20+120*j,80,120,86,'show('+j+')')).join('')+labels.map((n,j)=>tall(n,15,635+64*j,610,64,'select('+j+')')).join('')
+  $('tallKeys').innerHTML=tall('Back',275,0,160,80,'close()')+names.map((n,j)=>tall(n,20+120*j,80,120,86,'show('+j+')')).join('')+labels.map((n,j)=>tall(n,15,635+64*j,610,64,'select('+j+')')).join('')+tall('Support details',6,1145,465,335,'details()')
   $('heroStatus').hidden=false
   $('heroStatus').scrollTop=0
   $($('statusTall').offsetWidth?'tallKeys':'statusKeys').querySelector('button').focus?.()
@@ -2291,7 +2387,7 @@ function key(e){
  }else return
  e.preventDefault()
 }
-return {show,close,key,select,active:()=>hero>=0}
+return {show,close,key,select,details:()=>inspectSupport(hero,s.ally[hero]),active:()=>hero>=0}
 })()
 prepareGame().then(()=>Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png",...revised.map(i=>portraitPaths[i])].map(load))).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,...portraits])=>{
  statusGem=gem
