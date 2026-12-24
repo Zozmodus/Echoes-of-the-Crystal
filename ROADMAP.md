@@ -62,6 +62,91 @@ Explore side quests, crafting, hidden treasure, optional bosses and Wolf’s per
 | Crystal Sanctuary | Prevent one fatal attack per battle. |
 | Eclipse | Convert some absorbed damage into offensive power. |
 
-## Future character mechanic — Resolve
+## Combat development plan
 
-Test a separate 20-point meter. Absorbing damage with a barrier or using Defend would earn 2 points, receiving a redirected attack 3, and saving an ally from a fatal blow 5. Each point could add 2.5% to shield generation, up to 50%. At full Resolve, temporarily unlock Last Bastion for party-wide protection. Test the interaction with the 65-point barrier cap and multi-hit attacks before release.
+Design proposals only. Tune the values in practice before release. Develop Wolf first, then Ermagah, then Suspense. Include meter and guide updates with each hero. Follow with a party balance and mobile interface pass, then expand skill trees, equipment and Support Affinity.
+
+### Wolf · Resolve · first design review
+
+The BLACK Paladin protects allies to earn Resolve. His shield and Bastion Plate let him stay in front. Prefer Nell for durability, Oro for offensive pressure or Una for sustained recovery.
+
+| Source | Resolve |
+| --- | ---: |
+| Shield Bash | 1 |
+| Iron Oath or Night Wall | 2 |
+| Gate Crash or Defend | 3 |
+| Wolf's barrier absorbs damage | 2 |
+| Taunt redirects a strike away from a living ally | 3 |
+| Another ally's barrier absorbs damage | 1 each |
+| A barrier prevents an otherwise fatal hit on an ally | 5 |
+
+Award action points once on use. Count absorption once per recipient per enemy action, regardless of hit count. Cap all incoming gains together at 6 per enemy phase. Require actual absorption. Compare damage after mitigation to HP immediately before the hit to detect a save.
+
+**Level scaling under review.** Replace the fixed 65 cap for Wolf with 65 + 5 × (level − 1). Keep allies at 65 initially. Keep the existing level growth of +3 Attack and +1 Vitality per level in active barriers. Night Wall starts at 24 and Gate Crash at 28 with Oathkeeper and Nell. Add 30% of Attack above 21 and 70% of Vitality above 30, rounding the combined adjustment as today. Include gear, supports and talents once. Apply +2.5% per Resolve to active barriers using the meter before the action, round to nearest, then limit by remaining capacity. Include Iron Oath's unlocked self-barrier. Keep starting, passive, item and other heroes' barriers at their listed amounts. Preview effective gain and cap in combat, gear comparisons and status.
+
+**Shield Reprisal under review.** Once per enemy phase, after a surviving Wolf takes a single-target physical strike while Taunting or Defending, check Resolve including that strike. At 10–19 automatically hit the attacker for 75% of Shield Bash. At 20 deal 100%. Round to nearest. Fully absorbed hits qualify. No Resolve gain or cost from the counter itself, turn cost, crit, additional on-hit effects or reaction chains. Exclude magic, group attacks, damage over time and recoil. Resolve attacker defeat before continuing the enemy queue. Show a brief shield impact and spectral wolf lunge.
+
+**Oath Unbroken at 20.** Blue and gold shield glow and spectral wolves signal a choice. Hold for +50% barriers and full counters, or spend the turn and 20 points on one finisher.
+
+- Last Bastion grants 40 barrier to each living member before Resolve (+50% makes 60). Reduce physical damage by 25% and draw eligible strikes for two enemy phases including this one. Respect individual caps. Show a spectral fortress and five wolves.
+- Judgment of the Pack strikes all enemies using 60% Attack and 40% Vitality scaling plus half Wolf's current barrier as damage. Snapshot once, then spend his entire barrier. Show a flying shield and charging pack. Tune base damage against groups and bosses.
+
+Future talents include Unwavering Will (+5 starting Resolve), Guardian Instinct (+1 per redirect), Shield Mastery (+15 personal cap), Retaliation (adapt the original 20% counter chance to redirected hits below 10 Resolve), Undying Oath (once per battle spend 10 to survive at 1 HP) and Alpha Predator (spend only half the barrier on Judgment). Keep Retaliation within the same counter limit. Test Wolfheart with Judgment, Guardian’s Promise with party barriers, Bloodstained Bulwark at low HP and Eclipse and Thornwall alongside counters.
+
+### Ermagah · Arcane Instability
+
+The Kind Wizard uses Inkstaff and Star Robes. Choose Vey for spell damage and magic resistance, Nell for survival or Una for sustain. Reward maintaining Burn and Blight, timing Dark Star against Burn and managing overload.
+
+- Cinder Ink adds 4, Dark Star 6 and Slow Eclipse 7. Each ticking effect type adds 1 per round, capped at 2 across enemies. Attack removes 3 and Defend removes 5.
+- Each point adds 2.5% Magic Attack to direct spells and lingering damage. Stable (0–4) and Charged (5–9) keep normal Magic Defense. Unstable (10–14), Critical (15–19) and Overloaded (20) reduce it by 5%, 15% and 20% respectively.
+- At 20, flicker the staff, lift the hat and emit sparks. Require one release next active turn. Resolve the effect before resetting to zero.
+- Cataclysm hits all enemies at full power, applies both effects for two rounds and costs 20% max HP, leaving at least 1 HP. Animate an expanding orb, explosion and crooked hat.
+- Arcane Discharge deals moderate single-target damage and triggers one extra tick of each active effect without shortening it or adding recoil.
+- Meditation restores 15% max HP and boosts Magic Defense by 20% for two rounds without dealing damage.
+
+Future talents include Arcane Discipline (Defend removes 3 extra), Unstable Genius (3% per point), Controlled Chaos (10% recoil), Lingering Embers (+1 Cataclysm Burn round), Dark Scholar (two bonus Discharge ticks) and Forbidden Knowledge (one ordinary spell before release).
+
+| Future spell | Effect | Instability |
+| --- | --- | ---: |
+| Frost Script | Magic damage and lower enemy Agility | +4 |
+| Arcane Siphon | Damage and stabilization | −4 |
+| Meteor Manuscript | Heavy damage to all foes | +9 |
+| Spellbinding | Extend both effects by one round | +3 |
+| Black Hole | Single-target damage scaling with Instability | +6 |
+
+Explore Scholar's Quill for slower buildup, Volatile Inkstaff for power and faster buildup, Staff of Equilibrium for stronger stabilization on Attack, Robes of the Cosmos for less recoil and Forbidden Grimoire for stronger lingering damage at the cost of Magic Defense.
+
+### Suspense · Natural Harmony
+
+The Healorilla uses Briar Crook and Canopy Mantle. Una favors healing, Nell favors survival and Oro strengthens physical forms. Show four animal icons to track distinct consecutive forms. Keep the chain length at four as new animals arrive.
+
+- Attack earns 1 and Defend 2. Both preserve the chain, as do items. Chimpanzee Banana Toss earns 2. Orangutan Briar Grip, wolf Spring Howl and Silverback Roar each earn 3.
+- Add 2 for changing forms, another 3 for reaching three distinct forms and another 4 for completing four. A repeated form starts a new chain with base gain. Example progression for wolf, silverback, chimpanzee and orangutan is 3, 8, 15 and 20.
+- Each point adds 1.5% healing and 1% physical Attack. At 20 unlock Primal Awakening. Spend a turn, Harmony and the chain on one enhanced form. Apply the bonuses once.
+
+| Form and command | Effect | Animation |
+| --- | --- | --- |
+| Golden Chimpanzee · Miracle Banquet | 150% Banana Toss healing, cleanse one removable ailment and grant 15 barrier per living ally | Glowing tropical fruit shower |
+| Ancient Orangutan · Jungle Judgment | 250% Briar Grip damage, reduce target physical output 20% for two rounds, heal self for 20% dealt | Uproot and slam |
+| Moonlight Wolf · Howl of Renewal | Party regeneration at 60% Spring Howl for three rounds, first tick immediate, refresh without stacking | Moon and five spirits |
+| Elder Silverback · Sanctuary of the Wild | 20 party barrier, reduce magic 50% and physical 20% for two rounds, supersede Roar during overlap | Chest beat and forest canopy |
+
+Future talents include Animal Whisperer (+1 on change), Deep Roots (+4 starting Harmony), Nature's Memory (preserve chain on one repeat per battle), Primal Strength (more Attack), Evergreen (more healing) and Circle of Life (retain 5 after awakening).
+
+Future forms include bear Bear Hug (single-ally shield and physical protection), eagle Winds of Freedom (party Agility), viper Venom Fang (Poison), tortoise Ancient Shell (party Vitality), butterfly Gentle Rebirth (revive with partial HP), sloth Restful Embrace (heal and reduce Hunger) and Great Forest Spirit Genesis (personal quest).
+
+### Shared combat interface and balance
+
+Keep Lily's miss-driven Rage and Keanu's Hunger, Food Coma and Well Rested distinct. Use 20-point meters under HP. Start at zero unless a talent overrides it, clamp gains, persist between enemies in the same battle, clear on KO for that hero and reset on victory, escape or defeat. Charge a turn for finishers. Preserve saves, equipment, skill points and support assignments.
+
+| Hero and suggested support | Meter and visual cue | Peak |
+| --- | --- | --- |
+| Wolf and Nell | Blue and gold shield fragments | Oath Unbroken |
+| Lily and Pip | Intensifying red Rage effects | Maximum Rage |
+| Keanu and Oro | Orange exhaustion and sleep indicators | Food Coma |
+| Ermagah and Vey | Violet sparks turning crimson | Arcane Overload |
+| Suspense and Una | Emerald leaves and gold animal spirits | Primal Awakening |
+
+Keep Tavi available for Agility and treasure hunting. Test Wolf covering Lily's misses, Keanu's sleep and Ermagah's vulnerability while Spring Howl sustains Wolf. Pair Lily with targeted Field Lunch or Suspense's healing and eventual eagle buff. Let Keanu cover damage during stabilization or healing during form chains. Combine Silverback Roar and recovery with Ermagah's defense penalty and recoil.
+
+Make meters tappable. Preview current and projected points, effective bonuses, chain rewards and next-turn risks before commitment. Show temporary commands with icons, descriptions and animations. Expand Status guides with live bonuses, generation tables, builds, support pairings and finishers. Check small screens, reduced effects, short encounters, groups, bosses, multi-hit limits, overlapping protection, KO, resets and practice isolation. Verify bonuses apply once and that previews match combat.
