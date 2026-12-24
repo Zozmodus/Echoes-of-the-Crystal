@@ -1510,7 +1510,8 @@ function spirit(g,i,t){
  g.restore()
 }
 
-const load=src=>new Promise(r=>{let img=new Image;img.onload=()=>r(img);img.onerror=()=>{document.getElementById('bootInfo').innerHTML='Check your connection. <button onclick=location.reload()>Retry</button>'};img.src=src})
+const wolfPortraitPath="wolf-portrait.png"
+const load=src=>new Promise(r=>{let img=new Image;img.onload=()=>r(img);img.onerror=()=>{if(src===wolfPortraitPath)return r(null);document.getElementById('bootInfo').innerHTML='Check your connection. <button onclick=location.reload()>Retry</button>'};img.src=src})
 let bg
 
 function wolfAudio(k){
@@ -1856,7 +1857,7 @@ function trimmedCell(sheet,x,y,w,h,foot){
  f.pivot=foot-left;f.zoom=1
  return f
 }
-prepareGame().then(()=>Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v2.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png"].map(load))).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet])=>{
+prepareGame().then(()=>Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v2.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png",wolfPortraitPath].map(load))).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,wolfPortrait])=>{
  loadMotion(motionSheet)
  loadWorld(w,tiles,enemies,inn)
  loadSpirits(spirits)
@@ -1864,7 +1865,10 @@ prepareGame().then(()=>Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png
  revised.forEach((i,row)=>{
   frames[i]=Array.from({length:13},(_,j)=>trimmedCell(party,j*240,row*160,240,160,120))
   walkers[i]=Array.from({length:12},(_,j)=>trimmedCell(walk,j*112,row*112,112,112,56))
-  faces[i]=frames[i][0].toDataURL()
+  // Keep the stance as a fallback if the separate portrait is unavailable.
+  faces[i]=i===0 && wolfPortrait
+   ? crop(wolfPortrait,0,0,wolfPortrait.width,wolfPortrait.height,false).toDataURL()
+   : frames[i][0].toDataURL()
  })
 for(let j=0;j<24;j++)frames[0].push(trimmedCell(wolfSheet,j%6*192,Math.floor(j/6)*160,192,160,96))
 for(let j=0;j<24;j++)frames[1].push(trimmedCell(lilySheet,j%6*240,Math.floor(j/6)*160,240,160,120))
