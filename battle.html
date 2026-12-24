@@ -1403,7 +1403,12 @@ if(i===1){
 }
 if(i===2){if(k===1){v=18+p+(talent(2,2)?12:0);b.hunger=0;if(talent(2,14))b.hp.forEach((_,j)=>shield(j,12))}else{d=(k?67+(talent(2,10)?30:0):38+(talent(2,6)?15:0))+p;b.hunger+=k&&!talent(2,18)?2:1}}
 if(i===3){d=(k===0?18:k===1?34+(b.dot[0]?16:0):34)+p;d+=k===1&&talent(3,6)||!k&&talent(3,14)?18:0}
-if(i===4){if(k===3){b.ward=talent(4,10)?4:3;msg='Magic −40%'}else if(k===1)d=30+p+(talent(4,6)?18:0);else if(k===2){b.regen[ally]=talent(4,18)?5:3;msg='Regen ×'+b.regen[ally]}else{v=27+p+(talent(4,2)?12:0);if(talent(4,14))b.hp.forEach((_,j)=>shield(j,12))}}
+if(i===4){
+ if(k===3)msg='Magic −40%'
+ else if(k===1)d=30+p+(talent(4,6)?18:0)
+ else if(k===2)msg='Regen ×'+(talent(4,18)?5:3)
+ else v=27+p+(talent(4,2)?12:0)
+}
 
 if(i===2){
  if(!k&&talent(i,0))d+=4
@@ -1418,8 +1423,6 @@ if(i===3){
 if(i===4){
  if(!k&&talent(i,0))v+=4
  if(k===1&&talent(i,4))d+=8
- if(k===1&&talent(i,16))heal(i,15)
- if(k===3)b.hp.forEach((_,j)=>{if(talent(i,7))shield(j,5);if(talent(i,12))heal(j,10)})
 }
 if(v){msg='Heal +'+v}
 if(d)msg='−'+d
@@ -1429,6 +1432,15 @@ fx={i,k,a:ally,t:performance.now(),msg,d};if(i===0)wolfAudio(k);else castAudio(i
   b.rage=nextRage
   if(d&&k!==1&&talent(i,8))heal(i,10)
   b.msg=names[i]+' · '+skills[i][k][0]+' · '+msg
+ }
+ if(i===4){
+  if(k===0&&talent(4,14))b.hp.forEach((_,j)=>shield(j,12))
+  if(k===1&&talent(4,16))heal(4,15)
+  if(k===2)b.regen[ally]=talent(4,18)?5:3
+  if(k===3){
+   b.ward=talent(4,10)?4:3
+   b.hp.forEach((_,j)=>{if(talent(4,7))shield(j,5);if(talent(4,12))heal(j,10)})
+  }
  }
  if(v)b.hp.forEach((x,a)=>heal(a,v))
  if(protection)b.hp.forEach((_,a)=>{if(k===1||a===0)shield(a,protection)})
@@ -1498,14 +1510,27 @@ function castAudio(i,k){if(i===3)spellSound(k)
  const notes=i===1?[523,659,784,988,1046]:i===2&&k===2?[740,880,1109]:i===4&&k===3?[104,86,74,59,52]:i===4&&!k?[440,554,659,880,1108]:[]
  notes.forEach((f,j)=>tone(f,i===2?(.421+j*.105)*duration(i,k)/1000:i===4&&!k?[.581,.666,.752,.836,.921][j]*duration(i,k)/1000:(i===1?.32:.95)+j*.14))
 }
-function prepareSummons(sheet){
+function prepareSummons(source){
+ // This sheet uses a green matte. Key it before measuring any bounds,
+ // including shadows. Preserve the cyan beads and yellow bananas.
+ const sheet=crop(source,0,0,source.width,source.height,false)
+ const ctx=sheet.getContext('2d'),pixels=ctx.getImageData(0,0,sheet.width,sheet.height)
+ const rgba=pixels.data
+ for(let i=0;i<rgba.length;i+=4){
+  const other=Math.max(rgba[i],rgba[i+2]),excess=rgba[i+1]-other
+  if(excess>Math.max(16,other*.29))rgba[i+3]=0
+  else if(excess>0)rgba[i+1]=other
+ }
+ ctx.putImageData(pixels,0,0)
  // Suspense transforms during three abilities. Each row has its own cell bounds.
  const ys=[0,249,506,768]
  for(let r=0;r<3;r++){
   frames[19+r]=Array.from({length:8},(_,j)=>{
    const [x,end]=r===0?[[0,256],[256,512],[512,768],[768,1024],[1078,1280],[1280,1526],[1598,1792],[1792,2048]][j]:[j*256,(j+1)*256]
    const cel=trimmedCell(sheet,x,ys[r],end-x,ys[r+1]-ys[r],0)
-   cel.pivot=cel.width/2
+   // Center on the planted feet rather than the fruit or outstretched fist.
+   const anchors=[[.5,.61,.61,.48,.68,.47,.59,.5],[.5,.51,.5,.66,.68,.52,.5,.5],[.5,.5,.53,.5,.5,.5,.5,.5]]
+   cel.pivot=Math.round(cel.width*anchors[r][j])
    cel.zoom=[.645,.65,.70][r]
    return cel
   })
@@ -1954,6 +1979,12 @@ let phase=(a,b)=>ease((u-a)/(b-a)),pulse=(a,b,c,d)=>phase(a,b)-phase(c,d),seq=(.
 let move=pulse(.16,.46,.72,.98),impact=basic?cmdBeat(fx.i,fx.type):contact(e,k),hit=e===1&&!fx.d?0:pulse(impact-.03,impact+.01,impact+.02,impact+.18)
 let damaging=enemy||fx?.d,ex=mon===2?191:151,floorY=370,ey=floorY-(mon===1?55+12*Math.sin(t/250):0),tx=ex,ty=ey-[72,75,132][mon]
 if(F){ex=tx=unit.x;floorY=unit.y;ey=floorY-unit.h;ty=ey-(unit.p>=0?beast[unit.p][0].height*unit.z*.52:[72,75,132][mon])}
+// Use the same positions for the party, incoming fruit and ward effects.
+if(e===4&&k!==2&&(!F||b.hp[0])){
+ const [x,y]=pos[0],landing=k===1?tx+(mon===2?163:105):285
+ pos=pos.slice()
+ pos[0]=[x+Math.max(0,landing+128-x)*pulse(.085,.274,.808,.96),y]
+}
 let wolf=e===0,slam=wolf&&k===2,zoom=basic?[.096,.046,.038][fx.type]*pulse(.06,.36,.73,.97):e===3?[.078,.089,.076][k]*pulse(.07,.32,.73,.972):wolf?[.083,.028,.098][k]*pulse(.09,.38,.7,.98):.05*move
 if(pack||F&&unit.p>=0)zoom*=.32
 g.save();g.imageSmoothingEnabled=false
@@ -2139,15 +2170,21 @@ if(i===e){
  if(i===4){
   if(k===2){x-=36*move;L=46*pulse(.34,.54,.72,.95);let step=seq(2,0,5,5,6,6,7,8,8,8,9,9,3,2);n=step<5?4:25;j=step%5}
   else{
+   // Bound over the front rank on the way out and back.
+   const vault=106*(pulse(.06,.162,.203,.314)+pulse(.814,.894,.92,.976))
    let d=pulse(.06,.314,.814,.976)
    x+=((k===1?close:285)-x)*d;y+=(382-y)*d
    j=u<.045||u>.967?2:u<.105||u>.917?0:1
    if(u>.17&&u<.861){
     n=k===3?21:19+k
     if(!k)j=seq(0,0,0,0,0,1,2,2,3,4,3,4,5,6,5,6,3,4,7,7,7,0,0,0)
-    if(k===1){j=seq(0,0,0,1,1,2,2,3,3,4,4,5,6,7,7,0,0);L=108*pulse(.26,.43,.435,.59)}
-    if(k===3)j=seq(0,0,0,0,1,1,2,3,2,3,2,3,4,5,5,6,6,5,6,7,7,0,0,0)
+    if(k===1){
+     j=[.17,.24,.32,.41,.55,.65,.72,.794].findLastIndex(beat=>beat<=u)
+     L=108*pulse(.27,.43,.435,impact)
+    }
+    if(k===3)j=seq(0,0,0,0,0,1,2,3,2,3,2,3,4,5,5,6,6,5,6,7,7,0,0,0)
    }
+   L+=vault
   }
  }
  if(F||mon===1||pack){
@@ -2155,7 +2192,7 @@ if(i===e){
   if(i===1&&k===0)L+=reach*pulse(.325,.49,.755,.965)
   if(i===1&&k===2)L+=reach*pulse(.18,.36,.803,.975)
   if(i===2&&k===0)L+=reach*pulse(.29,.49,.61,.83)
-  if(i===4&&k===1)L+=reach*pulse(.43,.585,.64,.86)
+  if(i===4&&k===1)L+=(382-ey)*pulse(.43,.58,.64,.86)
  }
  source=i===0?[x,y-L]:i===2&&k===2?[x-61,y-77-L]:i===2&&k===1?[x-45,y-67-L]:[x-42,y-61-L]
 }
@@ -2495,12 +2532,13 @@ if(e===4){
  if(k!==2)for(let a of [.089,.775])sparks(sx+38,sy,phase(a,a+.2),color,42)
  if(!k){
   pos.forEach(([x,y],i)=>{
+   if(F&&!b.hp[i])return
    let start=[.375,.46,.546,.63,.715][i],p=clamp((u-start)/.206)
    if(p>0&&p<1){
-    let X=335+(x-335)*p,Y=319+(y-66-319)*p-(115+i*10)*S(p*pi)
+    let X=345+(x-345)*p,Y=322+(y-66-322)*p-(115+i*10)*S(p*pi)
     g.save();g.translate(X,Y);g.rotate(T*p-.6);g.beginPath();g.moveTo(-23,-10);g.quadraticCurveTo(2,12,19,-12);g.lineTo(20,-17);g.lineTo(26,-15);g.lineTo(24,-9);g.bezierCurveTo(16,26,-23,19,-23,-10);g.lineWidth=5;g.strokeStyle='#3b1d0b';g.stroke();g.fillStyle='#ffdb28';g.fill();path([[-16,0],[-5,6],[6,5],[16,-1]],'#fff8a5',3);g.restore()
    }
-   if(!F||b.hp[i])ward(x,y,phase(start+.20,start+.282),'#baff79')
+   ward(x,y,phase(start+.206,start+.288),'#baff79')
   })
  }
  if(k===3){
@@ -2508,14 +2546,14 @@ if(e===4){
    let r=phase(.491+j*.064,.73+j*.064)
    layer(S(pi*r),()=>{ring(sx+85,sy-24,13+396*r,'#b690ff',.55);ring(sx+85,sy-24,4+393*r,'#efcdff',.55)})
   }
-  pos.forEach(([x,y],i)=>layer(pulse(.49+i*.036,.69+i*.035,.92,.997),()=>{
+  pos.forEach(([x,y],i)=>(!F||b.hp[i])&&layer(pulse(.49+i*.036,.69+i*.035,.92,.997),()=>{
    let a=[[x-40,y-82],[x,y-99],[x+40,y-82],[x+30,y-27],[x,y-4],[x-30,y-27],[x-40,y-82]]
    path(a,'#7432e846',0,true);path(a,'#d3baff',3);star(x,y-57,20,4,0,'#ffdf85');orbit(x,y-55,51,5,7*u,'#e1caff')
   }))
  }
  if(k===1)layer(pulse(.36,.59,.76,.97),()=>{
  for(let i=0;i<3;i++){let points=[];for(let j=0;j<40;j++){
- let a=j*.135+i*2+u*4,X=tx+86*C(a),Y=ey-j*4*phase(.38,.64)
+ let a=j*.135+i*2+u*4,X=tx+Math.min(86,tx-49)*C(a),Y=ey-j*4*phase(.38,.64)
  points.push([X,Y]);if(j%5===0)path([[X,Y],[X+26*C(a),Y-18],[X+6,Y+6]],'#ccff76',0,true)}
  path(points,'#155737',10);path(points,'#96db4a',4)}})
  if(k===2){
