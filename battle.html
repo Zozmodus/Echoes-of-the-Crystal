@@ -1342,7 +1342,7 @@ async function common(type,ally){
  else if(type===0){d=attackValue(i);msg='−'+d}
  else{b.block[i]=true;msg='Defend'}
  if(type===0){
- if(i===1&&talent(1,4))b.rage=Math.min(3,b.rage+1)
+
  if(i===2&&talent(2,8))heal(i,6)
  if(i===3&&talent(3,12)&&b.dot[0]){d+=10;msg='−'+d}
  }
@@ -1352,6 +1352,7 @@ async function common(type,ally){
  commandSound(i,type)
  render();await resolveAction(cmdTime(i,type),cmdBeat(i,type),d,()=>{
   if(type===2)b.hp[ally]=vitality
+  if(i===1&&type===0&&talent(1,4))b.rage=Math.min(3,b.rage+1)
   if(i===0&&type===0&&talent(0,0))shield(0,4)
   if(i===0&&type===1&&talent(0,4))b.hp.forEach((_,j)=>shield(j,5))
  })
@@ -1387,16 +1388,23 @@ if(i===0){
  if(k===1){protection=18+p+(talent(0,7)?2:0);msg='Shield +'+protection}
  else{d=(k?50:26)+p;protection=k?22+p+(talent(0,14)?20:0):talent(0,12)?8:0}
 }
-if(i===1){if(k===1){d=16+p+(talent(1,10)?22:0);b.rage+=2}else if(Math.random()*100<chance(k)){d=(k?115:84+(talent(1,14)?25:0))+(talent(1,6)?20:12)*b.rage+p;b.rage=0}else{b.rage+=2;msg='Miss · rage rises'}b.rage=Math.min(b.rage,3)}
+let nextRage=b.rage
+if(i===1){
+ if(k===1){
+  d=16+p+(talent(1,10)?22:0)
+  nextRage=Math.min(3,b.rage+(talent(1,12)?3:2))
+ }else if(Math.random()*100<chance(k)){
+  d=(k?115:84+(talent(1,14)?25:0))+(talent(1,6)?20:12)*b.rage+p+(talent(1,16)?12:0)
+  nextRage=0
+ }else{
+  nextRage=Math.min(3,b.rage+2)
+  msg=nextRage>b.rage?'Miss · rage rises':'Miss'
+ }
+}
 if(i===2){if(k===1){v=18+p+(talent(2,2)?12:0);b.hunger=0;if(talent(2,14))b.hp.forEach((_,j)=>shield(j,12))}else{d=(k?67+(talent(2,10)?30:0):38+(talent(2,6)?15:0))+p;b.hunger+=k&&!talent(2,18)?2:1}}
 if(i===3){d=(k===0?18:k===1?34+(b.dot[0]?16:0):34)+p;d+=k===1&&talent(3,6)||!k&&talent(3,14)?18:0}
 if(i===4){if(k===3){b.ward=talent(4,10)?4:3;msg='Magic −40%'}else if(k===1)d=30+p+(talent(4,6)?18:0);else if(k===2){b.regen[ally]=talent(4,18)?5:3;msg='Regen ×'+b.regen[ally]}else{v=27+p+(talent(4,2)?12:0);if(talent(4,14))b.hp.forEach((_,j)=>shield(j,12))}}
 
-if(i===1&&d){
- if(k===1&&talent(i,12))b.rage=3
- if(k!==1&&talent(i,8))heal(i,10)
- if(k!==1&&talent(i,16))d+=12
-}
 if(i===2){
  if(!k&&talent(i,0))d+=4
  if(k===1&&talent(i,4))heal(i,10)
@@ -1415,8 +1423,13 @@ if(i===4){
 }
 if(v){msg='Heal +'+v}
 if(d)msg='−'+d
-b.msg=names[i]+' · '+skills[i][k][0]+' · '+msg
+b.msg=names[i]+' · '+skills[i][k][0]+(i===1?'':' · '+msg)
 fx={i,k,a:ally,t:performance.now(),msg,d};if(i===0)wolfAudio(k);else castAudio(i,k);tone([147,370,440,220,523][i]);tone(i===5?65:d?110:784,duration(i,k)*contact(i,k)/1000);render();await resolveAction(duration(i,k),contact(i,k),d,()=>{
+ if(i===1){
+  b.rage=nextRage
+  if(d&&k!==1&&talent(i,8))heal(i,10)
+  b.msg=names[i]+' · '+skills[i][k][0]+' · '+msg
+ }
  if(v)b.hp.forEach((x,a)=>heal(a,v))
  if(protection)b.hp.forEach((_,a)=>{if(k===1||a===0)shield(a,protection)})
  if(i===3&&k!==1)b.dot[k/2]=3+(talent(3,k?18:10)?1:0)
@@ -1588,7 +1601,7 @@ function commandPaint(g,f,u,source,tx,ty,phase,pulse,hit){
     line([[A-28,B-25],[A,B-43],[A+28,B-25],[A+23,B+8],[A,B+37],[A-23,B+8],[A-28,B-25]],'#84d3ff',4)
     glint(A,B,22,'#fff9bd')
    }
-   if(i===1){for(let j of [-1,1])crescent(x-12,y-62,65,j*.85,phase(.25,.76),c);glint(x-9,y-52,21,'#fff4cd')}
+   if(i===1){for(let j of [-1,1])crescent(x-12,y-62,65,j*.85,phase(.25,.76),c);glint(x-12,y-62,21,'#fff4cd')}
    if(i===2){crescent(x-15,y-61,86,1.15,phase(.23,.74),'#ff5331');for(let j=0;j<6;j++)glint(x-51+j*15,y-95+j*6,6+4*S(j+u*20),c)}
    if(i===3){for(let j=0;j<2;j++)oval(x,y-50,64+j*8,64+j*8,j?c:'#ffe87e',0,2)
     line(Array.from({length:6},(_,j)=>[x+64*C(j*T*.4+u*2),y-50+64*S(j*T*.4+u*2)]),'#eed4ff',2)}
@@ -1598,8 +1611,11 @@ function commandPaint(g,f,u,source,tx,ty,phase,pulse,hit){
     oval(A+6,y-p*18*(4+Math.abs(j)),14,6,'#acff93',j*.7)}}})
   if(q>0)spray(x-32,y-63,q,c,9)
  }else{
-  let start=[.55,.502,.611,.545,.502][i],p=clamp((u-start)/(h-start)),A=x-[54,22,57,10,-43][i],B=y-[71,101,81,43,86][i]
-  function point(r){return [A+(X-A)*r,B+(Y-60-B)*r-[68,102,134,85,91][i]*S(r*Math.PI)]}
+  let start=[.55,.502,.611,.545,.502][i],p=clamp((u-start)/(h-start)),A=x-[54,55,57,10,-43][i],B=y-[71,78,81,43,86][i]
+  function point(r){
+   const height=i===1?Math.min(102,Math.min(B,Y-60)-39):[68,102,134,85,91][i]
+   return [A+(X-A)*r,B+(Y-60-B)*r-height*S(r*Math.PI)]
+  }
   layer(pulse(.29,.48,.61,.76),()=>{for(let l=0;l<7;l++)glint(A+27*C(l*T/7+8*u),B+23*S(l*T/7+8*u),6,c)})
   if(p>0&&p<1){
    let [U,V]=point(p)
@@ -1620,7 +1636,7 @@ function commandPaint(g,f,u,source,tx,ty,phase,pulse,hit){
    layer(1-q,()=>{oval(X,Y-4,58,13,'#99ffbb',0,3);for(let l=0;l<4;l++){let A=X-40+l*27,B=Y-26-92*q+S(l)*20;line([[A-7,B],[A+7,B]],'#acffbf',5);line([[A,B-7],[A,B+7]],'#acffbf',5)}})}
  }
  layer(pulse(h,h+.045,.85,.998),()=>{
-  let A=m?X:tx,B=(m?Y-126:ty-68)-q*24
+  let A=m?X:tx,B=Math.max(i===1?52:0,(m?Y-126:ty-68)-q*24)
   g.font='bold 28px system-ui';g.textAlign='center';g.strokeStyle='#0c1732';g.lineWidth=6;g.fillStyle=m===2?'#88ffc5':'#ffe294'
   g.strokeText(f.msg,A,B);g.fillText(f.msg,A,B)})
 }
@@ -1636,18 +1652,17 @@ const mageBeats=[
 // Separate airborne pivots from the complete effect bounds. Thin particles and
 // broad capes should never move the actor's contact point on the ground.
 function loadMotion(sheet){
- const cells={"W8":[277,1,143,140,74,138],"W15":[931,1,138,134,69,133],"W17":[1071,1,156,133,77,121],"W20":[676,1,96,135,46,109],"W21":[422,1,109,138,55,104],"W22":[1,1,129,142,65,118],"W23":[533,1,141,137,72,128],"W24":[1,491,157,107,77,98],"W25":[929,1013,157,89,79,77],"W26":[774,1,155,135,78,128],"W27":[1229,1,139,131,72,120],"13-0":[1552,913,112,95,56,95],"13-1":[573,1108,108,84,53,84],"13-2":[1335,707,113,100,56,100],"13-3":[785,1108,125,76,62,76],"13-4":[114,1108,131,85,65,85],"13-5":[96,380,134,109,67,109],"13-6":[247,1108,111,85,55,85],"13-7":[683,1108,100,82,50,82],"14-0":[1377,600,108,103,54,103],"14-1":[1575,145,81,113,40,113],"14-2":[146,266,89,112,44,112],"14-3":[1681,491,113,105,56,105],"14-4":[232,380,116,109,58,109],"14-5":[565,145,94,115,47,115],"14-6":[1487,600,111,103,55,103],"14-7":[874,913,98,96,49,96],"15-0":[360,1108,115,85,57,85],"15-1":[1122,145,127,114,63,114],"15-2":[237,266,85,112,42,112],"15-3":[1658,145,123,113,61,113],"15-4":[350,380,116,109,58,109],"15-5":[160,491,137,107,68,107],"15-6":[324,266,123,112,61,112],"15-7":[1882,913,97,93,48,93],"10-0":[1450,707,88,100,44,100],"10-1":[399,707,84,101,42,101],"10-2":[468,380,118,109,59,109],"10-3":[1540,707,140,100,70,100],"10-4":[485,707,98,101,49,101],"22-0":[585,707,87,101,43,101],"22-1":[674,707,89,101,44,101],"22-2":[477,1108,94,85,47,85],"22-3":[299,491,101,107,50,107],"22-4":[321,913,84,97,42,97],"26-0":[204,600,96,104,48,104],"26-1":[1600,600,84,103,42,103],"26-2":[302,600,119,104,59,104],"26-3":[571,811,146,99,73,99],"26-4":[1686,600,103,103,51,103],"11-0":[1682,707,87,100,43,100],"11-1":[1771,707,97,100,48,100],"11-2":[1251,145,106,114,53,114],"11-3":[719,811,141,99,70,99],"11-4":[114,913,108,98,54,98],"23-0":[407,913,106,97,53,97],"23-1":[862,811,95,99,47,99],"23-2":[761,266,98,111,49,111],"23-3":[515,913,145,97,72,97],"23-4":[585,1013,98,91,49,91],"27-0":[1870,707,105,100,52,100],"27-1":[765,707,93,101,46,101],"27-2":[1359,145,101,114,50,114],"27-3":[959,811,158,99,79,99],"27-4":[1,811,104,100,52,100],"12-0":[1343,1013,111,89,55,89],"12-1":[233,145,105,118,52,118],"12-2":[860,707,115,101,57,101],"12-3":[1834,1,110,122,55,122],"12-4":[798,1013,129,90,64,90],"24-0":[1,1108,111,86,55,86],"24-1":[423,600,86,104,43,104],"24-2":[661,145,108,115,54,115],"24-3":[863,491,100,106,50,106],"24-4":[224,913,95,98,47,98],"28-0":[101,707,96,102,48,102],"28-1":[126,145,105,119,52,119],"28-2":[588,380,124,109,62,109],"28-3":[1370,1,121,131,60,131],"28-4":[1540,266,106,110,53,110],"30-0":[1,1013,109,93,54,93],"30-1":[1231,811,139,99,69,99],"30-2":[1085,707,139,101,69,101],"30-3":[511,600,95,104,47,104],"30-4":[1839,1013,167,88,83,88],"30-5":[107,811,133,100,66,100],"30-6":[1372,811,133,99,66,99],"30-7":[112,1013,112,93,55,93],"32-0":[199,707,100,102,50,102],"32-1":[662,913,97,97,48,97],"32-2":[608,600,89,104,44,104],"32-3":[559,266,94,112,47,112],"32-4":[974,913,134,96,67,96],"32-5":[1456,1013,124,89,62,89],"32-6":[242,811,107,100,53,100],"32-7":[301,707,96,102,48,102],"35-0":[1507,811,121,99,60,99],"35-1":[1796,491,115,105,57,105],"35-2":[771,145,126,115,63,115],"35-3":[402,491,107,107,53,107],"35-4":[1275,491,104,106,51,106],"35-5":[511,491,132,107,66,107],"35-6":[459,811,110,100,55,100],"35-7":[1630,811,104,99,51,99],"37-0":[1372,380,93,108,46,108],"37-1":[1381,491,94,106,47,106],"37-2":[1467,380,100,108,50,108],"37-3":[1569,380,108,108,54,108],"37-4":[357,1013,110,92,55,92],"37-5":[1110,913,101,96,50,96],"37-6":[645,491,90,107,45,107],"37-7":[1679,380,92,108,46,108],"40-0":[1736,811,120,99,59,99],"40-1":[761,913,111,97,55,97],"40-2":[1213,913,104,96,51,96],"40-3":[1773,380,110,108,55,108],"40-4":[1711,1,121,123,60,123],"40-5":[340,145,114,118,57,118],"40-6":[899,145,116,115,58,115],"40-7":[1858,811,114,99,57,99],"42-0":[1477,491,102,106,51,106],"42-1":[1913,491,104,105,52,105],"42-2":[1,600,100,105,50,105],"42-3":[699,600,102,104,51,104],"42-4":[803,600,104,104,52,104],"42-5":[909,600,97,104,48,104],"42-6":[1008,600,97,104,48,104],"42-7":[1581,491,98,106,49,106]}
+ const cells={"W8":[277,1,143,140,74,138],"W15":[931,1,138,134,69,133],"W17":[1071,1,156,133,77,121],"W20":[676,1,96,135,46,109],"W21":[422,1,109,138,55,104],"W22":[1,1,129,142,65,118],"W23":[533,1,141,137,72,128],"W24":[1,491,157,107,77,98],"W25":[929,1013,157,89,79,77],"W26":[774,1,155,135,78,128],"W27":[1229,1,139,131,72,120],"10-0":[1450,707,88,100,44,100],"10-1":[399,707,84,101,42,101],"10-2":[468,380,118,109,59,109],"10-3":[1540,707,140,100,70,100],"10-4":[485,707,98,101,49,101],"22-0":[585,707,87,101,43,101],"22-1":[674,707,89,101,44,101],"22-2":[477,1108,94,85,47,85],"22-3":[299,491,101,107,50,107],"22-4":[321,913,84,97,42,97],"26-0":[204,600,96,104,48,104],"26-1":[1600,600,84,103,42,103],"26-2":[302,600,119,104,59,104],"26-3":[571,811,146,99,73,99],"26-4":[1686,600,103,103,51,103],"11-0":[1682,707,87,100,43,100],"11-1":[1771,707,97,100,48,100],"11-2":[1251,145,106,114,53,114],"11-3":[719,811,141,99,70,99],"11-4":[114,913,108,98,54,98],"23-0":[407,913,106,97,53,97],"23-1":[862,811,95,99,47,99],"23-2":[761,266,98,111,49,111],"23-3":[515,913,145,97,72,97],"23-4":[585,1013,98,91,49,91],"27-0":[1870,707,105,100,52,100],"27-1":[765,707,93,101,46,101],"27-2":[1359,145,101,114,50,114],"27-3":[959,811,158,99,79,99],"27-4":[1,811,104,100,52,100],"12-0":[1343,1013,111,89,55,89],"12-1":[233,145,105,118,52,118],"12-2":[860,707,115,101,57,101],"12-3":[1834,1,110,122,55,122],"12-4":[798,1013,129,90,64,90],"24-0":[1,1108,111,86,55,86],"24-1":[423,600,86,104,43,104],"24-2":[661,145,108,115,54,115],"24-3":[863,491,100,106,50,106],"24-4":[224,913,95,98,47,98],"28-0":[101,707,96,102,48,102],"28-1":[126,145,105,119,52,119],"28-2":[588,380,124,109,62,109],"28-3":[1370,1,121,131,60,131],"28-4":[1540,266,106,110,53,110],"32-0":[199,707,100,102,50,102],"32-1":[662,913,97,97,48,97],"32-2":[608,600,89,104,44,104],"32-3":[559,266,94,112,47,112],"32-4":[974,913,134,96,67,96],"32-5":[1456,1013,124,89,62,89],"32-6":[242,811,107,100,53,100],"32-7":[301,707,96,102,48,102],"37-0":[1372,380,93,108,46,108],"37-1":[1381,491,94,106,47,106],"37-2":[1467,380,100,108,50,108],"37-3":[1569,380,108,108,54,108],"37-4":[357,1013,110,92,55,92],"37-5":[1110,913,101,96,50,96],"37-6":[645,491,90,107,45,107],"37-7":[1679,380,92,108,46,108],"42-0":[1477,491,102,106,51,106],"42-1":[1913,491,104,105,52,105],"42-2":[1,600,100,105,50,105],"42-3":[699,600,102,104,51,104],"42-4":[803,600,104,104,52,104],"42-5":[909,600,97,104,48,104],"42-6":[1008,600,97,104,48,104],"42-7":[1581,491,98,106,49,106]}
  loadWolfVfx(sheet,cells)
  for(const [key,[x,y,w,h,px,py]] of Object.entries(cells)){
   if(key.startsWith('W'))continue
   let [row,index]=key.split('-').map(Number)
   let a=crop(sheet,x,y,w,h,false)
   const cast=row>=10&&row<=12||row>=22&&row<=24||row>=26&&row<=28
-  const dancer=row>=13&&row<=15
-  const shift={'30-4':19,'32-4':19,'32-5':11,'13-4':9,'10-3':24,'26-3':23,'11-3':21,'23-3':21,'27-3':28}
+  const shift={'32-4':19,'32-5':11,'10-3':24,'26-3':23,'11-3':21,'23-3':21,'27-3':28}
   a.pivot=px+(shift[key]||0)
   a.foot=py
-  a.zoom=cast?1.12:dancer?1.035:[32,37,42].includes(row)?1.12:1.04
+  a.zoom=cast?1.12:[32,37,42].includes(row)?1.12:1.04
   ;(frames[row]??=[])[index]=a
  }
 }
@@ -1725,17 +1740,24 @@ function wolfLayer(g,id,u,front){
  if(id===12)flare(-27,-34,32,'#33bdff')
  if(id===24||id===25)flare(-42,-6,id===24?29:19,id===24?'#ffa425':'#3dcaff')
 }
+// Lily's keys use a common foot origin. Poses 17–20 are successive
+// quarter turns, with the supporting toe aligned to the same point.
+const lilyCommands=[
+ [[0,0],[.06,25],[.113,13],[.17,14],[.215,17],[.264,18],[.308,19],[.354,20],[.40,17],[.44,4],[.469,27],[.547,28],[.625,26],[.702,22],[.786,7],[.86,13],[.92,1],[.97,0]],
+ [[0,0],[.08,29],[.16,13],[.23,30],[.31,5],[.39,31],[.46,32],[.55,31],[.712,30],[.801,1],[.9,5]],
+ [[0,0],[.08,1],[.152,33],[.24,34],[.32,35],[.438,34],[.502,36],[.69,33],[.762,23],[.885,1],[.963,0]]
+]
 const danceSteps=[
- // Plie, lift, grand jete, landing, arabesque, bow.
- [[0,0],[.09,1],[.19,2],[.283,3],[.396,2],[.461,4],[.556,5],[.716,6],[.8,7],[.91,0]],
- // Two turns with a held finish.
- [[0,0],[.082,1],[.155,2],[.22,3],[.274,4],[.327,5],[.389,6],[.46,1],[.515,2],[.566,3],[.617,4],[.663,5],[.72,6],[.836,7],[.918,0]],
- // Repeated pirouettes, opening out to a kick and final bow.
- [[0,0],[.09,1],[.15,2],[.20,3],[.25,4],[.303,5],[.352,2],[.405,3],[.453,4],[.51,5],[.558,2],[.611,3],[.662,4],[.717,5],[.773,6],[.85,7],[.948,0]]
+ // Gather, grand jeté, strike, arabesque, curtsy.
+ [[0,0],[.06,29],[.107,25],[.153,13],[.2,14],[.259,26],[.302,15],[.399,14],[.45,16],[.484,27],[.555,28],[.625,16],[.68,22],[.759,7],[.846,13],[.889,23],[.957,0]],
+ // Two complete turns and a raised-blade flourish.
+ [[0,0],[.06,13],[.115,14],[.163,17],[.216,18],[.27,19],[.319,20],[.372,17],[.42,18],[.472,19],[.52,20],[.571,17],[.635,22],[.72,24],[.815,13],[.87,23],[.948,0]],
+ // Three turns with a high kick on the damage beat.
+ [[0,0],[.063,25],[.108,13],[.148,17],[.188,18],[.228,19],[.268,20],[.308,17],[.348,18],[.388,19],[.428,20],[.465,21],[.539,17],[.58,18],[.62,19],[.66,20],[.701,17],[.752,22],[.82,26],[.885,13],[.927,23],[.976,0]]
 ]
 function motion(i,skill,u){
  if(i===0)return [44,order[skill][times[skill].findLastIndex(at=>at<=u)]]
- if(i===1)return [13+skill,danceSteps[skill].findLast(([at])=>at<=u)[1]]
+ if(i===1)return [1,danceSteps[skill].findLast(([at])=>at<=u)[1]]
  const step=mageBeats[skill].findLast(([at])=>at<=u)[1]
  return [[10,22,26][Math.floor(step/5)]+skill,step%5]
 }
@@ -1766,7 +1788,7 @@ function trimmedCell(sheet,x,y,w,h,foot){
  f.pivot=foot-left;f.zoom=1
  return f
 }
-prepareGame().then(()=>Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v2.png","choreography.png","wolf-action.png"].map(load))).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet])=>{
+prepareGame().then(()=>Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v2.png","choreography.png","wolf-action.png","lily-action.png"].map(load))).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet])=>{
  loadMotion(motionSheet)
  loadWorld(w,tiles,enemies,inn)
  loadSpirits(spirits)
@@ -1777,6 +1799,7 @@ prepareGame().then(()=>Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png
   faces[i]=frames[i][0].toDataURL()
  })
 for(let j=0;j<24;j++)frames[0].push(trimmedCell(wolfSheet,j%6*192,Math.floor(j/6)*160,192,160,96))
+for(let j=0;j<24;j++)frames[1].push(trimmedCell(lilySheet,j%6*240,Math.floor(j/6)*160,240,160,120))
 frames[44]=[];for(const [id,p] of Object.entries(wolfBody))frames[44][id]=frames[0][p]
 bg=crop(z,0,0,1536,642,false)
 for(let n=5;n<8;n++){
@@ -2005,7 +2028,7 @@ let [x,y]=pos[i],n=i,j=i===4?2:0,L=0,hurt=enemy&&(wide||target===i)?hit:0
 g.save()
 // Make space in the front rank during Lily’s traveling turns.
 if(i===0&&(e===1&&k!==1||basic&&fx.i===1&&fx.type===0)&&(!F||b.hp[0]))
- x+=29*pulse(.125,.315,.74,.942)
+ x+=Math.max(36,tx+(mon===2?268:222)-x)*pulse(.105,.282,.76,.963)
 if(F&&!b.hp[i]){g.globalAlpha=.42;L=0;j=[4,4,3,4,0][i]}
 if(basic&&fx.i===i){
  let m=fx.type
@@ -2015,9 +2038,9 @@ if(basic&&fx.i===i){
   let d=pulse(start,end,.69,.967),dist=[81,104,102,111,110][i]+(mon===2?60:0)
   x+=(tx+dist-x)*d+13*pulse(.05,start,start+.01,end)-14*pulse(end-.02,impact,impact+.035,.66)
   y+=(370-y)*d
-  L=[12,68,18,51,32][i]*Math.sin(pi*clamp((u-start)/(end-start)))+19*Math.sin(pi*clamp((u-.69)/.277))
+  L=[12,103,18,51,32][i]*Math.sin(pi*clamp((u-start)/(end-start)))+19*Math.sin(pi*clamp((u-.69)/.277))
   if(i===0)L+=9*pulse(.54,.58,.61,.70)
-  if(i===1)L+=32*pulse(.51,.62,.656,.76)
+  if(i===1)L+=17*pulse(.586,.639,.65,.699)+91*Math.sin(pi*clamp((u-.69)/.277))
   j=[seq(0,1,2,2,3,3,4,5,5,6,6,1,7),seq(0,1,2,3,2,3,4,4,5,5,6,3,1,7),seq(0,1,1,2,3,4,5,5,6,6,7),seq(0,1,2,2,3,3,4,5,5,6,1,7),seq(0,1,2,2,3,4,5,5,6,1,7)][i]
  }else if(m===1){
   x-=[18,25,29,32,25][i]*pulse(.06,.38,.684,.992)
@@ -2037,7 +2060,8 @@ if(basic&&fx.i===i){
  const beats=[[0,.105,.242,.350,.451,.568,.691,.84],[0,.10,.22,.30,.395,.70,.82,.935],[0,.09,.206,.336,.425,.502,.592,.785]]
  j=beats[m].findLastIndex(start=>u>=start)
  }
- if(m===0)L+=(370-ey)*pulse(.25,impact-.04,.625,.81);source=[x,y-L]
+ if(m===0)L+=(370-ey)*(i===1?pulse(.28,impact-.04,.69,.967):pulse(.25,impact-.04,.625,.81))
+ source=[x,y-L]
 }else if(F&&b.block[i]&&b.hp[i]){n=34+i;j=i===2?5:4}
 if(i===e){
  let close=tx+(mon===2?163:105)
@@ -2070,14 +2094,14 @@ if(i===e){
   if(!k){
 
    let d=pulse(.185,.49,.755,.974);x+=(close-13-x)*d;y+=(370-y)*d
-   L=112*Math.sin(pi*clamp((u-.195)/.298))+18*pulse(.76,.842,.86,.97)
+   L=105*Math.sin(pi*clamp((u-.195)/.295))+115*Math.sin(pi*clamp((u-.755)/.219))
   }else if(k===1){
 
-   x-=move*(136+18*Math.sin(4*pi*u));L=move*(61-12*Math.cos(4*pi*u));y-=move*8
+   x-=move*(149+16*Math.sin(4*pi*u));L=move*(66-8*Math.cos(4*pi*u));y-=move*8
   }else{
 
    let d=pulse(.12,.36,.803,.975);x+=(close-x-19+Math.cos(30*u)*12)*d;y+=(370-y)*d
-   L=d*(29+17*Math.sin(10*pi*u))
+   L=d*(16+9*Math.sin(10*pi*u))+92*Math.sin(pi*clamp((u-.12)/.24))+109*Math.sin(pi*clamp((u-.803)/.172))
   }
  }
  if(i===2){
@@ -2112,8 +2136,8 @@ if(i===e){
  }
  if(F||mon===1||pack){
   let reach=370-ey
-  if(i===1&&k===0)L+=reach*pulse(.29,.47,.63,.84)
-  if(i===1&&k===2)L+=reach*pulse(.18,.34,.76,.94)
+  if(i===1&&k===0)L+=reach*pulse(.325,.49,.755,.965)
+  if(i===1&&k===2)L+=reach*pulse(.18,.36,.803,.975)
   if(i===2&&k===0)L+=reach*pulse(.29,.49,.61,.83)
   if(i===4&&k===1)L+=reach*pulse(.43,.585,.64,.86)
  }
@@ -2126,13 +2150,9 @@ if(revised.includes(i)){
  else if(hurt>.16){n=i;j=11}
  else if(basic&&fx.i===i){
   if(i===0){n=0;j=wolfCommands[fx.type].findLast(([beat])=>u>=beat)[1]}
+  else if(i===1){n=1;j=lilyCommands[fx.type].findLast(([at])=>u>=at)[1]}
   else if(u<.042||u>.96){n=i;j=fx.type===1?5:0}
-  else if(i===1&&fx.type===0){
-   // A full rotation before the thrust, then a pointed landing.
-   const step=[[0,30,0],[.11,30,1],[.183,30,2],[.23,14,3],[.282,15,3],[.343,13,3],[.403,30,3],[.45,30,4],[.55,30,5],[.631,15,4],[.7,30,6],[.78,13,2],[.87,30,7]].findLast(a=>a[0]<=u)
-   n=step[1];j=step[2]
-  }
- }else if(i===e&&(i===0||u>.032)&&u<.967){
+ }else if(i===e&&(i===1||(i===0||u>.032)&&u<.967)){
   ;[n,j]=motion(i,k,u)
  }else{n=i;j=F&&b.block[i]?5:0}
 }
@@ -2170,7 +2190,9 @@ function sparks(x,y,v,col,count=20){
 }
 function slash(x,y,v,angle){
  if(v<=0||v>=1)return
- g.save();g.translate(x,y);g.rotate(angle);if(enemy)g.scale(wide?.43:.66,.44);g.globalAlpha=1-v*v
+ g.save();g.translate(x,y);g.rotate(angle);if(enemy)g.scale(wide?.43:.66,.44)
+ else if(e===1){const scale=Math.min(1,(x-24)/125,(y-25)/125,(427-y)/125);g.scale(scale,scale)}
+ g.globalAlpha=1-v*v
  g.beginPath();g.moveTo(-112,-20);g.quadraticCurveTo(0,35,120,-10);g.quadraticCurveTo(0,72,-112,-20);g.fillStyle=color;g.fill();g.strokeStyle='#fffbe3';g.lineWidth=3;g.stroke();g.restore()
 }
 function ward(x,y,v,c){
@@ -2269,7 +2291,7 @@ if(e===1){
  // A pair of rose trails follow each turn without covering the face.
  if(k>0)layer(pulse(.12,.28,.78,.9),()=>{
   for(let side of [-1,1]){
-   let angle=(k===1?4:6)*pi*u
+   let angle=k===1?4*pi*clamp((u-.163)/.408):6*pi*clamp((u-.148)/.553)
    let track=Array.from({length:21},(_,j)=>{
     let a=angle-j*.076
     return [sx+42+side*73*C(a),sy+8+side*17*S(a)+j*.76]
@@ -2281,12 +2303,12 @@ if(e===1){
  layer(pulse(.11,.27,.77,.93),()=>{
   for(let j=0;j<21;j++){
    let a=j*2.4+u*7,p=(j*.618+u*.65)%1
-   g.save();g.translate(sx+40+C(a)*(45+83*p),sy-100+202*p);g.rotate(a*3);g.fillStyle=j%2?'#ff6a96':'#ffe3ee';g.beginPath();g.ellipse(0,0,3,7,0,0,T);g.fill();g.restore()
+   g.save();g.translate(sx+40+C(a)*(45+83*p),Math.min(428,Math.max(32,sy-81+146*p)));g.rotate(a*3);g.fillStyle=j%2?'#ff6a96':'#ffe3ee';g.beginPath();g.ellipse(0,0,3,7,0,0,T);g.fill();g.restore()
   }
  })
  if(!k){layer(pulse(.2,.4,.51,.66),()=>{
-  for(let j=0;j<2;j++)path(Array.from({length:28},(_,m)=>{let p=m/27;return [sx+50+p*173,sy+15+j*7+72*p*p+S(8*p+u*12)*13]}),j?'#ffcdbf':'#ef457f',3)
- });slash(tx+12,ty,v,-.9);sparks(tx,ty,v,'#ffc1d5')}
+  for(let j=0;j<2;j++)path(Array.from({length:28},(_,m)=>{let p=m/27;return [sx+50+p*173,sy+9+j*7+Math.min(72,394-sy)*p*p+S(8*p+u*12)*13]}),j?'#ffcdbf':'#ef457f',3)
+ });if(fx.d){slash(tx+12,ty,v,-.9);sparks(tx,ty,v,'#ffc1d5')}}
  if(k===1)layer(pulse(.15,.35,.71,.925),()=>{
   let r=phase(.245,impact)
   for(let j=0;j<2;j++){let p=Array.from({length:75},(_,m)=>{let z=m/74*r;return [sx+(tx-sx)*z,sy+(ty-sy)*z+S(z*13-u*21+j*pi)*(26+z*17)]})
@@ -2295,8 +2317,8 @@ if(e===1){
  })
  if(k===2){
   layer(pulse(.19,.35,.7,.84),()=>{for(let j=0;j<3;j++){
-   let a=u*29+T*j/3;path(Array.from({length:42},(_,m)=>[sx+42+94*C(a+m*.098),sy+26*S(a+m*.098)+m*1.5-33]),['#ffc594','#ff6ca5','#fff1fd'][j],4)}})
-  for(let j=0;j<6;j++){color=j%2?'#ff528c':'#f6c3ff';slash(tx+10,ty,phase(.32+j*.071,.47+j*.071),j*1.24)}
+   let a=u*29+T*j/3;path(Array.from({length:42},(_,m)=>[sx+42+94*C(a+m*.098),sy+19*S(a+m*.098)+m*1.16-12]),['#ffc594','#ff6ca5','#fff1fd'][j],4)}})
+  if(fx.d)for(let j=0;j<6;j++){color=j%2?'#ff528c':'#f6c3ff';slash(tx+10,ty,phase(.32+j*.071,.47+j*.071),j*1.24)}
  }
 }
 if(e===2){
