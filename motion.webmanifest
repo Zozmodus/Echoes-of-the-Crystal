@@ -1,6 +1,6 @@
 {
- "name":"Echoes of the Crystal",
- "short_name":"Echoes",
+ "name":"Sections of the Crystal",
+ "short_name":"Sections",
  "description":"Asterfall • A turn-based pixel RPG for five heroes.",
  "id":"./","start_url":"./battle.html","scope":"./",
  "display":"standalone","orientation":"landscape",
