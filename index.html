@@ -2167,7 +2167,7 @@ function combat(){
  const stats='<small>'+(i===1?'':'Rage '+b.rage+'/20 · ')+(i===2?'':b.nap?'💤 Asleep':b.rest?'Rested ×'+b.rest:'Hunger '+b.hunger+'/20')+(b.dot[0]?' · Burn '+b.dot[0]:'')+(b.dot[1]?' · Blight '+b.dot[1]:'')+'</small>'
  if(cmd==='ability'){
  let note=['Barrier '+b.sh[0]+'/'+barrierCap(0)+' · Taunt draws strikes. Finishers at 20.','Misses build Rage. Each point adds 2.5% ATK.','At 20, sleep one turn. Wake with +20% stats for two turns.','Burn and blight tick at round end. Recast to refresh.','Roar reduces party magic damage taken by 40%.'][i]
- return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===0?oathMeter():i===1?rageMeter(b.rage):i===2?hungerMeter(b.hunger):'')+'<div class=line>'+note+'</div><div class=actionList>'+skills[i].map(([n,d],k)=>{
+ return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+'<div class=line>'+note+'</div><div class=actionList>'+skills[i].map(([n,d],k)=>{
  const a=abilityValues(i,k)
  const text=a.locked?'Locked · 2 SP':i===2?(k===1?'Heal '+a.v+' / '+a.selfHeal:a.d+' dmg')+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit':i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?' · Taunt':''):a.v?'Heal all '+a.v:a.protection?'Shield all '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−40% magic · '+a.rounds+' rounds'
  return moveButton(k,'<span>'+moveInfo(i,k)[0]+'</span><small>'+text+(i===0&&!a.locked?' · '+oathHint(k):'')+'</small>','act('+k+')',a.locked)
@@ -2177,7 +2177,7 @@ function combat(){
  const warning=b.ids[b.index]===8&&b.r%3===0?' · '+(b.dot[0]?'Rewind blocked':'Burn stops rewind'):''
  let range=partyDamageRange()
  let forecast=aoe()?'Magic · '+range+' to all':'Strike · '+incoming(a)+' → '+names[a]
- return '<label class=forecast>Round '+b.r+' · '+forecast+(b.bastion?' · Bastion ×'+b.bastion:'')+warning+'</label>'+cards(true)+'<div class=box id=info>'+b.msg+'</div><div class=row><b>'+names[i]+(i===0?' · Barrier '+b.sh[0]+'/'+barrierCap(0):'')+'</b>'+stats+'</div>'+(i===0?oathMeter():i===1?rageMeter(b.rage):i===2?hungerMeter(b.hunger):'')+'<div class=commands>'+
+ return '<label class=forecast>Round '+b.r+' · '+forecast+(b.bastion?' · Bastion ×'+b.bastion:'')+warning+'</label>'+cards(true)+'<div class=box id=info>'+b.msg+'</div><div class=row><b>'+names[i]+(i===0?' · Barrier '+b.sh[0]+'/'+barrierCap(0):'')+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+'<div class=commands>'+
  moveButton(-1,'Attack<small>'+attackValue(i,b.dot[0])+' dmg · '+accuracy(i)+'%'+(i===0?'<br>'+oathHint(-1):i===2?'<br>'+hungerHint(-1):'')+'</small>','common(0)')+btn('Ability<small>'+jobs[i]+'</small>',"openCmd('ability')",'gold',busy)+moveButton(-2,'Defend<small>Half damage'+(i===0?'<br>'+oathHint(-2):i===2?' · '+hungerHint(-2):' this round')+'</small>','common(1)')+btn('Use Items<small>'+b.stock.reduce((a,x)=>a+x,0)+' remaining'+(i===2?' · '+hungerHint(-3):'')+'</small>',"openCmd('items')",'',busy)+btn('Escape',"openCmd('escape')",'',busy)+'</div>'
 }
 async function common(type,ally){
@@ -2864,7 +2864,8 @@ function pixelGlyph(rows){
  }})
  return '<svg viewBox="0 0 9 9" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="'+path+'"/><path fill="#fff4d6" d="'+shine+'"/></svg>'
 }
-function moveDetails(i,k){
+// Only an inspection launched from battle may include a live resource meter.
+function moveDetails(i,k,combatInspect=false){
  if(!i&&k>=3)return oathDetail(k)
  const live=mode==='fight',a=abilityValues(i,k),[name,type,base,desc]=moveInfo(i,k),t=n=>talent(i,n)
  const group=i===0&&k===1||i===4&&(k===0||k===3)
@@ -2938,7 +2939,7 @@ function moveDetails(i,k){
   notes.push('Animal forms last for the action. Healing stops at max HP and cannot revive allies.')
  }
  const lock=a.locked?'<div class=unlock>Locked · Learn '+name+' for 2 SP in '+names[i]+'’s skill tree. You have '+s.sp[i]+' SP.'+(live?' Available outside battle.':btn('View skill tree','statusUI.tree()'))+'</div>':''
- return '<h2 style="color:'+moveTypes[type]+'">'+name+' <small>'+type+(i===0&&k>=0?' · Taunt':'')+'</small></h2>'+(i===1?rageMeter(a.rage):i===2?hungerMeter(a.hunger,live):'')+lock+'<p>'+notes[0]+'</p><dl>'+rows.join('')+'</dl><p class=mechanic>'+notes.slice(1).join(' ')+'</p><small>'+sup[s.ally[i]][0]+' · '+spiritsData[s.ally[i]].passive+' · '+(live?'Round '+b.r:'Opening values')+'</small>'
+ return '<h2 style="color:'+moveTypes[type]+'">'+name+' <small>'+type+(i===0&&k>=0?' · Taunt':'')+'</small></h2>'+(combatInspect&&live?combatResourceMeter(i):'')+lock+'<p>'+notes[0]+'</p><dl>'+rows.join('')+'</dl><p class=mechanic>'+notes.slice(1).join(' ')+'</p><small>'+sup[s.ally[i]][0]+' · '+spiritsData[s.ally[i]].passive+' · '+(live?'Round '+b.r:'Opening values')+'</small>'
 }
 
 // A completed hold only inspects. Keep the original button until pointer release.
@@ -2947,6 +2948,9 @@ function cancelMoveHold(){
  if(heldMove)clearTimeout(heldMove.timer)
  heldMove=null
 }
+function combatResourceMeter(i){
+ return i===1?rageMeter(b.rage):i===2?hungerMeter(b.hunger):''
+}
 function startMoveHold(e,k){
  if(supportPreview||busy||mode!=='fight'||statusUI.active()||e.button!==0||e.isPrimary===false)return
  cancelMoveHold()
@@ -2954,7 +2958,7 @@ function startMoveHold(e,k){
  const timer=setTimeout(()=>{
   if(!supportPreview&&!busy&&mode==='fight'&&turn===b&&actor===b.i&&node.isConnected&&!statusUI.active()){
    node.dataset.inspected='1'
-   statusUI.show(actor);statusUI.book(k)
+   statusUI.show(actor);statusUI.book(k,true)
   }
   heldMove=null
  },480)
@@ -2970,7 +2974,7 @@ function trackMoveHold(e){
 window.addEventListener('blur',cancelMoveHold)
 function moveButton(k,label,action,unavailable=false){
  if(busy)return btn(label,'','inspectMove',true)
- return '<button class="inspectMove'+(b.i===2&&!unavailable&&hungerPreview(k,b.hunger).coma?' sleepRisk':'')+'" aria-disabled="'+unavailable+'" onpointerdown="startMoveHold(event,'+k+')" onpointermove="trackMoveHold(event)" onpointerup="cancelMoveHold()" onpointercancel="cancelMoveHold()" onlostpointercapture="cancelMoveHold()" oncontextmenu="event.preventDefault()" onclick="if(!statusUI.active()&&!busy&&(!event.detail||!this.dataset.inspected)){'+(unavailable?'statusUI.show(b.i);statusUI.book('+k+')':action)+'}">'+label+'</button>'
+ return '<button class="inspectMove'+(b.i===2&&!unavailable&&hungerPreview(k,b.hunger).coma?' sleepRisk':'')+'" aria-disabled="'+unavailable+'" onpointerdown="startMoveHold(event,'+k+')" onpointermove="trackMoveHold(event)" onpointerup="cancelMoveHold()" onpointercancel="cancelMoveHold()" onlostpointercapture="cancelMoveHold()" oncontextmenu="event.preventDefault()" onclick="if(!statusUI.active()&&!busy&&(!event.detail||!this.dataset.inspected)){'+(unavailable?'statusUI.show(b.i);statusUI.book('+k+',true)':action)+'}">'+label+'</button>'
 }
 
 const guideEntries=[
@@ -3037,7 +3041,7 @@ function mechanicGuide(i){
  (live?'<p>Wolf has '+b.sh[0]+'/'+barrierCap(0)+' shield. '+(defendingParty()?'Taunt is active.':'Taunt is inactive.')+'</p>':'')
  if(i===1){
   const r=a.rage
-  return rageMeter(r)+'<p>Start at zero. Only missed attacks and dances add Rage. Hits preserve it. Each point adds 2.5% Attack after equipment and support, up to 50%. Battle end clears it.</p>'+
+  return '<p>Start at zero. Only missed attacks and dances add Rage. Hits preserve it. Each point adds 2.5% Attack after equipment and support, up to 50%. Battle end clears it.</p>'+
   table(['On a miss','Base','First miss','Next miss'],[-1,0,1,2].map((k,j)=>[title(k),'+'+ragePerMiss[j],'+'+rageGain(k,0),'+'+rageGain(k,r)]))+
   '<p>Next miss includes learned bonuses and the 20-point cap. Basic accuracy is '+accuracy(1)+'% and dance accuracy is '+a.hit+'%. More accuracy means fewer chances to build Rage.</p>'+
   table(['Rage','Bonus','Attack'],[0,5,10,15,20].map(n=>[n,'+'+ragePercent(n)+'%',attribute(1,0,s.ally[1],n)]))+
@@ -3045,7 +3049,7 @@ function mechanicGuide(i){
  }
  if(i===2){
   const h=a.hunger,asleep=live&&b.nap
-  return hungerMeter(h,live)+'<p>At 20 Hunger, finish your action and skip one personal turn. While asleep you can take damage, receive shields and heal. Wake at zero with +20% to all six stats for two active turns.</p>'+
+  return '<p>At 20 Hunger, finish your action and skip one personal turn. While asleep you can take damage, receive shields and heal. Wake at zero with +20% to all six stats for two active turns.</p>'+
   table(['Action','Base','Your cost','After use'],[-1,0,1,2,-2,-3].map((k,j)=>{
    const v=hungerPreview(k,h),signed=n=>n>0?'+'+n:n
    return [k===-3?'Item':title(k),signed([2,5,-6,8,-2,0][j]),signed(v.cost),asleep?'Asleep':v.coma?'20 · Sleep':v.after]
@@ -3215,7 +3219,7 @@ function overview(){
  draw()
  $($('statusTall').offsetWidth?'tallKeys':'statusKeys').querySelector('button').focus?.()
 }
-function book(k=-1){
+function book(k=-1,combatInspect=false){
  reading='skills';chosen=actions().includes(k)?k:-1
  $('statusPage').hidden=true
  const page=$('abilityPage')
@@ -3224,7 +3228,7 @@ function book(k=-1){
   const [name,type]=moveInfo(hero,n),v=abilityValues(hero,n)
   return '<button data-move="'+n+'" style="color:'+(v.locked?'#afbdd1':moveTypes[type])+'" aria-pressed="'+(n===chosen)+'" onclick="statusUI.choose('+n+')">'+moveIcon(hero,n)+'<span>'+name+'<small>'+(!hero&&n>=3?(n===5?'Passive':resolveNow()===20?'Ready':'20 Resolve'):v.locked?'Locked · 2 SP':v.willSleep?'💤 Sleep':type)+'</small></span></button>'
  }).join('')
- page.innerHTML=statusNav('skills')+'<div class=bookBody><div class=bookHero><img alt="" src="'+faces[hero]+'"><h2>'+names[hero]+'</h2><small>'+jobs[hero]+' · Lv '+level()+'</small></div><div class=bookMoves>'+menu+'</div><div class=bookDetail tabindex="0" aria-live=polite>'+moveDetails(hero,chosen)+'</div></div>'
+ page.innerHTML=statusNav('skills')+'<div class=bookBody><div class=bookHero><img alt="" src="'+faces[hero]+'"><h2>'+names[hero]+'</h2><small>'+jobs[hero]+' · Lv '+level()+'</small></div><div class=bookMoves>'+menu+'</div><div class=bookDetail tabindex="0" aria-live=polite>'+moveDetails(hero,chosen,combatInspect)+'</div></div>'
  $('heroStatus').scrollTop=0
  page.querySelector('[aria-pressed=true]').focus?.({preventScroll:true})
 }

@@ -193,3 +193,7 @@ Use the Copper Kettle introduction in [cinema/inn.html](cinema/inn.html) as the 
 - Keep the interiorScale reference of 57 units standing, 42 from hip to crown, 12 for seats, 24 for tables and 31 for counters. Match sprite palette and pixel density. Replace resting limbs when animating a gesture. Use distance-based walk cycles, pause at rest and keep floor contact through all exits.
 - Draw scenery in depth order. Test clearances with the whole sprite, place props relative to hands and surfaces, and anchor reactions above the character. Review at gameplay size and zoomed in.
 - Add each scene and all assets to the offline cache. Test media seeking, missing assets, interaction in fullscreen, manual stops, continuation, skip and save preservation before release.
+
+## Status menus and temporary combat resources
+
+Keep live Rage and Hunger meters on the battle commands and held move inspections. In Status → Abilities and Character Guide, show the rules, per-action gains or costs, thresholds and calculated effects without the meter, even when opened during combat. Apply the same separation to future battle-only resources. Check switching heroes, selecting another move and returning from a guide so a combat meter never carries over into a Status page.
