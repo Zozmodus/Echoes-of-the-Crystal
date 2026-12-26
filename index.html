@@ -468,7 +468,7 @@ window.addEventListener('resize',layout)
 window.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&immersive&&!statusUI.active()&&!supportPreview)toggleWide()})
 layout()
 
-const $=id=>document.getElementById(id),ctx=$('c').getContext('2d'),names=['Wolf','Lily','Keanu','Ermagah','Suspense'],jobs=['BLACK Paladin','Closet Assassin','Caado-mancer','Kind Wizard','Healorilla'],colors=['#83caff','#ff7594','#ffd470','#c597ff','#74ffb2'],arts=[],faces=[],foes=['Tollpincher','The Hushwing','Vesper, Warden of Hours'],hpBase=[180,104,124,110,136],places=['Lantern Span','The drowned aviary','The hour gate'],max=[385,605,990]
+const $=id=>document.getElementById(id),ctx=$('c').getContext('2d'),names=['Wolf','Lily','Keanu','Ermagerd','Suspense'],jobs=['BLACK Paladin','Closet Assassin','Caado-mancer','Kind Wizard','Healorilla'],colors=['#83caff','#ff7594','#ffd470','#c597ff','#74ffb2'],arts=[],faces=[],foes=['Tollpincher','The Hushwing','Vesper, Warden of Hours'],hpBase=[180,104,124,110,136],places=['Lantern Span','The drowned aviary','The hour gate'],max=[385,605,990]
 // Indexed by the existing save's guardian IDs. Stat order matches initialStats.
 const supportStats=['Attack','Vitality','Agility','Magic Attack','Magic Defense','Luck']
 const spiritsData=[
@@ -2987,7 +2987,7 @@ const guideEntries=[
  ['The Alpha','Use Gate Crash to build your barrier and cash it in with Judgment of the Pack against groups.',1,0]],
  supports:[[0,'More HP and stronger defenses for taking repeated strikes.'],[2,'Raise Attack for stronger shields and recover HP every third round.'],[4,'Recover HP each round while protecting the party.']],
  tip:'Use Iron Oath when the forecast targets a fragile ally. Against incoming magic, use Night Wall instead. If everyone is near their barrier cap, save the turn for damage.',
- pairs:[[1,'Draw single strikes while Lily builds Rage.'],[2,'Cover Keanu during Food Coma.'],[3,'Protect Ermagah while Burn and Blight tick.'],[4,'Ask Suspense to keep Spring Howl on Wolf.']]},
+ pairs:[[1,'Draw single strikes while Lily builds Rage.'],[2,'Cover Keanu during Food Coma.'],[3,'Protect Ermagerd while Burn and Blight tick.'],[4,'Ask Suspense to keep Spring Howl on Wolf.']]},
  {color:'#ff9ab7',icon:[108,254,186,124,56,16,86,56,16],theme:'Rage',
  quote:'I assure you, that was a deliberate miss.',
  role:'Lily is a physical attacker with high critical potential. His misses increase Attack for the rest of the encounter.',
@@ -3010,14 +3010,14 @@ const guideEntries=[
  pairs:[[0,'Have Wolf draw single strikes while Keanu is asleep.'],[1,'Share rice with Lily so he can keep attacking.'],[4,'Handle a single injured ally while Suspense protects the party from magic.']]},
  {color:'#d4adff',icon:[130,455,511,341,511,341,511,238,16],theme:'Burn & Blight',
  quote:'Magic is a delicate art. Occasionally, it explodes.',
- role:'Ermagah is an offensive caster. He can hit immediately or layer spells that damage an enemy before it acts.',
+ role:'Ermagerd is an offensive caster. He can hit immediately or layer spells that damage an enemy before it acts.',
  styles:[
  ['The Archmage','Use Dark Star on a burning target for immediate damage. Only direct hits can crit.',3,5],
  ['The Affliction Scholar','Apply Burn and Blight to a durable enemy and refresh them as they expire.',3,2],
  ['The Battle Wizard','Add HP and physical protection to survive long enough for repeated spell ticks.',3,1]],
  supports:[[3,'Boost direct spell damage and lingering effects.'],[0,'Protect the party’s lowest starting Vitality.'],[4,'Improve spell power and recover HP over time.']],
  tip:'Cinder Ink → Slow Eclipse → Dark Star. If Eclipse is locked, go straight to Dark Star. Against Vesper, keep Burn active on rewind rounds.',
- pairs:[[0,'Wolf can draw strikes while Ermagah sets up both effects.'],[4,'Silverback Roar helps Ermagah survive party-wide magic while his spells work.']]},
+ pairs:[[0,'Wolf can draw strikes while Ermagerd sets up both effects.'],[4,'Silverback Roar helps Ermagerd survive party-wide magic while his spells work.']]},
  {color:'#8eefbd',icon:[108,108,387,403,56,124,254,238,0],theme:'Animal transformations',
  quote:'Sometimes medicine is the answer. Sometimes it’s a very large gorilla.',
  role:'Suspense is the main healer. Choose an animal form each action to heal, protect the group or attack.',
@@ -3027,7 +3027,7 @@ const guideEntries=[
  ['The Feral Fighter','Strengthen Briar Grip while keeping your healing effective.',0,3]],
  supports:[[4,'Increase healing and keep the healer healthy.'],[0,'Survive incoming attacks with more HP and defense.'],[2,'Strengthen Briar Grip and add durability.']],
  tip:'Cast Spring Howl on Wolf, then use Silverback Roar before an enemy magic phase. Follow with Banana Toss once several allies need HP.',
- pairs:[[0,'Regeneration offsets the strikes Wolf draws with Taunt.'],[2,'Let Keanu heal one injured hero while Suspense sets up protection.'],[3,'Reduce incoming magic to give Ermagah time for lingering damage.']]}
+ pairs:[[0,'Regeneration offsets the strikes Wolf draws with Taunt.'],[2,'Let Keanu heal one injured hero while Suspense sets up protection.'],[3,'Reduce incoming magic to give Ermagerd time for lingering damage.']]}
 ]
 function guideTable(head,rows){
  return '<table><thead><tr>'+head.map(x=>'<th scope=col>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((v,j)=>j?'<td>'+v+'</td>':'<th scope=row>'+v+'</th>').join('')+'</tr>').join('')+'</tbody></table>'

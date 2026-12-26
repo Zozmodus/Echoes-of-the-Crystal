@@ -64,7 +64,7 @@ Explore side quests, crafting, hidden treasure, optional bosses and Wolf’s per
 
 ## Combat development plan
 
-Wolf’s core Resolve update is in the game. Ermagah and Suspense remain planned, in that order. Include meter and guide updates with each hero. Follow with a party balance and mobile interface pass, then expand skill trees, equipment and Support Affinity.
+Wolf’s core Resolve update is in the game. Ermagerd and Suspense remain planned, in that order. Include meter and guide updates with each hero. Follow with a party balance and mobile interface pass, then expand skill trees, equipment and Support Affinity.
 
 ### Wolf · Resolve · implemented
 
@@ -124,9 +124,9 @@ Test Wolfheart with Judgment, Guardian’s Promise with party barriers, Bloodsta
 
 At maximum Resolve, give Oathkeeper blue and gold spectral flames, Brass Bulwark bronze and amber sparks, Moonsteel Aegis silver-blue moonlight and Starforged Bastion gold stars and crystal fragments. Explore spectral thorns for Thornwall, black and violet energy for Eclipse and white and gold angelic light for Guardian's Promise.
 
-Extend the miniature party meters and larger active meters to Lily (red rose petals), Keanu (orange rice grains), Ermagah (violet runes) and Suspense (green leaves). Keep the shared tap controls and numerical labels while using each hero's own thresholds and rules.
+Extend the miniature party meters and larger active meters to Lily (red rose petals), Keanu (orange rice grains), Ermagerd (violet runes) and Suspense (green leaves). Keep the shared tap controls and numerical labels while using each hero's own thresholds and rules.
 
-### Ermagah · Arcane Instability
+### Ermagerd · Arcane Instability
 
 The Kind Wizard uses Inkstaff and Star Robes. Choose Vey for spell damage and magic resistance, Nell for survival or Una for sustain. Reward maintaining Burn and Blight, timing Dark Star against Burn and managing overload.
 
@@ -177,10 +177,10 @@ Keep Lily's miss-driven Rage and Keanu's Hunger, Food Coma and Well Rested disti
 | Wolf and Nell | Blue and gold shield fragments | Oath Unbroken |
 | Lily and Pip | Intensifying red Rage effects | Maximum Rage |
 | Keanu and Oro | Orange exhaustion and sleep indicators | Food Coma |
-| Ermagah and Vey | Violet sparks turning crimson | Arcane Overload |
+| Ermagerd and Vey | Violet sparks turning crimson | Arcane Overload |
 | Suspense and Una | Emerald leaves and gold animal spirits | Primal Awakening |
 
-Keep Tavi available for Agility and treasure hunting. Test Wolf covering Lily's misses, Keanu's sleep and Ermagah's vulnerability while Spring Howl sustains Wolf. Pair Lily with targeted Field Lunch or Suspense's healing and eventual eagle buff. Let Keanu cover damage during stabilization or healing during form chains. Combine Silverback Roar and recovery with Ermagah's defense penalty and recoil.
+Keep Tavi available for Agility and treasure hunting. Test Wolf covering Lily's misses, Keanu's sleep and Ermagerd's vulnerability while Spring Howl sustains Wolf. Pair Lily with targeted Field Lunch or Suspense's healing and eventual eagle buff. Let Keanu cover damage during stabilization or healing during form chains. Combine Silverback Roar and recovery with Ermagerd's defense penalty and recoil.
 
 Make meters tappable. Preview current and projected points, effective bonuses, chain rewards and next-turn risks before commitment. Show temporary commands with icons, descriptions and animations. Expand Status guides with live bonuses, generation tables, builds, support pairings and finishers. Check small screens, reduced effects, short encounters, groups, bosses, multi-hit limits, overlapping protection, KO, resets and practice isolation. Verify bonuses apply once and that previews match combat.
 
