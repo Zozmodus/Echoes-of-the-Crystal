@@ -64,7 +64,7 @@ Explore side quests, crafting, hidden treasure, optional bosses and Wolf’s per
 
 ## Combat development plan
 
-Wolf’s Resolve and Ermagerd’s Arcane Instability are in the game. Suspense’s Natural Harmony is next. Include meter and guide updates with each hero. Follow with a party balance and mobile interface pass, then expand skill trees, equipment and Support Affinity.
+Wolf’s Resolve and Ermagerd’s Arcane Instability are in the game. Suspense’s Natural Harmony and Primal Awakening are implemented. Include meter and guide updates with each hero. Follow with a party balance and mobile interface pass, then expand skill trees, equipment and Support Affinity.
 
 ### Wolf · Resolve · implemented
 
@@ -124,7 +124,7 @@ Test Wolfheart with Judgment, Guardian’s Promise with party barriers, Bloodsta
 
 At maximum Resolve, give Oathkeeper blue and gold spectral flames, Brass Bulwark bronze and amber sparks, Moonsteel Aegis silver-blue moonlight and Starforged Bastion gold stars and crystal fragments. Explore spectral thorns for Thornwall, black and violet energy for Eclipse and white and gold angelic light for Guardian's Promise.
 
-Wolf, Lily, Keanu and Ermagerd have miniature party meters and larger active meters. Lily’s large meter uses rose petals and a blooming rose. Keanu’s uses rice grains and an emptying bowl. Both respect reduced motion. Explore green leaves for Suspense alongside Ermagerd’s violet runes. Keep the shared tap controls and numerical labels while using each hero's own thresholds and rules.
+All five heroes have miniature party meters and larger active meters. Lily’s large meter uses rose petals and a blooming rose. Keanu’s uses rice grains and an emptying bowl. Both respect reduced motion. Suspense uses green leaves and four numbered ape portraits alongside Ermagerd’s violet runes. Keep the shared tap controls and numerical labels while using each hero's own thresholds and rules.
 
 ### Ermagerd · Arcane Instability
 
@@ -145,6 +145,10 @@ The normal rotation is Cinder Ink → Slow Eclipse → Dark Star → release. Wi
 
 Keep Arcane Echo as a later cooldown experiment alongside the new spells, gear and talents below. Test whether the three-spell sequence into a forced release already gives enough recovery.
 
+Awakening is optional at full Harmony. Sample power before spending. It takes one turn, advances existing cooldowns independently and cannot crit. Spring Howl must be learned for Howl of Renewal. Regeneration stores power at casting. Renewal heals immediately and after two enemy phases. Recasting replaces the previous effect. Judgment drains actual HP removed. Sanctuary supersedes Roar on magic and the stronger physical ward applies with Bastion. Guard and weakening the source remain independent. Banquet removes one explicitly removable ailment per living ally. Current enemies do not yet inflict such ailments. Never clear Food Coma or other class mechanics.
+
+#### Future talents and ape forms
+
 Future talents include Arcane Discipline (Defend removes 3 extra), Unstable Genius (3% per point), Controlled Chaos (10% recoil), Lingering Embers (+1 Cataclysm Burn round), Dark Scholar (two bonus Discharge ticks) and Forbidden Knowledge (one ordinary spell before release).
 
 | Future spell | Effect | Instability |
@@ -159,22 +163,45 @@ Explore Scholar's Quill for slower buildup, Volatile Inkstaff for power and fast
 
 ### Suspense · Natural Harmony
 
-The Healorilla uses Briar Crook and Canopy Mantle. Una favors healing, Nell favors survival and Oro strengthens physical forms. Show four animal icons to track distinct consecutive forms. Keep the chain length at four as new animals arrive.
+The Healorilla uses Briar Crook and Canopy Mantle. Una favors healing, Nell favors survival and Oro strengthens physical forms. Use four ape portraits to track distinct consecutive forms. Keep the chain length at four as new animals arrive.
 
-- Attack earns 1 and Defend 2. Both preserve the chain, as do items. Chimpanzee Banana Toss earns 2. Orangutan Briar Grip, wolf Spring Howl and Silverback Roar each earn 3.
-- Add 2 for changing forms, another 3 for reaching three distinct forms and another 4 for completing four. A repeated form starts a new chain with base gain. Example progression for wolf, silverback, chimpanzee and orangutan is 3, 8, 15 and 20.
+- Attack earns 1 and Defend 2. Both preserve the chain, as do items. Chimpanzee Banana Toss earns 2. Orangutan Briar Grip, white-handed gibbon Spring Howl and Silverback Roar each earn 3.
+- Add 2 for changing forms, another 3 for reaching three distinct forms and another 4 for completing four. A repeated form starts a new chain with base gain. Example progression for gibbon, silverback, chimpanzee and orangutan is 3, 8, 15 and 20.
 - Each point adds 1.5% healing and 1% physical Attack. At 20 unlock Primal Awakening. Spend a turn, Harmony and the chain on one enhanced form. Apply the bonuses once.
 
 | Form and command | Effect | Animation |
 | --- | --- | --- |
-| Golden Chimpanzee · Miracle Banquet | 150% Banana Toss healing, cleanse one removable ailment and grant 15 barrier per living ally | Glowing tropical fruit shower |
+| Golden Chimpanzee · Miracle Banquet | 150% Banana Toss healing, cleanse one removable ailment and grant 15 barrier per living ally | Bananas, purple grape bunches, whole and sliced watermelons |
 | Ancient Orangutan · Jungle Judgment | 250% Briar Grip damage, reduce target physical output 20% for two rounds, heal self for 20% dealt | Uproot and slam |
-| Moonlight Wolf · Howl of Renewal | Party regeneration at 60% Spring Howl for three rounds, first tick immediate, refresh without stacking | Moon and five spirits |
+| Moonlight Gibbon · Howl of Renewal | Party regeneration at 60% Spring Howl for three rounds, first tick immediate, refresh without stacking | Moon, eight gibbon frames and five healing streams |
 | Elder Silverback · Sanctuary of the Wild | 20 party barrier, reduce magic 50% and physical 20% for two rounds, supersede Roar during overlap | Chest beat and forest canopy |
 
 Future talents include Animal Whisperer (+1 on change), Deep Roots (+4 starting Harmony), Nature's Memory (preserve chain on one repeat per battle), Primal Strength (more Attack), Evergreen (more healing) and Circle of Life (retain 5 after awakening).
 
-Future forms include bear Bear Hug (single-ally shield and physical protection), eagle Winds of Freedom (party Agility), viper Venom Fang (Poison), tortoise Ancient Shell (party Vitality), butterfly Gentle Rebirth (revive with partial HP), sloth Restful Embrace (heal and reduce Hunger) and Great Forest Spirit Genesis (personal quest).
+Only apes are playable transformations for Suspense. A companion may appear during an animation and earns no additional Harmony or chain slot. Keep four distinct forms as the chain cap. Explore these pairings in the skill tree.
+
+| Form | Companion | Possible skill |
+| --- | --- | --- |
+| Mountain Gorilla | Bear | Bear Hug grants one ally a barrier and physical protection |
+| Siamang | Eagle | Winds of Freedom raises party Agility |
+| Bornean Orangutan | Viper | Venom Fang inflicts Poison |
+| Western Lowland Gorilla | Tortoise | Ancient Shell raises party Vitality |
+| Bonobo | Butterflies | Gentle Rebirth revives an ally with partial HP |
+| Golden-cheeked Gibbon | Hummingbirds | Healing and cooldown recovery |
+| Bonobo | Sloth | Restful Embrace restores HP and reduces Hunger |
+| Spectral Ape | Spirit animals | Advanced nature magic |
+| Great Forest Spirit in ancestral ape form | Unlocked ape spirits | Personal quest unlocks Genesis |
+
+Test cleanse against the first removable ailment, track fourth-form completion with Spring Howl locked, and compare holding Harmony at 20 against spending it. Review regeneration overwrites, Una synergy and physical protection stacking in longer boss battles.
+
+### Animation standard for all new work
+
+Use frame-by-frame pixel art for every new or revised animation, including combat, enemies, bosses, spells, effects, NPCs, map walking, cutscenes, idle gestures, props and environmental motion. Reference Suspense’s eight-frame ape transformations and the Copper Kettle opening. Use as many distinct authored frames as the action needs. Walks need readable contacts, passing poses and idle holds in every direction.
+
+- Author full silhouettes with stepped outlines, controlled palettes and consistent pixel scale. Animate faces, hands, clothing and props in the same resolution. Avoid stretching, interpolating limbs or rotating individual body parts to simulate new poses.
+- Align each frame to a stable pivot and ground line. Move the assembled sprite for travel, leaps and knockback. Match frame holds, impact, sound and gameplay events. Keep gameplay timing independent of display refresh.
+- Review frame sheets and full-speed playback on light and dark backgrounds. Check alpha edges, green spill, duplicate limbs, sliding feet, hit flashes, collisions, camera clipping and return to idle. Verify single foes, crowded groups, bosses, landscape phones, fullscreen and reduced motion.
+- Add atlases to the offline cache. Update the cache version and test existing saves and fallback entries. Review older animations when those assets are next revised.
 
 ### Shared combat interface and balance
 
@@ -188,7 +215,7 @@ Keep Lily's miss-driven Rage and Keanu's Hunger, Food Coma and Well Rested disti
 | Ermagerd and Vey | Violet sparks turning crimson | Arcane Overload |
 | Suspense and Una | Emerald leaves and gold animal spirits | Primal Awakening |
 
-Keep Tavi available for Agility and treasure hunting. Test Wolf covering Lily's misses, Keanu's sleep and Ermagerd's vulnerability while Spring Howl sustains Wolf. Pair Lily with targeted Field Lunch or Suspense's healing and eventual eagle buff. Let Keanu cover damage during stabilization or healing during form chains. Combine Silverback Roar and recovery with Ermagerd's defense penalty and recoil.
+Keep Tavi available for Agility and treasure hunting. Test Wolf covering Lily's misses, Keanu's sleep and Ermagerd's vulnerability while Spring Howl sustains Wolf. Pair Lily with targeted Field Lunch or Suspense's healing and future Siamang Agility buff. Let Keanu cover damage during stabilization or healing during form chains. Combine Silverback Roar and recovery with Ermagerd's defense penalty and recoil.
 
 Make meters tappable. Preview current and projected points, effective bonuses, chain rewards and next-turn risks before commitment. Show temporary commands with icons, descriptions and animations. Expand Status guides with live bonuses, generation tables, builds, support pairings and finishers. Check small screens, reduced effects, short encounters, groups, bosses, multi-hit limits, overlapping protection, KO, resets and practice isolation. Verify bonuses apply once and that previews match combat.
 
@@ -237,4 +264,4 @@ Always leave one signature skill usable without a cooldown. Attack, Defend and i
 
 ### Balance checks for future releases
 
-Track situations where both party healing options are unavailable, recovery in three-round encounters, and continuous Silverback Roar coverage. Check staggering Banana Toss with Field Lunch before raising enemy damage. Review Ermagerd’s cooldowns after release playtesting and revisit Suspense’s when Natural Harmony arrives. Avoid layering unnecessary restrictions and keep standard durations at two turns or less.
+Track situations where both party healing options are unavailable, recovery in three-round encounters, and continuous Silverback Roar coverage. Check staggering Banana Toss with Field Lunch before raising enemy damage. Review Ermagerd’s cooldowns after release playtesting and review Suspense’s after Natural Harmony playtests. Avoid layering unnecessary restrictions and keep standard durations at two turns or less.
