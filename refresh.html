@@ -7,14 +7,14 @@
 <img src="./icon-180.png" alt="">
 <h1>Sections of the Crystal</h1>
 <p id="status" role="status">Checking for game updates…</p>
-<a href="./time-bandit.html">Open game</a>
+<a href="./harmony.html">Open game</a>
 <script>
 // This URL stays outside the offline route list so older installations can reach it.
 (async()=>{
  const status=document.getElementById('status')
  if(!('serviceWorker' in navigator))return location.replace('./time-bandit.html')
  try{
-  const registration=await navigator.serviceWorker.register('./motion-worker.js?release=harmony-1',{updateViaCache:'none'})
+  const registration=await navigator.serviceWorker.register('./motion-worker.js?release=harmony-2',{updateViaCache:'none'})
   const worker=registration.installing||registration.waiting||registration.active
   if(!worker)throw Error('No worker')
   status.textContent='Preparing the game for offline play…'
@@ -28,7 +28,7 @@
   })
   location.replace('./time-bandit.html')
  }catch{
-  status.textContent='The update could not finish. Your saves are untouched. Reload this page when online to try again.'
+  status.textContent='The update could not finish. Your saves are untouched. Open the game online below.'
  }
 })()
 </script>
