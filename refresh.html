@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sections of the Crystal · Update</title>
+<style>body{background:#080f22;color:#eff5ff;text-align:center;font:16px/1.5 system-ui;margin:16vh 1em}h1{color:#ffdb91;font: bold 1.55rem Georgia}a{color:#99efcb}img{width:84px;image-rendering:pixelated}</style>
+<img src="./icon-180.png" alt="">
+<h1>Sections of the Crystal</h1>
+<p id="status" role="status">Checking for game updates…</p>
+<a href="./time-bandit.html">Open game</a>
+<script>
+// This URL stays outside the offline route list so older installations can reach it.
+(async()=>{
+ const status=document.getElementById('status')
+ if(!('serviceWorker' in navigator))return location.replace('./time-bandit.html')
+ try{
+  const registration=await navigator.serviceWorker.register('./motion-worker.js?release=harmony-1',{updateViaCache:'none'})
+  const worker=registration.installing||registration.waiting||registration.active
+  if(!worker)throw Error('No worker')
+  status.textContent='Preparing the game for offline play…'
+  await new Promise((resolve,reject)=>{
+   function check(){
+    if(worker.state==='activated')resolve()
+    else if(worker.state==='redundant')reject()
+   }
+   worker.addEventListener('statechange',check)
+   check()
+  })
+  location.replace('./time-bandit.html')
+ }catch{
+  status.textContent='The update could not finish. Your saves are untouched. Reload this page when online to try again.'
+ }
+})()
+</script>
+</html>
