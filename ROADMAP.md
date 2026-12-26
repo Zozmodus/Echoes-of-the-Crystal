@@ -183,3 +183,13 @@ Keep Lily's miss-driven Rage and Keanu's Hunger, Food Coma and Well Rested disti
 Keep Tavi available for Agility and treasure hunting. Test Wolf covering Lily's misses, Keanu's sleep and Ermagah's vulnerability while Spring Howl sustains Wolf. Pair Lily with targeted Field Lunch or Suspense's healing and eventual eagle buff. Let Keanu cover damage during stabilization or healing during form chains. Combine Silverback Roar and recovery with Ermagah's defense penalty and recoil.
 
 Make meters tappable. Preview current and projected points, effective bonuses, chain rewards and next-turn risks before commitment. Show temporary commands with icons, descriptions and animations. Expand Status guides with live bonuses, generation tables, builds, support pairings and finishers. Check small screens, reduced effects, short encounters, groups, bosses, multi-hit limits, overlapping protection, KO, resets and practice isolation. Verify bonuses apply once and that previews match combat.
+
+## Cutscene standard · Chapter I, The Time Bandit
+
+Use the Copper Kettle introduction in [cinema/inn.html](cinema/inn.html) as the reference for future story scenes. Launch a scene through playCutscene(url, done). Keep the previous save until the handoff completes. Continue and Load restore play directly.
+
+- Use the 960 × 540 scene coordinate system, a 178 × 178 portrait and the shared dialogueLayout spacing. Keep all expressions aligned, use up to three 22 px lines per page, and test the longest text with both landscape orientations.
+- Default to Manual. Reveal text, wait at each completed line, and allow explicit Auto, history, pause, hide UI and confirmed skip. The game owns fullscreen. Return to gameplay on completion or confirmed skip.
+- Keep the interiorScale reference of 57 units standing, 42 from hip to crown, 12 for seats, 24 for tables and 31 for counters. Match sprite palette and pixel density. Replace resting limbs when animating a gesture. Use distance-based walk cycles, pause at rest and keep floor contact through all exits.
+- Draw scenery in depth order. Test clearances with the whole sprite, place props relative to hands and surfaces, and anchor reactions above the character. Review at gameplay size and zoomed in.
+- Add each scene and all assets to the offline cache. Test media seeking, missing assets, interaction in fullscreen, manual stops, continuation, skip and save preservation before release.

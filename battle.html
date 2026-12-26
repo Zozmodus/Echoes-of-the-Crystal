@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="./motion.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#070c19"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sections"><meta name="application-name" content="Sections of the Crystal"><title>Sections of the Crystal • The Borrowed Hour</title>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="./motion.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#070c19"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sections"><meta name="application-name" content="Sections of the Crystal"><title>Sections of the Crystal • The Time Bandit</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#070c19;color:#fff4dc;font:15px/1.38 system-ui;--g:#ffda89;--a:#78ead5}main{max-width:720px;margin:auto;background:linear-gradient(145deg,#1d2943,#10172c 75%);min-height:100svh;padding-bottom:env(safe-area-inset-bottom)}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:6px}header{padding:12px 14px;background:#101629;color:var(--g);font:bold clamp(15px,4.5vw,22px) Georgia}small,label{display:block;font:600 12px/1.4 system-ui;color:#bccbe0}label{color:var(--a);letter-spacing:1.4px;text-transform:uppercase}canvas{width:100%;display:block;image-rendering:pixelated}#panel{padding:14px}button{touch-action:manipulation;font:inherit;font-weight:650;border-radius:9px;border:1px solid #526080;background:linear-gradient(#2d405e,#1c2c47);color:inherit;min-height:46px;padding:9px;cursor:pointer}button:active{transform:scale(.97)}button:disabled{opacity:.52;cursor:default}.gold{background:linear-gradient(#ffe5a3,#eeb65f);color:#291e20;border-color:#ffe2a1}.gold small{color:#594226}.wide{width:100%;margin-top:8px}.on{border-color:var(--g);box-shadow:inset 0 0 0 1px var(--g);color:var(--g)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}.grid button{text-align:left}h1,h2{font: bold 26px Georgia;margin:5px 0;color:var(--g)}h2{font-size:21px}p{margin:9px 0 12px}nav{padding:0 14px 14px}nav button{flex:1;font-size:14px}.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.cards button{padding:4px 0;font-size:clamp(10px,3vw,14px);overflow:hidden}.cards img{width:92%;display:block;margin:auto}.cards small{font-size:11px}img{image-rendering:pixelated;vertical-align:middle}.portrait{width:32%;max-width:145px;align-self:flex-end}.box{padding:10px;border:1px solid #405271;background:#0b1428aa;border-radius:9px;margin:8px 0}.bar{height:5px;background:#070d1f;margin:4px;border-radius:3px;overflow:hidden}.bar div{height:100%;background:var(--a)}b{color:var(--g)}.line{font-size:13px;color:#c6d5e9;margin:6px 0}#stage{position:relative;overflow:hidden}#caption{position:absolute;top:9px;left:10px;right:10px;text-align:center;text-shadow:0 2px 4px #000;font:bold 16px Georgia}#caption span{background:#081226dc;padding:5px 11px;border-radius:14px;display:inline-block}#caption .bar{width:150px;margin:auto;margin-top:4px}#caption .bar div{background:#ff8c80}#dialog{display:flex;gap:12px;align-items:center;min-height:168px}.mini{min-height:30px;font-size:12px;padding:5px 10px}#info{color:var(--a);font-size:13px}button small{margin-top:2px}summary{cursor:pointer;padding:8px} @media(min-width:850px),(orientation:landscape) and (min-width:600px){main{max-width:1230px;display:grid;grid-template-columns:53% 47%;grid-template-rows:auto 1fr auto;align-items:start}header{grid-column:1/3}#stage{grid-column:1;grid-row:2;align-self:center}#panel{grid-column:2;grid-row:2/4}nav{grid-row:3}.cards img{max-height:65px;object-fit:contain}}@media(max-height:700px){#panel{padding:8px}header{padding:6px 10px}.cards img{max-height:38px;object-fit:contain}.grid button{padding:6px}}
 @media(max-width:420px) and (max-height:780px){#panel{padding:8px}.cards img{max-height:42px;object-fit:contain}.grid button{padding:6px}.box{padding:7px;margin:5px 0}header{padding:6px 10px}nav{padding:0 8px 8px}#stage{max-height:35svh}canvas{margin-top:min(0px,calc(35svh - 62.5vw))}#caption{top:4px;font-size:14px}}
@@ -418,6 +418,7 @@ async function prepareGame(){
 const root=document.documentElement, expandBtn=document.getElementById('expand')
 let immersive=false,ownsLock=false,toastTimer
 function layout(){
+ document.getElementById('storyFrame')?.contentWindow?.postMessage({scene:'layout',wide:immersive},'*')
  const tall=innerHeight>innerWidth
  root.classList.toggle('isWide',immersive||!tall)
  root.classList.toggle('turn',immersive&&tall)
@@ -504,9 +505,9 @@ const skills=[
 ]
 const talks=[
 [[0,'The clock just struck thirteen. Where did the ferry go?'],[1,'Still tied to the dock. I checked the cabins. Every passenger is missing, even the fellow I locked in a closet.'],[2,'My soup’s gone cold and my cards have expired. I think we lost an hour.'],[3,'Listen to that little bell on the bridge. Someone inside it is asking for help.'],[4,'Then let’s crack it open. Gently, boys.']],
-[[3,'The crab spat out a minute. For sixty seconds I could see the ferry passengers waving.'],[4,'I saw my sister on deck. She’s been missing for eleven years.'],[1,'That owl has a whole nest of stolen minutes. I’ll go up the back stairs. Nobody watch me.']],
+[[3,'The crab spat out a minute. For sixty seconds I could see the ferry passengers waving.'],[4,'I saw my brother on deck. He’s been missing for eleven years.'],[1,'That owl has a whole nest of stolen minutes. I’ll go up the back stairs. Nobody watch me.']],
 [[2,'The tower’s running on a Caado crystal. Every third turn it rewinds time. A steady burn will jam its gears.'],[0,'Vesper’s carved a message into his shield. “Keep the ferry here until the flood passes.”'],[3,'The flood passed eleven years ago. Poor old thing. Let’s put his hands to rest.']],
-[[4,'There she is. Still wearing the scarf I knitted her. Still pretending it fits.'],[0,'All forty passengers accounted for. But the crystal’s gone.'],[2,'Look east. Something’s carrying it upriver. And the river’s climbing into the sky.'],[1,'Fine. But this time I’m picking the boat.']]
+[[4,'There he is. Still wearing the scarf I knitted him. Still pretending it fits.'],[0,'All forty passengers accounted for. But the crystal’s gone.'],[2,'Look east. Something’s carrying it upriver. And the river’s climbing into the sky.'],[1,'Fine. But this time I’m picking the boat.']]
 ]
 const atlas=[],walkers=[],beast=[],titles=['Bellwater','Saffron Mill','Frostpine','Meridian','Asterfall','Glassroot Cave','Stormglass Peak','Copper Kettle']
 let innBG
@@ -557,34 +558,17 @@ function loadWorld(w,a,m,inn){
  [0,165,330,499,657,839,1017,1172,1341],
  [0,159,323,491,642,836,1005,1171,1341]],[0,164,335,497,648,800,969,1173],false,true))
 }
-const intro=[
- [-1,'Maren','The bridge is under water. One dry table left. If you five can share it, I can stretch the stew.'],
- [0,'Wolf','Wolf. South watch. I’ll take the chair by the door. That shield needs the other one.'],
- [1,'Lily','Lily. You can put the shield in that closet. I checked. There’s room for two men and a fairly large secret.'],
- [0,'Wolf','How long were you in there?'],
- [1,'Lily','Long enough to know the man in red has paid for supper three times.'],
- [2,'Keanu','Keanu. Caado-mancer. I paid once. The other two cards are trying to tell me something.'],
- [3,'Ermagah','May I? I’m Ermagah. I teach letters. These little scorch marks spell out names. Forty of them.'],
- [4,'Suspense','Read the last one. Please. My sister took that ferry eleven years ago tonight. I’m Suspense, the healer from Frostpine.'],
- [3,'Ermagah','“Iona, keeper of bees.” There’s a little wing beside her name.'],
- [4,'Suspense','She signs every letter that way. Even the angry ones.'],
- [-1,'Maren','Listen. The clock just struck thirteen. That ferry’s drifting past my window without a single lamp lit.'],
- [0,'Wolf','I’ll check the landing. I could use a healer and someone who can read those marks.'],
- [1,'Lily','And someone who can open a locked cabin without waking up whatever locked it.'],
- [2,'Keanu','That makes five. Maren, wrap the stew. We’ll bring your pot back.'],
- [-1,'Maren','Take the road east from my door to Lantern Span. And bring the people back first.']
-]
 const locs=[[5,16],[14,14],[22,5],[31,12],[12,6],[30,3]]
 const placesField=['Bellwater','Saffron Mill','Frostpine','Meridian','Glassroot Cave','Stormglass Peak']
 const talkTown=[
  [['Maren','I put a dry blanket on every chair this morning. Forty chairs. I hope that wasn’t foolish.'],['Thom','The lanterns on the bridge burn underwater. My boy says the fish read by them.'],['Pella','I mend sails. Today someone brought me a wet bedsheet and asked for a boat.'],['Caro','At Saffron Mill they trade bread for stories. Tell them the one about the lockpick and the duke.']],
  [['Elio','Every turn of that wheel grinds a minute off the baker’s day. He spends them fishing.'],['Rin','One bag of amber flour will feed a family for a week. Or one hungry Caado-mancer for lunch.'],['Sella','Our millstones came from Glassroot. Tap the edge and they sing in harmony.'],['Pipkin','There’s a bat up north that sleeps upside up. Its cousins worry.']],
- [['Nori','Snow sticks to the tracks of living things. If you see bare footprints, don’t follow.'],['Atla','Iona sent her bees down the pass before the first thunder. Clever girl.'],['Bram','We used to hear bells in that aviary. Now it’s just the flapping of enormous wings.'],['Joss','I’ve seen wolves grow ice on their backs. A cold winter for riding one.']],
+ [['Nori','Snow sticks to the tracks of living things. If you see bare footprints, don’t follow.'],['Atla','Iona sent his bees down the pass before the first thunder. Clever lad.'],['Bram','We used to hear bells in that aviary. Now it’s just the flapping of enormous wings.'],['Joss','I’ve seen wolves grow ice on their backs. A cold winter for riding one.']],
  [['Fenn','The market opens at dawn, twice on days when the clock runs backward.'],['Ada','Blue silk from the falls! I’ll dye it any color but blue.'],['Ives','Someone has been selling yesterday by the bottle. Nobody asks for tomorrow.'],['Nim','The tower has no thirteenth floor. Ask the lift operator how often he stops there.']]
 ]
 const xyz=(x,y)=>x+','+y,dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)
 const steps=[[0,1],[-1,0],[1,0],[0,-1]]
-let land,trail=[],route=[],goal=null,panel='',message='',introStep=0,faceDir=0,lastMove=0,worldTime=0,stepStart=0,stepLength=170,cam=[0,0],hold='',sceneStart=0,stepNum=0
+let land,trail=[],route=[],goal=null,panel='',message='',faceDir=0,lastMove=0,worldTime=0,stepStart=0,stepLength=170,cam=[0,0],hold='',stepNum=0
 const buttons=(label,fn,cl='',off=false)=>btn(label,fn,cl,off)
 const isRoad=()=>s.zone===4,isWild=()=>s.zone>=4&&s.zone<=6
 const defaults=()=>({bellwaterVersion:1,zone:0,x:12,y:14,gold:85,bag:[4,1,1],quests:[0,0],found:[],kills:0,opened:[],equipment:names.map(()=>[0,0]),talent:names.map(()=>[]),steps:0,grace:10,track:2,badges:[],intro:false,started:false,leader:0,rate:1,fast:false,visits:[0],counts:Array(10).fill(0),healed:0})
@@ -924,7 +908,7 @@ window.addEventListener('keydown',e=>{
  if(mode!=='world'||panel==='disclaimer'||e.ctrlKey||e.metaKey)return
  let k=e.key
  if(k==='Escape'&&!immersive||k==='m'){if(panel==='')openMenu();else if(panel!=='intro'&&panel!=='title'){let back=ui().querySelector('.sheet .lineup button');if(back)back.click()};return}
- if(panel){if((k==='Enter'||k===' ')&&panel==='intro'&&!e.repeat){e.preventDefault();nextIntro()};return}
+ if(panel)return
  if(k in keyDirs){e.preventDefault();if(!e.repeat){hold=k;route=[keyDirs[k]];goal=null}}
  if((k===' '||k==='Enter')&&!e.repeat){e.preventDefault();useNear()}
 })
@@ -1002,21 +986,10 @@ function paintWorld(t){
  function person(id,x,y,d,f,h){
  let a=walkers[id][d*3+f];sprite(a,x,y,h,h)
  }
- if(panel==='title'||panel==='intro'){
- g.drawImage(innBG,0,0,720,450)
  if(panel==='title'){
+ g.drawImage(innBG,0,0,720,450)
  rect(0,0,720,450,'#02092285')
  for(let i=0;i<5;i++)person(i,216+i*72,397+Math.sin(t/570+i)*2,0,1,61)
- }else{
- const arrivals=[1,2,5,6,7]
- for(let i=0;i<5;i++)if(introStep>=arrivals[i]){
- let progress=introStep===arrivals[i]?ease((t-sceneStart)/650):1
- let x=200+i*80+(i<3?-1:1)*115*(1-progress),y=271+Math.abs(i-2)*10
- if(intro[introStep][0]===i)oval(x,y,29,6,'#ffc95daa')
- person(i,x,y,progress<1?(i<3?2:1):0,progress<1?walkCycle[Math.floor(progress*8)%4]:1,66)
- }
- person(5,363,207,0,1,46)
- }
  let alpha=.08+.04*Math.sin(t*.008);oval(99,186,75,60,'rgba(255,166,55,'+alpha+')')
  g.restore();return
  }
@@ -1108,16 +1081,48 @@ function acceptDisclaimer(){
 function showTitleScreen(){
  enterWorld();panel='title'
  const prev=readSlot(0)
- ui().innerHTML=(installed()?'':'<div class=hudright><button id=installGame onclick=installGameNow()>Install game</button></div>')+'<div class=title><div class=kicker>Chapter I　 /　 Asterfall</div><h1>Sections of the Crystal</h1><div class=stack>'+(prev?btn('Continue · '+titles[prev.zone],'loadSlot(0)','go'):'')+btn('New journey',prev?'newConfirm()':'begin()',prev?'':'go')+'<div class=stack style="grid-template-columns:1fr 1fr;margin:0">'+btn('Load game','slots()')+btn('Battle lab','lab()')+'</div></div></div><div class=foot>'+btn('⛶ Fullscreen','toggleWide()')+'</div>'
+ ui().innerHTML=(installed()?'':'<div class=hudright><button id=installGame onclick=installGameNow()>Install game</button></div>')+'<div class=title><div class=kicker>Chapter I　 /　 The Time Bandit</div><h1>Sections of the Crystal</h1><div class=stack>'+(prev?btn('Continue · '+titles[prev.zone],'loadSlot(0)','go'):'')+btn('New journey',prev?'newConfirm()':'begin()',prev?'':'go')+'<div class=stack style="grid-template-columns:1fr 1fr;margin:0">'+btn('Load game','slots()')+btn('Battle lab','lab()')+'</div></div></div><div class=foot>'+btn('⛶ Fullscreen','toggleWide()')+'</div>'
 }
 function newConfirm(){sheet('New journey','<p>The autosave will be replaced when you leave the opening scene. Manual saves stay intact.</p>'+btn('Start at the inn','begin()','go'),'showTitleScreen()')}
-function begin(){land=null;s=fresh();s.steps=0;sel=0;introStep=0;enterWorld();showIntro()}
-function showIntro(){
- panel='intro';sceneStart=performance.now()
- let [i,name,text]=intro[introStep]
- ui().innerHTML='<div class=hud><div class=place>Copper Kettle  ·  Bellwater</div></div><div class=hudright>'+btn('Skip','leaveInn()')+'</div><div class=dialogue>'+(i>=0?pic(i):'')+'<div style="flex:1"><div class=lineup><h2>'+name+'</h2><small>'+(introStep+1)+' / '+intro.length+'</small></div><p>'+text+'</p>'+btn(introStep===intro.length-1?'Into Bellwater ›':'Next ›','nextIntro()','go')+'</div></div>'
+function begin(){
+ if(panel==='intro')return
+ land=null;s=fresh();s.steps=0;sel=0;enterWorld();panel='intro'
+ ui().replaceChildren()
+ playCutscene('cinema/inn.html',leaveInn)
 }
-function nextIntro(){if(++introStep<intro.length)showIntro();else leaveInn()}
+function playCutscene(url,done){
+ const frame=document.createElement('iframe')
+ frame.id='storyFrame';frame.title='Chapter I · The Time Bandit'
+ frame.allow='autoplay; fullscreen'
+ frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:none;z-index:100000;background:#060d21'
+ const main=document.querySelector('main')
+ main.inert=true
+ let timer=setTimeout(fail,45000)
+ function dispose(){
+  clearTimeout(timer)
+  window.removeEventListener('message',receive)
+  frame.remove();main.inert=false
+ }
+ function fail(){
+  dispose()
+  sheet('The Time Bandit','<p>The opening could not load. Retry online or continue directly to Bellwater.</p>'+btn('Retry','begin()','go')+btn('Skip to Bellwater','leaveInn()'),'showTitleScreen()')
+ }
+ function receive(e){
+  if(e.source!==frame.contentWindow||!e.data)return
+  switch(e.data.scene){
+   case 'ready':
+    clearTimeout(timer)
+    frame.contentWindow.focus()
+    frame.contentWindow.postMessage({scene:'start',wide:immersive,muted:!ac},'*')
+    break
+   case 'fullscreen':toggleWide();break
+   case 'failed':fail();break
+   case 'complete':dispose();done();break
+  }
+ }
+ window.addEventListener('message',receive)
+ frame.src=url;document.body.appendChild(frame)
+}
 function leaveInn(){s.started=true;s.intro=true;spawn(0,12,14);save();roam();toast('Tap to walk. Tap a person or sign to interact.')}
 function sheet(name,body,back='openMenu()',kind=''){
  toast('');panel=name;hold='';goal=null;route=[]
@@ -1184,8 +1189,8 @@ function interact(o){
  let returned=[
  ['The chairs are all full. You’ll have to share that table again.','My boy was on that ferry. I’ve been his father for a day and a half longer than he’s been my son.','I’ve got forty coats to mend. For once nobody’s asking how much.','Keanu brought the pot back. He polished it with bread.'],
  ['I’ve stopped the wheel for a day. The whole village is going fishing.','Someone ordered eleven birthday loaves for one little girl.','The millstones have gone quiet. I miss the harmony.','The baker got his minutes back. You should see him knead.'],
- ['Two sets of tracks came up from the river this morning. Both human. For once.','Iona says her bees remembered her. She met their great-great-grandchildren.','The old aviary’s full of swallows. No clocks, just birds.','The ice is melting off those wolves. All that’s left is wet fur.'],
- ['The market only opened once today. We still sold everything.','I made Iona a new scarf. She says the old one fits. It really doesn’t.','We ran out of yesterday. Nobody’s complaining.','Thirteen floors. I climbed them myself. On the roof there’s a river.']
+ ['Two sets of tracks came up from the river this morning. Both human. For once.','Iona says his bees remembered him. He met their great-great-grandchildren.','The old aviary’s full of swallows. No clocks, just birds.','The ice is melting off those wolves. All that’s left is wet fur.'],
+ ['The market only opened once today. We still sold everything.','I made Iona a new scarf. He says the old one fits. It really doesn’t.','We ran out of yesterday. Nobody’s complaining.','Thirteen floors. I climbed them myself. On the roof there’s a river.']
  ]
  if(town===1&&o.kind==='house'&&o.label==='Bakehouse'){
  return say('Sella',s.bread?'That loaf is for sharing, Keanu. I’m looking at you.':'The little girl who ordered this birthday loaf would be grown by now. If you see her on the ferry, give it to her.',s.bread?'':btn('Take a birthday loaf','s.bread=true;save();roam();birthdayHint()','go'))
@@ -1984,10 +1989,10 @@ if(mode==='field'){
 capText=demo<5?names[demo]:foes[demo-5]
 h='<div class=row><label>Animation preview</label>'+btn('Close',"fx=null;go('home')",'mini')+'</div><div class=grid style="grid-template-columns:repeat(3,1fr)">'+names.concat(foes).map((n,i)=>btn(n,'demo='+i+';'+(i<5?'tryCmd(0)':'preview(0)'),demo===i?'on':'')).join('')+'</div>'+(demo<5?'<div class=showcase>'+['Attack','Defend','Use Items'].map((name,num)=>btn(name,'tryCmd('+num+')',choice===-num-1?'on':'')).join('')+'</div>':'')+'<div class=gallery>'+ (demo<5?skills[demo].map(a=>a[0]):['Hammerfall','Undertow']).map((n,k)=>btn('▷ '+n,'preview('+k+')',k===choice?'on':'')).join('')+'</div>'
 }else if(mode==='home'){
-h='<div class=row><label>Chapter I • Halcyon Falls</label><small>Lv '+level()+' · '+s.xp%100+'/100 XP</small></div><h1>The Borrowed Hour</h1><p>' +['An empty ferry drifts into port at the thirteenth chime. Follow the sound of voices trapped in a brass shell.','Break the Hushwing’s spell and recover the missing minutes.','Stop the tower guardian before the next chime takes the entire town.','The ferry is coming home.'][ch]+'</p>'+btn(s.won?'Replay the ending':ch===3?'Meet the ferry  ›':'Enter '+places[ch]+'  ›','start()','wide gold')+'<div class=box><label>Side quest • A diver’s promise</label>'+(s.cache?'✓ Tavi recovered the lost wedding rings. +1 SP each.':s.ally.includes(5)?btn('Dive for the rings  ·  +1 SP each','cache()','wide'):'Equip Tavi in Support to search beneath the bridge.')+'</div>'+ (ch?btn('Rematch  ·  Earn XP & SP',"go('rematch')",'wide'):'')+'<div class=line>'+(saveOK?'Autosaves between battles on this browser.':'Storage unavailable. Keep this tab open.')+'</div>' +btn('▷  Animation preview','demo=0;preview(1)','wide')+btn('◇  Battlefield preview','fieldPreview(0)','wide')+btn('New journey' ,"go('reset')",'mini')
+h='<div class=row><label>Chapter I • Bellwater</label><small>Lv '+level()+' · '+s.xp%100+'/100 XP</small></div><h1>The Time Bandit</h1><p>' +['An empty ferry drifts into port at the thirteenth chime. Follow the sound of voices trapped in a brass shell.','Break the Hushwing’s spell and recover the missing minutes.','Stop the tower guardian before the next chime takes the entire town.','The ferry is coming home.'][ch]+'</p>'+btn(s.won?'Replay the ending':ch===3?'Meet the ferry  ›':'Enter '+places[ch]+'  ›','start()','wide gold')+'<div class=box><label>Side quest • A diver’s promise</label>'+(s.cache?'✓ Tavi recovered the lost wedding rings. +1 SP each.':s.ally.includes(5)?btn('Dive for the rings  ·  +1 SP each','cache()','wide'):'Equip Tavi in Support to search beneath the bridge.')+'</div>'+ (ch?btn('Rematch  ·  Earn XP & SP',"go('rematch')",'wide'):'')+'<div class=line>'+(saveOK?'Autosaves between battles on this browser.':'Storage unavailable. Keep this tab open.')+'</div>' +btn('▷  Animation preview','demo=0;preview(1)','wide')+btn('◇  Battlefield preview','fieldPreview(0)','wide')+btn('New journey' ,"go('reset')",'mini')
 }else if(mode==='reset')h='Erase this journey?'+btn('Keep playing',"go('home')",'wide gold')+btn('Erase save','s=fresh();save();go(\'home\')','wide')
 else if(mode==='rematch')h='<h2>Echo battles</h2>'+foes.slice(0,ch).map((n,j)=>btn(n,'battle('+j+')','wide')).join('')+btn('Back',"go('home')",'wide')
-else if(mode==='talk'){let [who,t]=talks[ch][line];h='<label>The Borrowed Hour • '+(line+1)+' / '+talks[ch].length+'</label><div id=dialog>'+pic(who)+'<div><h2>'+names[who]+'</h2><small>'+jobs[who]+'</small><p>'+t+'</p></div></div>'+btn(line+1<talks[ch].length?'Continue  ›':ch===3?'Complete chapter':'To battle  ›','next()','wide gold')}
+else if(mode==='talk'){let [who,t]=talks[ch][line];h='<label>The Time Bandit • '+(line+1)+' / '+talks[ch].length+'</label><div id=dialog>'+pic(who)+'<div><h2>'+names[who]+'</h2><small>'+jobs[who]+'</small><p>'+t+'</p></div></div>'+btn(line+1<talks[ch].length?'Continue  ›':ch===3?'Complete chapter':'To battle  ›','next()','wide gold')}
 else if(menu){
 h=cards()+'<h2>'+names[i]+' · '+jobs[i]+'</h2><small>'+cap(i)+' HP　 '+(i===0?gearName(0,0):'+'+power(i)+' power')+'　 '+sup[s.ally[i]][0]+' equipped</small>'
 if(mode==='tree')h+='<div class=box>'+skills[i].filter((_,j)=>j!==2).map(a=>'<b>'+a[0]+'</b> · '+a[1]).join('<br>')+'</div><label>'+s.sp[i]+' skill points • 1 per node</label><div class=grid>'+['Force|+6 power','Vigor|+32 HP',skills[i][2].join('|'),'Second wind|Recover 12 HP per round'].map((a,j)=>btn((has(i,j)?'✓ ':'')+a.replace('|','<small>')+'</small>','learn('+j+')',has(i,j)?'on':'',has(i,j)||!s.sp[i]||j>1&&!has(i,j-2))).join('')+'</div><p class=line>Unlock the upper skill in each column first. Power adds to damage, healing and shields.</p>'
@@ -3546,7 +3551,7 @@ function paintOath(g,t,behind){
 }
 
 function draw(t){
-if(mode==='world'){paintWorld(t);requestAnimationFrame(draw);return}
+if(mode==='world'){if(panel!=='intro')paintWorld(t);requestAnimationFrame(draw);return}
 let g=ctx,P=mode==='studio',F=mode==='fight',mon=P?Math.max(0,demo-5):F?b.j:Math.min(2,s.chapter)
 const field=mode==='field'
 let unit=F?formation(b.index,t):null,pack=F&&b.units.length>1

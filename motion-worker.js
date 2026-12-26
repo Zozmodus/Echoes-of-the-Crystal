@@ -1,7 +1,7 @@
 const prefix='echoes-'+self.registration.scope+'-'
-const cacheName=prefix+'status-34b25ed5ad17'
+const cacheName=prefix+'time-bandit-d0d8d31999e5'
 const gameTitle='Sections of the Crystal'
-const files=["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","bellwater.webp","motion.webmanifest","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","wolf-portrait.png","lily-portrait.png","ermagah-portrait.png","keanu-portrait.png","suspense-portrait.png","index.html","manifest.webmanifest","party.webmanifest","icon-180.png","icon-192.png","icon-512.png","mask.png"]
+const files=["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","bellwater.webp","motion.webmanifest","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","wolf-portrait.png","lily-portrait.png","ermagah-portrait.png","keanu-portrait.png","suspense-portrait.png","index.html","manifest.webmanifest","party.webmanifest","icon-180.png","icon-192.png","icon-512.png","mask.png","cinema/bar.png","cinema/concern.png","cinema/emotion.png","cinema/glance.png","cinema/inn.html","cinema/items.png","cinema/outside.png","cinema/reactions.png","cinema/room.png","cinema/score.mp3","cinema/walk.png"]
 const scope=self.registration.scope
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const store=await caches.open(cacheName)
@@ -13,7 +13,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
     if(!res.ok)throw Error(path)
     if(path==='index.html'){
      const html=await res.clone().text()
-     if(!html.includes('Resolve builds during combat')||!html.includes('const resolveLimit=20')||!html.includes('const wolfShields=')||!html.includes('function mechanicGuide(')||!html.includes('const hungerLimit=20')||!html.includes('const rageLimit=20')||!html.includes('const lilyBaseHit=50')||!html.includes('function showDisclaimer(')||!html.includes('function abilityValues(')||!html.includes('function inspectSupport(')||!html.includes('function openStatus(')||!html.includes('<title>'+gameTitle)||files.some(f=>(f.endsWith('-portrait.png')||f==='walk-v6.png'||f==='bellwater.webp')&&!html.includes(f)))throw Error('Stale game version')
+     if(!html.includes('cinema/inn.html')||!html.includes('Resolve builds during combat')||!html.includes('const resolveLimit=20')||!html.includes('const wolfShields=')||!html.includes('function mechanicGuide(')||!html.includes('const hungerLimit=20')||!html.includes('const rageLimit=20')||!html.includes('const lilyBaseHit=50')||!html.includes('function showDisclaimer(')||!html.includes('function abilityValues(')||!html.includes('function inspectSupport(')||!html.includes('function openStatus(')||!html.includes('<title>'+gameTitle)||files.some(f=>(f.endsWith('-portrait.png')||f==='walk-v6.png'||f==='bellwater.webp')&&!html.includes(f)))throw Error('Stale game version')
     }
     if(path.endsWith('.webmanifest')){
      const app=await res.clone().json()
@@ -37,6 +37,20 @@ self.addEventListener('fetch',e=>{
  if(!files.includes(path))return
  e.respondWith((async()=>{
   let store=await caches.open(cacheName)
-  return await store.match(new URL(path,scope))||fetch(e.request)
+  const cached=await store.match(new URL(path,scope))
+  if(!cached)return fetch(e.request)
+  // A partial response lets mobile browsers seek the cached chapter soundtrack.
+  const range=e.request.headers.get('Range')
+  if(path==='cinema/score.mp3'&&range){
+   const m=/^bytes=(\d*)-(\d*)$/.exec(range)
+   if(m){
+    const data=await cached.blob(),size=data.size
+    const first=m[1]?Number(m[1]):Math.max(0,size-Number(m[2]))
+    const last=m[1]&&m[2]?Math.min(size-1,Number(m[2])):size-1
+    if(first>last)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+size}})
+    return new Response(data.slice(first,last+1),{status:206,headers:{'Accept-Ranges':'bytes','Content-Range':'bytes '+first+'-'+last+'/'+size,'Content-Length':String(last-first+1),'Content-Type':'audio/mpeg'}})
+   }
+  }
+  return cached
  })())
 })
