@@ -1,5 +1,5 @@
 const prefix='echoes-'+self.registration.scope+'-'
-const cacheName=prefix+'harmony-97565b415bbd'
+const cacheName=prefix+'harmony-97565b415bbd-v2'
 const gameTitle='Sections of the Crystal'
 const files=["gibbons.png","479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","bellwater.webp","motion.webmanifest","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","wolf-portrait.png","lily-portrait.png","ermagah-portrait.png","keanu-portrait.png","suspense-portrait.png","index.html","manifest.webmanifest","party.webmanifest","icon-180.png","icon-192.png","icon-512.png","mask.png","cinema/bar.png","cinema/concern.png","cinema/emotion.png","cinema/glance.png","cinema/inn.html","cinema/items.png","cinema/outside.png","cinema/reactions.png","cinema/room.png","cinema/score.mp3","cinema/walk.png"]
 const scope=self.registration.scope
@@ -9,6 +9,8 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
   for(let i=0;i<files.length;i+=5){
    await Promise.all(files.slice(i,i+5).map(async path=>{
     const key=new URL(path,scope),url=new URL(path==='index.html'?'time-bandit.html':path,scope)
+    // Fetch the matching release even if an edge cache still holds the previous HTML.
+    if(path==='index.html')url.searchParams.set('build',cacheName.slice(prefix.length))
     const res=await fetch(url,{cache:'reload'})
     if(!res.ok)throw Error(path)
     if(path==='cinema/inn.html'&&!(await res.clone().text()).includes('"Ermagerd"'))throw Error('Stale opening scene')
