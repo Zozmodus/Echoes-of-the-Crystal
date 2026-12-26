@@ -434,6 +434,12 @@ html:not(.isWide) .cards img{height:clamp(34px,12vw,63px);object-fit:contain} .s
  #panel .actionList .refreshed{animation:skillReturn 900ms ease-out 1}
  @keyframes skillReturn{0%,100%{box-shadow:none}35%{box-shadow:inset 0 0 13px #ffc45678,inset 0 0 0 1px #ffe5a1}}
 }
+.harmony{background:linear-gradient(110deg,#0a342b,#122332);color:#bef6d7}
+.harmony .plates i,.partyGauge.leaves .plates i{border-radius:65% 0;transform:skew(-9deg);background-color:#265144}
+.harmony>div{align-items:center}
+.apeIcon{display:inline-flex;align-items:center;gap:1px;margin-right:4px;color:#ffe4a2;vertical-align:middle}
+.apeIcon img{width:21px;height:21px;object-fit:contain;image-rendering:pixelated;opacity:.54;filter:grayscale(1)}
+.apeIcon.chosen img{opacity:1;filter:drop-shadow(0 0 2px #9eff80)}
 .arcMeter{margin:4px 0;padding:4px 6px;background:#151329;border-left:3px solid var(--ink);border-radius:4px;font:600 12px/1.35 system-ui;color:#e5dffa}
 .arcMeter>div:not([role=meter]){display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 4px}
 .arcMeter strong{color:#ffdc9b}
@@ -571,7 +577,7 @@ const skills=[
 [['Rose Jeté','84 damage · '+lilyBaseHit+'% base hit'],['Ribbon Waltz','16 damage · +8 Rage on miss · '+lilyBaseHit+'% base hit'],['Silk Pirouette','115 damage · '+lilyBaseHit+'% base hit']],
 [['Ruby flash','38 damage · +5 Hunger'],['Field Lunch','Rice · heal ally 28 and self 20 · −6 Hunger'],['Caado Flare','67 damage · +8 Hunger']],
 [['Cinder ink','18 + 17 burn × 3 rounds'],['Dark star','34 damage · +16 vs burning'],['Slow eclipse','34 + 28 blight × 3 rounds']],
-[['Banana Toss','Heal all 27 · chimp'],['Briar grip','30 damage · orangutan'],['Spring Howl','1 ally · 22 HP/round × 3'],['Silverback Roar','−40% magic · 3 turns']]
+[['Banana Toss','Heal all 27 · chimp'],['Briar Grip','30 damage · orangutan'],['Spring Howl','1 ally · 22 HP/round × 3'],['Silverback Roar','−40% magic · 3 turns']]
 ]
 const talks=[
 [[0,'The clock just struck thirteen. Where did the ferry go?'],[1,'Still tied to the dock. I checked the cabins. Every passenger is missing, even the fellow I locked in a closet.'],[2,'My soup’s gone cold and my cards have expired. I think we lost an hour.'],[3,'Listen to that little bell on the bridge. Someone inside it is asking for help.'],[4,'Then let’s crack it open. Gently, boys.']],
@@ -1624,7 +1630,7 @@ function randomPack(){
 }
 function storyStart(){line=0;fx=null;go('talk')}
 function backFromBattle(){
- if(b){resetCooldowns();clearAppetite();resetOath();resetArc();b.rage=0;b.rageFlash=null}
+ if(b){resetCooldowns();clearAppetite();resetOath();resetArc();resetHarmony();b.rage=0;b.rageFlash=null}
  const test=b?.kind==='test';simulated=0;training=false
  if(test)return lab()
  s.grace=8;save();roam()
@@ -1666,6 +1672,7 @@ async function receiveStrike(source,targets,magic,redirected=false){
   if(z>0)gains+=j===0?2:1+(dmg>=before&&b.hp[j]>0?5:0)
   if(j===2&&!b.hp[j])clearAppetite()
   if(j===3&&!b.hp[3])resetArc()
+  if(!b.hp[j]){b.regen[j]=0;b.regenPower[j]=0;if(j===4)resetHarmony()}
  }
  if(!b.hp[0]){const left=b.bastion;resetOath();b.bastion=left;render();return}
  const earned=Math.min(6-b.absorbedPoints,gains)
@@ -1727,6 +1734,87 @@ function resetCooldowns(){
  b.cooldowns=skills.map(row=>row.map(()=>0))
  b.recovered=skills.map(()=>[])
 }
+// Natural Harmony belongs to the encounter, never the save slot.
+const apeNames=['Chimpanzee','Orangutan','Gibbon','Silverback']
+const primalNames=['Miracle Banquet','Jungle Judgment','Howl of Renewal','Sanctuary of the Wild']
+const ancientForms=['Golden Chimpanzee','Ancient Orangutan','Moonlight Gibbon','Elder Silverback']
+const harmonyNow=()=>mode==='fight'&&b?b.harmony:0
+function resetHarmony(){b.harmony=0;b.chain=[]}
+function harmonyStep(k){
+ const old=mode==='fight'?b.chain:[],repeat=old.includes(k)
+ const chain=k<0?old:repeat?[k]:[...old,k].slice(-4)
+ const gain=k<0?(k===-1?1:k===-2?2:0):(k?3:2)+(chain.length>1?2:0)+(chain.length===3?3:chain.length===4?4:0)
+ return {chain,repeat,gain,value:Math.min(20,harmonyNow()+gain)}
+}
+function earnHarmony(k){
+ const h=harmonyStep(k)
+ b.chain=h.chain;b.harmony=h.value
+}
+function harmonyHint(k){
+ const h=harmonyStep(k)
+ return (h.repeat?'Restart · ':'')+(harmonyNow()===20?'Hold 20':'+'+(h.value-harmonyNow())+' → '+h.value)
+}
+function harmonyMeter(){
+ const n=harmonyNow(),color=n===20?'#ffd566':'#65e7a4'
+ const icons=apeNames.map((name,k)=>{
+  const rank=b.chain.indexOf(k)+1
+  return '<span class="apeIcon'+(rank?' chosen':'')+'" title="'+name+'" aria-label="'+name+' '+(rank||'unused')+'"><img alt="" src="'+apeIcons[k]+'">'+(rank||'')+'</span>'
+ }).join('')
+ return '<div class="arcMeter harmony" style="--ink:'+color+'"><div><b>Natural Harmony '+n+'/20</b><strong>'+(n===20?'Awaken':b.chain.length+'/4 forms')+'</strong></div><div role="meter" aria-label="Natural Harmony" aria-valuemin="0" aria-valuemax="20" aria-valuenow="'+n+'">'+plates(n,color)+'</div><div><span>'+icons+'</span><span>+'+n*1.5+'% heal · +'+n+'% ATK</span></div></div>'
+}
+function harmonyGuide(){
+ return '<p>Start at zero. Each point adds 1.5% healing and 1% Attack. At 20, keep +30% healing and +20% Attack or spend one turn and all Harmony on Primal Awakening. Falling or ending battle resets the meter and chain.</p>'+
+ '<p>Attack +1, Defend +2, items +0. All preserve the chain. Banana Toss +2, each other form +3. Change to an unused form for +2, with another +3 on the third and +4 on the fourth. Repeating any used form restarts the chain at that form without losing points.</p>'+
+ '<p>Try Spring Howl → Silverback Roar → Banana Toss → Briar Grip for 3 → 8 → 15 → 20. The numbers on the portraits show your order.</p>'+
+ '<p>Awakening uses full bonuses, then clears the meter and chain. It advances normal cooldowns independently. Learn Spring Howl to unlock its enhanced form. Healing affects living allies only.</p>'+
+ primalNames.map((name,k)=>'<p><b>'+ancientForms[k]+' · '+name+'</b><br>'+[
+ '150% Banana Toss healing, 15 barrier and one removable ailment cleared per ally. Food Coma stays.',
+ '250% Briar Grip damage. Weaken one foe’s physical strikes by 20% for two enemy phases and recover 20% of HP dealt.',
+ 'All allies recover 60% of a full-power Spring Howl tick now and after each of two enemy phases. Replaces existing regeneration.',
+ '20 barrier per ally and 50% magic / 20% physical protection for two enemy phases. The stronger ward applies during overlap.'
+ ][k]+'</p>').join('')
+}
+function primalPreview(k){
+ const a=abilityValues(4,k,true,true)
+ return ['Heal all '+a.v+' · cleanse 1 · +15 barrier',a.d+' dmg · weaken 20% ×2 · drain 20%','All +'+a.regen+' now and twice more','+20 barrier · −50% magic / −20% physical ×2'][k]
+}
+function primalMenu(){
+ return harmonyMeter()+'<div class=line>Spend 20 and one turn. Normal cooldowns advance.</div><div class=actionList>'+
+ primalNames.map((name,k)=>btn('<span>'+name+'</span><small>'+ancientForms[k]+' · '+(k===2&&!has(4,2)?'Learn Spring Howl':primalPreview(k))+'</small>','act('+k+',undefined,true)','gold',busy||k===2&&!has(4,2))).join('')+'</div>'
+}
+function applyApe(k,ally,values,primal,damage){
+ const {rounds,regen,partyShield,v,partyHeal,selfHeal}=values
+ if(primal)resetHarmony();else earnHarmony(k)
+ if(primal&&k===1){
+  const foe=b.units[b.index]
+  foe.weaken=2
+  heal(4,Math.round(Math.min(damage,foe.hp)*.20))
+ }
+ if(k===3){if(primal)b.sanctuary=2;else b.ward=rounds}
+ if(selfHeal)heal(4,selfHeal)
+ b.hp.forEach((hp,j)=>{
+  if(!hp)return
+  if(partyShield)shield(j,partyShield)
+  if(v||partyHeal)heal(j,v+partyHeal)
+  if(primal&&k===0){
+   const list=b.ailments[j],index=list.findIndex(effect=>effect.removable===true)
+   if(index>=0)list.splice(index,1)
+  }
+  if(k===2&&(primal||j===ally)){
+   b.regenPower[j]=regen
+   b.regen[j]=primal?2:rounds
+   if(primal)heal(j,regen)
+  }
+ })
+}
+function groveStatus(){
+ const effects=[]
+ if(b.sanctuary)effects.push('Sanctuary ×'+b.sanctuary)
+ if(b.ward)effects.push('Roar ×'+b.ward)
+ if(b.units[b.index].weaken)effects.push('Weak ×'+b.units[b.index].weaken)
+ return effects.length?'<small style="color:#9af3c4">'+effects.join(' · ')+'</small>':''
+}
+
 function cooldownLeft(i,k){
  return mode==='fight' ? b?.cooldowns?.[i]?.[k]||0 : 0
 }
@@ -1751,7 +1839,7 @@ function startWild(ids,kind='wild'){
  training=kind==='test'
  let j=bestiary[ids[0]][10]
  b={j,kind,ids,cmd:'main',stock:training?[5,3,2]:s.bag.slice(),block:names.map(()=>false),hp:names.map((_,i)=>cap(i)),sh:names.map((_,i)=>(talent(0,18)?12:0)+(i===0&&talent(0,6)?22:0)+(i===0&&talent(0,8)?8:0)+(i===2&&talent(2,7)?10:0)),r:1,i:0,rage:0,hunger:0,nap:0,rest:0,restUsed:false,napStart:null,wakeStart:null,regen:names.map(()=>0),picking:false,ward:0,guard:false,msg:training?'Practice · no rewards':'Choose an action.',index:0}
- resetCooldowns();resetOath();resetArc();b.units=ids.map((id,index)=>({id,index,hp:bestiary[id][2],dot:[0,0]}))
+ resetCooldowns();resetOath();resetArc();resetHarmony();b.regenPower=names.map(()=>0);b.ailments=names.map(()=>[]);b.sanctuary=0;b.units=ids.map((id,index)=>({id,index,hp:bestiary[id][2],dot:[0,0]}))
  Object.defineProperties(b,{life:{get(){return this.units[this.index].hp},set(v){this.units[this.index].hp=v}},dot:{get(){return this.units[this.index].dot}}})
  b.i=beginRound();busy=false;fx=null;go('fight')
 }
@@ -1769,7 +1857,7 @@ function outcome(win){
 }
 function finish(win){
  if(b.finished)return
- b.finished=true;resetCooldowns();resetOath();resetArc();b.rage=0;b.rageFlash=null
+ b.finished=true;resetCooldowns();resetOath();resetArc();resetHarmony();b.rage=0;b.rageFlash=null
  busy=false;fx=null
  if(win&&!training){
  let old=level(),sum=k=>b.ids.reduce((n,id)=>n+bestiary[id][k],0)
@@ -1822,12 +1910,12 @@ async function advanceTurn(i,used=-1,missed=false){
  if(talent(0,16)&&b.hp[0])shield(j,6);heal(j,bonus(j,'regen')+(j===3&&talent(3,8)?5:0)+(s.ally[j]===4?10:0)+(s.ally[j]===2&&b.r%3===0?mealHP(j):0))
  if(!b.hp[j]){b.regen[j]=0;return}
  if(!left)return
- const before=b.hp[j];heal(j,abilityValues(4,2).regen);b.regen[j]--;blooms.push({j,gain:b.hp[j]-before})
+ const before=b.hp[j];heal(j,b.regenPower[j]);b.regen[j]--;blooms.push({j,gain:b.hp[j]-before})
  })
- if(blooms.length){b.msg='Spring Howl · '+blooms.map(({j,gain})=>names[j]+' +'+gain).join(' · ');b.bloom={start:performance.now(),blooms};tone(660);render();await sleep(780);b.bloom=null}
+ if(blooms.length){b.msg='Regeneration · '+blooms.map(({j,gain})=>names[j]+' +'+gain).join(' · ');b.bloom={start:performance.now(),blooms};tone(660);render();await sleep(780);b.bloom=null}
  await endHungerRound()
  b.meditation=Math.max(0,b.meditation-1)
- b.reprised=false;b.absorbedPoints=0;b.bastion=Math.max(0,b.bastion-1);b.block.fill(false);b.ward=Math.max(0,b.ward-1);b.guard=false;b.r++;next=beginRound()
+ b.reprised=false;b.absorbedPoints=0;b.bastion=Math.max(0,b.bastion-1);b.block.fill(false);b.sanctuary=Math.max(0,b.sanctuary-1);for(const unit of b.units)if(unit.weaken)unit.weaken--;b.ward=Math.max(0,b.ward-1);b.guard=false;b.r++;next=beginRound()
  }
  if(next===2&&b.nap){
   b.i=2;b.msg='Keanu · Food Coma · Turn skipped';render();await sleep(680)
@@ -2062,6 +2150,7 @@ const initialStats=[[21,24,9,10,16,10],[18,10,24,7,10,21],[17,13,16,17,12,15],[7
 function attribute(i,j,id=s.ally[i],rage=currentRage(),rank=shieldRank()){
  const growth=(level()-1)
  const value=initialStats[i][j]+(i===0?wolfShields[rank].stats[j]:0)+(spiritsData[id]?.stats[j]||0)+(j===0||j===3?power(i):growth)
+ if(i===4&&j===0)return Math.round(value*(100+harmonyNow())/100)
  if(i===3&&mode==='fight'&&b){
   if(j===3)return Math.round(value*(40+arcNow())/40)
   if(j===4)return Math.round(value*(100-arcPenalty(arcNow())+(b.meditation?20:0))/100)
@@ -2170,13 +2259,13 @@ async function releaseArc(k){
 }
 
 function partyGauge(i){
- const value=i===0?resolveNow():i===1?b.rage:i===3?arcNow():shownHunger()
- const name=['Resolve','Rage','Hunger','Instability'][i],short=['Res','Rage','Hng','Arc'][i]
- const fill=i===3?arcColors[arcStage(value)]:i===0?oathColor(value):i===1?['#ffadc7','#ff819e','#ff426c','#f02839','#fb2346'][rageStage(value)]:
+ const value=i===4?harmonyNow():i===0?resolveNow():i===1?b.rage:i===3?arcNow():shownHunger()
+ const name=['Resolve','Rage','Hunger','Instability','Harmony'][i],short=['Res','Rage','Hng','Arc','Nat'][i]
+ const fill=i===4?(value===20?'#ffdc77':'#78efad'):i===3?arcColors[arcStage(value)]:i===0?oathColor(value):i===1?['#ffadc7','#ff819e','#ff426c','#f02839','#fb2346'][rageStage(value)]:
   value<10?'#ffdc66':value<15?'#ffac38':value<20?'#ff7145':'#ff3642'
- const ink=i===3?(value>=15?'#ff9eab':'#dcbfff'):i===0?'#ffda87':i===1?'#ff9db9':value>=15?'#ff9677':fill
+ const ink=i===4?fill:i===3?(value>=15?'#ff9eab':'#dcbfff'):i===0?'#ffda87':i===1?'#ff9db9':value>=15?'#ff9677':fill
  const flash=i===3&&b.arcFlash!=null&&performance.now()-b.arcFlash<420||i===1&&b.rageFlash&&performance.now()-b.rageFlash.start<420||i===2&&b.nap&&performance.now()-b.napStart<420
- const state=i===3?(value===20?" runes overloaded":" runes"):i===1&&value===20?' maxRage':i===2&&b.nap?' asleep':''
+ const state=i===4?' leaves':i===3?(value===20?" runes overloaded":" runes"):i===1&&value===20?' maxRage':i===2&&b.nap?' asleep':''
  return '<button type="button" class="partyGauge'+state+(flash?' gain':'')+'" aria-label="'+names[i]+' · '+name+' '+value+' of 20 · Inspect" style="--ink:'+ink+'" onclick="inspectGauge('+i+')" '+(busy?'disabled':'')+'>'+
   '<span class=longName>'+name+' </span><span class=shortName>'+short+' </span>'+value+'/20'+plates(value,fill)+'</button>'
 }
@@ -2186,7 +2275,7 @@ function cards(fight=false){
   if(!fight)return btn(face+'<small>'+s.sp[i]+' SP</small>','sel='+i+';render()',i===sel?'on':'')
   const badges=(i===2&&(b.nap||b.rest)?'<span class=napIcon>'+(b.nap?'Zzz':'✦ '+b.rest)+'</span>':'')+(b.block[i]?'<span class=blocked>½</span>':'')+(b.regen[i]?'<span class=sprout>✿ '+b.regen[i]+'</span>':'')
   const health=bar(b.hp[i],cap(i))+'<small>'+b.hp[i]+(b.sh[i]?'<span style="color:#87edff"> +'+b.sh[i]+'</span>':'')+'</small>'
-  return '<div class=partySlot>'+btn(badges+face+health,'openStatus('+i+')','heroCard'+(i===b.i?' on':''),busy)+(i<4?partyGauge(i):'')+'</div>'
+  return '<div class=partySlot>'+btn(badges+face+health,'openStatus('+i+')','heroCard'+(i===b.i?' on':''),busy)+partyGauge(i)+'</div>'
  }).join('')+'</div>'
 }
 function render(){if(mode==='world')return
@@ -2207,7 +2296,7 @@ else if(menu){
 h=cards()+'<h2>'+names[i]+' · '+jobs[i]+'</h2><small>'+cap(i)+' HP　 '+(i===0?gearName(0,0):'+'+power(i)+' power')+'　 '+sup[s.ally[i]][0]+' equipped</small>'
 if(mode==='tree')h+='<div class=box>'+skills[i].filter((_,j)=>j!==2).map(a=>'<b>'+a[0]+'</b> · '+a[1]).join('<br>')+'</div><label>'+s.sp[i]+' skill points • 1 per node</label><div class=grid>'+['Force|+6 power','Vigor|+32 HP',skills[i][2].join('|'),'Second wind|Recover 12 HP per round'].map((a,j)=>btn((has(i,j)?'✓ ':'')+a.replace('|','<small>')+'</small>','learn('+j+')',has(i,j)?'on':'',has(i,j)||!s.sp[i]||j>1&&!has(i,j-2))).join('')+'</div><p class=line>Unlock the upper skill in each column first. Power adds to damage, healing and shields.</p>'
 else h+='<p class=line>Select a guardian to preview bonuses or a swap.</p><div class=grid>'+sup.map(([n,d],j)=>btn('<span class="guardian"><img alt="" src="'+spiritIcons[j]+'">'+n+'</span>'+'<small>'+d+'<br>◆ '+(names[s.ally.indexOf(j)]||'Available')+'</small>','inspectSupport('+i+','+j+')',j===s.ally[i]?'on':'')).join('')+'</div>'
-}else if(mode==='fight'){capText='Lv '+(b.ids[b.index]+1)+' · '+currentEnemy()[0]+' · '+b.life+' HP'+bar(b.life,currentEnemy()[2])+(b.ward?'<small style="color:#c5abff">Magic −40% · '+b.ward+' turn'+(b.ward===1?'':'s')+'</small>':'');h=(b.cmd==='main'&&!b.picking?targets():'')+combat()}
+}else if(mode==='fight'){capText='Lv '+(b.ids[b.index]+1)+' · '+currentEnemy()[0]+' · '+b.life+' HP'+bar(b.life,currentEnemy()[2])+groveStatus();h=(b.cmd==='main'&&!b.picking?targets():'')+combat()}
 else if(mode==='win'||mode==='loss')h=outcome(mode==='win')
 if($('panel').dataset.scene!==mode)$('panel').scrollTop=0
 $('panel').dataset.scene=mode
@@ -2218,10 +2307,10 @@ function cache(){s.cache=true;s.sp=s.sp.map(x=>x+1);save();render()}
 function learn(k){s.sp[sel]--;s.nodes[sel]|=1<<k;save();tone(800);render()}
 function equip(j){let old=s.ally.indexOf(j);if(old>=0)s.ally[old]=s.ally[sel];s.ally[sel]=j;save();render()}
 function battle(j){startWild([[2],[4],[8]][j],'story')}
-const aoe=()=>b.r%2===0,enemyD=()=>aoe()?Math.round(currentEnemy()[4]*(b.ward?.6:1)):currentEnemy()[3],target=()=>defendingParty()?0:((b.r+1+b.index)%5)
+const aoe=()=>b.r%2===0,enemyD=()=>aoe()?Math.round(currentEnemy()[4]*(b.sanctuary?.5:b.ward?.6:1)):Math.round(currentEnemy()[3]*(b.units[b.index].weaken?.8:1)),target=()=>defendingParty()?0:((b.r+1+b.index)%5)
 const chance=()=>Math.min(100,accuracy(1)+(s.ally[1]===1?15:0)+(talent(1,2)?10:0)+(talent(1,0)?3:0))
 function pickAlly(){
- return '<label>Spring Howl · Choose an ally</label><h2>+'+(abilityValues(4,2).regen)+' HP per round</h2><div class=line>Heals after each of '+abilityValues(4,2).rounds+' rounds. Recasting refreshes the duration.</div><div id=choose>'+names.map((n,i)=>btn('<img src="'+faces[i]+'"><span>'+n+'<small>'+(b.hp[i]?b.hp[i]+' / '+cap(i)+' HP':'Fallen')+(b.regen[i]?'<br>✿ '+b.regen[i]+' left':'')+'</small></span>','act(2,'+i+')','',!b.hp[i])).join('')+btn('Cancel','b.picking=false;render()')+'</div>'
+ return '<label>Spring Howl · Choose an ally</label><h2>+'+(abilityValues(4,2).regen)+' HP per round</h2><div class=line>Heals after each of '+abilityValues(4,2).rounds+' rounds. Recasting replaces the old heal and duration.</div><div id=choose>'+names.map((n,i)=>btn('<img src="'+faces[i]+'"><span>'+n+'<small>'+(b.hp[i]?b.hp[i]+' / '+cap(i)+' HP':'Fallen')+(b.regen[i]?'<br>✿ '+b.regen[i]+' left':'')+'</small></span>','act(2,'+i+')','',!b.hp[i])).join('')+btn('Cancel','b.picking=false;render()')+'</div>'
 }
 const bag=[['Potion','Restore 60 HP',60],['High Potion','Restore 120 HP',120],['Dawn Feather','Revive with 50 HP',50]]
 // Command keys: -3 item, -2 defend, -1 basic, 0 Flash, 1 Lunch, 2 Flare.
@@ -2310,7 +2399,7 @@ function serveLunch(ally,meal){
 }
 
 const attackValue=(i,burning=false,rage=currentRage())=>i===0?wolfTechnique(-1).d:attribute(i,0,s.ally[i],rage)+3+bonus(i,'basic')+(i===3&&burning&&talent(3,12)?10:0)
-const incoming=j=>Math.max(1,Math.ceil((enemyD()-Math.floor(attribute(j,aoe()?4:1)/3)-bonus(j,'def')-2*s.equipment[j][1])*(!aoe()&&b.bastion?.75:1)/(b.block[j]?2:1)))
+const incoming=j=>Math.max(1,Math.ceil((enemyD()-Math.floor(attribute(j,aoe()?4:1)/3)-bonus(j,'def')-2*s.equipment[j][1])*(!aoe()?(b.bastion?.75:b.sanctuary?.8:1):1)/(b.block[j]?2:1)))
 function partyDamageRange(){
  const hits=b.hp.flatMap((hp,j)=>hp?[incoming(j)]:[])
  if(!hits.length)return '0'
@@ -2340,13 +2429,13 @@ function oathInfo(){
 }
 function inspectResolve(){inspectGauge(0)}
 function inspectGauge(i){
- if(![0,1,2,3].includes(i))return
+ if(![0,1,2,3,4].includes(i))return
  if(mode!=='fight'||busy||supportPreview||statusUI.active())return
  cancelMoveHold()
  supportPreview={readOnly:true,focus:document.activeElement}
  const box=$('supportDialog')
- const title=['Wolf · Resolve','Lily · Rage','Keanu · Hunger','Ermagerd · Arcane Instability'][i]
- const info=i===3?arcMeter()+arcGuide():i===0?oathInfo()+'<p>Oath Unbroken unlocks Last Bastion and Judgment of the Pack.</p>':
+ const title=['Wolf · Resolve','Lily · Rage','Keanu · Hunger','Ermagerd · Arcane Instability','Suspense · Natural Harmony'][i]
+ const info=i===4?harmonyMeter()+harmonyGuide():i===3?arcMeter()+arcGuide():i===0?oathInfo()+'<p>Oath Unbroken unlocks Last Bastion and Judgment of the Pack.</p>':
   i===1?rageMeter(b.rage)+'<p>Each point adds 2.5% Attack, up to +50%. Only missed attacks and abilities build Rage. It resets after battle.</p>'+
    (b.rage===rageLimit?'<p>Maximum Rage reached.</p>':'<p>Next miss · Attack +'+rageGain(-1,b.rage)+skills[1].map(([name],k)=>k===2&&!has(1,2)?'':' · '+name+' +'+rageGain(k,b.rage)).join('')+'</p>'):
   hungerMeter(b.hunger)+'<p>At 20 Hunger, Keanu sleeps through his next turn. He wakes at zero Hunger with +20% to all six stats for two turns.</p>'+
@@ -2398,20 +2487,22 @@ function combat(){
   return btn('<span>'+name+' ×'+b.stock[n]+'</span><small>'+desc+(!ok?' · No target':'')+'</small>','chooseItem('+n+')','',!ok||!b.stock[n])
  }).join('')+'</div>'
  const stats='<small>'+[cmd==='ability'&&i!==1?'Rage '+b.rage+'/20':'',cmd==='ability'&&i!==2?(b.nap?'💤 Asleep':b.rest?'Rested ×'+b.rest:'Hunger '+b.hunger+'/20'):'',b.dot[0]?'Burn '+b.dot[0]:'',b.dot[1]?'Blight '+b.dot[1]:''].filter(Boolean).join(' · ')+'</small>'
+ if(i===4&&cmd==='primal'&&harmonyNow()===20)return title('Primal Awakening')+primalMenu()
+ const awaken=i===4&&harmonyNow()===20?btn('✦ Primal Awakening',"openCmd('primal')",'wide gold',busy):''
  if(cmd==='ability'){
- let note=['Barrier '+b.sh[0]+'/'+barrierCap(0)+' · Taunt draws strikes. Finishers at 20.','Misses build Rage. Each point adds 2.5% ATK.','At 20, sleep one turn. Wake with +20% stats for two turns.','Burn and blight tick at round end. Recast to refresh.','Roar reduces party magic damage taken by 40%.'][i]
- return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+'<div class=line>'+note+'</div><div class=actionList>'+skills[i].map(([n,d],k)=>{
+ let note=['Barrier '+b.sh[0]+'/'+barrierCap(0)+' · Taunt draws strikes. Finishers at 20.','Misses build Rage. Each point adds 2.5% ATK.','At 20, sleep one turn. Wake with +20% stats for two turns.','Burn and blight tick at round end. Recast to refresh.','Use different apes to build Harmony. Tap the meter under HP for details.'][i]
+ return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+awaken+'<div class=line>'+note+'</div><div class=actionList>'+skills[i].map(([n,d],k)=>{
  const a=abilityValues(i,k)
  const text=a.locked?'Locked · 2 SP':i===2?(k===1?'Heal '+a.v+' / '+a.selfHeal:a.d+' dmg')+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit':i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?' · Taunt':''):a.v?'Heal all '+a.v:a.protection?'Shield all '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−40% magic · '+a.rounds+' rounds'
- return moveButton(k,'<span>'+moveInfo(i,k)[0]+cooldownBadge(i,k)+'</span><small>'+text+(i===0&&!a.locked?' · '+oathHint(k):i===3&&!a.locked?' · '+arcHint(k):'')+'</small>','act('+k+')',a.locked)
+ return moveButton(k,'<span>'+moveInfo(i,k)[0]+cooldownBadge(i,k)+'</span><small>'+text+(i===0&&!a.locked?' · '+oathHint(k):i===3&&!a.locked?' · '+arcHint(k):i===4&&!a.locked?' · '+harmonyHint(k):'')+'</small>','act('+k+')',a.locked)
  }).join('')+oathButtons()+'</div><small class=baseNote>Hourglass counts your turns. Hold to inspect.</small>'
  }
  let a=target();if(b.hp.some(Boolean))while(!b.hp[a])a=(a+1)%5
  const warning=b.ids[b.index]===8&&b.r%3===0?' · '+(b.dot[0]?'Rewind blocked':'Burn stops rewind'):''
  let range=partyDamageRange()
  let forecast=aoe()?'Magic · '+range+' to all':'Strike · '+incoming(a)+' → '+names[a]
- return '<label class=forecast>Round '+b.r+' · '+forecast+(b.bastion?' · Bastion ×'+b.bastion:'')+warning+'</label>'+cards(true)+'<div class=box id=info>'+b.msg+'</div><div class=row><b>'+names[i]+(i===0?' · Barrier '+b.sh[0]+'/'+barrierCap(0):'')+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+(mustRelease()?releaseMenu():'<div class=commands>'+
- moveButton(-1,'Attack<small>'+attackValue(i,b.dot[0])+' dmg · '+accuracy(i)+'%'+(i===0?'<br>'+oathHint(-1):i===2?'<br>'+hungerHint(-1):i===3?'<br>'+arcHint(-1):'')+'</small>','common(0)')+btn('Ability<small>'+jobs[i]+'</small>',"openCmd('ability')",'gold',busy)+moveButton(-2,'Defend<small>Half damage'+(i===0?'<br>'+oathHint(-2):i===2?' · '+hungerHint(-2):i===3?'<br>'+arcHint(-2):' this round')+'</small>','common(1)')+btn('Use Items<small>'+b.stock.reduce((a,x)=>a+x,0)+' remaining'+(i===2?' · '+hungerHint(-3):i===3?' · '+arcHint(-3):'')+'</small>',"openCmd('items')",'',busy)+btn('Escape',"openCmd('escape')",'',busy)+'</div>')
+ return '<label class=forecast>Round '+b.r+' · '+forecast+(b.bastion?' · Bastion ×'+b.bastion:'')+warning+'</label>'+cards(true)+'<div class=box id=info>'+b.msg+'</div><div class=row><b>'+names[i]+(i===0?' · Barrier '+b.sh[0]+'/'+barrierCap(0):'')+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+awaken+(mustRelease()?releaseMenu():'<div class=commands>'+
+ moveButton(-1,'Attack<small>'+attackValue(i,b.dot[0])+' dmg · '+accuracy(i)+'%'+(i===0?'<br>'+oathHint(-1):i===2?'<br>'+hungerHint(-1):i===3?'<br>'+arcHint(-1):i===4?'<br>Harmony +1':'')+'</small>','common(0)')+btn('Ability<small>'+jobs[i]+'</small>',"openCmd('ability')",'gold',busy)+moveButton(-2,'Defend<small>Half damage'+(i===0?'<br>'+oathHint(-2):i===2?' · '+hungerHint(-2):i===3?'<br>'+arcHint(-2):i===4?'<br>Harmony +2':' this round')+'</small>','common(1)')+btn('Use Items<small>'+b.stock.reduce((a,x)=>a+x,0)+' remaining'+(i===2?' · '+hungerHint(-3):i===3?' · '+arcHint(-3):'')+'</small>',"openCmd('items')",'',busy)+btn('Escape',"openCmd('escape')",'',busy)+'</div>')
 }
 async function common(type,ally){
  if(mustRelease())return
@@ -2442,6 +2533,7 @@ async function common(type,ally){
   if(type===2){if(ally===2&&!b.hp[2])clearAppetite();b.hp[ally]=vitality}
   if(i===2&&type===0&&talent(2,8))heal(i,6)
   if(i===3)changeArc(arcDelta(-1-type))
+  if(i===4)earnHarmony(-1-type)
   if(i===1&&type===0&&msg==='Miss')lilyMiss(-1)
   if(i===0&&type!==2)earnResolve(type?3:1)
   if(i===0&&type===0&&talent(0,0))shield(0,4)
@@ -2522,7 +2614,7 @@ function paintRageGain(g,t){
 function tickBase(k){
  return Math.floor(attribute(3,3)/10)+(k?28+(talent(3,3)?12:0)+(talent(3,7)?4:0):17+(talent(3,2)?9:0))
 }
-function abilityValues(i,k,live=mode==='fight'){
+function abilityValues(i,k,live=mode==='fight',primal=false){
  const rage=live?b.rage:0,burn=live&&b.dot[0]>0,hunger=live?b.hunger:0
  const t=n=>talent(i,n)
  let d=0,v=0,protection=0,rounds=0,regen=0,hit=100,partyShield=0,selfHeal=0,partyHeal=0
@@ -2554,29 +2646,40 @@ function abilityValues(i,k,live=mode==='fight'){
    if(k===1){d=30+p+(t(6)?18:0)+(t(4)?8:0);selfHeal=t(16)?15:0}
    if(k===2){rounds=t(18)?5:3;regen=22+p+(t(8)?6:0)+(t(3)?12:0)}
    if(k===3){rounds=t(10)?4:3;partyShield=t(7)?5:0;partyHeal=t(12)?10:0}
+   const boost=live?(100+1.5*harmonyNow())/100:1
+   v=Math.round(v*boost*(primal?1.5:1))
+   regen=Math.round(regen*boost*(primal?.6:1))
+   selfHeal=Math.round(selfHeal*boost);partyHeal=Math.round(partyHeal*boost)
+   if(primal){
+    d=Math.round(d*2.5)
+    partyShield=k===0?15:k===3?20:0
+    selfHeal=partyHeal=0
+    rounds=k===2?3:2
+   }
   }
  }
  return {d,v,protection,hit,rage,hunger,burn,rounds,regen,partyShield,selfHeal,partyHeal,
   locked:k===2&&!has(i,2),willSleep:i===2&&hungerPreview(k,hunger).coma}
 }
 
-async function act(k,ally){
+async function act(k,ally,primal=false){
 if(mustRelease())return
 if(supportPreview||statusUI.active()||busy||mode!=='fight'||b.i===2&&b.nap)return
-if(!Number.isInteger(k)||!skills[b.i]?.[k]||!b.hp[b.i]||cooldownLeft(b.i,k)||k===2&&!has(b.i,2))return
+if(primal&&(b.i!==4||b.harmony!==20||b.cmd!=='primal'||b.picking))return
+if(!Number.isInteger(k)||!skills[b.i]?.[k]||!b.hp[b.i]||(!primal&&cooldownLeft(b.i,k))||k===2&&!has(b.i,2))return
 if(b.i===2&&k===1){
  const solo=b.hp.every((v,j)=>j===2||!v)
  if(ally===undefined&&solo)ally=2
  else if(ally===undefined){b.picking=true;render();return}
  else if(!b.picking||!Number.isInteger(ally)||ally===2||!b.hp[ally])return
  b.picking=false
-}else if(b.i===4&&k===2){
+}else if(b.i===4&&k===2&&!primal){
  if(ally===undefined){b.picking=true;render();return}
  if(!b.picking||!Number.isInteger(ally)||!b.hp[ally])return
  b.picking=false
 }else if(b.picking)return
 busy=true;b.cmd='main'
-const i=b.i,values=abilityValues(i,k)
+const i=b.i,values=abilityValues(i,k,true,primal)
 let {d,v,protection,rounds,partyShield,selfHeal,partyHeal}=values
 let msg=''
 if(i===0){b.guard=true;if(k===1)msg='Shield +'+protection}
@@ -2585,21 +2688,20 @@ if(missed){
  d=0
  msg='Miss'
 }
-if(i===4&&k===2)msg='Regen ×'+rounds
-if(i===4&&k===3)msg='Magic −40%'
+if(i===4&&k===2)msg=primal?'Party regen':'Regen ×'+rounds
+if(i===4&&k===3)msg=primal?'Sanctuary':'Magic −40%'
 if(v)msg=i===2?'Sharing rice':'Heal +'+v
-const crit=d>0&&rollPercent(criticalRate(i))
+const crit=!primal&&d>0&&rollPercent(criticalRate(i))
 if(crit)d=criticalDamage(i,d)
 if(d)msg=(crit?'Crit! ':'')+'−'+d
-b.msg=names[i]+' · '+skills[i][k][0]+(i===1?'':' · '+msg)
-fx={i,k,a:ally,t:performance.now(),msg,d};if(i===0)wolfAudio(k);else castAudio(i,k);tone([147,370,440,220,523][i]);tone(i===5?65:d?110:784,duration(i,k)*contact(i,k)/1000);render();await resolveAction(duration(i,k),contact(i,k),d,()=>{
+b.msg=names[i]+' · '+(primal?primalNames[k]:skills[i][k][0])+(i===1?'':' · '+msg)
+fx={i,k,primal,a:ally,t:performance.now(),msg,d};if(i===0)wolfAudio(k);else castAudio(i,k);tone([147,370,440,220,523][i]);tone(i===5?65:d?110:784,duration(i,k)*contact(i,k)/1000);render();await resolveAction(duration(i,k),contact(i,k),d,()=>{
  if(i===1){
   if(crit&&k!==1&&talent(i,8))heal(i,10)
   b.msg=names[i]+' · '+skills[i][k][0]+' · '+msg
   if(!d)lilyMiss(k)
  }
- if(i===4&&k===2)b.regen[ally]=rounds
- if(i===4&&k===3)b.ward=rounds
+ if(i===4)return applyApe(k,ally,values,primal,d)
  if(i===2&&k===1){serveLunch(ally,values);return}
  if(selfHeal)heal(i,selfHeal)
  if(v||partyHeal)b.hp.forEach((_,j)=>heal(j,v+partyHeal))
@@ -2609,7 +2711,7 @@ fx={i,k,a:ally,t:performance.now(),msg,d};if(i===0)wolfAudio(k);else castAudio(i
  if(i===3){if(k!==1)b.dot[k/2]=rounds;changeArc(arcDelta(k))}
 })
 if(i===2)await keanuTurn(k)
-await advanceTurn(i,k,missed)
+await advanceTurn(i,primal?-1:k,missed)
 }
 function crop(img,x,y,w,h,key=true){
 let a=document.createElement('canvas');a.width=w;a.height=h;let g=a.getContext('2d');g.drawImage(img,-x,-y)
@@ -2671,10 +2773,117 @@ function wolfAudio(k){
 }
 
 function castAudio(i,k){if(i===3)spellSound(k)
+ if(ac&&i===4&&k===2){
+  for(let j=0;j<3;j++){
+   const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+duration(i,k)*(.46+j*.078)/1000
+   o.frequency.setValueAtTime(420+j*80,t);o.frequency.exponentialRampToValueAtTime(810+j*100,t+.105);o.frequency.exponentialRampToValueAtTime(510,t+.29)
+   v.gain.setValueAtTime(.001,t);v.gain.linearRampToValueAtTime(.068,t+.055);v.gain.exponentialRampToValueAtTime(.001,t+.3)
+   o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+.31)
+  }
+ }
  if(ac&&i===4&&k===3){let t=ac.currentTime+1.16;for(let f of [89,123,173]){let o=ac.createOscillator(),b=ac.createBiquadFilter(),m=ac.createGain();o.type="sawtooth";o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.24,t+.15);o.frequency.exponentialRampToValueAtTime(f*.48,t+.86);b.frequency.value=480;m.gain.setValueAtTime(.001,t);m.gain.linearRampToValueAtTime(.068,t+.1);m.gain.exponentialRampToValueAtTime(.001,t+.9);o.connect(b);b.connect(m);m.connect(ac.destination);o.start(t);o.stop(t+.91)}}
  const notes=i===2&&k===1?[587,740,880]:i===1?[523,659,784,988,1046]:i===2&&k===2?[740,880,1109]:i===4&&k===3?[104,86,74,59,52]:i===4&&!k?[440,554,659,880,1108]:[]
  notes.forEach((f,j)=>tone(f,i===2?(k===1?[.374,.594,.728][j]:.421+j*.105)*duration(i,k)/1000:i===4&&!k?[.581,.666,.752,.836,.921][j]*duration(i,k)/1000:(i===1?.32:.95)+j*.14))
 }
+const apeIcons=[],primalCels=new Map(),gibFrames=[]
+function loadApes(sheet){
+ for(let row=0;row<2;row++)gibFrames.push(Array.from({length:8},(_,i)=>crop(sheet,i*178,row*180,178,180,false)))
+ for(let [frame,x,y,size] of [[frames[19][0],9,0,77],[frames[20][0],0,0,85],[gibFrames[0][0],47,37,74],[frames[21][0],0,0,93]]){
+  apeIcons.push(crop(frame,x,y,size,size,false).toDataURL())
+ }
+ // Palette swaps preserve the source frame's exact edges, pivot and transparency.
+ for(const row of [19,20,21])for(const frame of frames[row]){
+  const copy=crop(frame,0,0,frame.width,frame.height,false),c=copy.getContext('2d'),p=c.getImageData(0,0,copy.width,copy.height),z=p.data
+  for(let i=0;i<z.length;i+=4){
+   const r=z[i],g=z[i+1],b=z[i+2],m=(r+g+b)/3
+   if(!z[i+3]||m<16)continue
+   if(row===19&&b>r*.78&&b>g*.76&&g<r*1.3&&r<180){
+    z[i]=m*2.6;z[i+1]=Math.min(226,m*1.6);z[i+2]=m*.48
+   }else if(row===20&&r>g*1.3&&r>b*2){z[i]=r*.72;z[i+1]=g*1.25;z[i+2]=b+18}
+   else if(row===21&&Math.abs(r-g)<40&&Math.abs(g-b)<45){z[i]=m*.91;z[i+1]=m*1.42;z[i+2]=m*1.2}
+  }
+  c.putImageData(p,0,0);primalCels.set(frame,copy)
+ }
+}
+function gibbon(g,x,y,p,moon){
+ const i=[.322,.367,.414,.46,.532,.68,.747,1].findIndex(t=>p<t)
+ g.imageSmoothingEnabled=false
+ g.drawImage(gibFrames[+moon][i],Math.round(x)-89,Math.round(y)-179)
+}
+function fruit(g,n,x,y,turn){
+ g.save();g.translate(Math.round(x),Math.round(y));g.rotate(turn);g.scale(2,2)
+ const ink='#25132c'
+ function oval(x,y,a,b,c){g.fillStyle=c;for(let j=-b;j<=b;j++){let r=Math.round(a*Math.sqrt(1-(j/b)**2));g.fillRect(x-r,y+j,2*r+1,1)}}
+ function px(a,b,w,h,c){g.fillStyle=c;g.fillRect(a,b,w,h)}
+ if(n===0){
+  for(let j=0;j<3;j++)for(let layer=0;layer<3;layer++)for(let k=0;k<=22;k++){let r=k/22,X=Math.round(-11+j*3+r*(20-j*3)),Y=Math.round(-5+j*5*(1-r)+Math.sin(r*pi)*(7+j));oval(X,Y-(layer===2?1:0),3-layer,3-layer,[ink,"#ffb218","#fff665"][layer])}
+  px(9,-6,3,3,ink);px(9,-7,2,2,'#8ace46')
+ }else if(n===1){
+  for(let r=3;r>=0;r--)for(let k=0;k<4-r;k++){
+   let X=(2*k-3+r)*2,Y=r*4-4
+   oval(X,Y,3,3,ink);oval(X,Y,2,2,'#7129ae');oval(X,Y-1,2,1,'#ad58ef');px(X-1,Y-2,2,1,'#f3c4ff')
+  }
+  px(0,-11,2,5,'#723621');oval(4,-9,4,2,'#489d37');px(3,-10,4,1,'#b5ee68')
+ }else if(n===2){
+  oval(0,0,11,10,ink);oval(0,0,10,9,'#197045')
+  for(let a=-8;a<=8;a++){let b=Math.round(8*Math.sqrt(1-(a/9)**2));for(let f of [-1,-.4,.3,.9])px(Math.round(f*b),a,2,1,a<2?'#9ed948':'#54a234')}
+  px(-6,-5,4,2,'#e1ff97')
+ }else{
+  for(let a=0;a<=10;a++){let w=Math.round(Math.sqrt(100-a*a));px(-w,-4+a,w*2+1,2,a>8?'#287541':a>7?'#bceb84':'#f94455')}
+  px(-10,-5,21,1,'#ff9182')
+  for(let [a,b] of [[-6,-2],[0,-1],[5,-2],[-3,1],[3,2]])px(a,b,1,2,ink)
+ }
+ g.restore()
+}
+function healingForm(g,u,pos,gold,moon,target,live,landing){
+ const dx=landing-261
+ let q=(a,b)=>ease((u-a)/(b-a)),pulse=(a,b,c,d)=>q(a,b)-q(c,d)
+ let power=pulse(.16,.31,.78,.92),a=moon?'#a8f4ff':gold?'#ffdf73':'#97ffba'
+ const ring=(x,y,r,c)=>{g.strokeStyle=c;g.lineWidth=2;g.beginPath();g.arc(x,y,r,0,pi*2);g.stroke()}
+ const star=(x,y,s,c)=>{g.fillStyle=c;g.fillRect(x-s,y-1,s*2,2);g.fillRect(x-1,y-s,2,s*2);g.fillRect(x-2,y-2,4,4)}
+ g.save()
+ if(moon){g.globalAlpha=power;g.fillStyle='#09163977';g.fillRect(0,0,720,450);g.fillStyle='#eafffe';g.shadowColor='#73ebff';g.shadowBlur=23;g.beginPath();g.arc(287,76,36,0,pi*2);g.fill();g.shadowBlur=0;ring(287,76,42,a);g.globalAlpha=1}
+ let d=pulse(.06,.314,.814,.976),x=pos[4][0]+(landing-pos[4][0])*d,y=416-34*d-106*(pulse(.06,.162,.203,.314)+pulse(.814,.894,.92,.976))
+ if(!gold&&u>.17&&u<.861){
+  for(let j=0;j<3;j++){
+   let v=(u-.46-j*.078)/.25
+   if(v<0||v>1)continue
+   g.globalAlpha=Math.sin(pi*v)*.85;ring(286+dx,253,22+104*v,a);ring(286+dx,253,18+104*v,'#fffdcd')
+  }
+  g.globalAlpha=1;g.fillStyle='#08101b88';g.beginPath();g.ellipse(x,416-34*d+1,55,9,0,0,pi*2);g.fill()
+  gibbon(g,x,y,u,moon)
+ }
+ for(let h of [.171,.858]){
+  let v=Math.abs(u-h)/.048;if(v>=1)continue
+  g.globalAlpha=1-v;g.fillStyle=a;g.beginPath();g.arc(x,y-69,69,0,pi*2);g.fill()
+  for(let i=0;i<17;i++)star(x+Math.cos(i*2.4)*(38+v*55),y-68+Math.sin(i*2.4)*(38+v*55),6,'#fff9c8')
+ }
+ g.globalAlpha=1
+ if(gold){
+  for(let j=0;j<14;j++){
+   let r=(u-.29-(j%7)*.038-Math.floor(j/7)*.116)/.335
+   if(r<0||r>=1)continue
+   const who=(j*3+1)%5
+   if(live&&!b.hp[who])continue
+   let [X,Y]=who===4?[x,y]:pos[who]
+   let xx=302+dx+(X-302-dx)*r+Math.sin(pi*r)*((j%4-1)*42),yy=300+(Y-104-300)*r-(138+j%3*31)*Math.sin(pi*r)
+   g.globalAlpha=Math.min(1,r*13,(1-r)*10);fruit(g,j%4,xx,Math.max(33,yy),Math.sin(5*r+j)*.55)
+  }
+ }
+ pos.forEach(([X,Y],i)=>{
+  if(live&&!b.hp[i]||!moon&&!gold&&i!==target)return
+  if(i===4){X=x;Y=y}
+  if(!gold){
+   let v=clamp((u-.46-i*.018)/.29)
+   if(v>0&&v<1)for(let j=0;j<10;j++){let w=Math.max(0,v-.014*j);g.globalAlpha=1-j/11;star(302+dx+(X-302-dx)*w,250+(Y-61-250)*w-104*Math.sin(pi*w),6-j*.4,a)}
+  }
+  g.globalAlpha=pulse(.56+i*.026,.72+i*.02,.88,.993)
+  g.save();g.translate(X,Y-6);g.scale(1,.28);ring(0,0,52,a);ring(0,0,46,'#fffbd3');g.restore()
+  for(let j=0;j<10;j++){let v=(u*4+j*.389)%1;star(X+Math.sin(j*8+u*6)*41,Y-15-125*v,2+j%4,j%2?a:'#fff7be')}
+ })
+ g.restore()
+}
+
 function prepareSummons(source){
  // This sheet uses a green matte. Key it before measuring any bounds,
  // including shadows. Preserve the cyan beads and yellow bananas.
@@ -2687,7 +2896,7 @@ function prepareSummons(source){
   else if(excess>0)rgba[i+1]=other
  }
  ctx.putImageData(pixels,0,0)
- // Suspense transforms during three abilities. Each row has its own cell bounds.
+ // Suspense transforms in three original rows and the gibbon sheet. Each row has its own cell bounds.
  const ys=[0,249,506,768]
  for(let r=0;r<3;r++){
   frames[19+r]=Array.from({length:8},(_,j)=>{
@@ -2841,7 +3050,7 @@ function commandPaint(g,f,u,source,tx,ty,phase,pulse,hit){
   g.strokeText(f.msg,A,B);g.fillText(f.msg,A,B)})
 }
 
-const frames=[],normalParty=[[351,339],[463,259],[455,416],[610,259],[610,416]],duration=(i,k)=>[[1980,2710,2570],[2010,2180,2400],[2110,2610,2670],[2450,2590,3050],[2740,2050,2280,2490],[1320]][i][i===5?0:k],contact=(e,k)=>[[.49,.676,.535],[.49,.58,.47],[.51,.728,.661],[.604,.654,.677],[.581,.58,.6,.58],[.53]][e]?.[e===5?0:k]??.53
+const frames=[],normalParty=[[351,339],[463,259],[455,416],[610,259],[610,416]],duration=(i,k)=>[[1980,2710,2570],[2010,2180,2400],[2110,2610,2670],[2450,2590,3050],[2740,2050,3567,2490],[1320]][i][i===5?0:k],contact=(e,k)=>[[.49,.676,.535],[.49,.58,.47],[.51,.728,.661],[.604,.654,.677],[.581,.58,.6,.58],[.53]][e]?.[e===5?0:k]??.53
 let demo=0,choice=0,pos=normalParty,layoutIndex=0
 const order=[[1,28,2,29,3,30,4,31,5,6,32,8,32,9],[10,33,11,12,34,35,13,36,15,37,17,18],[19,38,20,21,39,22,40,23,41,24,25,26,42,27]]
 const times=[[0,.038,.08,.144,.191,.247,.302,.369,.421,.482,.563,.616,.798,.886],[0,.047,.096,.177,.233,.273,.313,.363,.404,.593,.665,.866],[0,.064,.114,.188,.257,.314,.398,.444,.497,.529,.601,.702,.783,.894]]
@@ -3079,7 +3288,7 @@ const moveCards=[
  [['Rose Jeté','Physical',84,'Leap into a spinning strike.'],['Ribbon Waltz','Physical',16,'A light strike that builds the most Rage on a miss.'],['Silk Pirouette','Physical',115,'Spin through the target.']],
  [['Ruby Flash','Hybrid',38,'Channel magic through a sword strike.'],['Field Lunch','Healing',28,'Eat rice with one living ally, or alone if nobody else is standing. Full HP is allowed.'],['Caado Flare','Magic',67,'Unleash a concentrated burst of magic.']],
  [['Cinder Ink','Magic',18,'Ignite the target. Burn prevents Vesper’s rewind.'],['Dark Star','Magic',34,'Deal extra damage to a burning target without consuming Burn.'],['Slow Eclipse','Magic',34,'Inflict Blight. It stacks with Burn.']],
- [['Banana Toss','Healing',27,'Take chimp form and restore HP to all living allies.'],['Briar Grip','Physical',30,'Take orangutan form and crush one foe.'],['Spring Howl','Healing',22,'Take wolf form and restore HP after each enemy phase. Recasting refreshes the duration.'],['Silverback Roar','Utility',40,'Take silverback form to reduce incoming party magic damage by 40%.']]
+ [['Banana Toss','Healing',27,'Take chimp form and restore HP to all living allies.'],['Briar Grip','Physical',30,'Take orangutan form and crush one foe.'],['Spring Howl','Healing',22,'Take white-handed gibbon form and restore HP after each enemy phase. Recasting refreshes the duration.'],['Silverback Roar','Utility',40,'Take silverback form to reduce incoming party magic damage by 40%.']]
 ]
 const moveInfo=(i,k)=>i===0&&k>=3?[k===5?'Shield Reprisal':oathNames[k-1],k===3?'Protection':'Physical']:k===-1&&i===0?['Shield Bash','Physical',24,'Drive the reinforced edge of the shield into one enemy.']:k===-1?['Attack','Physical',initialStats[i][0]+3,'Make a basic physical attack.']:k===-2?['Defend','Protection',50,'Halve incoming damage for the rest of this round.']:moveCards[i][k]
 // Nine pixels per row. Each silhouette has a bright upper edge.
@@ -3184,7 +3393,9 @@ function moveDetails(i,k,combatInspect=false){
   notes.push('Burn and Blight tick before the foe acts. Recasting refreshes the effect.'+(a.burn?' This target is burning.':''))
  }
  if(i===4){
-  if(live){add('Ward left',b.ward+' rounds');const active=b.regen.map((n,j)=>n?names[j]+' '+n:'').filter(Boolean);if(active.length)add('Howl left',active.join(' · '))}
+  add('Harmony',live?harmonyHint(k):'+'+harmonyStep(k).gain+' base')
+  if(k>=0)notes.push(apeNames[k]+' · At 20, choose '+primalNames[k]+' from Primal Awakening.')
+  if(live){add('Sanctuary',b.sanctuary+' rounds');add('Ward left',b.ward+' rounds');const active=b.regen.map((n,j)=>n?names[j]+' '+n:'').filter(Boolean);if(active.length)add('Howl left',active.join(' · '))}
   notes.push('Animal forms last for the action. Healing stops at max HP and cannot revive allies.')
  }
  const lock=a.locked?'<div class=unlock>Locked · Learn '+name+' for 2 SP in '+names[i]+'’s skill tree. You have '+s.sp[i]+' SP.'+(live?' Available outside battle.':btn('View skill tree','statusUI.tree()'))+'</div>':''
@@ -3198,7 +3409,7 @@ function cancelMoveHold(){
  heldMove=null
 }
 function combatResourceMeter(i){
- return i===1?rageMeter(b.rage):i===2?hungerMeter(shownHunger()):i===3?arcMeter():''
+ return i===1?rageMeter(b.rage):i===2?hungerMeter(shownHunger()):i===3?arcMeter():i===4?harmonyMeter():''
 }
 function startMoveHold(e,k){
  if(supportPreview||busy||mode!=='fight'||statusUI.active()||e.button!==0||e.isPrimary===false)return
@@ -3270,9 +3481,9 @@ const guideEntries=[
  supports:[[3,'Boost direct spell damage and lingering effects.'],[0,'Protect the party’s lowest starting Vitality.'],[4,'Improve spell power and recover HP over time.']],
  tip:'Cinder Ink → Slow Eclipse → Dark Star. If Eclipse is locked, alternate Cinder Ink and Dark Star. Against Vesper, keep Burn active on rewind rounds. If overloaded, Cataclysm can restore Burn before the rewind.',
  pairs:[[2,'Field Lunch can heal Ermagerd after Cataclysm.'],[1,'Lily can cover damage while Ermagerd stabilizes.'],[0,'Wolf can draw strikes while Ermagerd sets up both effects.'],[4,'Silverback Roar helps Ermagerd survive party-wide magic while his spells work.']]},
- {color:'#8eefbd',icon:[108,108,387,403,56,124,254,238,0],theme:'Animal transformations',
+ {color:'#8eefbd',icon:[108,108,387,403,56,124,254,238,0],theme:'Natural Harmony',
  quote:'Sometimes medicine is the answer. Sometimes it’s a very large gorilla.',
- role:'Suspense is the main healer. Choose an animal form each action to heal, protect the group or attack.',
+ role:'Suspense is the main healer. Chain different ape forms to heal, protect the group or attack.',
  styles:[
  ['The Wild Healer','Raise healing strength and act early when allies are injured.',3,2],
  ['The Beast Guardian','Survive heavy attacks and time Silverback Roar around enemy magic.',4,1],
@@ -3311,8 +3522,8 @@ function mechanicGuide(i){
  table(['Effect','Source','Base','Your damage'],[0,1].map(k=>[k?'Blight':'Burn',title(2*k),(k?28:17)+' × 3',spellDamage(3,tickBase(k))+' × '+moves[2*k].rounds]))+
  '<p>Damage per round × rounds. Together they deal '+spellDamage(3,tickBase(0)+tickBase(1))+' per tick. Dark Star deals '+b1.d+' damage '+(b1.burn?'against this burning target.':'before the Burn bonus.')+'</p>'+
  (live?'<p>'+currentEnemy()[0]+' · Burn '+b.dot[0]+' / Blight '+b.dot[1]+' rounds remaining.</p>':'')
- return '<p>Each form lasts one action. Regeneration and magical protection persist. Healing cannot revive fallen allies. Recasting refreshes the duration.</p>'+
- table(['Form','Ability','Current effect'],[['Chimpanzee',title(0),'Heal all · '+a.v+' HP'],['Orangutan',title(1),b1.d+' physical damage'],['Wolf',title(2),c.regen+' HP × '+c.rounds+' rounds'],['Silverback',title(3),'−40% magic damage · '+d.rounds+' rounds']])+
+ return harmonyGuide()+'<p>Each form lasts one action. Regeneration and magical protection persist. Healing cannot revive fallen allies. Recasting refreshes the duration.</p>'+
+ table(['Form','Ability','Current effect'],[['Chimpanzee',title(0),'Heal all · '+a.v+' HP'],['Orangutan',title(1),b1.d+' physical damage'],['Gibbon',title(2),c.regen+' HP × '+c.rounds+' rounds'],['Silverback',title(3),'−40% magic damage · '+d.rounds+' rounds']])+
  '<p>Spring Howl heals one ally after each enemy phase.'+(live?' Ward remaining · '+b.ward+' rounds. '+b.regen.map((n,j)=>n?names[j]+' × '+n:'').filter(Boolean).join(' · '):'')+'</p>'
 }
 
@@ -3557,13 +3768,13 @@ function key(e){
 }
 return {show,close,key,select,book,overview,choose,tree,guide,shieldInfo:()=>{if(hero===0)inspectShield(shieldRank())},companion:id=>inspectSupport(hero,id,true),details:()=>inspectSupport(hero,s.ally[hero]),active:()=>hero>=0}
 })()
-prepareGame().then(()=>Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png",...portraitPaths].map(load))).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,...portraits])=>{
+prepareGame().then(()=>Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png","gibbons.png",...portraitPaths].map(load))).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,gibbonSheet,...portraits])=>{
  statusGem=gem
  townArt=village
  loadMotion(motionSheet)
  loadWorld(w,tiles,enemies,inn)
  loadSpirits(spirits)
- prepareSummons(spells)
+ prepareSummons(spells);loadApes(gibbonSheet)
  // Map rows are independent of the portrait and combat atlases.
  ;[0,1,3,2].forEach((id,row)=>{
   walkers[id]=Array.from({length:12},(_,j)=>crop(walk,j*112+2,row*112+2,108,108,false))
@@ -3890,10 +4101,16 @@ let move=pulse(.16,.46,.72,.98),impact=basic?cmdBeat(fx.i,fx.type):contact(e,k),
 let damaging=enemy||fx?.d,ex=mon===2?191:151,floorY=370,ey=floorY-(mon===1?55+12*Math.sin(t/250):0),tx=ex,ty=ey-[72,75,132][mon]
 if(F){ex=tx=unit.x;floorY=unit.y;ey=floorY-unit.h;ty=ey-(unit.p>=0?beast[unit.p][0].height*unit.z*.52:[72,75,132][mon])}
 // Use the same positions for the party, incoming fruit and ward effects.
-if(e===4&&k!==2&&(!F||b.hp[0])){
- const [x,y]=pos[0],landing=k===1?tx+(mon===2?163:105):285
+const groveX=pack?372:mon===2?346:261
+if(e===4){
+ const [x,y]=pos[0],landing=k===1?tx+(mon===2?163:105):Math.max(groveX,k===2||fx.primal&&k===0?261:285)
  pos=pos.slice()
- pos[0]=[x+Math.max(0,landing+128-x)*pulse(.085,.274,.808,.96),y]
+ pos[0]=[x+Math.max(0,landing+121-x)*pulse(.085,.274,.808,.96),y]
+ if(k!==1&&groveX>300){
+  const space=pulse(.085,.274,.808,.96)
+  pos[1]=[pos[1][0]+50*space,pos[1][1]-30*space]
+  pos[2]=[pos[2][0]+60*space,pos[2][1]]
+ }
 }
 let wolf=e===0,slam=wolf&&k===2,zoom=basic?[.096,.046,.038][fx.type]*pulse(.06,.36,.73,.97):e===3?[.078,.089,.076][k]*pulse(.07,.32,.73,.972):wolf?[.083,.028,.098][k]*pulse(.09,.38,.7,.98):.05*move
 if(e===2&&k===1)zoom=.092*pulse(.04,.206,.743,.96)
@@ -3934,7 +4151,7 @@ function actor(n,j,x,y,lift=0,active=false,flash=0,scale=0){
   g.save();g.translate(x,y-lift-55);g.rotate(.24*(1-phase(.444,.497)));g.translate(-x,55-y+lift)
  }
  if(F&&n===3&&b.hp[3]&&(b.arcFx||arcNow()===20)&&(j===33||j===13))arcHat(g,a,j,x-ax,y-lift+tail-h,w,h,t)
- else g.drawImage(a,Math.round(x-ax),Math.round(y-lift+tail)-h,Math.round(w),h)
+ else g.drawImage(fx?.primal&&primalCels.has(a)?primalCels.get(a):a,Math.round(x-ax),Math.round(y-lift+tail)-h,Math.round(w),h)
  if(n===44&&j===23)g.restore()
  if(n===44)magic(true)
  if(n===2&&j===0&&atRest&&(!F||b.hp[2])){
@@ -4096,12 +4313,12 @@ if(i===e){
 
  }
  if(i===4){
-  if(k===2){x-=36*move;L=46*pulse(.34,.54,.72,.95);let step=seq(2,0,5,5,6,6,7,8,8,8,9,9,3,2);n=step<5?4:25;j=step%5}
+  if(k===2&&u>.17&&u<.861){g.restore();return}
   else{
    // Bound over the front rank on the way out and back.
    const vault=106*(pulse(.06,.162,.203,.314)+pulse(.814,.894,.92,.976))
    let d=pulse(.06,.314,.814,.976)
-   x+=((k===1?close:285)-x)*d;y+=(382-y)*d
+   x+=((k===1?close:Math.max(groveX,k===2||fx.primal&&k===0?261:285))-x)*d;y+=(382-y)*d
    j=u<.045||u>.967?2:u<.105||u>.917?0:1
    if(u>.17&&u<.861){
     n=k===3?21:19+k
@@ -4510,8 +4727,9 @@ if(e===3){
  }
 }
 if(e===4){
- if(k!==2)for(let a of [.089,.775])sparks(sx+38,sy,phase(a,a+.2),color,42)
- if(!k){
+ if(k===2||fx.primal&&!k)healingForm(g,u,pos,!k,!!fx.primal&&k===2,target,F,groveX)
+ if(k!==2&&!(fx.primal&&!k))for(let a of [.089,.775])sparks(sx+38,sy,phase(a,a+.2),color,42)
+ if(!k&&!fx.primal){
   pos.forEach(([x,y],i)=>{
    if(F&&!b.hp[i])return
    let start=[.375,.46,.546,.63,.715][i],p=clamp((u-start)/.206)
@@ -4537,28 +4755,27 @@ if(e===4){
  let a=j*.135+i*2+u*4,X=tx+Math.min(86,tx-49)*C(a),Y=ey-j*4*phase(.38,.64)
  points.push([X,Y]);if(j%5===0)path([[X,Y],[X+26*C(a),Y-18],[X+6,Y+6]],'#ccff76',0,true)}
  path(points,'#155737',10);path(points,'#96db4a',4)}})
- if(k===2){
- let [x,y]=pos[target]
- layer(pulse(.23,.36,.58,.67),()=>{
- for(let j=0;j<8;j++){let p=phase(.23+j*.024,.475+j*.024)
- let X=sx+78+(x-sx-78)*p,Y=sy-50+(y-sy+35)*p-77*S(p*pi)
- star(X+10*S(j),Y+8*C(j),8,5,j+u*9,j%2?'#ffbada':'#efff99',.53)}
+ if(fx.primal&&k===3)layer(pulse(.3,.55,.82,.99),()=>{
+  for(let j=0;j<36;j++){
+   const x=285+j*12,y=56+Math.round((x-500)**2*.0018)+8*S(j*3)
+   for(let l=0;l<4;l++){g.fillStyle=['#164c37','#228653','#58ba6e','#d7ff98'][l];g.fillRect(x+l*4,y-l*5,16-l*2,13-l)}
+  }
+  for(const [i,[x,y]] of pos.entries())if(i!==4&&(!F||b.hp[i]))ring(x,y-45,60,'#a8ff92')
  })
- layer(pulse(.4,.56,.82,.98),()=>{
- let H=phase(.41,.637)*124
- ring(x,y-4,56,'#98ffac',.29)
- path([[x,y],[x-9,y-H*.48],[x,y-H]],'#82ff93',5)
- for(let j=0;j<7;j++){let a=T*j/7+u;disk(x+17*C(a),y-H+17*S(a),10,'#ffc6df')}
- disk(x,y-H,10,'#fffdb3');orbit(x,y-53,58,7,u*6,'#b5ff92')
+ if(fx.primal&&k===1)layer(pulse(.48,.58,.71,.92),()=>{
+  const v=phase(.56,.83)
+  for(let j=0;j<15;j++){
+   g.fillStyle=j%2?'#e3bc65':'#a96935'
+   g.fillRect(tx+(j-7)*v*12,ey-75*S(v*pi)*(j%4+1)/4,8,9)
+  }
  })
- }
 }
-if(F&&b.ward&&enemy&&wide)pos.forEach(([x,y],i)=>{if(b.hp[i])layer(Math.sin(v*pi),()=>{ring(x,y-45,55,'#cdadff');orbit(x,y-45,55,7,u*6,'#d8caff')})})
+if(F&&enemy&&(b.sanctuary||b.ward&&wide))pos.forEach(([x,y],i)=>{if(b.hp[i])layer(Math.sin(v*pi),()=>{ring(x,y-45,55,'#cdadff');orbit(x,y-45,55,7,u*6,'#d8caff')})})
 if(!enemy&&fx.d)sparks(tx,ty,v,e===3?['#ffb021','#ffaaff','#ffd267'][k]:color,18)
 if(u>impact&&!(F&&e===2&&k===1)&&(!wolf||u<impact+.29)&&(e!==3||u<impact+.266)){
  let x=enemy?(wide?505:pos[target][0]):fx.d||e===1?tx:480,y=e===4&&!fx.d?100:wolf&&k===1?114:enemy?175:e===3?ty-68-43*v:ty-65-44*v
  if(e===2&&k===1){x=pos[2][0]+23;y=pos[2][1]-140-18*v}
- y=Math.max(87,y);if(e===4&&k===2){x=Math.min(615,pos[target][0]);y=pos[target][1]-172}g.font='bold 33px system-ui';g.textAlign='center';g.lineWidth=6;g.strokeStyle='#101528';g.fillStyle='#fff1b4';let margin=g.measureText(fx.msg).width/2+8
+ y=Math.max(87,y);if(e===4&&k===2&&!fx.primal){x=target===4?groveX:Math.min(615,pos[target][0]);y=target===4?182:pos[target][1]-172}g.font='bold 33px system-ui';g.textAlign='center';g.lineWidth=6;g.strokeStyle='#101528';g.fillStyle='#fff1b4';let margin=g.measureText(fx.msg).width/2+8
  x=Math.max(margin+36,Math.min(684-margin,x))
  g.globalAlpha*=1-phase(Math.min(.90,impact+.205),Math.min(.999,impact+(wolf?.29:e===3?.266:.41)))
  g.strokeText(fx.msg,x,y);g.fillText(fx.msg,x,y)}
