@@ -197,3 +197,36 @@ Use the Copper Kettle introduction in [cinema/inn.html](cinema/inn.html) as the 
 ## Status menus and temporary combat resources
 
 Keep live Rage and Hunger meters on the battle commands and held move inspections. In Status → Abilities and Character Guide, show the rules, per-action gains or costs, thresholds and calculated effects without the meter, even when opened during combat. Apply the same separation to future battle-only resources. Check switching heroes, selecting another move and returning from a guide so a combat meter never carries over into a Status page.
+
+## Selective ability cooldowns
+
+The current system uses personal turns and each hero’s unique mechanics. There is no MP cost. A one-turn cooldown means using a move on turn 1, taking another action on turn 2 and regaining the move on turn 3. Two turns means it returns on turn 4.
+
+| Hero | Unrestricted core skills | One turn | Two turns |
+| --- | --- | --- | --- |
+| Wolf | Iron Oath | Night Wall, Gate Crash | — |
+| Lily | Rose Jeté, Ribbon Waltz | Silk Pirouette on hit | — |
+| Keanu | Ruby Flash, Caado Flare | Field Lunch | — |
+| Ermagerd | Cinder Ink | Dark Star | Slow Eclipse |
+| Suspense | Briar Grip | Banana Toss, Spring Howl | Silverback Roar |
+
+Always leave one signature skill usable without a cooldown. Attack, Defend and items spend a turn and advance earlier timers. Resolve finishers still require 20 Resolve. A missed dance reduces its own new cooldown by one. Keep Cinder Ink available to counter Vesper. Target selection, cancellation, inspection, counters and Agility changes do not advance timers. A sleep turn counts. KO pauses recovery until the revived hero takes another turn. Keep timers across targets and any future waves within an encounter. Reset on escape, victory, defeat and a fresh fight.
+
+### Future experiments · not enabled
+
+- **Encore** — At maximum Rage, give Lily’s critical hits a chance to reset Silk Pirouette.
+- **Arcane Echo** — Casting three different spells consecutively reduces each of Ermagerd’s active cooldowns by one turn.
+- **Chronos Ring** — Shorten the first two-turn cooldown in a battle by one turn.
+- **Hourglass Pendant** — Once per battle, Defend takes one extra turn off one cooldown.
+- **Shield of Yesterday** — Wolf’s first Night Wall each battle skips its cooldown.
+- **Dancer’s Encore** — Lily’s first successful Silk Pirouette each battle skips its cooldown.
+- **Pocket Sundial** — Shorten the first healing cooldown each battle by one turn.
+- **Haste** and **Slow** — Accelerate or delay cooldown recovery independently of initiative.
+- **Rewind** — Make the last ability available again.
+- **Time Theft** — Let an enemy steal a turn of recovery.
+- **Temporal Reset** — Clear the party’s cooldowns once per battle.
+- **Stasis** — Freeze recovery temporarily. Introduce these effects gradually through the Time Bandit and later encounters.
+
+### Balance checks for future releases
+
+Track situations where both party healing options are unavailable, recovery in three-round encounters, and continuous Silverback Roar coverage. Check staggering Banana Toss with Field Lunch before raising enemy damage. Revisit Ermagerd’s and Suspense’s cooldowns when their unique mechanics arrive. Avoid layering unnecessary restrictions and keep standard durations at two turns or less.

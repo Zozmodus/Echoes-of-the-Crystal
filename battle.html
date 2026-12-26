@@ -377,6 +377,15 @@ html:not(.isWide) .cards img{height:clamp(34px,12vw,63px);object-fit:contain} .s
  html.isWide #panel[data-scene=fight] .row:has(+.oathMeter){flex-wrap:wrap;line-height:1.2;gap:2px}
  html.isWide #panel[data-scene=fight] .commands:has(.inspectMove){margin-top:3px;gap:4px}
 }
+#panel .actionList button.cooling{background:#101a2c;color:#a1b2cc;border-color:#435678}
+#panel .actionList .cooling>small{color:#99abc3}
+#panel .actionList .skillWait,#panel .actionList .skillReady{display:flex;align-items:center;gap:4px;color:#ffda87;font-weight:700;font-size:12px;line-height:1.15;margin-top:2px}
+.skillWait svg{width:13px;height:13px;flex:none;shape-rendering:crispEdges}
+#panel .actionList .refreshed{border-left-color:#ffda87}
+@media(prefers-reduced-motion:no-preference){
+ #panel .actionList .refreshed{animation:skillReturn 900ms ease-out 1}
+ @keyframes skillReturn{0%,100%{box-shadow:none}35%{box-shadow:inset 0 0 13px #ffc45678,inset 0 0 0 1px #ffe5a1}}
+}
 </style>
 
 <main><header><span class=brand>✦ Sections of the Crystal</span><div class=tools><button class=mini id=sound onclick="music()">Sound off</button><button class=mini id=expand onclick="toggleWide()"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>Fullscreen</span></button></div></header><div id=stage><canvas width=720 height=450 id=c></canvas><div id=caption></div></div><section id=panel>Gathering the party…</section><nav id=nav></nav><div id=log aria-live=polite></div><div id=supportDialog role=dialog aria-modal=true aria-labelledby=spiritName hidden></div><div id=heroStatus hidden role=dialog aria-modal=true aria-label="Character status"><div id=abilityPage hidden></div><div id=statusPage><canvas id=statusCanvas width=1200 height=700></canvas><canvas id=statusTall width=640 height=1490></canvas><div id=tallKeys></div><div id=statusKeys></div></div></div><div id=notice role=status></div><div id="worldUI"></div></main>
@@ -1554,7 +1563,7 @@ function randomPack(){
 }
 function storyStart(){line=0;fx=null;go('talk')}
 function backFromBattle(){
- if(b){clearAppetite();resetOath();b.rage=0;b.rageFlash=null}
+ if(b){resetCooldowns();clearAppetite();resetOath();b.rage=0;b.rageFlash=null}
  const test=b?.kind==='test';simulated=0;training=false
  if(test)return lab()
  s.grace=8;save();roam()
@@ -1644,13 +1653,43 @@ async function unleash(k){
 }
 
 function shield(j,x){if(b.hp[j])b.sh[j]=Math.min(barrierCap(j),b.sh[j]+x)}
+// Index by hero and skill slot. Durations count subsequent personal turns.
+const skillCooldowns=[
+ [0,1,1],   // Wolf
+ [0,0,1],   // Lily
+ [0,1,0],   // Keanu
+ [0,1,2],   // Ermagerd
+ [1,0,1,2]  // Suspense
+]
+function resetCooldowns(){
+ b.cooldowns=skills.map(row=>row.map(()=>0))
+ b.recovered=skills.map(()=>[])
+}
+function cooldownLeft(i,k){
+ return mode==='fight' ? b?.cooldowns?.[i]?.[k]||0 : 0
+}
+const turnCount=n=>n+' turn'+(n===1?'':'s')
+function completeCooldownTurn(i,used,missed){
+ if(!b.hp[i])return
+ const timers=b.cooldowns[i],ready=b.recovered[i]=[]
+ // Spend the turn on earlier timers before setting the new timer.
+ for(let k=0;k<timers.length;k++){
+  if(timers[k]>0&&--timers[k]===0)ready.push(k)
+ }
+ if(used>=0)timers[used]=Math.max(0,skillCooldowns[i][used]-(i===1&&missed?1:0))
+}
+function cooldownBadge(i,k){
+ const n=cooldownLeft(i,k)
+ if(!n)return b.recovered[i].includes(k)?'<small class="skillReady">Ready</small>':''
+ return '<small class="skillWait">'+pixelGlyph([511,130,198,108,56,68,186,254,511])+turnCount(n)+'</small>'
+}
 function startWild(ids,kind='wild'){
  toast('');pendingFight=false;route=[];goal=null;hold=''
  if(kind!=='test')simulated=0
  training=kind==='test'
  let j=bestiary[ids[0]][10]
  b={j,kind,ids,cmd:'main',stock:training?[5,3,2]:s.bag.slice(),block:names.map(()=>false),hp:names.map((_,i)=>cap(i)),sh:names.map((_,i)=>(talent(0,18)?12:0)+(i===0&&talent(0,6)?22:0)+(i===0&&talent(0,8)?8:0)+(i===2&&talent(2,7)?10:0)),r:1,i:0,rage:0,hunger:0,nap:0,rest:0,restUsed:false,napStart:null,wakeStart:null,regen:names.map(()=>0),picking:false,ward:0,guard:false,msg:training?'Practice · no rewards':'Choose an action.',index:0}
- resetOath();b.units=ids.map((id,index)=>({id,index,hp:bestiary[id][2],dot:[0,0]}))
+ resetCooldowns();resetOath();b.units=ids.map((id,index)=>({id,index,hp:bestiary[id][2],dot:[0,0]}))
  Object.defineProperties(b,{life:{get(){return this.units[this.index].hp},set(v){this.units[this.index].hp=v}},dot:{get(){return this.units[this.index].dot}}})
  b.i=beginRound();busy=false;fx=null;go('fight')
 }
@@ -1668,7 +1707,7 @@ function outcome(win){
 }
 function finish(win){
  if(b.finished)return
- b.finished=true;resetOath();b.rage=0;b.rageFlash=null
+ b.finished=true;resetCooldowns();resetOath();b.rage=0;b.rageFlash=null
  busy=false;fx=null
  if(win&&!training){
  let old=level(),sum=k=>b.ids.reduce((n,id)=>n+bestiary[id][k],0)
@@ -1688,7 +1727,8 @@ function finish(win){
  }
  clearAppetite();go(win?'win':'loss')
 }
-async function advanceTurn(i){
+async function advanceTurn(i,used=-1,missed=false){
+ completeCooldownTurn(i,used,missed)
  if(!b.units.some(o=>o.hp))return finish(true)
  if(!b.life)aim(b.units.findIndex(o=>o.hp))
  let next=b.order.slice(b.order.indexOf(i)+1).find(j=>b.hp[j])??-1
@@ -2170,8 +2210,8 @@ function combat(){
  return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+'<div class=line>'+note+'</div><div class=actionList>'+skills[i].map(([n,d],k)=>{
  const a=abilityValues(i,k)
  const text=a.locked?'Locked · 2 SP':i===2?(k===1?'Heal '+a.v+' / '+a.selfHeal:a.d+' dmg')+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit':i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?' · Taunt':''):a.v?'Heal all '+a.v:a.protection?'Shield all '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−40% magic · '+a.rounds+' rounds'
- return moveButton(k,'<span>'+moveInfo(i,k)[0]+'</span><small>'+text+(i===0&&!a.locked?' · '+oathHint(k):'')+'</small>','act('+k+')',a.locked)
- }).join('')+oathButtons()+'</div><small class=baseNote>Tap an available ability to use it.</small>'
+ return moveButton(k,'<span>'+moveInfo(i,k)[0]+cooldownBadge(i,k)+'</span><small>'+text+(i===0&&!a.locked?' · '+oathHint(k):'')+'</small>','act('+k+')',a.locked)
+ }).join('')+oathButtons()+'</div><small class=baseNote>Hourglass counts your turns. Hold to inspect.</small>'
  }
  let a=target();if(b.hp.some(Boolean))while(!b.hp[a])a=(a+1)%5
  const warning=b.ids[b.index]===8&&b.r%3===0?' · '+(b.dot[0]?'Rewind blocked':'Burn stops rewind'):''
@@ -2323,7 +2363,7 @@ function abilityValues(i,k,live=mode==='fight'){
 
 async function act(k,ally){
 if(supportPreview||statusUI.active()||busy||mode!=='fight'||b.i===2&&b.nap)return
-if(!Number.isInteger(k)||!skills[b.i]?.[k]||k===2&&!has(b.i,2))return
+if(!Number.isInteger(k)||!skills[b.i]?.[k]||!b.hp[b.i]||cooldownLeft(b.i,k)||k===2&&!has(b.i,2))return
 if(b.i===2&&k===1){
  const solo=b.hp.every((v,j)=>j===2||!v)
  if(ally===undefined&&solo)ally=2
@@ -2340,7 +2380,8 @@ const i=b.i,values=abilityValues(i,k)
 let {d,v,protection,rounds,partyShield,selfHeal,partyHeal}=values
 let msg=''
 if(i===0){b.guard=true;if(k===1)msg='Shield +'+protection}
-if(i===1&&!rollPercent(values.hit)){
+const missed=i===1&&!rollPercent(values.hit)
+if(missed){
  d=0
  msg='Miss'
 }
@@ -2368,7 +2409,7 @@ fx={i,k,a:ally,t:performance.now(),msg,d};if(i===0)wolfAudio(k);else castAudio(i
  if(i===3&&k!==1)b.dot[k/2]=rounds
 })
 if(i===2)await keanuTurn(k)
-await advanceTurn(i)
+await advanceTurn(i,k,missed)
 }
 function crop(img,x,y,w,h,key=true){
 let a=document.createElement('canvas');a.width=w;a.height=h;let g=a.getContext('2d');g.drawImage(img,-x,-y)
@@ -2873,6 +2914,12 @@ function moveDetails(i,k,combatInspect=false){
  const rows=[],add=(key,value)=>rows.push('<div><dt>'+key+'</dt><dd>'+value+'</dd></div>')
  const notes=[desc]
  add('Target',target)
+ if(k>=0){
+  const turns=skillCooldowns[i][k],remaining=cooldownLeft(i,k)
+  add('Cooldown',turns?turnCount(turns):'None')
+  if(remaining)add('Available after',turnCount(remaining)+' · '+names[i])
+  if(turns&&i===1)notes.push('A miss shortens this dance’s cooldown by one turn. You can use it again next turn.')
+ }
  if(k===-2)add('Reduction','50%')
  else if(i===4&&k===3)add('Magic reduction','40%')
  else {
@@ -2974,7 +3021,10 @@ function trackMoveHold(e){
 window.addEventListener('blur',cancelMoveHold)
 function moveButton(k,label,action,unavailable=false){
  if(busy)return btn(label,'','inspectMove',true)
- return '<button class="inspectMove'+(b.i===2&&!unavailable&&hungerPreview(k,b.hunger).coma?' sleepRisk':'')+'" aria-disabled="'+unavailable+'" onpointerdown="startMoveHold(event,'+k+')" onpointermove="trackMoveHold(event)" onpointerup="cancelMoveHold()" onpointercancel="cancelMoveHold()" onlostpointercapture="cancelMoveHold()" oncontextmenu="event.preventDefault()" onclick="if(!statusUI.active()&&!busy&&(!event.detail||!this.dataset.inspected)){'+(unavailable?'statusUI.show(b.i);statusUI.book('+k+',true)':action)+'}">'+label+'</button>'
+ const waiting=cooldownLeft(b.i,k)>0
+ unavailable=unavailable||waiting
+ const style=waiting?' cooling':b.recovered[b.i].includes(k)?' refreshed':''
+ return '<button class="inspectMove'+style+(b.i===2&&!unavailable&&hungerPreview(k,b.hunger).coma?' sleepRisk':'')+'" aria-disabled="'+unavailable+'" onpointerdown="startMoveHold(event,'+k+')" onpointermove="trackMoveHold(event)" onpointerup="cancelMoveHold()" onpointercancel="cancelMoveHold()" onlostpointercapture="cancelMoveHold()" oncontextmenu="event.preventDefault()" onclick="if(!statusUI.active()&&!busy&&(!event.detail||!this.dataset.inspected)){'+(unavailable?'statusUI.show(b.i);statusUI.book('+k+',true)':action)+'}">'+label+'</button>'
 }
 
 const guideEntries=[
@@ -2986,7 +3036,7 @@ const guideEntries=[
  ['The Avenging Knight','Redirect strikes with Iron Oath. Hold 10+ Resolve for counters and Defend to preserve barriers.',0,1],
  ['The Alpha','Use Gate Crash to build your barrier and cash it in with Judgment of the Pack against groups.',1,0]],
  supports:[[0,'More HP and stronger defenses for taking repeated strikes.'],[2,'Raise Attack for stronger shields and recover HP every third round.'],[4,'Recover HP each round while protecting the party.']],
- tip:'Use Iron Oath when the forecast targets a fragile ally. Against incoming magic, use Night Wall instead. If everyone is near their barrier cap, save the turn for damage.',
+ tip:'Use Iron Oath when the forecast targets a fragile ally. Time Night Wall for incoming magic. Use Iron Oath or Gate Crash while it recovers. If everyone is near their barrier cap, save the turn for damage.',
  pairs:[[1,'Draw single strikes while Lily builds Rage.'],[2,'Cover Keanu during Food Coma.'],[3,'Protect Ermagerd while Burn and Blight tick.'],[4,'Ask Suspense to keep Spring Howl on Wolf.']]},
  {color:'#ff9ab7',icon:[108,254,186,124,56,16,86,56,16],theme:'Rage',
  quote:'I assure you, that was a deliberate miss.',
@@ -2996,7 +3046,7 @@ const guideEntries=[
  ['The Enraged Assassin','Stay alive long enough to turn missed strikes into lasting power.',0,1],
  ['The Critical Performer','Combine strong hits with a higher chance of critical damage.',5,0]],
  supports:[[1,'Gain accuracy on all three dances and improve critical chance.'],[2,'Increase the Attack that Rage multiplies.'],[5,'Raise accuracy and Luck, then aim for finishing blows.']],
- tip:'Ribbon Waltz earns the most Rage on a miss, but deals less damage on a hit. In a short fight, open with Rose Jeté. At full Rage, favor your hardest available strike.',
+ tip:'Ribbon Waltz earns the most Rage on a miss, but deals less damage on a hit. In a short fight, open with Rose Jeté. Alternate Silk Pirouette with Rose Jeté. If Pirouette misses, you can retry it next turn.',
  pairs:[[0,'Let Wolf draw strikes while Lily builds Rage.'],[2,'A shared Field Lunch can keep Lily attacking instead of using a Potion.']]},
  {color:'#ffc271',icon:[68,34,0,124,254,511,254,124,56],theme:'Hunger & Well Rested',
  quote:'I could save the world right now. Or we could have lunch first.',
@@ -3006,7 +3056,7 @@ const guideEntries=[
  ['The Hungry Hero','Push toward Food Coma with Flare. Build enough HP to survive the skipped turn.',3,1],
  ['The Traveling Chef','Act early to heal an injured companion with Field Lunch.',3,2]],
  supports:[[2,'Slow Hunger growth and recover HP every third round.'],[3,'Increase Ruby Flash and Caado Flare damage.'],[4,'Improve both portions of Field Lunch and recover HP passively.']],
- tip:'Field Lunch works even at full HP. Use it before a dangerous round, or deliberately fill the meter when Wolf can cover you. Watch the purple sleep warning.',
+ tip:'Field Lunch works even at full HP. Use it before a dangerous round, or deliberately fill the meter when Wolf can cover you. While lunch recovers, Defend to reduce Hunger or use a card to push toward sleep.',
  pairs:[[0,'Have Wolf draw single strikes while Keanu is asleep.'],[1,'Share rice with Lily so he can keep attacking.'],[4,'Handle a single injured ally while Suspense protects the party from magic.']]},
  {color:'#d4adff',icon:[130,455,511,341,511,341,511,238,16],theme:'Burn & Blight',
  quote:'Magic is a delicate art. Occasionally, it explodes.',
@@ -3016,7 +3066,7 @@ const guideEntries=[
  ['The Affliction Scholar','Apply Burn and Blight to a durable enemy and refresh them as they expire.',3,2],
  ['The Battle Wizard','Add HP and physical protection to survive long enough for repeated spell ticks.',3,1]],
  supports:[[3,'Boost direct spell damage and lingering effects.'],[0,'Protect the party’s lowest starting Vitality.'],[4,'Improve spell power and recover HP over time.']],
- tip:'Cinder Ink → Slow Eclipse → Dark Star. If Eclipse is locked, go straight to Dark Star. Against Vesper, keep Burn active on rewind rounds.',
+ tip:'Cinder Ink → Slow Eclipse → Dark Star. If Eclipse is locked, alternate Cinder Ink and Dark Star. Against Vesper, keep Burn active on rewind rounds.',
  pairs:[[0,'Wolf can draw strikes while Ermagerd sets up both effects.'],[4,'Silverback Roar helps Ermagerd survive party-wide magic while his spells work.']]},
  {color:'#8eefbd',icon:[108,108,387,403,56,124,254,238,0],theme:'Animal transformations',
  quote:'Sometimes medicine is the answer. Sometimes it’s a very large gorilla.',
@@ -3026,7 +3076,7 @@ const guideEntries=[
  ['The Beast Guardian','Survive heavy attacks and time Silverback Roar around enemy magic.',4,1],
  ['The Feral Fighter','Strengthen Briar Grip while keeping your healing effective.',0,3]],
  supports:[[4,'Increase healing and keep the healer healthy.'],[0,'Survive incoming attacks with more HP and defense.'],[2,'Strengthen Briar Grip and add durability.']],
- tip:'Cast Spring Howl on Wolf, then use Silverback Roar before an enemy magic phase. Follow with Banana Toss once several allies need HP.',
+ tip:'Cast Spring Howl on Wolf, then use Silverback Roar before an enemy magic phase. Follow with Banana Toss once several allies need HP. Stagger it with Field Lunch so a heal is ready next turn.',
  pairs:[[0,'Regeneration offsets the strikes Wolf draws with Taunt.'],[2,'Let Keanu heal one injured hero while Suspense sets up protection.'],[3,'Reduce incoming magic to give Ermagerd time for lingering damage.']]}
 ]
 function guideTable(head,rows){
@@ -3206,7 +3256,10 @@ function guide(){
  const portrait='<aside><img alt="" src="'+faces[i]+'"><div>'+role+'<blockquote>“'+g.quote+'”</blockquote></div></aside>'
  const summary='<div class=guideTitle>'+pixelGlyph(g.icon)+'<h2>'+g.theme+'</h2></div><p>'+g.role+'</p>'
  const gearLine='<p>'+[0,1].map(j=>(i===0&&j===0?'':tiers[s.equipment[i][j]]+' ')+gearName(i,j)).join(' · ')+' · '+sup[s.ally[i]][0]+'</p>'
- const contents=summary+section('Unique mechanics',mechanicGuide(i)+gearLine,true)+section('Playstyles & recommended attributes',styles)+section('Support synergies','<p>Tap a companion for a read-only comparison.</p>'+companions)+section('Combat tips & combinations','<p>'+g.tip+'</p>')+section('Party synergies',pairs)
+ const cooldowns='<p>A one-turn cooldown means you must take one other turn before using the skill again. Attack, Defend and items all count. Sleep counts, while a knockout pauses recovery. New battles reset every cooldown.</p>'+
+  guideTable(['Ability','Cooldown'],skills[i].map((_,k)=>[moveInfo(i,k)[0],skillCooldowns[i][k]?turnCount(skillCooldowns[i][k]):'None']))+
+  (i===1?'<p>A missed dance shortens its cooldown by one turn. After a miss you can retry Silk Pirouette next turn and keep the Rage you gained.</p>':'')
+ const contents=summary+section('Unique mechanics',mechanicGuide(i)+gearLine,true)+section('Ability cooldowns',cooldowns)+section('Playstyles & recommended attributes',styles)+section('Support synergies','<p>Tap a companion for a read-only comparison.</p>'+companions)+section('Combat tips & combinations','<p>'+g.tip+'</p>')+section('Party synergies',pairs)
  const shortcuts='<div class=guideLinks>'+btn('View abilities','statusUI.book()')+(mode==='world'?btn('Skill tree · '+s.sp[i]+' SP','statusUI.tree()'):'')+'</div>'
  page.innerHTML=statusNav('guide')+'<div class=guideScroll tabindex="0" style="--accent:'+g.color+'">'+portrait+'<div class=guideContent>'+contents+shortcuts+'</div></div>'
  $('heroStatus').scrollTop=0
