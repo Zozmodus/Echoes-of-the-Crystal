@@ -289,20 +289,52 @@ html:not(.isWide) .cards img{height:clamp(34px,12vw,63px);object-fit:contain} .s
 #worldUI .disclaimer p{margin:clamp(12px,4cqh,28px) auto;color:#fff5df;font:clamp(16px,2.5cqw,21px)/1.55 Georgia,serif;text-wrap:pretty}
 #worldUI .disclaimer button{margin:auto;min-width:min(190px,100%);min-height:46px;font-size:17px}
 #worldUI .disclaimer button:focus-visible{outline:3px solid #85f0eb;outline-offset:4px}
-.rageMeter{margin:3px 0 6px;padding:3px 7px 6px;border-radius:5px;background:#0a1328;color:var(--rose);font:700 12px/1.4 system-ui;font-variant-numeric:tabular-nums}
-.rageMeter>div:first-child{display:flex;justify-content:space-between;gap:3px}
-.rageMeter span{color:#f8dbe4;font-weight:500}
-.rageMeter b{color:#ffdc9b}
-.rageTicks{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:2px;margin-top:3px}
-.rageTicks i{height:7px;background:#334361;border-radius:1px}
-.rageTicks .lit{background:var(--rose);box-shadow:inset 0 2px #ffffff50}
-.fullRage .lit{background:linear-gradient(#ffe49e 0 25%,#ff3d43 40%,#cf152e)}
-@media(prefers-reduced-motion:no-preference){.fullRage .rageTicks{animation:rageGlow 1.4s ease-in-out infinite alternate}}
+/* Only the large combat meters use these embedded pixel-art strips. */
+.rageMeter{--row:0%;--accent:#ff99bc;display:flex;align-items:center;gap:7px;container-type:inline-size;min-height:46px;padding:4px 7px;margin:4px 0;border:1px solid #a45175;border-left:3px solid var(--accent);border-radius:6px;background:linear-gradient(110deg,#421f3b,#20172e);font:700 12px/1.3 system-ui;font-variant-numeric:tabular-nums;color:#fff4dc}
+.rageMeter.appetite{--row:100%;--accent:#ffbd62;border-color:#ad7044;border-left-color:var(--accent);background:linear-gradient(110deg,#41283a,#221c30)}
+.rageMeter.coma{--accent:#ddbfff;border-color:#b68be6;background:linear-gradient(110deg,#402763,#221734)}
+.meterArt{position:relative;flex:none;width:36px;height:36px;background:url(data:image/png;base64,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) var(--art) var(--row)/500% 200% no-repeat;image-rendering:pixelated}
+.meterData{flex:1;min-width:0}
+.meterHead{display:flex;align-items:baseline;gap:3px 7px;flex-wrap:wrap}
+.meterHead>*{white-space:nowrap}
+.meterHead strong{color:var(--accent)}
+.meterHead span{font-weight:500;color:#f8dbe4}
+.meterHead b{margin-left:auto;color:#ffdc9b}
+.appetite.starving .meterHead b{color:#ffa57a}
+.coma .meterHead b{color:#ebceff}
+.rested .meterArt{filter:drop-shadow(0 0 3px #ffcb52)}
+.rageTicks{display:flex;gap:1px;align-items:center;margin-top:3px}
+.rageTicks i{flex:1;min-width:0}
+.rageTicks i:nth-child(5n):not(:last-child){margin-right:4px}
+.rageTicks i:after,.roseScatter em{content:"";display:block;width:100%;max-width:15px;aspect-ratio:9/8;margin:auto;image-rendering:pixelated;background:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADYAAAAQCAYAAABdsIz2AAAABHNCSVQICAgIfAhkiAAAAAFzUkdCAK7OHOkAAAOpSURBVEiJjdZPaJtlHMDx71N7dKeuFesUPWwePDiVBeY2GP5B7UqE1T84vbjLxk5KYSyg2LHDpCAeBuIEJ8L0YOlg0cQSt5KaqqxLbEtppcnGSrY1JGn1sKaDgvw8pM/zvs/T5018TnmS7/vwfnge3jcKZ0h5RfRn9dh25f7ebFZDTVdE8z/WSY8FTd+r/ubWqaB54lNvkxgcNs3Zz04qABOaGyn9Y12kXtwZajZB30zazSevb13n23G7+fitoNGgcxft5ueLQaNB79+0m+yIaTSoWLKb0eR5pczNOCCA1Ss5ALafPaqkvCouCKCemgagZ2pISXlFXBDAWrL53bbrXypJj4kLAigWigA8WZtScuuUuCCA5WwJgEeYUYnBYXFBANV6BYBOH0qDADITc/hQGgSQq83hQ2kQQHLpNj6UBgHMd27ulIPSIIDe9A4SV49sQWkQwPr6fTrCmDBIo478/rnZ+npq2gJp1MDSqGnWkuMWSKPeradMUywULZBGHV6eMs1ytmSBNEr1/WSaar1igTTqz9lfmkdxJXFBALpeOmBwLqoWGxKA7kPPGJyLurfnuAA8GH/B4FzUYk9MAHY9t8vgXNRddgtA78GdBuei9u+NC8BD3Q8bnEahHx5ytSSrV3JkJuYALJAecvqy1FPT5GrNJgwyzZkfZC05TnLpNoAFMs1r70mxUGS+szkPg0xz8E1ZzpboTe8AsEB6DMSPSbVeYX39PoABmbGSuCDfP/+huBeGRy02JKOPD7Rs7u05Lt91H2rZLPbE5FJvrGVzl90i6f6Wzf69cXn26ZdbNt4heqwtRF4sGxmRjYzIjTeim0ZOpJETGX8nuimPiJRHRM5F36g0RKQhcmNUIpvE4LAkBodlIH5MCL/Hwigaf5n5ndksj+47YXWykRHKX5n5378u0nV0zm4aOeHaF8EXE2XU6d/spjwiXA7WWcussO3HaWcdkZtjwbwws8DbZ56yGvfRX61XgqeiD+UbLsrbuChf46D869go34h6nwVveg/K3S0fyt0tL8rZLR/K3S0fyt0tH6parzD5R1J1tELNXS+YeRQqf+3foIlATebrQROBmqg8EFrHjyrNL5p5FEo/JVUrVN8HX6t2qFfOL6h2qAOpomqH6s/nVTvUR5cOq3Yo/djvaIcCaIcCaIcCaIcCaIfC86fXRQF03pnNAphjZ4FCEMAcOwsUggDm2FmgEAQwx64/P72lKcwsAJhjFwaFIWz+08D3cgb+A4wPCzUpfi77AAAAAElFTkSuQmCC) 100% var(--row)/600% 200% no-repeat}
+.rageTicks .lit:after,.roseScatter em{background-position:var(--mark) var(--row)}
+.roseScatter,.mealSteam{position:absolute;inset:0;pointer-events:none;display:none}
+.roseScatter em,.mealSteam em{position:absolute;left:14%;top:30%;width:8px}
+.mealSteam em{top:29%;left:24%;height:10px;width:5px;background:#ffefd5;clip-path:polygon(50% 0,95% 0,55% 45%,100% 70%,50% 100%,0 100%,44% 70%,0 40%)}
+.roseScatter em:nth-child(2),.mealSteam em:nth-child(2){left:46%;animation-delay:-.32s}
+.roseScatter em:last-child,.mealSteam em:last-child{left:73%;animation-delay:-.18s}
+.meterSleep{position:absolute;top:-1px;left:0;font:bold 11px system-ui;color:#e5c2ff;text-shadow:1px 1px #221734}
+#abilityPage .rageMeter{margin:8px 0}
+@container (width < 355px){.meterHead{font-size:11px;column-gap:4px}.meterArt{width:30px;height:30px}}
+@container (width < 285px){.meterHead{font-size:10px;column-gap:3px}.meterHead span{order:3}.rageTicks i:nth-child(5n):not(:last-child){margin-right:2px}}
+@media(max-height:450px),(max-width:480px){.rageMeter{margin:2px 0;min-height:37px;gap:4px;padding:2px 4px}.meterArt{width:29px;height:29px}.rageTicks{margin-top:2px}.rageTicks i:after{max-width:11px}}
+@media(prefers-reduced-motion:no-preference){
+ .rageMeter.gained:not(.appetite) .lit:after{animation:petalGlint .5s ease-out}
+ .rageMeter.gained.appetite .lit:after{animation:grainBounce .39s ease-out}
+ .rageMeter.gained .lit:nth-child(2n):after{animation-delay:60ms}
+ .fullRage .roseScatter,.lunch .mealSteam{display:block}
+ .roseScatter em{animation:petalDrift 2.2s infinite ease-in-out}
+ .mealSteam em{animation:riceSteam .62s infinite ease-out}
+ .meterSleep{animation:doze 1s infinite alternate ease-in-out}
+ .fullRage .meterArt{animation:roseAura 1.3s infinite alternate}
+}
+@keyframes petalGlint{35%{filter:brightness(1.9) drop-shadow(0 0 2px #ff9ec4)}}
+@keyframes grainBounce{40%{transform:translateY(-3px)}70%{transform:translateY(1px)}}
+@keyframes petalDrift{0%{opacity:0}22%{opacity:1}65%{transform:translate(5px,-10px) rotate(105deg)}100%{opacity:0;transform:translate(-4px,8px) rotate(235deg)}}
+@keyframes riceSteam{0%{opacity:0}30%{opacity:.95}100%{opacity:0;transform:translate(2px,-10px)}}
+@keyframes doze{to{transform:translateY(-3px)}}
+@keyframes roseAura{to{filter:drop-shadow(0 0 3px #ff455a)}}
 @keyframes rageGlow{from{box-shadow:0 0 2px #ef304b}to{box-shadow:0 0 10px #ff9b35}}
-#abilityPage .rageMeter{margin:9px 0}
-@media(max-height:450px),(max-width:480px){.rageMeter{font-size:11px;margin:2px 0;padding:1px 4px 3px}.rageTicks{margin-top:1px}.rageTicks i{height:5px}}
-.appetite .rageTicks .lit{background:var(--rose)}
-.appetite b{color:#ffda85}
 .napIcon{position:absolute;right:1px;top:1px;background:#271647;color:#ffdd88;padding:1px 3px;font-size:12px;border-radius:4px}
 #panel .sleepRisk{border:2px solid #c09aff;background:linear-gradient(#553982,#251939);color:#fff2ff}
 #panel .sleepRisk small{color:#ecdfff}
@@ -2138,7 +2170,7 @@ async function releaseArc(k){
 }
 
 function partyGauge(i){
- const value=i===0?resolveNow():i===1?b.rage:i===3?arcNow():b.hunger
+ const value=i===0?resolveNow():i===1?b.rage:i===3?arcNow():shownHunger()
  const name=['Resolve','Rage','Hunger','Instability'][i],short=['Res','Rage','Hng','Arc'][i]
  const fill=i===3?arcColors[arcStage(value)]:i===0?oathColor(value):i===1?['#ffadc7','#ff819e','#ff426c','#f02839','#fb2346'][rageStage(value)]:
   value<10?'#ffdc66':value<15?'#ffac38':value<20?'#ff7145':'#ff3642'
@@ -2205,11 +2237,26 @@ function hungerHint(k,h=b.hunger){
  const {cost,after,coma}=hungerPreview(k,h)
  return (cost>0?'+':'')+cost+' → '+after+'/20'+(coma?' · 💤 Sleep':'')
 }
+// Keep the turn-end Hunger rules intact. During the hit animation only, show
+// the confirmed result on both meters, before the next hero takes the panel.
+function shownHunger(){return fx?.mealMeter?.after??b.hunger}
+function signatureMeter(rice,value,stage,state,detail,extra){
+ const title=rice?'HUNGER':value===20?'ENRAGED':'RAGE'
+ const label=rice?'Keanu’s Hunger':'Lily’s Rage'
+ const motes='<em></em>'.repeat(3)
+ const effect=rice?(value===20?'<span class=meterSleep>Zzz</span>':'<span class=mealSteam>'+motes+'</span>'):
+  value===20?'<span class=roseScatter>'+motes+'</span>':''
+ const ticks=Array.from({length:20},(_,j)=>j<value?'<i class=lit></i>':'<i></i>').join('')
+ return '<div class="rageMeter'+extra+'" style="--art:'+stage*25+'%;--mark:'+stage*20+'%" role="meter" aria-label="'+label+'" aria-valuemin="0" aria-valuemax="20" aria-valuenow="'+value+'" aria-valuetext="'+value+' of 20, '+state+', '+detail+'">'+
+  '<div aria-hidden="true" class=meterArt>'+effect+'</div><div class=meterData><div class=meterHead><strong>'+title+' '+value+'/20</strong>'+
+  (title==='ENRAGED'?'':'<span>'+state+'</span>')+'<b>'+detail+'</b></div><div class=rageTicks>'+ticks+'</div></div></div>'
+}
 function hungerMeter(h,live=true){
- const rest=live?b.rest:0,stage=h===20?4:Math.floor(h/5)
+ const stage=Math.floor(h/5),rest=live&&h<20?b.rest:0,action=live&&fx?.mealMeter
  const state=['Satisfied','Peckish','Hungry','Starving','Food Coma'][stage]
- const tint=['#79efaf','#ffe67c','#ff9b50','#ff585e','#cb9bff'][stage]
- return '<div class="rageMeter appetite'+(stage===3?' fullRage':'')+'" style="--rose:'+tint+'" role=meter aria-label="Hunger" aria-valuemin=0 aria-valuemax=20 aria-valuenow="'+h+'"><div><strong>HUNGER '+h+'/20</strong><span>'+state+'</span><b>'+(rest?'Well Rested ×'+rest:h===20?'💤 1 turn':'')+'</b></div><div class=rageTicks>'+Array.from({length:20},(_,j)=>j<h?'<i class=lit></i>':'<i></i>').join('')+'</div></div>'
+ const detail=h===20?'Sleep · 1 turn':rest?'Well Rested ×'+rest:(20-h)+(h===19?' pt':' pts')+' to sleep'
+ return signatureMeter(true,h,stage,state,detail,' appetite'+(h===20?' coma':rest?' rested':stage===3?' starving':'')+
+  (action?.lunch?' lunch':action?.after>b.hunger?' gained':''))
 }
 function clearAppetite(){
  Object.assign(b,{hunger:0,nap:0,rest:0,restUsed:false,napStart:null,wakeStart:null})
@@ -2409,6 +2456,10 @@ async function resolveAction(ms,beat,damage,apply){
  const action=fx,unit=b.units[b.index]
  await sleep(Math.max(0,action.t+ms*beat-performance.now()))
  if(apply)apply()
+ if(action.i===2){
+  const k=action.basic?-1-action.type:action.k
+  action.mealMeter={after:hungerPreview(k,b.hunger).after,lunch:k===1}
+ }
  if(damage||apply){
   unit.hp=Math.max(0,unit.hp-damage)
   if(!unit.hp){unit.slayer=action.i;unit.dropChance=dropRate(action.i)}
@@ -2447,8 +2498,8 @@ function criticalDamage(i,d,r=currentRage()){
  return Math.round(d*(i===1&&r===rageLimit&&talent(1,6)?165:150)/100)
 }
 function rageMeter(r){
- const stage=rageStage(r),full=r===rageLimit
- return '<div class="rageMeter'+(full?' fullRage':'')+'" style="--rose:'+rageColors[stage]+'" role="meter" aria-label="Lily’s Rage" aria-valuemin="0" aria-valuemax="20" aria-valuenow="'+r+'" aria-valuetext="'+r+' of 20, '+rageNames[stage]+', Attack +'+ragePercent(r)+'%"><div><strong>'+(full?'ENRAGED':'RAGE')+' '+r+'/20</strong><span>'+(full?'':rageNames[stage])+'</span><b>ATK +'+ragePercent(r)+'%</b></div><div class=rageTicks>'+Array.from({length:rageLimit},(_,j)=>j<r?'<i class=lit></i>':'<i></i>').join('')+'</div></div>'
+ const stage=rageStage(r),gain=mode==='fight'&&b?.rageFlash&&performance.now()-b.rageFlash.start<500
+ return signatureMeter(false,r,stage,rageNames[stage],'ATK +'+ragePercent(r)+'%',(r===rageLimit?' fullRage':'')+(gain?' gained':''))
 }
 function paintRageGain(g,t){
  const flash=b.rageFlash
@@ -3147,7 +3198,7 @@ function cancelMoveHold(){
  heldMove=null
 }
 function combatResourceMeter(i){
- return i===1?rageMeter(b.rage):i===2?hungerMeter(b.hunger):i===3?arcMeter():''
+ return i===1?rageMeter(b.rage):i===2?hungerMeter(shownHunger()):i===3?arcMeter():''
 }
 function startMoveHold(e,k){
  if(supportPreview||busy||mode!=='fight'||statusUI.active()||e.button!==0||e.isPrimary===false)return

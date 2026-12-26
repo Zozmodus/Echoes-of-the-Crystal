@@ -124,7 +124,7 @@ Test Wolfheart with Judgment, Guardian’s Promise with party barriers, Bloodsta
 
 At maximum Resolve, give Oathkeeper blue and gold spectral flames, Brass Bulwark bronze and amber sparks, Moonsteel Aegis silver-blue moonlight and Starforged Bastion gold stars and crystal fragments. Explore spectral thorns for Thornwall, black and violet energy for Eclipse and white and gold angelic light for Guardian's Promise.
 
-Wolf, Lily, Keanu and Ermagerd have miniature party meters and larger active meters. Explore rose petals for Lily, rice grains for Keanu and green leaves for Suspense alongside Ermagerd’s violet runes. Keep the shared tap controls and numerical labels while using each hero's own thresholds and rules.
+Wolf, Lily, Keanu and Ermagerd have miniature party meters and larger active meters. Lily’s large meter uses rose petals and a blooming rose. Keanu’s uses rice grains and an emptying bowl. Both respect reduced motion. Explore green leaves for Suspense alongside Ermagerd’s violet runes. Keep the shared tap controls and numerical labels while using each hero's own thresholds and rules.
 
 ### Ermagerd · Arcane Instability
 
