@@ -402,6 +402,19 @@ html:not(.isWide) .cards img{height:clamp(34px,12vw,63px);object-fit:contain} .s
  #panel .actionList .refreshed{animation:skillReturn 900ms ease-out 1}
  @keyframes skillReturn{0%,100%{box-shadow:none}35%{box-shadow:inset 0 0 13px #ffc45678,inset 0 0 0 1px #ffe5a1}}
 }
+.arcMeter{margin:4px 0;padding:4px 6px;background:#151329;border-left:3px solid var(--ink);border-radius:4px;font:600 12px/1.35 system-ui;color:#e5dffa}
+.arcMeter>div:not([role=meter]){display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 4px}
+.arcMeter strong{color:#ffdc9b}
+.arcMeter .plates{margin:2px 0}
+.arcMeter .plates i,.partyGauge.runes .plates i{clip-path:polygon(50% 0,100% 40%,50% 100%,0 40%)}
+.arcMeter .plates i:not(.lit),.partyGauge.runes i:not(.lit){background:#4c416c}
+#panel .releases button{border-left:3px solid #d891ff}
+#panel .releases button:last-child{border-left-color:#76eedb}
+@container (width < 103px){.partyGauge.runes .longName{display:none}.partyGauge.runes .shortName{display:inline}}
+@container (width < 58px){.partyGauge.runes .shortName{display:none}}
+@media(max-height:465px),(max-width:480px){.arcMeter{font-size:11px;line-height:1.2;padding:2px 4px}.arcMeter .plates i{height:6px}}
+@media(prefers-reduced-motion:no-preference){.overloaded .plates{animation:arcPulse .82s ease-in-out infinite alternate}}
+@keyframes arcPulse{from{filter:brightness(.93)}to{filter:brightness(1.5);box-shadow:0 0 7px #fc265d}}
 </style>
 
 <main><header><span class=brand>✦ Sections of the Crystal</span><div class=tools><button class=mini id=sound onclick="music()">Sound off</button><button class=mini id=expand onclick="toggleWide()"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>Fullscreen</span></button></div></header><div id=stage><canvas width=720 height=450 id=c></canvas><div id=caption></div></div><section id=panel>Gathering the party…</section><nav id=nav></nav><div id=log aria-live=polite></div><div id=supportDialog role=dialog aria-modal=true aria-labelledby=spiritName hidden></div><div id=heroStatus hidden role=dialog aria-modal=true aria-label="Character status"><div id=abilityPage hidden></div><div id=statusPage><canvas id=statusCanvas width=1200 height=700></canvas><canvas id=statusTall width=640 height=1490></canvas><div id=tallKeys></div><div id=statusKeys></div></div></div><div id=notice role=status></div><div id="worldUI"></div></main>
@@ -1579,7 +1592,7 @@ function randomPack(){
 }
 function storyStart(){line=0;fx=null;go('talk')}
 function backFromBattle(){
- if(b){resetCooldowns();clearAppetite();resetOath();b.rage=0;b.rageFlash=null}
+ if(b){resetCooldowns();clearAppetite();resetOath();resetArc();b.rage=0;b.rageFlash=null}
  const test=b?.kind==='test';simulated=0;training=false
  if(test)return lab()
  s.grace=8;save();roam()
@@ -1620,6 +1633,7 @@ async function receiveStrike(source,targets,magic,redirected=false){
   if(j===0)hitWolf=true
   if(z>0)gains+=j===0?2:1+(dmg>=before&&b.hp[j]>0?5:0)
   if(j===2&&!b.hp[j])clearAppetite()
+  if(j===3&&!b.hp[3])resetArc()
  }
  if(!b.hp[0]){const left=b.bastion;resetOath();b.bastion=left;render();return}
  const earned=Math.min(6-b.absorbedPoints,gains)
@@ -1705,7 +1719,7 @@ function startWild(ids,kind='wild'){
  training=kind==='test'
  let j=bestiary[ids[0]][10]
  b={j,kind,ids,cmd:'main',stock:training?[5,3,2]:s.bag.slice(),block:names.map(()=>false),hp:names.map((_,i)=>cap(i)),sh:names.map((_,i)=>(talent(0,18)?12:0)+(i===0&&talent(0,6)?22:0)+(i===0&&talent(0,8)?8:0)+(i===2&&talent(2,7)?10:0)),r:1,i:0,rage:0,hunger:0,nap:0,rest:0,restUsed:false,napStart:null,wakeStart:null,regen:names.map(()=>0),picking:false,ward:0,guard:false,msg:training?'Practice · no rewards':'Choose an action.',index:0}
- resetCooldowns();resetOath();b.units=ids.map((id,index)=>({id,index,hp:bestiary[id][2],dot:[0,0]}))
+ resetCooldowns();resetOath();resetArc();b.units=ids.map((id,index)=>({id,index,hp:bestiary[id][2],dot:[0,0]}))
  Object.defineProperties(b,{life:{get(){return this.units[this.index].hp},set(v){this.units[this.index].hp=v}},dot:{get(){return this.units[this.index].dot}}})
  b.i=beginRound();busy=false;fx=null;go('fight')
 }
@@ -1723,7 +1737,7 @@ function outcome(win){
 }
 function finish(win){
  if(b.finished)return
- b.finished=true;resetCooldowns();resetOath();b.rage=0;b.rageFlash=null
+ b.finished=true;resetCooldowns();resetOath();resetArc();b.rage=0;b.rageFlash=null
  busy=false;fx=null
  if(win&&!training){
  let old=level(),sum=k=>b.ids.reduce((n,id)=>n+bestiary[id][k],0)
@@ -1749,13 +1763,16 @@ async function advanceTurn(i,used=-1,missed=false){
  if(!b.life)aim(b.units.findIndex(o=>o.hp))
  let next=b.order.slice(b.order.indexOf(i)+1).find(j=>b.hp[j])??-1
  if(next<0){
- let chosen=b.index
+ let chosen=b.index,chargedTypes=new Set()
  for(let unit of b.units){
  if(!unit.hp)continue
  aim(unit.index)
  if(unit.id===8&&b.r%3===0){b.msg=b.dot[0]?'Burn broke Vesper’s rewind!':'Vesper rewinds time · +100 HP';if(!b.dot[0])b.life=Math.min(currentEnemy()[2],b.life+100);render();await sleep(850)}
  let dot=0;b.ticking=b.dot.slice();b.dot.forEach((x,a)=>{if(x){b.dot[a]--;dot+=tickBase(a)}})
- if(dot){dot=spellDamage(3,dot);b.life=Math.max(0,b.life-dot);if(!b.life)unit.slayer=3;b.msg='Lingering magic · −'+dot;render();await sleep(460)}
+ if(dot){
+  dot=spellDamage(3,dot);strikeFoe(unit,dot,3)
+  b.ticking.forEach((active,a)=>{if(active&&!chargedTypes.has(a)){chargedTypes.add(a);changeArc(1)}})
+  b.msg='Lingering magic · −'+dot;render();await sleep(460)}
  b.ticking=null
  if(!b.life)continue
  if(!b.hp.some(Boolean))return finish(false)
@@ -1777,6 +1794,7 @@ async function advanceTurn(i,used=-1,missed=false){
  })
  if(blooms.length){b.msg='Spring Howl · '+blooms.map(({j,gain})=>names[j]+' +'+gain).join(' · ');b.bloom={start:performance.now(),blooms};tone(660);render();await sleep(780);b.bloom=null}
  await endHungerRound()
+ b.meditation=Math.max(0,b.meditation-1)
  b.reprised=false;b.absorbedPoints=0;b.bastion=Math.max(0,b.bastion-1);b.block.fill(false);b.ward=Math.max(0,b.ward-1);b.guard=false;b.r++;next=beginRound()
  }
  if(next===2&&b.nap){
@@ -2012,6 +2030,10 @@ const initialStats=[[21,24,9,10,16,10],[18,10,24,7,10,21],[17,13,16,17,12,15],[7
 function attribute(i,j,id=s.ally[i],rage=currentRage(),rank=shieldRank()){
  const growth=(level()-1)
  const value=initialStats[i][j]+(i===0?wolfShields[rank].stats[j]:0)+(spiritsData[id]?.stats[j]||0)+(j===0||j===3?power(i):growth)
+ if(i===3&&mode==='fight'&&b){
+  if(j===3)return Math.round(value*(40+arcNow())/40)
+  if(j===4)return Math.round(value*(100-arcPenalty(arcNow())+(b.meditation?20:0))/100)
+ }
  if(i===2&&mode==='fight'&&b?.rest)return Math.round(value*1.2)
  return i===1&&j===0?Math.round(value*(100+ragePercent(rage))/100):value
 }
@@ -2034,14 +2056,95 @@ function skillPower(i,k,rage=currentRage()){
  return attribute(i,i<2||i===4&&k===1?0:3,s.ally[i],rage)-15
 }
 const btn=(t,fn,cl='',off=false)=>'<button class="'+cl+'" onclick="'+fn+'" '+(off?'disabled':'')+'>'+t+'</button>',bar=(n,m)=>'<div class=bar><div style="width:'+100*n/m+'%"></div></div>',pic=i=>'<img class=portrait src="'+faces[i]+'">',go=m=>{if(m==='home'){lab();return}root.classList.remove('explore');mode=m;render()},start=()=>{line=0;go('talk')},next=()=>{if(++line<talks[s.chapter].length)render();else if(s.chapter===3){s.won=true;save();roam();toast('Chapter complete · All forty aboard')}else battle(s.chapter)}
+// Instability belongs to this battle, while Burn and Blight belong to individual foes.
+const arcNames=['Stable','Charged','Unstable','Critical','Overloaded']
+const arcColors=['#91baff','#bc87ff','#df68ff','#ff8655','#ff385f']
+const arcReleases=['Cataclysm','Arcane Discharge','Meditation']
+const arcStage=n=>Math.floor(n/5)
+const arcNow=()=>mode==='fight'&&b?b.instability||0:0
+const arcPenalty=n=>[0,0,5,15,20][arcStage(n)]
+const arcDelta=k=>[0,-5,-3,4,6,7][k+3]??0
+const arcClamp=n=>Math.max(0,Math.min(20,n))
+const mustRelease=()=>arcNow()===20&&b.i===3&&b.hp[3]>0
+function resetArc(){Object.assign(b,{instability:0,meditation:0,arcFx:null,arcFlash:null})}
+function changeArc(delta){
+ if(!b.hp[3])return
+ const old=b.instability
+ b.instability=arcClamp(old+delta)
+ if(b.instability>old)b.arcFlash=performance.now()
+ if(old<20&&b.instability===20){tone(415);tone(622,.09);tone(831,.18)}
+}
+function arcEffects(k){
+ return [0,1].filter(a=>b.units.some(o=>o.hp&&(o.dot[a]||o.index===b.index&&k===2*a)))
+}
+function arcHint(k){
+ const n=arcNow(),after=arcClamp(n+arcDelta(k)),ticks=arcEffects(k).length
+ return n+' → '+after+(after===20?' ⚠ Overload':after+ticks>=20?' ⚠ Ticks may overload':'')
+}
+function arcMeter(){
+ const n=arcNow(),stage=arcStage(n),effects=arcEffects(),def=(b.meditation?20:0)-arcPenalty(n)
+ return '<div class="arcMeter'+(n===20?' overloaded':'')+'" style="--ink:'+arcColors[stage]+'">'+
+ '<div><strong>Instability '+n+'/20 · '+arcNames[stage]+'</strong> <span>MATK +'+n*2.5+'% · MDEF '+(def>0?'+':'')+def+'%</span></div>'+
+ '<div role="meter" aria-label="Arcane Instability" aria-valuemin="0" aria-valuemax="20" aria-valuenow="'+n+'">'+plates(n,arcColors[stage])+'</div>'+'<div>'+(effects.length?(b.units.length>1?'Field · ':'')+effects.map(a=>a?'Blight':'Burn').join(' + ')+' · up to +'+effects.length+' per round':'No active effects')+
+ (b.meditation?' · Meditation ×'+b.meditation:'')+(n===20?' · Release required':n+effects.length>=20?' · ⚠ Ticks may overload':'')+'</div></div>'
+}
+function arcGuide(){
+ return '<p>Every point adds 2.5% Magic Attack to spells and lingering damage. Attack removes 3 points even on a miss. Defend removes 5. Items have no cost in Instability.</p>'+
+ '<p>Cinder Ink +4 · Dark Star +6 · Slow Eclipse +7. Burn and Blight each add 1 when they tick, once per type across all foes each round. The meter resets on knockout or battle end.</p>'+
+ guideTable(['State','Points','Magic Defense'],arcNames.map((name,j)=>[name,j===4?'20':(j*5)+'–'+(j*5+4),j<2?'Normal':'−'+arcPenalty(j*5)+'%']))+
+ '<p>At 20, choose a release on your next turn. It uses one turn and advances cooldowns. Releases cannot crit. Power is calculated before the meter empties. Surviving effects can start charging it again.</p>'+
+ '<p><strong>Cataclysm</strong> hits all foes for 140% of an unburned Dark Star and grants at least two rounds of Burn and Blight. Lose 20% of max HP, leaving at least 1 HP.</p>'+
+ '<p><strong>Arcane Discharge</strong> hits one foe for 110% of an unburned Dark Star plus an extra tick of its active effects. No recoil, duration loss or extra Instability.</p>'+
+ '<p><strong>Meditation</strong> restores 15% of max HP and grants +20% Magic Defense for two enemy phases. Choose it before heavy magic.</p>'
+}
+function releaseValues(){
+ // Use the live Magic Attack stat but exclude the target’s Burn bonus.
+ const base=abilityValues(3,1,false).d
+ const extra=spellDamage(3,b.dot.reduce((v,n,k)=>v+(n?tickBase(k):0),0))
+ return {blast:Math.round(base*1.4),recoil:Math.min(b.hp[3]-1,Math.round(cap(3)*.20)),
+  shot:Math.round(base*1.1)+extra,extra,heal:Math.min(cap(3)-b.hp[3],Math.round(cap(3)*.15))}
+}
+function releaseMenu(){
+ const v=releaseValues()
+ const info=['All foes · '+v.blast+' each · Burn + Blight ≥2 rounds · −'+v.recoil+' HP',
+ currentEnemy()[0]+' · '+v.shot+' total · '+(v.extra?'includes '+v.extra+' from effects':'no effects')+' · No recoil',
+ 'Self · '+(v.heal?'+'+v.heal+' HP':'Full HP')+' · +20% MDEF for 2 rounds']
+ return '<div class="actionList releases">'+arcReleases.map((name,k)=>btn(name+'<small>'+info[k]+'</small>','releaseArc('+k+')','',busy)).join('')+'</div>'
+}
+async function releaseArc(k){
+ if(!mustRelease()||busy||supportPreview||statusUI.active()||![0,1,2].includes(k)||!b.life||b.picking)return
+ const v=releaseValues(),t=performance.now(),ms=[2640,2200,1960][k],targets=b.units.filter(o=>o.hp&&(!k||o.index===b.index))
+ busy=true;cancelMoveHold();b.cmd='main';$('panel').scrollTop=0
+ b.arcFx={k,t,ms,targets:targets.map(o=>o.index),dots:b.dot.slice(),v}
+ b.msg='Ermagerd · '+arcReleases[k]
+ spellSound([2,1,0][k]);render()
+ await sleep(Math.max(0,t+ms*.56-performance.now()))
+ if(k===0){
+  for(const o of targets){
+   strikeFoe(o,v.blast,3)
+   if(o.hp)o.dot.forEach((n,a)=>o.dot[a]=Math.max(n,2))
+  }
+  b.hp[3]-=v.recoil;b.msg+=' · '+v.blast+' each · Recoil '+v.recoil+' HP'
+ }else if(k===1){
+  strikeFoe(targets[0],v.shot,3);b.msg+=' · '+v.shot+' damage'
+ }else{
+  heal(3,v.heal);b.meditation=2;b.msg+=' · +'+v.heal+' HP · Magic Defense +20%'
+ }
+ b.instability=0;b.arcFlash=null
+ tone([98,247,523][k]);render()
+ await sleep(Math.max(0,t+ms-performance.now()))
+ b.arcFx=null
+ await advanceTurn(3)
+}
+
 function partyGauge(i){
- const value=i===0?resolveNow():i===1?b.rage:b.hunger
- const name=['Resolve','Rage','Hunger'][i],short=['Res','Rage','Hng'][i]
- const fill=i===0?oathColor(value):i===1?['#ffadc7','#ff819e','#ff426c','#f02839','#fb2346'][rageStage(value)]:
+ const value=i===0?resolveNow():i===1?b.rage:i===3?arcNow():b.hunger
+ const name=['Resolve','Rage','Hunger','Instability'][i],short=['Res','Rage','Hng','Arc'][i]
+ const fill=i===3?arcColors[arcStage(value)]:i===0?oathColor(value):i===1?['#ffadc7','#ff819e','#ff426c','#f02839','#fb2346'][rageStage(value)]:
   value<10?'#ffdc66':value<15?'#ffac38':value<20?'#ff7145':'#ff3642'
- const ink=i===0?'#ffda87':i===1?'#ff9db9':value>=15?'#ff9677':fill
- const flash=i===1&&b.rageFlash&&performance.now()-b.rageFlash.start<420||i===2&&b.nap&&performance.now()-b.napStart<420
- const state=i===1&&value===20?' maxRage':i===2&&b.nap?' asleep':''
+ const ink=i===3?(value>=15?'#ff9eab':'#dcbfff'):i===0?'#ffda87':i===1?'#ff9db9':value>=15?'#ff9677':fill
+ const flash=i===3&&b.arcFlash!=null&&performance.now()-b.arcFlash<420||i===1&&b.rageFlash&&performance.now()-b.rageFlash.start<420||i===2&&b.nap&&performance.now()-b.napStart<420
+ const state=i===3?(value===20?" runes overloaded":" runes"):i===1&&value===20?' maxRage':i===2&&b.nap?' asleep':''
  return '<button type="button" class="partyGauge'+state+(flash?' gain':'')+'" aria-label="'+names[i]+' · '+name+' '+value+' of 20 · Inspect" style="--ink:'+ink+'" onclick="inspectGauge('+i+')" '+(busy?'disabled':'')+'>'+
   '<span class=longName>'+name+' </span><span class=shortName>'+short+' </span>'+value+'/20'+plates(value,fill)+'</button>'
 }
@@ -2051,7 +2154,7 @@ function cards(fight=false){
   if(!fight)return btn(face+'<small>'+s.sp[i]+' SP</small>','sel='+i+';render()',i===sel?'on':'')
   const badges=(i===2&&(b.nap||b.rest)?'<span class=napIcon>'+(b.nap?'Zzz':'✦ '+b.rest)+'</span>':'')+(b.block[i]?'<span class=blocked>½</span>':'')+(b.regen[i]?'<span class=sprout>✿ '+b.regen[i]+'</span>':'')
   const health=bar(b.hp[i],cap(i))+'<small>'+b.hp[i]+(b.sh[i]?'<span style="color:#87edff"> +'+b.sh[i]+'</span>':'')+'</small>'
-  return '<div class=partySlot>'+btn(badges+face+health,'openStatus('+i+')','heroCard'+(i===b.i?' on':''),busy)+(i<3?partyGauge(i):'')+'</div>'
+  return '<div class=partySlot>'+btn(badges+face+health,'openStatus('+i+')','heroCard'+(i===b.i?' on':''),busy)+(i<4?partyGauge(i):'')+'</div>'
  }).join('')+'</div>'
 }
 function render(){if(mode==='world')return
@@ -2167,8 +2270,8 @@ function partyDamageRange(){
  const low=Math.min(...hits),high=Math.max(...hits)
  return low===high?String(low):low+'–'+high
 }
-function openCmd(cmd){if(supportPreview||busy||mode!=='fight')return;b.cmd=cmd;b.picking=false;$('panel').scrollTop=0;render()}
-function chooseItem(n){if(!busy&&b.stock[n]){b.item=n;openCmd('target')}}
+function openCmd(cmd){if(mustRelease()||supportPreview||busy||mode!=='fight')return;b.cmd=cmd;b.picking=false;$('panel').scrollTop=0;render()}
+function chooseItem(n){if(!mustRelease()&&!busy&&b.stock[n]){b.item=n;openCmd('target')}}
 function itemOK(n,j){return n===2?b.hp[j]===0:b.hp[j]>0&&b.hp[j]<cap(j)}
 const oathGlyph=[257,387,455,511,511,254,108,56,16]
 const oathColor=r=>['#4686ca','#3882f8','#71cdff','#72ceff','#ffca55'][Math.floor(r/5)]
@@ -2190,13 +2293,13 @@ function oathInfo(){
 }
 function inspectResolve(){inspectGauge(0)}
 function inspectGauge(i){
- if(![0,1,2].includes(i))return
+ if(![0,1,2,3].includes(i))return
  if(mode!=='fight'||busy||supportPreview||statusUI.active())return
  cancelMoveHold()
  supportPreview={readOnly:true,focus:document.activeElement}
  const box=$('supportDialog')
- const title=['Wolf · Resolve','Lily · Rage','Keanu · Hunger'][i]
- const info=i===0?oathInfo()+'<p>Oath Unbroken unlocks Last Bastion and Judgment of the Pack.</p>':
+ const title=['Wolf · Resolve','Lily · Rage','Keanu · Hunger','Ermagerd · Arcane Instability'][i]
+ const info=i===3?arcMeter()+arcGuide():i===0?oathInfo()+'<p>Oath Unbroken unlocks Last Bastion and Judgment of the Pack.</p>':
   i===1?rageMeter(b.rage)+'<p>Each point adds 2.5% Attack, up to +50%. Only missed attacks and abilities build Rage. It resets after battle.</p>'+
    (b.rage===rageLimit?'<p>Maximum Rage reached.</p>':'<p>Next miss · Attack +'+rageGain(-1,b.rage)+skills[1].map(([name],k)=>k===2&&!has(1,2)?'':' · '+name+' +'+rageGain(k,b.rage)).join('')+'</p>'):
   hungerMeter(b.hunger)+'<p>At 20 Hunger, Keanu sleeps through his next turn. He wakes at zero Hunger with +20% to all six stats for two turns.</p>'+
@@ -2253,17 +2356,18 @@ function combat(){
  return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+'<div class=line>'+note+'</div><div class=actionList>'+skills[i].map(([n,d],k)=>{
  const a=abilityValues(i,k)
  const text=a.locked?'Locked · 2 SP':i===2?(k===1?'Heal '+a.v+' / '+a.selfHeal:a.d+' dmg')+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit':i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?' · Taunt':''):a.v?'Heal all '+a.v:a.protection?'Shield all '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−40% magic · '+a.rounds+' rounds'
- return moveButton(k,'<span>'+moveInfo(i,k)[0]+cooldownBadge(i,k)+'</span><small>'+text+(i===0&&!a.locked?' · '+oathHint(k):'')+'</small>','act('+k+')',a.locked)
+ return moveButton(k,'<span>'+moveInfo(i,k)[0]+cooldownBadge(i,k)+'</span><small>'+text+(i===0&&!a.locked?' · '+oathHint(k):i===3&&!a.locked?' · '+arcHint(k):'')+'</small>','act('+k+')',a.locked)
  }).join('')+oathButtons()+'</div><small class=baseNote>Hourglass counts your turns. Hold to inspect.</small>'
  }
  let a=target();if(b.hp.some(Boolean))while(!b.hp[a])a=(a+1)%5
  const warning=b.ids[b.index]===8&&b.r%3===0?' · '+(b.dot[0]?'Rewind blocked':'Burn stops rewind'):''
  let range=partyDamageRange()
  let forecast=aoe()?'Magic · '+range+' to all':'Strike · '+incoming(a)+' → '+names[a]
- return '<label class=forecast>Round '+b.r+' · '+forecast+(b.bastion?' · Bastion ×'+b.bastion:'')+warning+'</label>'+cards(true)+'<div class=box id=info>'+b.msg+'</div><div class=row><b>'+names[i]+(i===0?' · Barrier '+b.sh[0]+'/'+barrierCap(0):'')+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+'<div class=commands>'+
- moveButton(-1,'Attack<small>'+attackValue(i,b.dot[0])+' dmg · '+accuracy(i)+'%'+(i===0?'<br>'+oathHint(-1):i===2?'<br>'+hungerHint(-1):'')+'</small>','common(0)')+btn('Ability<small>'+jobs[i]+'</small>',"openCmd('ability')",'gold',busy)+moveButton(-2,'Defend<small>Half damage'+(i===0?'<br>'+oathHint(-2):i===2?' · '+hungerHint(-2):' this round')+'</small>','common(1)')+btn('Use Items<small>'+b.stock.reduce((a,x)=>a+x,0)+' remaining'+(i===2?' · '+hungerHint(-3):'')+'</small>',"openCmd('items')",'',busy)+btn('Escape',"openCmd('escape')",'',busy)+'</div>'
+ return '<label class=forecast>Round '+b.r+' · '+forecast+(b.bastion?' · Bastion ×'+b.bastion:'')+warning+'</label>'+cards(true)+'<div class=box id=info>'+b.msg+'</div><div class=row><b>'+names[i]+(i===0?' · Barrier '+b.sh[0]+'/'+barrierCap(0):'')+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+(mustRelease()?releaseMenu():'<div class=commands>'+
+ moveButton(-1,'Attack<small>'+attackValue(i,b.dot[0])+' dmg · '+accuracy(i)+'%'+(i===0?'<br>'+oathHint(-1):i===2?'<br>'+hungerHint(-1):i===3?'<br>'+arcHint(-1):'')+'</small>','common(0)')+btn('Ability<small>'+jobs[i]+'</small>',"openCmd('ability')",'gold',busy)+moveButton(-2,'Defend<small>Half damage'+(i===0?'<br>'+oathHint(-2):i===2?' · '+hungerHint(-2):i===3?'<br>'+arcHint(-2):' this round')+'</small>','common(1)')+btn('Use Items<small>'+b.stock.reduce((a,x)=>a+x,0)+' remaining'+(i===2?' · '+hungerHint(-3):i===3?' · '+arcHint(-3):'')+'</small>',"openCmd('items')",'',busy)+btn('Escape',"openCmd('escape')",'',busy)+'</div>')
 }
 async function common(type,ally){
+ if(mustRelease())return
  if(supportPreview||statusUI.active()||busy||mode!=='fight'||b.i===2&&b.nap||b.picking)return
  if(![0,1,2].includes(type))return
  let i=b.i,d=0,msg='',n=b.item,vitality
@@ -2290,6 +2394,7 @@ async function common(type,ally){
  render();await resolveAction(cmdTime(i,type),cmdBeat(i,type),d,()=>{
   if(type===2){if(ally===2&&!b.hp[2])clearAppetite();b.hp[ally]=vitality}
   if(i===2&&type===0&&talent(2,8))heal(i,6)
+  if(i===3)changeArc(arcDelta(-1-type))
   if(i===1&&type===0&&msg==='Miss')lilyMiss(-1)
   if(i===0&&type!==2)earnResolve(type?3:1)
   if(i===0&&type===0&&talent(0,0))shield(0,4)
@@ -2405,6 +2510,7 @@ function abilityValues(i,k,live=mode==='fight'){
 }
 
 async function act(k,ally){
+if(mustRelease())return
 if(supportPreview||statusUI.active()||busy||mode!=='fight'||b.i===2&&b.nap)return
 if(!Number.isInteger(k)||!skills[b.i]?.[k]||!b.hp[b.i]||cooldownLeft(b.i,k)||k===2&&!has(b.i,2))return
 if(b.i===2&&k===1){
@@ -2449,7 +2555,7 @@ fx={i,k,a:ally,t:performance.now(),msg,d};if(i===0)wolfAudio(k);else castAudio(i
  if(partyShield)b.hp.forEach((_,j)=>shield(j,partyShield))
  if(protection)b.hp.forEach((_,j)=>{if(k===1||j===0)shield(j,protection)})
  if(i===0)earnResolve(oathPoints(k))
- if(i===3&&k!==1)b.dot[k/2]=rounds
+ if(i===3){if(k!==1)b.dot[k/2]=rounds;changeArc(arcDelta(k))}
 })
 if(i===2)await keanuTurn(k)
 await advanceTurn(i,k,missed)
@@ -3014,6 +3120,8 @@ function moveDetails(i,k,combatInspect=false){
   notes.push('At 20 Hunger, finish the action and sleep through one turn. Wake at 0 with +20% to all six stats for two active turns. Misses still cost Hunger.'+(t(3)?' Recover 1 after each active turn unless exhausted.':'')+(s.ally[2]===2?' Oro removes 2 at the end of even rounds while awake.':''))
  }
  if(i===3){
+  add('Instability',live?(arcNow()===20?'Release first':arcHint(k)):(arcDelta(k)>0?'+':'')+arcDelta(k))
+  notes.push('Each point adds 2.5% Magic Attack. Burn and Blight each add 1 per round across all enemies. At 20 your next action must be a release.')
   if(k===0||k===2)add(k?'Blight':'Burn',spellDamage(i,tickBase(k/2))+' / round')
   if(live){
    add('Enemy',currentEnemy()[0]);add('Burn / Blight',b.dot.join(' / ')+' rounds')
@@ -3039,7 +3147,7 @@ function cancelMoveHold(){
  heldMove=null
 }
 function combatResourceMeter(i){
- return i===1?rageMeter(b.rage):i===2?hungerMeter(b.hunger):''
+ return i===1?rageMeter(b.rage):i===2?hungerMeter(b.hunger):i===3?arcMeter():''
 }
 function startMoveHold(e,k){
  if(supportPreview||busy||mode!=='fight'||statusUI.active()||e.button!==0||e.isPrimary===false)return
@@ -3101,16 +3209,16 @@ const guideEntries=[
  supports:[[2,'Slow Hunger growth and recover HP every third round.'],[3,'Increase Ruby Flash and Caado Flare damage.'],[4,'Improve both portions of Field Lunch and recover HP passively.']],
  tip:'Field Lunch works even at full HP. Use it before a dangerous round, or deliberately fill the meter when Wolf can cover you. While lunch recovers, Defend to reduce Hunger or use a card to push toward sleep.',
  pairs:[[0,'Have Wolf draw single strikes while Keanu is asleep.'],[1,'Share rice with Lily so he can keep attacking.'],[4,'Handle a single injured ally while Suspense protects the party from magic.']]},
- {color:'#d4adff',icon:[130,455,511,341,511,341,511,238,16],theme:'Burn & Blight',
+ {color:'#d4adff',icon:[130,455,511,341,511,341,511,238,16],theme:'Arcane Instability',
  quote:'Magic is a delicate art. Occasionally, it explodes.',
- role:'Ermagerd is an offensive caster. He can hit immediately or layer spells that damage an enemy before it acts.',
+ role:'Build magical power with spells and lingering effects. Stay below 10 to protect your Magic Defense, or push to 20 for a release.',
  styles:[
- ['The Archmage','Use Dark Star on a burning target for immediate damage. Only direct hits can crit.',3,5],
- ['The Affliction Scholar','Apply Burn and Blight to a durable enemy and refresh them as they expire.',3,2],
- ['The Battle Wizard','Add HP and physical protection to survive long enough for repeated spell ticks.',3,1]],
+ ['The Archmage','Rush to 20 with three spells. Use Cataclysm on groups and save enough HP for its recoil.',3,5],
+ ['The Affliction Scholar','Layer Burn and Blight on a boss, then trigger both again with Arcane Discharge.',3,2],
+ ['The Battle Wizard','Use Attack or Defend to regulate power. Choose Meditation when a heavy spell is coming.',3,1]],
  supports:[[3,'Boost direct spell damage and lingering effects.'],[0,'Protect the party’s lowest starting Vitality.'],[4,'Improve spell power and recover HP over time.']],
- tip:'Cinder Ink → Slow Eclipse → Dark Star. If Eclipse is locked, alternate Cinder Ink and Dark Star. Against Vesper, keep Burn active on rewind rounds.',
- pairs:[[0,'Wolf can draw strikes while Ermagerd sets up both effects.'],[4,'Silverback Roar helps Ermagerd survive party-wide magic while his spells work.']]},
+ tip:'Cinder Ink → Slow Eclipse → Dark Star. If Eclipse is locked, alternate Cinder Ink and Dark Star. Against Vesper, keep Burn active on rewind rounds. If overloaded, Cataclysm can restore Burn before the rewind.',
+ pairs:[[2,'Field Lunch can heal Ermagerd after Cataclysm.'],[1,'Lily can cover damage while Ermagerd stabilizes.'],[0,'Wolf can draw strikes while Ermagerd sets up both effects.'],[4,'Silverback Roar helps Ermagerd survive party-wide magic while his spells work.']]},
  {color:'#8eefbd',icon:[108,108,387,403,56,124,254,238,0],theme:'Animal transformations',
  quote:'Sometimes medicine is the answer. Sometimes it’s a very large gorilla.',
  role:'Suspense is the main healer. Choose an animal form each action to heal, protect the group or attack.',
@@ -3148,7 +3256,7 @@ function mechanicGuide(i){
    return [k===-3?'Item':title(k),signed([2,5,-6,8,-2,0][j]),signed(v.cost),asleep?'Asleep':v.coma?'20 · Sleep':v.after]
   }))+'<p>Even a miss costs Hunger. '+(talent(2,3)?'After use includes 1 point of recovery unless you reach 20. ':'')+(s.ally[2]===2?'Oro removes 2 more at the end of even rounds while awake. ':'')+'Field Lunch heals Keanu for up to '+b1.selfHeal+' HP and one living ally for '+b1.v+' HP. He can eat alone if no allies are standing.</p>'
  }
- if(i===3)return '<p>Burn and Blight can affect the same enemy. Each ticks before that enemy acts. Recasting refreshes its duration. Dark Star gets extra damage against a burning foe without consuming Burn.</p>'+
+ if(i===3)return arcGuide()+'<p>Burn and Blight can affect the same enemy. Each ticks before that enemy acts. Recasting refreshes its duration. Dark Star gets extra damage against a burning foe without consuming Burn.</p>'+
  table(['Effect','Source','Base','Your damage'],[0,1].map(k=>[k?'Blight':'Burn',title(2*k),(k?28:17)+' × 3',spellDamage(3,tickBase(k))+' × '+moves[2*k].rounds]))+
  '<p>Damage per round × rounds. Together they deal '+spellDamage(3,tickBase(0)+tickBase(1))+' per tick. Dark Star deals '+b1.d+' damage '+(b1.burn?'against this burning target.':'before the Burn bonus.')+'</p>'+
  (live?'<p>'+currentEnemy()[0]+' · Burn '+b.dot[0]+' / Blight '+b.dot[1]+' rounds remaining.</p>':'')
@@ -3558,6 +3666,75 @@ const oathPoses=[
  [0,1,17,18,33,17,20,21,22,23,24,20,33,18,17,34,5,1,0],
  [0,13,29,31,14,3,30,16,22,23,24,35,19,7,34,33,2,1,0]
 ]
+const arcPoses=[
+ [33,34,38,33,33,33,34,34,35,35,11,10,32,32,24,13,13,0],
+ [33,34,34,38,6,33,34,34,35,35,35,4,3,2,1,0],
+ [33,6,41,42,43,28,28,28,28,28,29,30,31,32,1,0]
+]
+// Separate the brim along the two hand-drawn poses. Keep the eyes and staff anchored.
+function arcHat(g,a,j,x,y,w,h,t){
+ const q=b.arcFx?clamp((t-b.arcFx.t)/b.arcFx.ms):0
+ const still=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const tilt=j===13&&b.arcFx?.k===0?(still?0:.23*Math.sin(Math.PI*clamp((q-.8)/.2))):0
+ const lift=j===33&&!still?3+Math.sin(t/122)*1.4:0
+ if(!lift&&!tilt){g.drawImage(a,Math.round(x),Math.round(y),Math.round(w),h);return}
+ g.save();g.translate(Math.round(x),Math.round(y));g.scale(w/a.width,h/a.height)
+ const brim=j===33?[[27,32],[93,32],[93,74],[74,64],[57,52],[41,47],[33,54],[27,48]]:[[0,0],[79,0],[79,44],[62,42],[41,35],[20,31],[14,38],[0,38]]
+ function mask(){brim.forEach(([X,Y],k)=>k?g.lineTo(X,Y):g.moveTo(X,Y));g.closePath()}
+ g.save();g.beginPath();mask();g.rect(0,0,a.width,a.height);g.clip('evenodd');g.drawImage(a,0,0);g.restore()
+ const X=j===33?52:36,Y=j===33?48:31
+ g.fillStyle='#301333';g.beginPath();g.ellipse(X,Y-4,14,5,.22,0,Math.PI*2);g.fill()
+ g.translate(X,Y-lift);g.rotate(tilt);g.translate(-X,-Y);g.beginPath();mask();g.clip();g.drawImage(a,0,0);g.restore()
+}
+function paintArc(g,t){
+ const f=b.arcFx,n=arcNow()
+ if(!b.hp[3]||(!f&&n<15))return
+ const [x,y]=pos[3],p=f?clamp((t-f.t)/f.ms):0,still=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const spin=still?0:t*.002,red='#ff446c',violet='#ca88ff',blue='#89efff',white='#ffefc0'
+ g.save()
+ const circle=(X,Y,r,c,fill=false)=>{g.beginPath();g.arc(X,Y,Math.max(0,r),0,Math.PI*2);g.fillStyle=g.strokeStyle=c;g.lineWidth=2;fill?g.fill():g.stroke()}
+ function seal(X,Y,r,c,a){
+  g.save();g.translate(X,Y);g.rotate(a);circle(0,0,r,c);circle(0,0,r*.76,c)
+  for(let i=0;i<8;i++){g.rotate(Math.PI/4);g.strokeStyle=c;g.strokeRect(-3,r*.85-3,6,6);g.beginPath();g.moveTo(0,r*.76);g.lineTo(r*.76,0);g.stroke()}g.restore()
+ }
+ function sparks(X,Y,r,c){
+  for(let z=0;z<18;z++){let a=z*2.4+spin,l=r*(.5+.5*(z%6)/5)
+   g.fillStyle=z%3?c:white;g.fillRect(Math.round(X+Math.cos(a)*l),Math.round(Y+Math.sin(a)*l),3,3)}
+ }
+ if(!f){
+  sparks(x,y-70,78,n===20?red:violet)
+  if(n===20){circle(x-24,y-135,10+2*Math.sin(spin*12),'#fa3a6c77',true);circle(x-24,y-135,4,white,true)}
+  g.restore();return
+ }
+ const a=clamp((p-.56)/.4),charge=clamp(p/.52),c=[red,violet,blue][f.k]
+ g.globalAlpha=Math.min(1,p*8,(1-p)*7)
+ const glyphX=f.k===2?x:x-90,glyphY=y-84
+ if(f.k!==2)seal(glyphX,glyphY,24+26*charge,c,spin)
+ if(f.k===2){
+  seal(x,y-62,69,blue,spin);for(let j=0;j<14;j++){const z=(p+j*.117)%1,X=x+Math.cos(j*4)*54,Y=y-z*166
+   g.fillStyle=j%2?blue:'#c4ffdf';g.fillRect(X-4,Y,10,2);g.fillRect(X,Y-4,2,10)}
+ }else if(!f.k){
+  const X=glyphX-320*clamp((p-.37)/.19),Y=glyphY+48*charge
+  if(p<.56){circle(X,Y,52*charge,violet,true);circle(X,Y,49*charge,'#702fa8',true);seal(X,Y,46*charge,red,-spin*2);circle(X,Y,23*charge,'#f27cff',true);circle(X,Y,16*charge,white,true);sparks(X,Y,68*charge,red)}
+  else{circle(X,Y,70+155*a,'#b5338144',true);circle(X,Y,70+155*a,violet);sparks(X,Y,65+206*a,red)}
+ }
+ for(const index of f.targets){
+  const m=formation(index,t),X=f.k===2?x:m.x,Y=f.k===2?y-98:m.y-m.h-74
+  if(f.k===1&&p>.39&&p<.73){
+   let q=clamp((p-.39)/.17)
+   for(let w of [14,6,2]){g.strokeStyle=w===14?'#9037e1':w===6?violet:white;g.lineWidth=w;g.beginPath();g.moveTo(glyphX,glyphY);g.lineTo(glyphX+(X-glyphX)*q,glyphY+(Y-glyphY)*q);g.stroke()}
+  }
+  if(p>=.56){
+   if(f.k!==2){seal(X,Y,16+54*a,c,-spin);sparks(X,Y,84*a,c)}
+   if(f.k===1)f.dots.forEach((d,j)=>{const z=(a-.13-j*.28)*2.1;if(d&&z>0&&z<1)sparks(X+24*(j?1:-1),Y-10,48*z,j?violet:'#ff9b30')})
+   const value=[-f.v.blast,-f.v.shot,f.v.heal?'+'+f.v.heal:'Full'][f.k]
+   g.font='bold 26px system-ui';g.textAlign='center';g.lineWidth=5;g.strokeStyle='#180b30';g.fillStyle=white
+   g.strokeText(value,X,Y-48-18*a);g.fillText(value,X,Y-48-18*a)
+  }
+ }
+ g.restore()
+}
+
 function paintOath(g,t,behind){
  const a=b.oathFx,h=b.oathFlash,[x,y]=pos[0],r=resolveNow()
  if(!b.hp[0])return
@@ -3705,7 +3882,8 @@ function actor(n,j,x,y,lift=0,active=false,flash=0,scale=0){
  if(n===44&&j===23){
   g.save();g.translate(x,y-lift-55);g.rotate(.24*(1-phase(.444,.497)));g.translate(-x,55-y+lift)
  }
- g.drawImage(a,Math.round(x-ax),Math.round(y-lift+tail)-h,Math.round(w),h)
+ if(F&&n===3&&b.hp[3]&&(b.arcFx||arcNow()===20)&&(j===33||j===13))arcHat(g,a,j,x-ax,y-lift+tail-h,w,h,t)
+ else g.drawImage(a,Math.round(x-ax),Math.round(y-lift+tail)-h,Math.round(w),h)
  if(n===44&&j===23)g.restore()
  if(n===44)magic(true)
  if(n===2&&j===0&&atRest&&(!F||b.hp[2])){
@@ -3930,6 +4108,11 @@ if(F&&i===0&&b.hp[0]){
  }
  if(b.resolve===20){g.shadowColor='#ffcd58';g.shadowBlur=9+4*Math.sin(t/160)}
 }
+if(F&&i===3&&b.hp[3]&&b.arcFx){
+ const f=b.arcFx,q=clamp((t-f.t)/f.ms),seq=arcPoses[f.k]
+ j=seq[Math.min(seq.length-1,Math.floor(q*seq.length))]
+ L+=f.k===2?0:Math.round(15*Math.sin(Math.PI*q))
+}else if(F&&i===3&&b.hp[3]&&arcNow()===20&&j===0)j=33
 actor(n,j,x,y,L,F&&atRest&&b.i===i,hurt)
 if(F&&i===2&&b.hp[2])paintRest(g,x,y,t)
 g.restore()
@@ -4329,5 +4512,5 @@ if(u>impact&&!(F&&e===2&&k===1)&&(!wolf||u<impact+.29)&&(e!==3||u<impact+.266)){
  g.globalAlpha*=1-phase(Math.min(.90,impact+.205),Math.min(.999,impact+(wolf?.29:e===3?.266:.41)))
  g.strokeText(fx.msg,x,y);g.fillText(fx.msg,x,y)}
 }
-g.restore();if(F){paintOath(g,t,false);paintRageGain(g,t)}requestAnimationFrame(draw)}
+g.restore();if(F){paintOath(g,t,false);paintRageGain(g,t);paintArc(g,t)}requestAnimationFrame(draw)}
 </script></html>

@@ -64,7 +64,7 @@ Explore side quests, crafting, hidden treasure, optional bosses and Wolf’s per
 
 ## Combat development plan
 
-Wolf’s core Resolve update is in the game. Ermagerd and Suspense remain planned, in that order. Include meter and guide updates with each hero. Follow with a party balance and mobile interface pass, then expand skill trees, equipment and Support Affinity.
+Wolf’s Resolve and Ermagerd’s Arcane Instability are in the game. Suspense’s Natural Harmony is next. Include meter and guide updates with each hero. Follow with a party balance and mobile interface pass, then expand skill trees, equipment and Support Affinity.
 
 ### Wolf · Resolve · implemented
 
@@ -124,11 +124,11 @@ Test Wolfheart with Judgment, Guardian’s Promise with party barriers, Bloodsta
 
 At maximum Resolve, give Oathkeeper blue and gold spectral flames, Brass Bulwark bronze and amber sparks, Moonsteel Aegis silver-blue moonlight and Starforged Bastion gold stars and crystal fragments. Explore spectral thorns for Thornwall, black and violet energy for Eclipse and white and gold angelic light for Guardian's Promise.
 
-Extend the miniature party meters and larger active meters to Lily (red rose petals), Keanu (orange rice grains), Ermagerd (violet runes) and Suspense (green leaves). Keep the shared tap controls and numerical labels while using each hero's own thresholds and rules.
+Wolf, Lily, Keanu and Ermagerd have miniature party meters and larger active meters. Explore rose petals for Lily, rice grains for Keanu and green leaves for Suspense alongside Ermagerd’s violet runes. Keep the shared tap controls and numerical labels while using each hero's own thresholds and rules.
 
 ### Ermagerd · Arcane Instability
 
-The Kind Wizard uses Inkstaff and Star Robes. Choose Vey for spell damage and magic resistance, Nell for survival or Una for sustain. Reward maintaining Burn and Blight, timing Dark Star against Burn and managing overload.
+**Implemented.** The Kind Wizard uses Inkstaff and Star Robes. Choose Vey for spell damage and magic resistance, Nell for survival or Una for sustain. Reward maintaining Burn and Blight, timing Dark Star against Burn and managing overload.
 
 - Cinder Ink adds 4, Dark Star 6 and Slow Eclipse 7. Each ticking effect type adds 1 per round, capped at 2 across enemies. Attack removes 3 and Defend removes 5.
 - Each point adds 2.5% Magic Attack to direct spells and lingering damage. Stable (0–4) and Charged (5–9) keep normal Magic Defense. Unstable (10–14), Critical (15–19) and Overloaded (20) reduce it by 5%, 15% and 20% respectively.
@@ -136,6 +136,14 @@ The Kind Wizard uses Inkstaff and Star Robes. Choose Vey for spell damage and ma
 - Cataclysm hits all enemies at full power, applies both effects for two rounds and costs 20% max HP, leaving at least 1 HP. Animate an expanding orb, explosion and crooked hat.
 - Arcane Discharge deals moderate single-target damage and triggers one extra tick of each active effect without shortening it or adding recoil.
 - Meditation restores 15% max HP and boosts Magic Defense by 20% for two rounds without dealing damage.
+
+**Release rules.** Releases take one turn, advance active cooldowns once and cannot crit. Cataclysm deals 140% and Discharge deals 110% of Dark Star against a non-burning enemy, using the full meter and equipped bonuses once. Apply Discharge’s extra tick separately. Cataclysm preserves effects with more than two rounds left. Meditation protects through the next two enemy phases. Its +20 percentage points stack additively with the Instability defense modifier.
+
+The normal rotation is Cinder Ink → Slow Eclipse → Dark Star → release. With a surviving target and no interruptions, the first three rounds end at 5, 14 and 20. At 20, Cataclysm can block Vesper’s rewind when Burn has expired. Review release choices in short encounters and multi-enemy fights before changing the existing cooldowns.
+
+#### Future expansions for Ermagerd
+
+Keep Arcane Echo as a later cooldown experiment alongside the new spells, gear and talents below. Test whether the three-spell sequence into a forced release already gives enough recovery.
 
 Future talents include Arcane Discipline (Defend removes 3 extra), Unstable Genius (3% per point), Controlled Chaos (10% recoil), Lingering Embers (+1 Cataclysm Burn round), Dark Scholar (two bonus Discharge ticks) and Forbidden Knowledge (one ordinary spell before release).
 
@@ -210,7 +218,7 @@ The current system uses personal turns and each hero’s unique mechanics. There
 | Ermagerd | Cinder Ink | Dark Star | Slow Eclipse |
 | Suspense | Briar Grip | Banana Toss, Spring Howl | Silverback Roar |
 
-Always leave one signature skill usable without a cooldown. Attack, Defend and items spend a turn and advance earlier timers. Resolve finishers still require 20 Resolve. A missed dance reduces its own new cooldown by one. Keep Cinder Ink available to counter Vesper. Target selection, cancellation, inspection, counters and Agility changes do not advance timers. A sleep turn counts. KO pauses recovery until the revived hero takes another turn. Keep timers across targets and any future waves within an encounter. Reset on escape, victory, defeat and a fresh fight.
+Always leave one signature skill usable without a cooldown. Attack, Defend and items spend a turn and advance earlier timers. Resolve finishers still require 20 Resolve. A missed dance reduces its own new cooldown by one. Cinder Ink remains free of cooldowns outside Overload. During Overload, Cataclysm can apply Burn against Vesper. Target selection, cancellation, inspection, counters and Agility changes do not advance timers. A sleep turn counts. KO pauses recovery until the revived hero takes another turn. Keep timers across targets and any future waves within an encounter. Reset on escape, victory, defeat and a fresh fight.
 
 ### Future experiments · not enabled
 
@@ -229,4 +237,4 @@ Always leave one signature skill usable without a cooldown. Attack, Defend and i
 
 ### Balance checks for future releases
 
-Track situations where both party healing options are unavailable, recovery in three-round encounters, and continuous Silverback Roar coverage. Check staggering Banana Toss with Field Lunch before raising enemy damage. Revisit Ermagerd’s and Suspense’s cooldowns when their unique mechanics arrive. Avoid layering unnecessary restrictions and keep standard durations at two turns or less.
+Track situations where both party healing options are unavailable, recovery in three-round encounters, and continuous Silverback Roar coverage. Check staggering Banana Toss with Field Lunch before raising enemy damage. Review Ermagerd’s cooldowns after release playtesting and revisit Suspense’s when Natural Harmony arrives. Avoid layering unnecessary restrictions and keep standard durations at two turns or less.
