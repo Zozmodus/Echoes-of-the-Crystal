@@ -1,12 +1,12 @@
 const prefix='echoes-'+self.registration.scope+'-'
-const cacheName=prefix+'skills-524a7c1c601a'
+const cacheName=prefix+'stats-c35cf1bf9695'
 const gameTitle='Sections of the Crystal'
 const files=["gibbons.png","479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","bellwater.webp","motion.webmanifest","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","wolf-portrait.png","lily-portrait.png","ermagah-portrait.png","keanu-portrait.png","suspense-portrait.png","index.html","manifest.webmanifest","party.webmanifest","icon-180.png","icon-192.png","icon-512.png","mask.png","cinema/bar.png","cinema/concern.png","cinema/emotion.png","cinema/glance.png","cinema/inn.html","cinema/items.png","cinema/outside.png","cinema/reactions.png","cinema/room.png","cinema/score.mp3","cinema/walk.png"]
 const scope=self.registration.scope
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const store=await caches.open(cacheName)
  // Only reuse assets from the specific, verified predecessor with identical art and audio.
- const oldName=prefix+'harmony-97565b415bbd-v3'
+ const oldName=prefix+'skills-524a7c1c601a'
  const previous=(await caches.keys()).includes(oldName)?await caches.open(oldName):null
 
   for(let i=0;i<files.length;i+=5){
@@ -17,7 +17,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
     let res
     if(previous&&path!=='index.html'&&path!=='gibbons.png')res=await previous.match(key)
     if(!res)res=await fetch(url,{cache:'reload'}).catch(()=>null)
-    if(path==='index.html'&&(!res?.ok||!(await res.clone().text()).includes('function reconcileSkills('))){
+    if(path==='index.html'&&(!res?.ok||!(await res.clone().text()).includes('function offenseBonus('))){
      res=await fetch(new URL('skills.html',scope),{cache:'reload'})
     }
     if(!res)throw Error('Unavailable '+path)
@@ -25,7 +25,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
     if(path==='cinema/inn.html'&&!(await res.clone().text()).includes('"Ermagerd"'))throw Error('Stale opening scene')
     if(path==='index.html'){
      const html=await res.clone().text()
-     if(!html.includes('function reconcileSkills(')||!html.includes('function harmonyMeter(')||!html.includes('gibbons.png')||!html.includes('function signatureMeter(')||!html.includes('function releaseArc(')||!html.includes('function partyGauge(')||!html.includes("'Ermagerd'")||!html.includes('function combatResourceMeter(')||!html.includes('cinema/inn.html')||!html.includes('Resolve builds during combat')||!html.includes('const resolveLimit=20')||!html.includes('const wolfShields=')||!html.includes('function mechanicGuide(')||!html.includes('const hungerLimit=20')||!html.includes('const rageLimit=20')||!html.includes('const lilyBaseHit=50')||!html.includes('function showDisclaimer(')||!html.includes('function abilityValues(')||!html.includes('function inspectSupport(')||!html.includes('function openStatus(')||!html.includes('<title>'+gameTitle)||files.some(f=>(f.endsWith('-portrait.png')||f==='walk-v6.png'||f==='bellwater.webp')&&!html.includes(f)))throw Error('Stale game version')
+     if(!html.includes('function offenseBonus(')||!html.includes('function reconcileSkills(')||!html.includes('function harmonyMeter(')||!html.includes('gibbons.png')||!html.includes('function signatureMeter(')||!html.includes('function releaseArc(')||!html.includes('function partyGauge(')||!html.includes("'Ermagerd'")||!html.includes('function combatResourceMeter(')||!html.includes('cinema/inn.html')||!html.includes('Resolve builds during combat')||!html.includes('const resolveLimit=20')||!html.includes('const wolfShields=')||!html.includes('function mechanicGuide(')||!html.includes('const hungerLimit=20')||!html.includes('const rageLimit=20')||!html.includes('const lilyBaseHit=50')||!html.includes('function showDisclaimer(')||!html.includes('function abilityValues(')||!html.includes('function inspectSupport(')||!html.includes('function openStatus(')||!html.includes('<title>'+gameTitle)||files.some(f=>(f.endsWith('-portrait.png')||f==='walk-v6.png'||f==='bellwater.webp')&&!html.includes(f)))throw Error('Stale game version')
     }
     if(path.endsWith('.webmanifest')){
      const app=await res.clone().json()
