@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Skill menu checks · Sections of the Crystal</title>
+<title>Skill and awakening checks · Sections of the Crystal</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#081629;color:#deefff;font:16px/1.5 system-ui}
 main{max-width:900px;margin:auto;padding:24px}h1,h2{font-family:Georgia;color:#ffe6a0}
@@ -9,8 +9,8 @@ button{border:0;border-radius:8px;min-height:48px;padding:10px 18px;background:#
 output{display:block;padding:14px 0;color:#90ebcf}table{width:100%;font-size:14px;text-align:left;border-collapse:collapse}
 td,th{padding:7px;border-bottom:1px solid #31506b}p{max-width:72ch}small{color:#bacce4}
 </style>
-<main><h1>Skill menu checks</h1>
-<p>Run the current menu in an isolated frame with a temporary level 10 party. No saves, downloads of battle art or changes to your game settings.</p>
+<main><h1>Skill and awakening checks</h1>
+<p>Run the skill and awakening menus in an isolated frame with a temporary level 10 party. No saves, downloads of battle art or changes to your game settings.</p>
 <button id="start">Run checks</button>
 <output id="result" aria-live="polite">Ready</output>
 <div id="window"></div>
@@ -66,6 +66,18 @@ function exercise(){
     inspectLayout();closeInspection()
    }
    buildEdit=null;sel=0;roam();s.unread=names.map(()=>3)
+   startWild([8])
+   b.i=4;b.harmony=20;b.chain=[2,3,0,1];b.cmd='primal'
+   b.hp[4]-=45;b.sh[1]=63;render()
+   const choices=document.querySelectorAll('#panel .awakenChoices button')
+   check(choices.length===4,'awakening count')
+   for(const button of choices){
+    const box=button.getBoundingClientRect()
+    min=Math.min(min,box.height,box.width)
+    check(button.scrollWidth<=button.clientWidth+1&&box.left>=-1&&box.right<=innerWidth+1,'awakening overflow')
+    check(button.scrollHeight<=button.clientHeight+1,'awakening clipped')
+   }
+   roam()
    bench('Open',()=>skillsPage());inspectLayout()
    jumpNew()
    for(let i=0;i<5;i++){
@@ -123,7 +135,7 @@ $('start').onclick=async()=>{
  $('start').disabled=true;errors=0;$('sizes').replaceChildren();$('times').replaceChildren()
  $('result').textContent='Loading menu'
  try{
-  const url=new URL('../overload.html',location.href)
+  const url=new URL('../awakening.html',location.href)
   const res=await fetch(url,{cache:'no-store'})
   if(!res.ok)throw Error('Game page unavailable')
   let text=await res.text()

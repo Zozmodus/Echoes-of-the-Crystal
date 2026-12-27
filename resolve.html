@@ -543,6 +543,7 @@ html:not(.isWide) .cards img{height:clamp(34px,12vw,63px);object-fit:contain} .s
 .arcMeter .plates{margin:2px 0}
 .arcMeter .plates i,.partyGauge.runes .plates i{clip-path:polygon(50% 0,100% 40%,50% 100%,0 40%)}
 .arcMeter .plates i:not(.lit),.partyGauge.runes i:not(.lit){background:#4c416c}
+#panel .awakenChoices button{min-height:48px;grid-template-columns:minmax(0,39%) minmax(0,1fr)}
 #panel .releases button{border-left:3px solid #d891ff}
 #panel .releases button:last-child{border-left-color:#76eedb}
 @container (width < 103px){.partyGauge.runes .longName{display:none}.partyGauge.runes .shortName{display:inline}}
@@ -647,7 +648,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./overload-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./awakening-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1447,7 +1448,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 4D.4 · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 4D.5 · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn('Return to normal game',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -2754,7 +2755,7 @@ function randomPack(){
 }
 function storyStart(){line=0;fx=null;go('talk')}
 function backFromBattle(){
- if(b){resetCooldowns();clearAppetite();b.sh.fill(0);resetOath();resetArc();resetHarmony();resetRage();b.lilyMissed=false}
+ if(b){resetCooldowns();clearAppetite();b.sh.fill(0);resetOath();resetArc();clearForms();resetRage();b.lilyMissed=false}
  const test=b?.kind==='test';simulated=0;training=false
  if(test){practiceBuild=null;return lab()}
  s.grace=8;save();roam()
@@ -2897,7 +2898,12 @@ const apeNames=['Chimpanzee','Orangutan','Gibbon','Silverback']
 const primalNames=['Miracle Banquet','Jungle Judgment','Howl of Renewal','Sanctuary of the Wild']
 const ancientForms=['Golden Chimpanzee','Ancient Orangutan','Moonlight Gibbon','Elder Silverback']
 const harmonyNow=()=>mode==='fight'&&b?b.harmony:0
-function resetHarmony(){b.harmony=0;b.chain=[]}
+function resetHarmony(){b.harmony=0;b.chain=[];b.formReport=''}
+function clearForms(){
+ resetHarmony()
+ b.ward=0;b.sanctuary=0;b.regen.fill(0);b.regenPower.fill(0);b.howlReport=''
+ for(const foe of b.units)foe.weaken=0
+}
 function harmonyStep(k){
  const old=mode==='fight'?b.chain:[],repeat=old.includes(k)
  const chain=k<0?old:repeat?[k]:[...old,k].slice(-4)
@@ -2910,7 +2916,7 @@ function earnHarmony(k){
 }
 function harmonyHint(k){
  const h=harmonyStep(k)
- return (h.repeat?'Restart · ':'')+(harmonyNow()===20?'Hold 20':'+'+(h.value-harmonyNow())+' → '+h.value)
+ return (h.repeat?'Restart chain · ':'')+(harmonyNow()===20?'Hold 20':'+'+(h.value-harmonyNow())+' → '+h.value)
 }
 function harmonyMeter(){
  const n=harmonyNow(),color=n===20?'#ffd566':'#65e7a4'
@@ -2932,39 +2938,75 @@ function harmonyGuide(){
  sanctuaryBarrier()+' barrier per ally and 50% magic / '+sanctuaryPhysical()+'% physical protection for two enemy phases. The stronger ward applies during overlap.'
  ][k]+'</p>').join('')
 }
+// Snapshot recipients before Harmony changes or the enemy takes damage.
+function formImpact(k,a,primal,ally,damage=a.d){
+ const dealt=Math.min(damage,b.life)
+ const recipients=[]
+ let healing=0,barrier=0,excess=0,cleansed=0
+ b.hp.forEach((hp,j)=>{
+  if(!hp||k===1&&j!==4||k===2&&!primal&&j!==ally)return
+  const limit=cap(j)
+  const emergency=!primal&&k===0&&talent(4,16)&&hp*10<limit*3
+  let amount=emergency?emergencyHeal(a.v):a.v
+  if(k===1)amount=primal?Math.round(dealt*.2):a.selfHeal
+  if(k===2&&primal)amount=a.regen
+  const gain=Math.min(limit-hp,amount)
+  const shieldGain=Math.min(a.partyShield,barrierCap(j)-b.sh[j])
+  const wasted=a.partyShield-shieldGain
+  const remove=primal&&k===0?b.ailments[j].findIndex(effect=>effect.removable===true):-1
+  recipients.push({j,gain,shieldGain,wasted,remove})
+  healing+=gain;barrier+=shieldGain;excess+=wasted
+  if(remove>=0)cleansed++
+ })
+ return {recipients,healing,barrier,excess,cleansed,dealt}
+}
+function formDetails(result){
+ return result.recipients.map(({j,gain,shieldGain,wasted,remove})=>names[j]+' +'+gain+' HP'+
+  (shieldGain||wasted?' · +'+shieldGain+' barrier':'')+(wasted?' · '+wasted+' excess':'')+(remove>=0?' · cleansed':'')).join('<br>')
+}
+function regenSummary(){
+ return b.regen.map((left,j)=>left?names[j]+' +'+b.regenPower[j]+' HP × '+left:'').filter(Boolean).join(' · ')
+}
+function harmonyInfo(){
+ const chain=b.chain.map(k=>apeNames[k]).join(' → '),active=regenSummary()
+ return harmonyMeter()+'<p>Chain · '+(chain||'No forms yet')+'</p>'+
+  (active?'<p>Stored regeneration · '+active+'</p>':'')+
+  (b.ward||b.sanctuary||b.bastion?'<p>Enemy phases left · Roar '+b.ward+' · Sanctuary '+b.sanctuary+' · Bastion '+b.bastion+'</p>':'')+
+  (b.formReport?'<p>'+b.formReport+'</p>':'')+(b.howlReport?'<p>'+b.howlReport+'</p>':'')+harmonyGuide()
+}
 function primalPreview(k){
- const a=abilityValues(4,k,true,true)
- return ['Heal all '+a.v+' · cleanse 1 · +15 barrier',a.d+' dmg · weaken 20% ×2 · drain 20%','All +'+a.regen+' now and twice more','+'+a.partyShield+' barrier · −50% magic / −'+sanctuaryPhysical()+'% physical ×2'][k]
+ const a=abilityValues(4,k,true,true),r=formImpact(k,a,true)
+ return ['Party +'+r.healing+' HP · +'+r.barrier+' barrier · cleanse '+r.cleansed,
+  currentEnemy()[0]+' −'+r.dealt+' HP · drain +'+r.healing+' HP'+(r.dealt<b.life?' · weaken 20% ×2':''),
+  'Party +'+r.healing+' HP now · up to '+a.regen+' each ×2 · replaces regen',
+  'Party +'+r.barrier+' barrier · −50% magic / −'+sanctuaryPhysical()+'% physical ×2'][k]+(r.excess?' · '+r.excess+' excess':'')
 }
 function primalMenu(){
- return harmonyMeter()+'<div class=line>Spend 20 and one turn. Normal cooldowns advance.</div><div class=actionList>'+
+ return harmonyMeter()+'<div class=line>Hold 20 for +30% healing and +20% ATK. Awaken with those bonuses, then spend 20 and one turn. Cooldowns advance.</div><div class="actionList awakenChoices">'+
  primalNames.map((name,k)=>!available('form',4,k)?'':btn('<span>'+name+'</span><small>'+ancientForms[k]+' · '+primalPreview(k)+'</small>','act('+k+',undefined,true)','gold',busy)).join('')+'</div>'
 }
-function applyApe(k,ally,values,primal,damage){
- const {rounds,regen,partyShield,v,partyHeal,selfHeal}=values
+function applyApe(k,ally,values,primal,damage,crit=false){
+ const r=formImpact(k,values,primal,ally,damage),before=b.harmony
+ const name=primal?primalNames[k]:skills[4][k][0]
  if(primal)resetHarmony();else earnHarmony(k)
- if(primal&&k===1){
-  const foe=b.units[b.index]
-  foe.weaken=2
-  heal(4,Math.round(Math.min(damage,foe.hp)*.20))
+ if(primal&&k===1&&r.dealt<b.life)b.units[b.index].weaken=2
+ if(k===3){if(primal)b.sanctuary=2;else b.ward=values.rounds}
+ for(const {j,gain,shieldGain,remove} of r.recipients){
+  if(shieldGain)shield(j,shieldGain)
+  if(gain)heal(j,gain)
+  if(remove>=0)b.ailments[j].splice(remove,1)
+  if(k===2){
+   b.regenPower[j]=values.regen
+   b.regen[j]=primal?2:values.rounds
+  }
  }
- if(k===3){if(primal)b.sanctuary=2;else b.ward=rounds}
- if(selfHeal)heal(4,selfHeal)
- b.hp.forEach((hp,j)=>{
-  if(!hp)return
-  if(partyShield)shield(j,partyShield)
-  const emergency=!primal&&k===0&&talent(4,16)&&hp*10<cap(j)*3
-  if(v||partyHeal)heal(j,(emergency?emergencyHeal(v):v)+partyHeal)
-  if(primal&&k===0){
-   const list=b.ailments[j],index=list.findIndex(effect=>effect.removable===true)
-   if(index>=0)list.splice(index,1)
-  }
-  if(k===2&&(primal||j===ally)){
-   b.regenPower[j]=regen
-   b.regen[j]=primal?2:rounds
-   if(primal)heal(j,regen)
-  }
- })
+ const summary=k===1?(crit?'Crit! ':'')+'−'+r.dealt+' HP'+(primal||values.selfHeal?' · Suspense +'+r.healing+' HP':''):
+  k===2&&!primal?names[ally]+' +'+values.regen+' HP × '+values.rounds:
+  k===3?(primal?'Sanctuary ×2':'Roar ×'+values.rounds):'Party +'+r.healing+' HP'
+ b.msg=name+' · '+summary+(values.partyShield?' · +'+r.barrier+' barrier':'')+(r.excess?' · '+r.excess+' excess':'')
+ if(fx)fx.msg=k===1?summary.split(' · ')[0]:k===3?summary:k===2&&!primal?'Regen ×'+values.rounds:'Party +'+r.healing+' HP'
+ b.formReport=name+' · Harmony '+before+' → '+b.harmony+'<br>'+(k===1?'Damage '+r.dealt+'<br>':'')+
+  (k===2&&!primal?summary:formDetails(r))
 }
 function groveStatus(){
  const effects=[]
@@ -3017,7 +3059,7 @@ function outcome(win){
 }
 function finish(win){
  if(b.finished)return
- b.finished=true;b.sh.fill(0);resetCooldowns();resetOath();resetArc();resetHarmony();resetRage();b.lilyMissed=false
+ b.finished=true;b.sh.fill(0);resetCooldowns();resetOath();resetArc();clearForms();resetRage();b.lilyMissed=false
  busy=false;fx=null
  if(win&&!training&&!testOrigin&&b.kind!=='test'){
  let old=level(),sum=k=>b.ids.reduce((n,id)=>n+bestiary[id][k],0)
@@ -3079,11 +3121,13 @@ async function advanceTurn(i,used=-1,missed=false){
  let blooms=[]
  b.regen.forEach((left,j)=>{
  if(talent(0,16)&&b.hp[0])shield(j,5);heal(j,bonus(j,'regen')+(s.ally[j]===4?10:0)+(s.ally[j]===2&&b.r%3===0?mealHP(j):0))
- if(!b.hp[j]){b.regen[j]=0;return}
+ if(!b.hp[j]){b.regen[j]=0;b.regenPower[j]=0;return}
  if(!left)return
- const before=b.hp[j];heal(j,b.regenPower[j]);b.regen[j]--;blooms.push({j,gain:b.hp[j]-before})
+ const gain=heal(j,b.regenPower[j])
+ if(--b.regen[j]===0)b.regenPower[j]=0
+ blooms.push({j,gain})
  })
- if(blooms.length){b.msg='Regeneration · '+blooms.map(({j,gain})=>names[j]+' +'+gain).join(' · ');b.bloom={start:performance.now(),blooms};tone(660);render();await sleep(780);b.bloom=null}
+ if(blooms.length){b.howlReport=b.msg='Regeneration · '+blooms.map(({j,gain})=>names[j]+' +'+gain).join(' · ');b.bloom={start:performance.now(),blooms};tone(660);render();await sleep(780);b.bloom=null}
  await endHungerRound()
  b.meditation=Math.max(0,b.meditation-1)
  b.reprised=false;b.absorbedPoints=0;b.spiritUsed=false;b.protectorHP=0;b.bastion=Math.max(0,b.bastion-1);b.block.fill(false);b.sanctuary=Math.max(0,b.sanctuary-1);for(const unit of b.units)if(unit.weaken)unit.weaken--;b.ward=Math.max(0,b.ward-1);b.guard=false;b.r++;next=beginRound()
@@ -3502,7 +3546,7 @@ function battle(j){startWild([[2],[4],[8]][j],'story')}
 const aoe=()=>b.r%2===0,enemyD=()=>aoe()?Math.round(currentEnemy()[4]*(b.sanctuary?.5:b.ward?(100-roarPercent())/100:1)):Math.round(currentEnemy()[3]*(b.units[b.index].weaken?.8:1)),target=()=>defendingParty()?0:((b.r+1+b.index)%5)
 const chance=(id=s.ally[1])=>Math.min(100,lilyHit(id)+(id===1?15:0)+(talent(1,8)?5:0))
 function pickAlly(){
- return '<label>Spring Howl · Choose an ally</label><h2>+'+(abilityValues(4,2).regen)+' HP per round</h2><div class=line>Heals after each of '+abilityValues(4,2).rounds+' rounds. Recasting replaces the old heal and duration.</div><div id=choose>'+names.map((n,i)=>btn('<img src="'+faces[i]+'"><span>'+n+'<small>'+(b.hp[i]?b.hp[i]+' / '+cap(i)+' HP':'Fallen')+(b.regen[i]?'<br>✿ '+b.regen[i]+' left':'')+'</small></span>','act(2,'+i+')','',!b.hp[i])).join('')+btn('Cancel','b.picking=false;render()')+'</div>'
+ return '<label>Spring Howl · Choose an ally</label><h2>+'+(abilityValues(4,2).regen)+' HP per round</h2><div class=line>Heals after each of '+abilityValues(4,2).rounds+' rounds. Recasting replaces the old heal and duration.</div><div id=choose>'+names.map((n,i)=>btn('<img src="'+faces[i]+'"><span>'+n+'<small>'+(b.hp[i]?b.hp[i]+' / '+cap(i)+' HP':'Fallen')+(b.regen[i]?'<br>Replace +'+b.regenPower[i]+' × '+b.regen[i]:'')+'</small></span>','act(2,'+i+')','',!b.hp[i])).join('')+btn('Cancel','b.picking=false;render()')+'</div>'
 }
 const bag=[['Potion','Restore 60 HP',60],['High Potion','Restore 120 HP',120],['Dawn Feather','Revive with 50 HP',50]]
 // Command keys: -3 item, -2 defend, -1 basic, 0 Flash, 1 Lunch, 2 Flare.
@@ -3622,7 +3666,8 @@ function serveLunch(ally,meal){
 }
 
 const attackValue=(i,burning=false,rage=currentRage())=>i===0?wolfTechnique(-1).d:attribute(i,0,s.ally[i],rage)+3+bonus(i,'basic')
-const incoming=j=>Math.max(1,Math.ceil((enemyD()-Math.floor(attribute(j,aoe()?4:1)/3)-bonus(j,'def')-2*s.equipment[j][1])*(!aoe()?(b.bastion?.75:b.sanctuary?(100-sanctuaryPhysical())/100:1):1)/(b.block[j]?2:1)))
+const physicalWard=()=>Math.max(b.bastion?25:0,b.sanctuary?sanctuaryPhysical():0)
+const incoming=j=>Math.max(1,Math.ceil((enemyD()-Math.floor(attribute(j,aoe()?4:1)/3)-bonus(j,'def')-2*s.equipment[j][1])*(aoe()?1:(100-physicalWard())/100)/(b.block[j]?2:1)))
 const hpAtRisk=j=>Math.min(b.hp[j],Math.max(0,incoming(j)-b.sh[j]))
 function partyDamageRange(){
  const hits=b.hp.flatMap((hp,j)=>hp?[hpAtRisk(j)]:[])
@@ -3659,7 +3704,7 @@ function inspectGauge(i){
  supportPreview={readOnly:true,focus:document.activeElement}
  const box=$('supportDialog')
  const title=['Wolf · Resolve','Lily · Rage','Keanu · Hunger','Ermagerd · Arcane Instability','Suspense · Natural Harmony'][i]
- const info=i===4?harmonyMeter()+harmonyGuide():i===3?arcInfo():i===0?oathInfo()+'<p>Oath Unbroken unlocks Last Bastion and Judgment of the Pack.</p>':
+ const info=i===4?harmonyInfo():i===3?arcInfo():i===0?oathInfo()+'<p>Oath Unbroken unlocks Last Bastion and Judgment of the Pack.</p>':
   i===1?rageMeter(b.rage)+'<p>Each point adds '+ragePercent(1)+'% Attack, up to +'+ragePercent(20)+'%. Only missed attacks and dances build Rage. KO or battle end clears Rage and Prima Donna.</p>'+
    (b.lilyReport?'<p>Last attack · '+b.lilyReport+'</p>':'')+
    (talent(1,14)?'<p>Prima Donna · '+(primaReady()?'Ready':'Inactive')+' · '+criticalRate(1)+'% critical chance. The next attack or dance uses the bonus even on a miss. A landed dance refreshes it.</p>':'')+
@@ -3718,7 +3763,7 @@ function combat(){
  let note=['Barrier '+b.sh[0]+'/'+barrierCap(0)+' · Taunt draws strikes. Finishers at 20.','Misses build Rage. Each point adds '+ragePercent(1)+'% ATK.','At 20, sleep one turn. Wake with +'+restedPercent()+'% stats for two turns.','Burn and Blight tick before each foe acts. Recast to refresh.','Use different apes to build Harmony. Tap the meter under HP for details.'][i]
  return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+awaken+'<div class=line>'+note+'</div><div class=actionList>'+visibleMoves(i).map(k=>{
  const a=abilityValues(i,k)
- const text=i===2?(k===1?'Heal up to '+a.v+' / '+a.selfHeal:a.d+' dmg'+(talent(2,18)&&b.hunger<10?' · Grand Caado':''))+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit'+(b.rage<20?' · +'+rageGain(k,b.rage)+' Rage on miss':''):i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?' · Taunt':''):a.v?'Heal all '+a.v+(i===4&&talent(4,16)?' · '+emergencyHeal(a.v)+' below 30%':''):a.protection?'Shield all up to '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−'+roarPercent()+'% magic · '+a.rounds+' rounds'
+ const text=i===2?(k===1?'Heal up to '+a.v+' / '+a.selfHeal:a.d+' dmg'+(talent(2,18)&&b.hunger<10?' · Grand Caado':''))+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit'+(b.rage<20?' · +'+rageGain(k,b.rage)+' Rage on miss':''):i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?' · Taunt':''):a.v?'Heal up to '+a.v+(i===4&&talent(4,16)?' · '+emergencyHeal(a.v)+' below 30%':''):a.protection?'Shield all up to '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−'+roarPercent()+'% magic · '+a.rounds+' rounds'
  return moveButton(k,'<span>'+moveInfo(i,k)[0]+cooldownBadge(i,k)+'</span><small>'+text+(i===0&&!a.locked?' · '+oathHint(k):i===3&&!a.locked?' · '+arcHint(k):i===4&&!a.locked?' · '+harmonyHint(k):'')+'</small>','act('+k+')',a.locked)
  }).join('')+oathButtons()+'</div><small class=baseNote>Hourglass counts your turns. Hold to inspect.</small>'
  }
@@ -3909,7 +3954,7 @@ function abilityValues(i,k,live=mode==='fight',primal=false){
     d=Math.round(d*2.5)
     partyShield=k===0?15:k===3?sanctuaryBarrier():0
     selfHeal=partyHeal=0
-    rounds=k===2?3:2
+    rounds=k===0?0:k===2?3:2
    }
   }
  }
@@ -3945,7 +3990,7 @@ if(missed){
 }
 if(i===4&&k===2)msg=primal?'Party regen':'Regen ×'+rounds
 if(i===4&&k===3)msg=primal?'Sanctuary':'Magic −'+roarPercent()+'%'
-if(v)msg=i===2?'Sharing rice':'Heal +'+v
+if(v)msg=i===2?'Sharing rice':'Up to '+v+' HP each'
 const crit=!primal&&d>0&&rollPercent(moveCrit(i,k))
 if(crit)d=criticalDamage(i,d)
 if(d)msg=(crit?'Crit! ':'')+'−'+d
@@ -3956,7 +4001,7 @@ fx={i,k,primal,a:ally,t:performance.now(),msg,d};if(i===0)wolfAudio(k);else cast
   b.msg=names[i]+' · '+skills[i][k][0]+' · '+msg
   lilyResult(k,!missed,crit)
  }
- if(i===4)return applyApe(k,ally,values,primal,d)
+ if(i===4)return applyApe(k,ally,values,primal,d,crit)
  if(i===2&&k===1){serveLunch(ally,values);return}
  if(selfHeal)heal(i,selfHeal)
  if(v||partyHeal)b.hp.forEach((_,j)=>heal(j,v+partyHeal))
@@ -4683,7 +4728,13 @@ function moveDetails(i,k,combatInspect=false){
   if(k===1&&t(17))add('Apex Predator',live&&harmonyNow()>=15?'+15% included':'Requires 15 Harmony')
   add('Harmony',live?harmonyHint(k):'+'+harmonyStep(k).gain+' base')
   if(available('form',4,k))notes.push(apeNames[k]+' · At 20, choose '+primalNames[k]+' from Primal Awakening.')
-  if(live){add('Sanctuary',b.sanctuary+' rounds');add('Ward left',b.ward+' rounds');const active=b.regen.map((n,j)=>n?names[j]+' '+n:'').filter(Boolean);if(active.length)add('Howl left',active.join(' · '))}
+  if(live){
+   if(k===0||(k===3&&a.partyShield))notes.push('Current gains<br>'+formDetails(formImpact(k,a,false)))
+   if(k===1&&a.selfHeal)add('Effective self heal','+'+formImpact(k,a,false).healing+' HP')
+   if(b.sanctuary||b.ward||b.bastion)add('Enemy phases left','Sanctuary '+b.sanctuary+' · Roar '+b.ward+' · Bastion '+b.bastion)
+   if(regenSummary())add('Stored healing',regenSummary())
+   if(b.harmony===20&&k>=0)notes.push(primalNames[k]+' · '+primalPreview(k))
+  }
   notes.push('Animal forms last for the action. Healing stops at max HP and cannot revive allies.')
  }
  const lock=''
@@ -4813,7 +4864,7 @@ function mechanicGuide(i){
  '<p>Later ticks scale with Instability. At current Instability both effects together deal '+lingeringDamage([1,1])+' per tick. Dark Star deals '+b1.d+' damage '+(b1.burn?'against this burning target.':'before the Burn bonus.')+'</p>'
  return harmonyGuide()+'<p>Each form lasts one action. Regeneration and magical protection persist. Healing cannot revive fallen allies. Recasting refreshes the duration.</p>'+
  table(['Form','Ability','Current effect'],[['Chimpanzee',title(0),'Heal all · '+a.v+' HP'],['Orangutan',title(1),b1.d+' physical damage'],['Gibbon',title(2),c.regen+' HP × '+c.rounds+' rounds'],['Silverback',title(3),'−'+roarPercent()+'% magic damage · '+d.rounds+' rounds']])+
- [7,10,11,16,17].filter(k=>talent(4,k)).map(k=>'<p>'+ways[4][k]+' · '+suspenseEffects[k]+'</p>').join('')+'<p>Spring Howl heals one ally after each enemy phase.'+(live?' Ward remaining · '+b.ward+' rounds. '+b.regen.map((n,j)=>n?names[j]+' × '+n:'').filter(Boolean).join(' · '):'')+'</p>'
+ [7,10,11,16,17].filter(k=>talent(4,k)).map(k=>'<p>'+ways[4][k]+' · '+suspenseEffects[k]+'</p>').join('')+'<p>Spring Howl heals one ally after each enemy phase.'+(live?' Ward remaining · '+b.ward+' rounds. '+regenSummary():'')+'</p>'
 }
 
 const statusUI=(()=>{

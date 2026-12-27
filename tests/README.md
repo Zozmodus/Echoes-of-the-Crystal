@@ -31,3 +31,7 @@ keanu.js checks Hunger and damage thresholds, support and gear combinations, tar
 ## Ermagerd combat integration
 
 ermagerd.js checks spell and release values independently at multiple levels and Instability thresholds. It runs ordered enemy phases, the standard three-spell rotation, both duration paths, Vesper’s rewind, forced releases, Meditation expiry, knockout and cooldown scenarios. Group forecasts assume enemies survive until their effects take place and other actors leave the effects unchanged.
+
+## Suspense combat integration
+
+suspense.js exercises all 24 transformation orders, repeated and interrupted chains, personal cooldowns, healing thresholds, all four awakenings and party interactions. Synthetic removable and permanent ailments check the cleanse rule. The mobile page also checks the four awakening choices for target size, clipping and horizontal overflow at each viewport.

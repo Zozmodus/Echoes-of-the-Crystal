@@ -48,8 +48,11 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4D.2 | Implemented | Lily · [Combat checks](tests/lily.js) cover accuracy, Rage, Prima Donna, crits, healing, barriers, KO, revival and cooldowns. |
 | 4D.3 | Implemented | Keanu · [Combat checks](tests/keanu.js) cover effective Hunger, Field Lunch, sleep, wake, rested stats, turn order, support bonuses and cooldowns. |
 | 4D.4 | Implemented | Ermagerd · [Combat checks](tests/ermagerd.js) cover direct spells, ordered effect damage, Instability, Overload releases, enemy groups and Vesper’s rewind. |
-| 4D.5 | Review | Suspense · Check Harmony, all eight forms, stored regeneration, effective healing and barriers, overlapping wards, equipment and supports. |
-| 4E | Planned | Balance builds at levels 1, 3, 5, 7 and 10. |
+| 4D.5 | Implemented | Suspense · [Combat checks](tests/suspense.js) cover all 24 form orders, four awakenings, regeneration, healing, barriers, ward overlap and party interactions. |
+| 4E.1 | Review | Establish encounter baselines at levels 1, 3, 5, 7 and 10. Compare unspent, specialist and mixed builds with identical equipment, supports and encounter inputs. |
+| 4E.2 | Proposed | Compare each hero’s resource choices and passive value over short fights and boss cycles. |
+| 4E.3 | Proposed | Test party combinations, ward overlap, incoming damage, healing and survival against groups and bosses. |
+| 4E.4 | Proposed | Tune only demonstrated outliers, rerun the comparisons and check saves and mobile layouts before 4F. |
 | 4F | Planned | Check saves, imports, free refunds, supports, gear, cooldowns, Battle Lab and mobile layouts. |
 | 4 overall | In progress | Review all 100 passive nodes for cost, accuracy, prerequisites, scaling, redundancy and tooltip accuracy. Test a specialist, hybrid and defensive path for each hero. |
 | 5 | Planned | Design one Level 5 advanced move for each hero. Expand each role and test its interaction with cooldowns and unique mechanics. |
@@ -358,6 +361,10 @@ Explore Ritual Magic, grimoire collection, elemental mastery, spell combinations
 Explore Scholar's Quill for slower buildup, Volatile Inkstaff for power and faster buildup, Staff of Equilibrium for stronger stabilization on Attack, Robes of the Cosmos for less recoil and Forbidden Grimoire for stronger lingering damage at the cost of Magic Defense.
 
 ### Suspense · Natural Harmony
+
+4D.5 shows immediate party totals in Primal Awakening. Inspect Harmony for per-hero gains, unused protection, the active chain, stored healing and the last regeneration results. Jungle Judgment previews drain from HP the target can actually lose, capped by missing HP. Miracle Banquet resolves immediately.
+
+For 4E, compare holding 20 with each awakening. Measure effective healing over three activations versus immediate Banquet, Roar coverage versus Sanctuary, and Judgment’s damage and drain against bosses. Track preventable damage in Wolf and Suspense pairings. Compare a repeated emergency heal with continuing the chain, including the turns to regain 20.
 
 The Healorilla uses Briar Crook and Canopy Mantle. Una favors healing, Nell favors survival and Oro strengthens physical forms. Use four ape portraits to track distinct consecutive forms. Keep the chain length at four as new animals arrive.
 
