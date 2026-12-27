@@ -23,3 +23,7 @@ The runner also executes wolf.js in an isolated game with accelerated timers and
 ## Lily combat integration
 
 The same runner loads lily.js in a fresh combat simulation. Rolls just above and below the displayed thresholds exercise misses, normal hits and critical hits. Independent expected values cover attack scaling, damage, accuracy, Rage, healing and barrier limits. Multi-turn checks include cooldowns, Prima Donna, items, KO and revival.
+
+## Keanu combat integration
+
+keanu.js checks Hunger and damage thresholds, support and gear combinations, targeting, cancellation, solo meals, healing and barrier caps. It exercises turn progression through sleep, KO, revival, initiative changes and two active rested turns. It also checks that a finishing blow at 20 Hunger leaves no pending sleep.

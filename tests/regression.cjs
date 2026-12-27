@@ -30,7 +30,8 @@ for(const name of ['saves','skills','builds','matrix']){
 require('./offline.cjs')
 assert.equal(html,read('../resolve.html'),'Resolve release link differs')
 assert.equal(html,read('../rage.html'),'Rage release link differs')
-for(const name of ['wolf','lily']){
+assert.equal(html,read('../hunger.html'),'Hunger release link differs')
+for(const name of ['wolf','lily','keanu']){
  const watchdog=setTimeout(()=>{throw Error(name+' combat checks stalled')},30000)
  vm.runInNewContext(source+'\n;('+read(name+'.js')+')()',environment(),{filename:name+'.js'})
   .then(result=>console.log('PASS',name,result))

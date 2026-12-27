@@ -46,8 +46,9 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4C.7D | Implemented | Run the [dependency-free test suite](tests/README.md) before deployments. It stays outside the player download. |
 | 4D.1 | Implemented | Wolf · Check all 20 passives, active and passive barriers, Resolve, counters, cooldowns and finishers against combat. See [Wolf checks](tests/wolf.js). |
 | 4D.2 | Implemented | Lily · [Combat checks](tests/lily.js) cover accuracy, Rage, Prima Donna, crits, healing, barriers, KO, revival and cooldowns. |
-| 4D.3 | Review | Keanu · Compare Hunger costs, Field Lunch targeting, Food Coma, waking and Well Rested with forecasts. Include Oro and personal cooldowns. |
-| 4D.4–5 | Planned | Check Ermagerd’s ticks and releases, and Suspense’s chains and forms. Include equipment and supports. |
+| 4D.3 | Implemented | Keanu · [Combat checks](tests/keanu.js) cover effective Hunger, Field Lunch, sleep, wake, rested stats, turn order, support bonuses and cooldowns. |
+| 4D.4 | Review | Ermagerd · Check direct spells, Burn, Blight, Instability, Overload releases, enemy groups and Vesper’s rewind. |
+| 4D.5 | Planned | Suspense · Check chains, forms, equipment and supports. |
 | 4E | Planned | Balance builds at levels 1, 3, 5, 7 and 10. |
 | 4F | Planned | Check saves, imports, free refunds, supports, gear, cooldowns, Battle Lab and mobile layouts. |
 | 4 overall | In progress | Review all 100 passive nodes for cost, accuracy, prerequisites, scaling, redundancy and tooltip accuracy. Test a specialist, hybrid and defensive path for each hero. |
@@ -198,7 +199,11 @@ Explore five ranks earned through continued use.
 
 Consider unlockable dialogue and side quests. Decide whether progress belongs to each companion or each hero–companion pair. Before release, test balance across every pairing, extend the comparison and status views, and migrate old saves without changing assignments. Keep practice battles free of permanent rewards.
 
-## Keanu — Phase 4B.3
+## Keanu — Phases 4B.3 and 4D.3
+
+Inspect Hunger for normal and rested stats, wake healing and the last action. Field Lunch shows capped gains for each diner. The command hints show the immediate change and the guide preserves nominal costs. Oro’s relief follows separately on even rounds while awake.
+
+For 4E, compare damage and healing across complete sleep cycles including the skipped turn. Compare Oro with other supports for both paths. Track unused Field Lunch healing and barrier, turns spent below 10 Hunger, and whether short fights favor Caado Mastery.
 
 Caado Mastery rewards low Hunger. Grand Caado checks before paying the action cost, so a cast at 9 gets the bonus and a cast at 10 does not. Royal Flush adds ten percentage points to Flare's critical chance within the game's 50% limit.
 

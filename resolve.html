@@ -647,7 +647,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./rage-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./hunger-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1447,7 +1447,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 4D.2 · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 4D.3 · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn('Return to normal game',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -2979,7 +2979,7 @@ function startWild(ids,kind='wild'){
  if(kind!=='test')simulated=0
  training=kind==='test';practiceBuild=training&&simulated?practiceRows(simulated):null
  let j=bestiary[ids[0]][10]
- b={j,kind,ids,cmd:'main',stock:training?[5,3,2]:s.bag.slice(),block:names.map(()=>false),hp:names.map((_,i)=>cap(i)),sh:names.map((_,i)=>Math.min(barrierCap(i),(talent(0,18)?10+level():0))),r:1,i:0,rage:0,prima:false,lilyMissed:false,hunger:0,nap:0,rest:0,restUsed:false,napStart:null,wakeStart:null,regen:names.map(()=>0),picking:false,ward:0,guard:false,msg:training?'Practice · no rewards':'Choose an action.',index:0}
+ b={j,kind,ids,cmd:'main',stock:training?[5,3,2]:s.bag.slice(),block:names.map(()=>false),hp:names.map((_,i)=>cap(i)),sh:names.map((_,i)=>Math.min(barrierCap(i),(talent(0,18)?10+level():0))),r:1,i:0,rage:0,prima:false,lilyMissed:false,hunger:0,nap:0,rest:0,restUsed:false,napStart:null,wakeStart:null,mealReport:'',napSkipped:false,regen:names.map(()=>0),picking:false,ward:0,guard:false,msg:training?'Practice · no rewards':'Choose an action.',index:0}
  resetCooldowns();resetOath();resetArc();resetHarmony();b.regenPower=names.map(()=>0);b.ailments=names.map(()=>[]);b.sanctuary=0;b.units=ids.map((id,index)=>({id,index,hp:bestiary[id][2],dot:[0,0]}))
  Object.defineProperties(b,{life:{get(){return this.units[this.index].hp},set(v){this.units[this.index].hp=v}},dot:{get(){return this.units[this.index].dot}}})
  b.i=beginRound();busy=false;fx=null;go('fight')
@@ -3062,7 +3062,7 @@ async function advanceTurn(i,used=-1,missed=false){
  b.reprised=false;b.absorbedPoints=0;b.spiritUsed=false;b.protectorHP=0;b.bastion=Math.max(0,b.bastion-1);b.block.fill(false);b.sanctuary=Math.max(0,b.sanctuary-1);for(const unit of b.units)if(unit.weaken)unit.weaken--;b.ward=Math.max(0,b.ward-1);b.guard=false;b.r++;next=beginRound()
  }
  if(next===2&&b.nap){
-  b.i=2;b.msg='Keanu · Food Coma · Turn skipped';render();await sleep(680)
+  b.i=2;b.napSkipped=true;b.msg='Keanu · Food Coma · Turn skipped';render();await sleep(680)
   return advanceTurn(2)
  }
  b.i=next;busy=false;$('panel').scrollTop=0;render()
@@ -3291,7 +3291,7 @@ function tone(f,d=0){if(!ac)return;let o=ac.createOscillator(),g=ac.createGain()
 const level=()=>simulated||thresholds.filter(v=>v<=s.xp).length,has=(i,k)=>k===2||!!(s.nodes[i]&(1<<k))
 const initialStats=[[21,24,9,10,16,10],[18,10,24,7,10,21],[17,13,16,17,12,15],[7,9,12,26,22,14],[13,14,11,21,20,11]]
 // ATK, VIT, AGI, MATK, MDEF, LCK.
-function attribute(i,j,id=s.ally[i],rage=currentRage(),rank=shieldRank(),arc=arcNow()){
+function attribute(i,j,id=s.ally[i],rage=currentRage(),rank=shieldRank(),arc=arcNow(),rested=mode==="fight"&&b?.rest){
  const offense=j===0?'attack':j===3?'magicAttack':null
  const growth=offense?3*(level()-1)+offenseBonus(i,offense):level()-1
  const passives=i===0?wolfStats:i===1?lilyStats:i===2?keanuStats:i===3?ermagerdStats:suspenseStats
@@ -3302,7 +3302,7 @@ function attribute(i,j,id=s.ally[i],rage=currentRage(),rank=shieldRank(),arc=arc
   if(j===3)return Math.round(value*(40+arc)/40)
   if(j===4)return Math.round(value*(100-arcPenalty(arcNow())+(b.meditation?20:0))/100)
  }
- if(i===2&&mode==='fight'&&b?.rest)return Math.round(value*(100+restedPercent())/100)
+ if(i===2&&rested)return Math.round(value*(100+restedPercent())/100)
  return i===1&&j===0?Math.round(value*(100+ragePercent(rage))/100):value
 }
 const guardianHP=(i,id=s.ally[i])=>id===0?28:0
@@ -3471,11 +3471,28 @@ function hungerPreview(k,h){
  const cost=hungerCost(k),raw=Math.max(0,Math.min(hungerLimit,h+cost))
  const coma=raw===hungerLimit
  const after=raw
- return {cost,after,coma}
+ return {cost,after,coma,change:after-h}
 }
 function hungerHint(k,h=b.hunger){
- const {cost,after,coma}=hungerPreview(k,h)
- return (cost>0?'+':'')+cost+' → '+after+'/20'+(coma?' · 💤 Sleep':'')
+ const {change,after,coma}=hungerPreview(k,h)
+ return signedHunger(change)+' → '+after+'/20'+(coma?' · 💤 Sleep':'')
+}
+function signedHunger(n){return n>0?'+'+n:String(n)}
+function restPreview(){
+ const values=rest=>initialStats[2].map((_,j)=>attribute(2,j,s.ally[2],0,shieldRank(),0,rest))
+ const base=values(false),boosted=values(true)
+ const limit=cap(2)+2*(boosted[1]-attribute(2,1))
+ return {base,boosted,limit,heal:talent(2,17)?Math.round(limit*.15):0}
+}
+function appetiteInfo(){
+ const {base,boosted,limit,heal}=restPreview()
+ const rows=['Attack','Vitality','Agility','Magic Attack','Magic Defense','Luck'].map((name,j)=>[name,base[j],boosted[j]])
+ const state=b.nap?'Asleep until the end of round '+b.nap+'.':b.rest?'Well Rested · '+turnCount(b.rest)+' remaining.':'At 20 Hunger, skip one turn and wake at zero.'
+ return hungerMeter(b.hunger)+'<p>'+state+' Well Rested grants +'+restedPercent()+'% for two active turns.</p>'+
+  (b.mealReport?'<p>'+b.mealReport+'</p>':'')+
+  (talent(2,18)?'<p>Grand Caado · '+(b.hunger<10?'Active · +20% Flash and Flare damage':'Requires less than 10 Hunger before casting')+'</p>':'')+
+  '<p>Attack +2 · Defend −2 · Field Lunch −6.'+(s.ally[2]===2?' Oro removes up to 2 at the end of even rounds while awake.':'')+'</p>'+
+  guideTable(['Stat','Normal','Rested'],rows)+'<p>Rested maximum '+limit+' HP'+(heal?' · Wake heal up to '+heal+' HP':'')+'</p>'
 }
 // Keep the turn-end Hunger rules intact. During the hit animation only, show
 // the confirmed result on both meters, before the next hero takes the panel.
@@ -3494,23 +3511,26 @@ function signatureMeter(rice,value,stage,state,detail,extra){
 function hungerMeter(h,live=true){
  const stage=Math.floor(h/5),rest=live&&h<20?b.rest:0,action=live&&fx?.mealMeter
  const state=['Satisfied','Peckish','Hungry','Starving','Food Coma'][stage]
- const detail=h===20?'Sleep · 1 turn':rest?'Well Rested ×'+rest:(20-h)+(h===19?' pt':' pts')+' to sleep'
+ const detail=h===20?(live&&b.napSkipped?'Wake at round end':'Sleep · 1 turn'):rest?'Well Rested ×'+rest:(20-h)+(h===19?' pt':' pts')+' to sleep'
  return signatureMeter(true,h,stage,state,detail,' appetite'+(h===20?' coma':rest?' rested':stage===3?' starving':'')+
   (action?.lunch?' lunch':action?.after>b.hunger?' gained':''))
 }
 function clearAppetite(){
- Object.assign(b,{hunger:0,nap:0,rest:0,restUsed:false,napStart:null,wakeStart:null})
+ Object.assign(b,{hunger:0,nap:0,rest:0,restUsed:false,napStart:null,wakeStart:null,mealReport:'',napSkipped:false})
  b.hp[2]=Math.min(b.hp[2],cap(2))
 }
 async function keanuTurn(k){
  const plan=hungerPreview(k,b.hunger)
  b.hunger=plan.after
+ if(k!==1)b.msg+=' · Hunger '+signedHunger(plan.change)
+ b.mealReport=b.msg
  if(plan.coma){
   b.rest=0;b.restUsed=false;b.nap=b.r+1;b.napStart=performance.now()
-  if(talent(2,15))shield(2,20)
+  const protection=talent(2,15)?' · +'+shield(2,20)+' barrier':''
+  b.mealReport+=' · Food Coma'+protection
   b.hp[2]=Math.min(cap(2),b.hp[2])
   if(b.units.some(u=>u.hp)){
-   b.msg='Food Coma · Keanu sleeps through his next turn.'
+   b.msg='Food Coma · Skip next turn'+protection
    render();await sleep(800)
   }
  }else if(b.rest)b.restUsed=true
@@ -3519,37 +3539,45 @@ async function endHungerRound(){
  if(!b.hp[2])return
  if(b.nap){
   if(b.nap===b.r){
-   b.nap=0;b.hunger=0;b.rest=2;b.napStart=null;b.wakeStart=performance.now()
+   b.nap=0;b.napSkipped=false;b.hunger=0;b.rest=2;b.napStart=null;b.wakeStart=performance.now()
    const before=b.hp[2]
    if(talent(2,17))heal(2,Math.round(cap(2)*.15))
    b.msg='Well Rested · All six stats +'+restedPercent()+'% for two turns.'+(b.hp[2]>before?' · +'+(b.hp[2]-before)+' HP':'')
+   b.mealReport=b.msg
    tone(523);tone(660,.12);tone(784,.24);render();await sleep(1250);b.wakeStart=null
   }
   return
  }
- if(s.ally[2]===2&&b.r%2===0)b.hunger=Math.max(0,b.hunger-2)
+ if(s.ally[2]===2&&b.r%2===0&&b.hunger){
+  const relief=Math.min(b.hunger,2)
+  b.hunger-=relief
+  b.mealReport=(b.mealReport||'Keanu')+' · Oro −'+relief+' Hunger'
+ }
  // Keep defensive bonuses through the enemy phase of each active turn.
  if(b.restUsed){
   b.restUsed=false;b.rest--
   b.hp[2]=Math.min(b.hp[2],cap(2))
  }
 }
+function mealPortion(j,meal){
+ const hp=j===2?meal.selfHeal:meal.v
+ return {j,gain:Math.min(hp,cap(j)-b.hp[j]),barrier:Math.min(meal.partyShield,barrierCap(j)-b.sh[j])}
+}
+function mealText({gain,barrier},showShield){
+ return '+'+gain+' HP'+(showShield?' · +'+barrier+' barrier':'')
+}
 function lunchOptions(){
- const a=abilityValues(2,1)
- const gain=(j,v)=>Math.min(v,cap(j)-b.hp[j])
- return '<label>Field Lunch · Share rice</label><h2>Keanu +'+gain(2,a.selfHeal)+' HP</h2><div class=line>Hunger '+hungerHint(1)+(a.partyShield?' · Both gain '+a.partyShield+' shield':'')+'</div><div id=choose>'+names.map((name,j)=>j===2?'':btn('<img src="'+faces[j]+'"><span>'+name+'<small>'+(b.hp[j]?b.hp[j]+' / '+cap(j)+' · '+(gain(j,a.v)?'+'+gain(j,a.v)+' HP':'Full'):'Fallen')+'</small></span>','act(1,'+j+')','',!b.hp[j])).join('')+btn('Cancel',"openCmd('ability')")+'</div>'
+ const a=abilityValues(2,1),portion=j=>mealText(mealPortion(j,a),a.partyShield)
+ return '<label>Field Lunch · Share rice</label><h2>Keanu '+portion(2)+'</h2><div class=line>Hunger '+hungerHint(1)+'</div><div id=choose>'+names.map((name,j)=>j===2?'':btn('<img src="'+faces[j]+'"><span>'+name+'<small>'+(b.hp[j]?b.hp[j]+' / '+cap(j)+' HP<br>'+portion(j):'Fallen')+'</small></span>','act(1,'+j+')','',!b.hp[j])).join('')+btn('Cancel',"openCmd('ability')")+'</div>'
 }
 function serveLunch(ally,meal){
- const portions=[]
- for(const j of ally===2?[2]:[2,ally]){
-  const before=b.hp[j]
-  heal(j,j===2?meal.selfHeal:meal.v)
-  if(meal.partyShield)shield(j,meal.partyShield)
-  portions.push({j,gain:b.hp[j]-before})
- }
+ const portions=(ally===2?[2]:[2,ally]).map(j=>{
+  const {gain,barrier}=mealPortion(j,meal)
+  return {j,gain:heal(j,gain),barrier:shield(j,barrier)}
+ })
  fx.portions=portions
- fx.relief=b.hunger-hungerPreview(1,b.hunger).after
- b.msg='Field Lunch · '+portions.map(({j,gain})=>names[j]+' +'+gain).join(' · ')+' · Hunger −'+fx.relief
+ fx.relief=-hungerPreview(1,b.hunger).change
+ b.msg='Field Lunch · '+portions.map(p=>names[p.j]+' '+mealText(p,meal.partyShield)).join(' · ')+' · Hunger '+signedHunger(-fx.relief)
 }
 
 const attackValue=(i,burning=false,rage=currentRage())=>i===0?wolfTechnique(-1).d:attribute(i,0,s.ally[i],rage)+3+bonus(i,'basic')
@@ -3595,8 +3623,7 @@ function inspectGauge(i){
    (b.lilyReport?'<p>Last attack · '+b.lilyReport+'</p>':'')+
    (talent(1,14)?'<p>Prima Donna · '+(primaReady()?'Ready':'Inactive')+' · '+criticalRate(1)+'% critical chance. The next attack or dance uses the bonus even on a miss. A landed dance refreshes it.</p>':'')+
    (b.rage===rageLimit?'<p>Maximum Rage reached.'+(talent(1,15)?' Misses still grant up to 8 barrier.':'')+'</p>':'<p>Next miss · Attack +'+rageGain(-1,b.rage)+visibleMoves(1).map(k=>' · '+skills[1][k][0]+' +'+rageGain(k,b.rage)).join('')+'</p>'):
-  hungerMeter(b.hunger)+'<p>At 20 Hunger, Keanu sleeps through his next turn. He wakes at zero Hunger with +'+restedPercent()+'% to all six stats for two turns.</p>'+
-   (b.nap?'<p>Asleep until the end of round '+b.nap+'.</p>':'<p>Attack +2 · Defend −2 · Field Lunch −6. Check each move for its projected Hunger.</p>')
+  appetiteInfo()
  box.innerHTML='<div class=spiritPanel><div class=spiritBody tabindex="0"><h2 id=spiritName>'+title+'</h2>'+info+'</div><div class=spiritActions>'+btn('Close','dismissSupport()')+'</div></div>'
  box.hidden=false;box.querySelector('button').focus?.()
 }
@@ -3650,7 +3677,7 @@ function combat(){
  let note=['Barrier '+b.sh[0]+'/'+barrierCap(0)+' · Taunt draws strikes. Finishers at 20.','Misses build Rage. Each point adds '+ragePercent(1)+'% ATK.','At 20, sleep one turn. Wake with +'+restedPercent()+'% stats for two turns.','Burn and Blight tick before each foe acts. Recast to refresh.','Use different apes to build Harmony. Tap the meter under HP for details.'][i]
  return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+awaken+'<div class=line>'+note+'</div><div class=actionList>'+visibleMoves(i).map(k=>{
  const a=abilityValues(i,k)
- const text=i===2?(k===1?'Heal '+a.v+' / '+a.selfHeal:a.d+' dmg')+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit'+(b.rage<20?' · +'+rageGain(k,b.rage)+' Rage on miss':''):i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?' · Taunt':''):a.v?'Heal all '+a.v+(i===4&&talent(4,16)?' · '+emergencyHeal(a.v)+' below 30%':''):a.protection?'Shield all up to '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−'+roarPercent()+'% magic · '+a.rounds+' rounds'
+ const text=i===2?(k===1?'Heal up to '+a.v+' / '+a.selfHeal:a.d+' dmg'+(talent(2,18)&&b.hunger<10?' · Grand Caado':''))+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit'+(b.rage<20?' · +'+rageGain(k,b.rage)+' Rage on miss':''):i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?' · Taunt':''):a.v?'Heal all '+a.v+(i===4&&talent(4,16)?' · '+emergencyHeal(a.v)+' below 30%':''):a.protection?'Shield all up to '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−'+roarPercent()+'% magic · '+a.rounds+' rounds'
  return moveButton(k,'<span>'+moveInfo(i,k)[0]+cooldownBadge(i,k)+'</span><small>'+text+(i===0&&!a.locked?' · '+oathHint(k):i===3&&!a.locked?' · '+arcHint(k):i===4&&!a.locked?' · '+harmonyHint(k):'')+'</small>','act('+k+')',a.locked)
  }).join('')+oathButtons()+'</div><small class=baseNote>Hourglass counts your turns. Hold to inspect.</small>'
  }
@@ -3688,7 +3715,7 @@ async function common(type,ally){
  commandSound(i,type)
  render();await resolveAction(cmdTime(i,type),cmdBeat(i,type),d,()=>{
   if(type===2){if(ally===2&&!b.hp[2])clearAppetite();b.hp[ally]=vitality}
-  if(i===2&&type===0&&talent(2,9))heal(i,6)
+  if(i===2&&type===0&&talent(2,9))b.msg+=' · +'+heal(i,6)+' HP'
   if(i===3)changeArc(arcDelta(-1-type))
   if(i===4)earnHarmony(-1-type)
   if(i===1&&type===0)lilyResult(-1,d>0,crit)
@@ -3897,7 +3924,10 @@ fx={i,k,primal,a:ally,t:performance.now(),msg,d};if(i===0)wolfAudio(k);else cast
  if(i===0)earnResolve(oathPoints(k))
  if(i===3){if(k!==1)b.dot[k/2]=rounds;changeArc(arcDelta(k))}
 })
-if(i===2)await keanuTurn(k)
+if(i===2){
+ if(k!==1&&talent(2,18)&&values.hunger<10)b.msg+=' · Grand Caado'
+ await keanuTurn(k)
+}
 await advanceTurn(i,primal?-1:k,missed)
 }
 function crop(img,x,y,w,h,key=true){
@@ -4426,15 +4456,16 @@ function paintMeal(g,pos,action,u,beat){
  if(action.portions){
   const p=clamp((u-beat)/(1-beat))
   g.globalAlpha=Math.min(1,(1-p)*5)
-  for(const {j,gain} of action.portions){
+  for(const {j,gain,barrier} of action.portions){
    const [X,Y]=pos[j]
    for(let n=0;n<10;n++){
     const px=X+Math.sin(n*7+p*5)*42,py=Y-10-105*((p+n/10)%1)
     g.fillStyle='#88ffbc';g.fillRect(px-4,py,10,3);g.fillRect(px,py-4,3,10)
    }
    mealLabel(g,'+'+gain+' HP',X,Y-128-p*18,'#98ffb6')
+   if(barrier)mealLabel(g,'+'+barrier+' barrier',X,Y-106-p*18,'#a3dcff',16)
   }
-  mealLabel(g,'HUNGER −'+action.relief,pos[2][0],pos[2][1]-18-p*10,'#ffdf83',18)
+  mealLabel(g,'HUNGER '+signedHunger(-action.relief),pos[2][0],pos[2][1]-18-p*10,'#ffdf83',18)
  }
  g.restore()
 }
@@ -4542,7 +4573,7 @@ function moveDetails(i,k,combatInspect=false){
  if(a.rounds)add('Duration',a.rounds+' rounds')
  if(k===-1){
   if(i===0&&t(2))add('Self shield','+5')
-  if(i===2&&t(9))add('Self HP','+6')
+  if(i===2&&t(9))add('Self HP','+'+(live?Math.min(6,cap(2)-b.hp[2]):6))
  }
  if(k===-2&&i===0&&t(6))add('Party shield','+5')
  if(i===0){
@@ -4579,9 +4610,11 @@ function moveDetails(i,k,combatInspect=false){
  if(i===2){
   const forecast=hungerPreview(k,a.hunger)
   if((k===0||k===2)&&t(18))add('Grand Caado',a.hunger<10?'+20% included':'Requires <10 Hunger')
-  if(forecast.coma&&t(15))add('Sleep barrier','+20')
-  if(forecast.coma&&t(17))add('Wake heal','15% of max HP')
-  add('Hunger change',(forecast.cost>0?'+':'')+forecast.cost)
+  if(forecast.coma&&!(live&&b.nap)&&t(15))add('Sleep barrier','+'+(live?Math.min(20,barrierCap(2)-b.sh[2]):20))
+  if(forecast.coma&&t(17))add('Wake heal','Up to '+restPreview().heal+' HP')
+  add('Hunger change',live&&b.nap?'Asleep':signedHunger(forecast.change))
+  if(live&&b.rest)add('Well Rested','+'+restedPercent()+'% · '+turnCount(b.rest))
+  if(live&&k===1&&b.hp[2])add('Keanu receives',mealText(mealPortion(2,a),a.partyShield))
   add('After use',live&&b.nap?'Asleep':forecast.after+'/20'+(forecast.coma?' · 💤 Food Coma':''))
   if(k===1)add('Accuracy','Guaranteed')
 
