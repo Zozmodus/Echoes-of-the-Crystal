@@ -2,6 +2,10 @@
 
 ## Character progression and skill development
 
+### Wolf expansion backlog
+
+Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limited barrier overflow, rare shield mastery, support affinity with Nell and Oro, partial Resolve spenders and combined techniques. Check counter loops and the value of holding 20 Resolve before introducing these.
+
 ### Release plan
 
 | Phase | Status | Work and acceptance checks |
@@ -10,7 +14,9 @@
 | 2 | Implemented | Free individual refunds, full resets, prerequisite previews, stat and ability comparisons, Apply and Cancel. Test high-level allocations in Battle Lab. |
 | 3 | Implemented | Unlock every existing core combat ability permanently. Migrate old saves and imported journey codes. |
 | 4A | Implemented | Show Attack and Magic Attack separately for passive skills and weapons. Use actual totals in equipment summaries. Preserve level growth, shields, combat scaling, saves and SP costs. |
-| 4B | Planned | Design and review two branches per hero, starting with Wolf. |
+| 4B.1 | Implemented | Wolf · Bastion and Retaliation. Refund previous Wolf allocations once per legacy save. Keep 24 SP and mixed paths. |
+| 4B.2 | Review | Lily · Precision and Frustration. Preserve 50% base accuracy and miss-only Rage. |
+| 4B.3–5 | Planned | Keanu, Ermagerd and Suspense. Review and deploy individually. |
 | 4C | Planned | Improve branch navigation, stat previews and prerequisite explanations. |
 | 4D | Planned | Integrate passive effects with each hero’s combat mechanic. |
 | 4E | Planned | Balance builds at levels 1, 3, 5, 7 and 10. |

@@ -479,7 +479,7 @@ function offlineNote(msg){
 async function prepareGame(){
  if(!('serviceWorker' in navigator))return offlineNote('Online play only in this browser.')
  try{
-  const reg=await navigator.serviceWorker.register('./motion-worker.js?release=stats-1',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./motion-worker.js?release=wolf-1',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -660,6 +660,7 @@ function worldCamera(map,x,y){
          Math.max(0,Math.min(map.H*30-450,Math.round(y*30)-(map.riverside?288:210)))]
 }
 function upgradeTown(q){
+ if(q&&typeof q==='object'&&q.wolfTree===undefined)q.wolfTree=0
  if(q&&typeof q==='object'&&q.bellwaterVersion===undefined){
   // Positions in the original 24 by 15 town have no direct tile equivalent.
   if(q.zone===0&&Number.isInteger(q.x)&&Number.isInteger(q.y)&&q.x>=0&&q.x<24&&q.y>=0&&q.y<15){
@@ -1360,11 +1361,11 @@ function shieldIcon(n){
 function wolfTechnique(k,n=shieldRank(),id=s.ally[0],r=resolveNow()){
  const atk=attribute(0,0,id,0,n)-21,vit=attribute(0,1,id,0,n)-30
  const boost=w=>Math.round((atk*w+vit*(10-w))/10)
- const t=j=>talent(0,j)
+ const t=j=>talent(0,j),barrier=base=>Math.round((base+boost(3))*(t(8)?115:100)*(40+r)/4000)
  if(k===-1)return {d:24+boost(7)+bonus(0,'basic'),protection:0}
- if(k===0)return {d:32+boost(7)+(t(10)?20:0),protection:oathBarrier(t(12)?8:0,r)}
- if(k===1)return {d:0,protection:oathBarrier(24+boost(3)+(t(2)?10:0)+(t(7)?2:0),r)}
- return {d:56+boost(6)+(t(3)?18:0),protection:oathBarrier(28+boost(3)+(t(14)?20:0),r)}
+ if(k===0)return {d:32+boost(7)+(t(7)?15:0),protection:0}
+ if(k===1)return {d:0,protection:barrier(24)}
+ return {d:56+boost(6)+(t(11)?18:0),protection:barrier(28)}
 }
 function ownedRanks(i,k){
  return [...new Set([0,...(s.owned?.[i]?.[k]||[]),s.equipment[i][k]])].sort((a,b)=>a-b)
@@ -1541,25 +1542,39 @@ function importJourney(){
 
 const thresholds=[0,54,150,285,440,620,820,1040,1290,1570]
 const ways=[
- ['Iron oath','Night wall','Watchman','Bulwark','Battering ram','High guard','First through','Oathkeeper','Night steel','Breakwater','Gatebreaker','Citadel','Captain','Defiance','Black sunrise','Last rampart','Lodestar','Bastion','Black comet','Unbroken'],
+ ['Reinforced Guard', 'Shield Training', 'High Guard', 'Battering Ram', 'Runic Plating', 'Watchful Eye', 'Guardian’s Presence', 'Challenger', 'Fortification', 'Reprisal', 'Breakwater', 'Gatebreaker', 'Unyielding', 'Fighting Spirit', 'Protector’s Instinct', 'Vengeful Knight', 'Lodestar', 'Black Sunrise', 'Living Fortress', 'Retribution'],
  ['Knife point','Catstep','Perfect line','Silk veil','Twice cut','Dress rehearsal','Opening night','Fan guard','Heel turn','Quick change','Wild waltz','Stage door','Encore','Rose screen','Final bow','Grace','Standing ovation','Velvet rope','Last dance','Ghost light'],
  ['Red edge','Reserve','Good credit','Packed lunch','Card throw','Dine in','Cash advance','Emergency fund','Ruby edge','Apron','High stakes','Dessert','Fine print','Savings','Hot streak','Rainy day','Royal flush','Larder','Black card','Banquet'],
  ['Ink well','Soft cover','Firebrand','Kind hands','Quill cut','Ward script','First page','Bookmark','Kindling','Felt hat','Long eclipse','Safe harbor','Footnote','Margin','Ash letter','Quiet shelf','Nova','Return spell','Final chapter','Sanctuary'],
  ['Vine lash','Thick bark','Medic','Old roots','Knuckle','Shade','Spring sap','Canopy','Thorn crown','Heartwood','Wild growth','Grove','Orchard','Shelter','Elder ape','Seed bank','High canopy','Bramble','Great silverback','Tree of life']]
 const specialty=[
  ['+10 shield from Night Wall','Gate Crash deals 18 more','Begin with 22 shield','Iron Oath deals 20 more','Gate Crash adds 20 shield','Begin with 12 shield for all'],
- ['+10% skill accuracy','First miss grants 2 extra Rage','+10% critical damage at 20 Rage','Waltz deals 22 more','Rose Jeté deals 25 more','Double base Rage on first miss'],
+ [],
  ['Lunch heals the chosen ally for 12 more HP','Recover 1 Hunger per active turn unless exhausted','Ruby Flash deals 15 more','Flare deals 30 more','Lunch grants both diners 12 shield','Flare costs 6 Hunger'],
  ['Burn deals 9 more per tick','Blight deals 12 more per tick','Dark Star deals 18 more','Burn lasts another round','Cinder Ink deals 18 more','Blight lasts another round'],
  ['Bananas heal 12 more','Regen restores 12 more','Briar Grip deals 18 more','Roar lasts another round','Bananas add 12 shield','Regen lasts two more rounds']]
 const perks=[
  ['+4 self shield on basic attacks','Guard allies for 5 when defending','+2 to Night Wall','Start with 8 more shield','Iron Oath also shields Wolf for 8','Protect everyone for 6 at round end'],
- ['+3% skill accuracy','+2 Rage when Attack misses','First miss grants another 2 Rage','Heal 10 HP on a critical Rose Jeté or Silk Pirouette','+3 Rage when Ribbon Waltz misses','Rose Jeté and Silk Pirouette deal 12 more damage'],
+ [],
  ['+4 Ruby Flash damage','Lunch heals Keanu an extra 10','Start with 10 shield','Heal 6 on a basic attack','Flare deals 14 more','Lunch adds 8 shield to both diners'],
  ['+3 Cinder Ink damage','Dark Star gains 6 against burn','Blight deals 4 more per tick','Heal 5 each round','Basic attacks deal 10 more to burning foes','Dark Star deals 14 more against burn'],
  ['+4 to Banana Toss','Briar Grip deals 8 more','Roar adds 5 party shield','Regen restores 6 more per tick','Heal all for 10 when using Roar','Briar Grip heals Suspense for 15']]
 const perkNodes=[0,4,7,8,12,16]
 const specialtyNodes=[2,3,6,10,14,18]
+// Wolf uses independent passives. Numeric keys follow the six attribute slots.
+const wolfStats={0:{1:3},1:{0:4},4:{4:4},5:{5:3},10:{1:4,4:3},12:{1:5,4:4},15:{0:6,5:3}}
+const wolfEffects=[
+ 'Vitality +3','Attack +4','Shield Bash grants Wolf 5 barrier','Shield Bash damage +6',
+ 'Magic Defense +4','Luck +3','Defend grants 5 barrier to each living hero','Iron Oath damage +15',
+ 'Night Wall and Gate Crash barrier +15%','Counter damage +20%',
+ 'Vitality +4 · Magic Defense +3','Gate Crash damage +18','Vitality +5 · Magic Defense +4',
+ 'First hit on Wolf per enemy phase grants +1 Resolve within the limit of 6',
+ 'Heal Wolf for 5 HP when another hero’s barrier absorbs damage, up to 15 HP per enemy phase',
+ 'Attack +6 · Luck +3','Each living hero gains 5 barrier at round end while Wolf stands',
+ 'Counters at 15+ Resolve grant Wolf 8 barrier',
+ 'Start battle with 10 + level barrier each. Last Bastion heals each living hero for 15 HP',
+ 'At 20 Resolve, add 50% of Shield Bash damage to counters'
+]
 function talent(i,n){return skillRows()[i].includes(n)}
 // Each passive and weapon rank grants flat stats before combat multipliers.
 const passiveStats={
@@ -1572,14 +1587,17 @@ function offenseLabel(stats,compact=false){
 }
 function offenseTotals(i){return 'ATK '+attribute(i,0)+' · MATK '+attribute(i,3)}
 function offenseBonus(i,stat){
- const weapon=i===0?0:weaponStats[s.equipment[i][0]][stat]
+ if(i===0)return 0
+ const weapon=weaponStats[s.equipment[i][0]][stat]
  return weapon+skillRows()[i].reduce((sum,n)=>sum+(passiveStats[n]?.[stat]||0),0)
 }
 function bonus(i,stat){
+ if(i===0)return stat==='basic'&&talent(0,3)?6:0
  let nodes={hp:[[1,20],[5,20],[13,32],[17,40]],def:[[7,3],[11,4],[19,6]],basic:[[4,6]],regen:[[9,7],[15,10]]}[stat]
  return nodes.reduce((v,[n,a])=>v+(talent(i,n)?a:0),0)
 }
 function explanation(i,n){
+ if(i===0)return wolfEffects[n]
  let j=specialtyNodes.indexOf(n)
  let k=perkNodes.indexOf(n);return j>=0?specialty[i][j]:((passiveStats[n]?offenseLabel(passiveStats[n]):['','+20 HP','','','+6 basic damage','+20 HP','','−3 incoming damage','','Heal 7 each round','','−4 incoming damage','','+32 HP','','Heal 10 each round','','+40 HP','','−6 incoming damage'][n])+(k<0?'':' · '+perks[i][k]))
 }
@@ -1593,10 +1611,11 @@ function validBuild(row,lv){
  return Array.isArray(row)&&new Set(row).size===row.length&&row.every(k=>Number.isInteger(k)&&k>=0&&k<2*lv&&tierOpen(row,k))&&spentSP(row)<=spBudget[lv]
 }
 function reconcileSkills(q){
- const lv=journeyLevel(q),reset=[]
+ const lv=journeyLevel(q),reset=[],oldWolf=q.wolfTree!==1
+ q.wolfTree=1
  q.talent=names.map((name,i)=>{
   const row=q.talent?.[i]||[]
-  if(validBuild(row,lv))return row
+  if(!(oldWolf&&i===0&&row.length)&&validBuild(row,lv))return row
   reset.push(name);return []
  })
  q.nodes=names.map(()=>4)
@@ -1604,9 +1623,10 @@ function reconcileSkills(q){
  return reset
 }
 function resumeJourney(q,imported=false){
+ const changed=q.wolfTree!==1&&q.talent?.[0]?.length
  const reset=reconcileSkills(q)
  s=q;sel=q.leader;spawn();roam();save()
- if(reset.length)say('Skill points refunded',reset.join(', ')+' received a free reset. The old build exceeded the level budget or needed a missing prerequisite. You have '+spBudget[level()]+' SP per reset hero. Core moves are permanent.',btn('Review skills','sel='+names.indexOf(reset[0])+';skillsPage()','go'))
+ if(reset.length)say('Skill points refunded',(changed?'Wolf’s passive skills have been redesigned. His invested SP have been returned. Visit Skills to choose Bastion or Retaliation. '+(reset.length>1?reset.slice(1).join(', ')+' also received a reset for invalid builds. ':''):reset.join(', ')+' received a free reset for an invalid build. ')+'You have '+spBudget[level()]+' SP per reset hero. Core moves are permanent.',btn('Review skills','sel='+names.indexOf(reset[0])+';skillsPage()','go'))
  else if(imported)toast('Journey imported')
 }
 let buildEdit=null,labPlan=null,previewTalents=null
@@ -1655,7 +1675,8 @@ function drawSkills(scroll=0){
   const open=t<lv&&tierOpen(row,t*2)
   h+='<h3>Level '+(t+1)+(open?'':t>=lv?' · Locked':' · Learn a tier '+t+' skill')+'</h3><div class="stack two">'+[2*t,2*t+1].map(k=>{
    const yes=row.includes(k),cost=priceNode(k)
-   return btn((yes?'✓ ':'')+ways[i][k]+' · '+cost+' SP<small>'+explanation(i,k)+'</small>',(yes?'refundSkills':'study')+'('+k+')',yes?'selected':'',!yes&&(!open||spent+cost>bank))
+   const branch=i===0?'<small style="color:'+(k%2?'#ffba89':'#a4d8ff')+'">'+(k%2?'Retaliation':'Bastion')+'</small>':''
+   return btn(branch+(yes?'✓ ':'')+ways[i][k]+' · '+cost+' SP<small>'+explanation(i,k)+'</small>',(yes?'refundSkills':'study')+'('+k+')',yes?'selected':'',!yes&&(!open||spent+cost>bank))
   }).join('')+'</div>'
  }
  sheet(labMode?'Practice builds':'Skill trees',h,'endSkills()','broad')
@@ -1688,6 +1709,7 @@ function buildValues(i,rows,lv){
  try{
   simulated=lv;previewTalents=rows
   const stats={'Max HP':cap(i),'Attack':attribute(i,0),'Magic Attack':attribute(i,3),'Basic damage':attackValue(i),'Damage reduction':bonus(i,'def'),'HP per round':bonus(i,'regen')}
+  if(i===0)Object.assign(stats,{Vitality:attribute(0,1),'Magic Defense':attribute(0,4),Luck:attribute(0,5),'Opening barrier each':talent(0,18)?10+level():0,'Counter at 10':reprisalDamage(10),'Counter at 15':reprisalDamage(15),'Counter at 20':reprisalDamage(20)})
   skills[i].forEach((_,k)=>{
    const a=abilityValues(i,k,false),name=moveInfo(i,k)[0]
    for(const [field,label] of Object.entries({d:'damage',v:'heal',regen:'HP per tick',protection:'barrier',rounds:'rounds',partyHeal:'party heal',partyShield:'party shield',selfHeal:'self heal'}))stats[name+' · '+label]=a[field]
@@ -1775,14 +1797,14 @@ const resolveLimit=20
 const resolveNow=()=>mode==='fight'&&b?b.resolve||0:0
 const barrierCap=i=>i===0?65+5*(level()-1):65
 const oathState=r=>['Steadfast','Determined','Defiant','Unyielding','Oath Unbroken'][Math.floor(r/5)]
-const reprisalRate=r=>r===20?100:r>=15?75:r>=10?50:0
+const reprisalRate=r=>(r===20?100:r>=15?75:r>=10?50:0)*(talent(0,9)?1.2:1)+(r===20&&talent(0,19)?50:0)
 const reprisalDamage=(r=resolveNow(),n=shieldRank(),id=s.ally[0])=>Math.round(wolfTechnique(-1,n,id).d*reprisalRate(r)/100)
 const oathBarrier=(v,r=resolveNow())=>Math.round(v*(40+r)/40)
 const judgment=(n=shieldRank(),id=s.ally[0],shield=mode==='fight'?b.sh[0]:0)=>Math.round(wolfTechnique(2,n,id).d*1.75+shield*.5)
 const oathPoints=k=>k===-1?1:k===-2||k===2?3:k===0||k===1?2:0
 const defendingParty=()=>b.hp[0]>0&&(b.guard||b.bastion>0)
 function resetOath(){
- Object.assign(b,{resolve:0,bastion:0,reprised:false,absorbedPoints:0,oathFlash:null,oathFx:null,guard:false})
+ Object.assign(b,{resolve:0,bastion:0,reprised:false,absorbedPoints:0,spiritUsed:false,protectorHP:0,oathFlash:null,oathFx:null,guard:false})
 }
 function earnResolve(points){
  if(!b.hp[0]||points<=0)return
@@ -1799,18 +1821,24 @@ function strikeFoe(unit,amount,i){
 }
 // Resolve all recipients before evaluating a reaction. The source stays selected until it finishes.
 async function receiveStrike(source,targets,magic,redirected=false){
- let gains=redirected?3:0,hitWolf=false
+ let gains=redirected?3:0,hitWolf=false,protectedAllies=0
  for(const [j,dmg] of targets){
   if(!b.hp[j]||!(dmg>0))continue
   const before=b.hp[j],z=Math.min(b.sh[j],dmg)
   b.sh[j]-=z;b.hp[j]=Math.max(0,before-dmg+z)
   if(j===0)hitWolf=true
+  else if(z>0)protectedAllies++
   if(z>0)gains+=j===0?2:1+(dmg>=before&&b.hp[j]>0?5:0)
   if(j===2&&!b.hp[j])clearAppetite()
   if(j===3&&!b.hp[3])resetArc()
   if(!b.hp[j]){b.regen[j]=0;b.regenPower[j]=0;if(j===4)resetHarmony()}
  }
  if(!b.hp[0]){const left=b.bastion;resetOath();b.bastion=left;render();return}
+ if(hitWolf&&talent(0,13)&&!b.spiritUsed){gains++;b.spiritUsed=true}
+ if(protectedAllies&&talent(0,14)){
+  const amount=Math.min(15-b.protectorHP,5*protectedAllies)
+  heal(0,amount);b.protectorHP+=amount
+ }
  const earned=Math.min(6-b.absorbedPoints,gains)
  b.absorbedPoints+=earned;earnResolve(earned)
  if(hitWolf&&source?.hp>0&&!b.reprised&&b.resolve>=10){
@@ -1823,7 +1851,7 @@ async function oathAction(kind,source){
  const counter=kind<2,wall=kind===2,d=counter?reprisalDamage():wall?0:judgment()
  const ms=[750,850,2110,2180][kind],t=performance.now()
  b.oathFx={t,ms,kind,d,r:b.resolve,targets:counter?[source.index]:b.units.filter(o=>o.hp).map(o=>o.index)}
- b.msg=oathNames[kind]+' · '+(wall?'+60 barrier':(counter?bestiary[source.id][0]:'All foes')+' −'+d)
+ b.msg=oathNames[kind]+' · '+(wall?(talent(0,18)?'+60 barrier · heal 15':'+60 barrier'):(counter?bestiary[source.id][0]:'All foes')+' −'+d)
  if(kind===3||counter&&b.resolve===20){
   for(const offset of kind===3?[0,.16,.3]:[0])if(ac){
    const voice=ac.createOscillator(),gain=ac.createGain(),at=ac.currentTime+offset
@@ -1835,11 +1863,14 @@ async function oathAction(kind,source){
  tone([165,330,196,147][kind]);tone(wall?392:247,.1)
  render()
  await sleep(Math.max(0,t+ms*.56-performance.now()))
- if(counter)strikeFoe(source,d,0)
+ if(counter){
+  strikeFoe(source,d,0)
+  if(b.resolve>=15&&talent(0,17))shield(0,8)
+ }
  else{
   if(wall){
    b.bastion=2
-   b.hp.forEach((hp,j)=>shield(j,oathBarrier(40)))
+   b.hp.forEach((hp,j)=>{shield(j,oathBarrier(40));if(talent(0,18))heal(j,15)})
   }else{
    b.units.forEach(unit=>strikeFoe(unit,d,0))
    b.sh[0]=0
@@ -1974,7 +2005,7 @@ function startWild(ids,kind='wild'){
  if(kind!=='test')simulated=0
  training=kind==='test';practiceBuild=training&&simulated?practiceRows(simulated):null
  let j=bestiary[ids[0]][10]
- b={j,kind,ids,cmd:'main',stock:training?[5,3,2]:s.bag.slice(),block:names.map(()=>false),hp:names.map((_,i)=>cap(i)),sh:names.map((_,i)=>(talent(0,18)?12:0)+(i===0&&talent(0,6)?22:0)+(i===0&&talent(0,8)?8:0)+(i===2&&talent(2,7)?10:0)),r:1,i:0,rage:0,hunger:0,nap:0,rest:0,restUsed:false,napStart:null,wakeStart:null,regen:names.map(()=>0),picking:false,ward:0,guard:false,msg:training?'Practice · no rewards':'Choose an action.',index:0}
+ b={j,kind,ids,cmd:'main',stock:training?[5,3,2]:s.bag.slice(),block:names.map(()=>false),hp:names.map((_,i)=>cap(i)),sh:names.map((_,i)=>Math.min(barrierCap(i),(talent(0,18)?10+level():0)+(i===2&&talent(2,7)?10:0))),r:1,i:0,rage:0,hunger:0,nap:0,rest:0,restUsed:false,napStart:null,wakeStart:null,regen:names.map(()=>0),picking:false,ward:0,guard:false,msg:training?'Practice · no rewards':'Choose an action.',index:0}
  resetCooldowns();resetOath();resetArc();resetHarmony();b.regenPower=names.map(()=>0);b.ailments=names.map(()=>[]);b.sanctuary=0;b.units=ids.map((id,index)=>({id,index,hp:bestiary[id][2],dot:[0,0]}))
  Object.defineProperties(b,{life:{get(){return this.units[this.index].hp},set(v){this.units[this.index].hp=v}},dot:{get(){return this.units[this.index].dot}}})
  b.i=beginRound();busy=false;fx=null;go('fight')
@@ -2043,7 +2074,7 @@ async function advanceTurn(i,used=-1,missed=false){
  aim(b.units[chosen].hp?chosen:b.units.findIndex(o=>o.hp))
  let blooms=[]
  b.regen.forEach((left,j)=>{
- if(talent(0,16)&&b.hp[0])shield(j,6);heal(j,bonus(j,'regen')+(j===3&&talent(3,8)?5:0)+(s.ally[j]===4?10:0)+(s.ally[j]===2&&b.r%3===0?mealHP(j):0))
+ if(talent(0,16)&&b.hp[0])shield(j,5);heal(j,bonus(j,'regen')+(j===3&&talent(3,8)?5:0)+(s.ally[j]===4?10:0)+(s.ally[j]===2&&b.r%3===0?mealHP(j):0))
  if(!b.hp[j]){b.regen[j]=0;return}
  if(!left)return
  const before=b.hp[j];heal(j,b.regenPower[j]);b.regen[j]--;blooms.push({j,gain:b.hp[j]-before})
@@ -2051,7 +2082,7 @@ async function advanceTurn(i,used=-1,missed=false){
  if(blooms.length){b.msg='Regeneration · '+blooms.map(({j,gain})=>names[j]+' +'+gain).join(' · ');b.bloom={start:performance.now(),blooms};tone(660);render();await sleep(780);b.bloom=null}
  await endHungerRound()
  b.meditation=Math.max(0,b.meditation-1)
- b.reprised=false;b.absorbedPoints=0;b.bastion=Math.max(0,b.bastion-1);b.block.fill(false);b.sanctuary=Math.max(0,b.sanctuary-1);for(const unit of b.units)if(unit.weaken)unit.weaken--;b.ward=Math.max(0,b.ward-1);b.guard=false;b.r++;next=beginRound()
+ b.reprised=false;b.absorbedPoints=0;b.spiritUsed=false;b.protectorHP=0;b.bastion=Math.max(0,b.bastion-1);b.block.fill(false);b.sanctuary=Math.max(0,b.sanctuary-1);for(const unit of b.units)if(unit.weaken)unit.weaken--;b.ward=Math.max(0,b.ward-1);b.guard=false;b.r++;next=beginRound()
  }
  if(next===2&&b.nap){
   b.i=2;b.msg='Keanu · Food Coma · Turn skipped';render();await sleep(680)
@@ -2275,7 +2306,7 @@ function paintAtlas(canvas){
 }
 
 let s,mode='home',sel=0,line=0,b=null,fx=null,busy=false,ac,saveOK=true
-const fresh=()=>({...defaults(),chapter:0,xp:0,sp:[2,2,2,2,2],nodes:[4,4,4,4,4],ally:[0,1,2,3,4],cache:false,won:false})
+const fresh=()=>({...defaults(),wolfTree:1,chapter:0,xp:0,sp:[2,2,2,2,2],nodes:[4,4,4,4,4],ally:[0,1,2,3,4],cache:false,won:false})
 s=readSlot(0)||fresh();reconcileSkills(s)
 function save(){if(s.started)writeSlot(0)}
 function music(){if(ac){ac.close();ac=null}else{ac=new AudioContext();tone(523);tone(784,.12)}$('sound').innerText=ac?'Sound on':'Sound off'}
@@ -2286,7 +2317,7 @@ const initialStats=[[21,24,9,10,16,10],[18,10,24,7,10,21],[17,13,16,17,12,15],[7
 function attribute(i,j,id=s.ally[i],rage=currentRage(),rank=shieldRank()){
  const offense=j===0?'attack':j===3?'magicAttack':null
  const growth=offense?3*(level()-1)+offenseBonus(i,offense):level()-1
- const value=initialStats[i][j]+(i===0?wolfShields[rank].stats[j]:0)+(spiritsData[id]?.stats[j]||0)+growth
+ const value=initialStats[i][j]+(i===0?wolfShields[rank].stats[j]+skillRows()[0].reduce((sum,k)=>sum+(wolfStats[k]?.[j]||0),0):0)+(spiritsData[id]?.stats[j]||0)+growth
  if(i===4&&j===0)return Math.round(value*(100+harmonyNow())/100)
  if(i===3&&mode==='fight'&&b){
   if(j===3)return Math.round(value*(40+arcNow())/40)
@@ -2560,7 +2591,7 @@ function oathInfo(){
  const r=resolveNow(),next=5+5*Math.floor(r/5),live=mode==='fight'
  const summary=live?oathMeter(false)+'<p>Barrier '+b.sh[0]+' / '+barrierCap(0)+' · Counter '+counterStatus()+' — '+(r>=10?'100% chance · '+reprisalRate(r)+'% of Shield Bash ('+reprisalDamage()+' damage) · '+(b.reprised?0:1)+'/1 left':'requires 10 Resolve')+'</p>'+
  '<p>'+(r===20?'Hold for full counters or spend 20 on a finisher.':(next-r)+' to '+oathState(next)+' · '+(20-r)+' to maximum')+'</p>':'<p>Resolve builds during combat and resets after each battle. Wolf’s barrier capacity is '+barrierCap(0)+'.</p>'
- return summary+'<p>At 10, 15 and 20 Resolve, counter for 50%, 75% and 100% of Shield Bash. Once per enemy phase, retaliate against the first attacker to damage Wolf or his barrier after reaching 10, including a hit that unlocks it. Physical, magical and group hits count. No stance required.</p>'+
+ return summary+'<p>At 10, 15 and 20 Resolve, counter for '+reprisalRate(10)+'%, '+reprisalRate(15)+'% and '+reprisalRate(20)+'% of Shield Bash. Once per enemy phase, retaliate against the first attacker to damage Wolf or his barrier after reaching 10, including a hit that unlocks it. Physical, magical and group hits count. No stance required.</p>'+[9,13,14,17,18,19].filter(k=>talent(0,k)).map(k=>'<p>'+ways[0][k]+' · '+wolfEffects[k]+'</p>').join('')+
  '<details><summary>How to gain Resolve</summary><p>Shield Bash +1 · Iron Oath or Night Wall +2 · Gate Crash or Defend +3 · Items +0.</p><p>Wolf absorbs +2 · Redirect +3 · Ally absorbs +1 each · Save an ally with a barrier +5. Incoming cap +6 per enemy phase. One absorption per recipient per attack.</p></details>'
 }
 function inspectResolve(){inspectGauge(0)}
@@ -2600,13 +2631,13 @@ function barrierPreview(value,all){
  }).filter(Boolean).join('<br>')
 }
 function oathGuide(){
- return oathInfo()+'<p>Start at zero. Keep points through waves. Falling or leaving battle resets Resolve. Each point adds 2.5% to active barriers before the action earns points. Gear, levels and support count once. Wolf starts at 65 capacity and gains 5 per level. Allies cap at 65.</p>'+
+ return '<p>Bastion · Protect allies with barriers and Last Bastion. Retaliation · Hold Resolve for counters or spend it on Judgment of the Pack. Mix both branches freely.</p>'+oathInfo()+'<p>Start at zero. Keep points through waves. Falling or leaving battle resets Resolve. Each point adds 2.5% to active barriers before the action earns points. Gear, levels and support count once. Wolf starts at 65 capacity and gains 5 per level. Allies cap at 65.</p>'+
  guideTable(['Action','Resolve'],[['Shield Bash','+1'],['Iron Oath / Night Wall','+2'],['Gate Crash / Defend','+3'],['Wolf absorbs / redirects','+2 / +3'],['Ally absorbs / saved','+1 each / +5']])+
  '<p><b>Oath Unbroken</b> · Hold at 20 for +50% barriers and full counters, or spend a turn and all points.</p><p>Last Bastion grants up to 60 barrier each, reduces physical damage 25% and draws strikes for two phases. Judgment of the Pack spends your barrier to deal '+judgment()+' damage to each enemy with your current build.</p><p>Compare shields for Vitality and Attack. Choose Nell for survival, Oro for counter damage or Una for recovery. See Abilities for live previews.</p>'
 }
 function oathButtons(){
  if(b.i!==0||b.resolve!==20)return ''
- return [3,4].map(k=>moveButton(k,'<span class=oathUltimate>✦ '+oathNames[k-1]+'</span><small>−20 Resolve · '+(k===3?'60 barrier each':judgment()+' to all')+'</small>','unleash('+k+')')).join('')
+ return [3,4].map(k=>moveButton(k,'<span class=oathUltimate>✦ '+oathNames[k-1]+'</span><small>−20 Resolve · '+(k===3?(talent(0,18)?'60 barrier · heal 15 each':'60 barrier each'):judgment()+' to all')+'</small>','unleash('+k+')')).join('')
 }
 
 function combat(){
@@ -2672,8 +2703,8 @@ async function common(type,ally){
   if(i===4)earnHarmony(-1-type)
   if(i===1&&type===0&&msg==='Miss')lilyMiss(-1)
   if(i===0&&type!==2)earnResolve(type?3:1)
-  if(i===0&&type===0&&talent(0,0))shield(0,4)
-  if(i===0&&type===1&&talent(0,4))b.hp.forEach((_,j)=>shield(j,5))
+  if(i===0&&type===0&&talent(0,2))shield(0,5)
+  if(i===0&&type===1&&talent(0,6))b.hp.forEach((_,j)=>shield(j,5))
  })
  if(i===2)await keanuTurn([-1,-2,-3][type])
  await advanceTurn(i)
@@ -3483,10 +3514,10 @@ function moveDetails(i,k,combatInspect=false){
  if(a.selfHeal)add(i===2?'Keanu HP':'Extra self HP','+'+a.selfHeal)
  if(a.rounds)add('Duration',a.rounds+' rounds')
  if(k===-1){
-  if(i===0&&t(0))add('Self shield','+4')
+  if(i===0&&t(2))add('Self shield','+5')
   if(i===2&&t(8))add('Self HP','+6')
  }
- if(k===-2&&i===0&&t(4))add('Party shield','+5')
+ if(k===-2&&i===0&&t(6))add('Party shield','+5')
  if(i===0){
   if(k===2)add('Barrier scaling','30% ATK + 70% VIT')
   add('Shield',gearName(0,0))
@@ -4174,7 +4205,7 @@ function paintOath(g,t,behind){
      spirit(X,Y-100-p*48,98)
      if(u>.5){circle(X,Y-60,55*phase(.5,.67),blue,1.26);circle(X,Y-60,60*phase(.5,.67),gold,1.25)}
     })
-    if(u>.54)caption('Last Bastion  +60',490,94,gold)
+    if(u>.54)caption(talent(0,18)?'Last Bastion  +60 · HP +15':'Last Bastion  +60',490,94,gold)
    }else{
     if(u<.32){
      const v=phase(0,.32)
