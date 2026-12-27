@@ -647,7 +647,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./resolve-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./rage-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1447,7 +1447,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 4D.1 · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 4D.2 · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn('Return to normal game',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -2735,7 +2735,7 @@ function randomPack(){
 }
 function storyStart(){line=0;fx=null;go('talk')}
 function backFromBattle(){
- if(b){resetCooldowns();clearAppetite();b.sh.fill(0);resetOath();resetArc();resetHarmony();b.rage=0;b.prima=false;b.rageFlash=null}
+ if(b){resetCooldowns();clearAppetite();b.sh.fill(0);resetOath();resetArc();resetHarmony();resetRage();b.lilyMissed=false}
  const test=b?.kind==='test';simulated=0;training=false
  if(test){practiceBuild=null;return lab()}
  s.grace=8;save();roam()
@@ -2780,6 +2780,7 @@ async function receiveStrike(source,targets,magic,redirected=false){
   if(j===0)hitWolf=true
   else if(z>0)protectedAllies++
   if(z>0)gains+=j===0?2:1+(dmg>=before&&b.hp[j]>0?5:0)
+  if(j===1&&!b.hp[j])resetRage()
   if(j===2&&!b.hp[j])clearAppetite()
   if(j===3&&!b.hp[3])resetArc()
   if(!b.hp[j]){b.regen[j]=0;b.regenPower[j]=0;if(j===4)resetHarmony()}
@@ -2978,7 +2979,7 @@ function startWild(ids,kind='wild'){
  if(kind!=='test')simulated=0
  training=kind==='test';practiceBuild=training&&simulated?practiceRows(simulated):null
  let j=bestiary[ids[0]][10]
- b={j,kind,ids,cmd:'main',stock:training?[5,3,2]:s.bag.slice(),block:names.map(()=>false),hp:names.map((_,i)=>cap(i)),sh:names.map((_,i)=>Math.min(barrierCap(i),(talent(0,18)?10+level():0))),r:1,i:0,rage:0,prima:false,hunger:0,nap:0,rest:0,restUsed:false,napStart:null,wakeStart:null,regen:names.map(()=>0),picking:false,ward:0,guard:false,msg:training?'Practice · no rewards':'Choose an action.',index:0}
+ b={j,kind,ids,cmd:'main',stock:training?[5,3,2]:s.bag.slice(),block:names.map(()=>false),hp:names.map((_,i)=>cap(i)),sh:names.map((_,i)=>Math.min(barrierCap(i),(talent(0,18)?10+level():0))),r:1,i:0,rage:0,prima:false,lilyMissed:false,hunger:0,nap:0,rest:0,restUsed:false,napStart:null,wakeStart:null,regen:names.map(()=>0),picking:false,ward:0,guard:false,msg:training?'Practice · no rewards':'Choose an action.',index:0}
  resetCooldowns();resetOath();resetArc();resetHarmony();b.regenPower=names.map(()=>0);b.ailments=names.map(()=>[]);b.sanctuary=0;b.units=ids.map((id,index)=>({id,index,hp:bestiary[id][2],dot:[0,0]}))
  Object.defineProperties(b,{life:{get(){return this.units[this.index].hp},set(v){this.units[this.index].hp=v}},dot:{get(){return this.units[this.index].dot}}})
  b.i=beginRound();busy=false;fx=null;go('fight')
@@ -2997,7 +2998,7 @@ function outcome(win){
 }
 function finish(win){
  if(b.finished)return
- b.finished=true;b.sh.fill(0);resetCooldowns();resetOath();resetArc();resetHarmony();b.rage=0;b.prima=false;b.rageFlash=null
+ b.finished=true;b.sh.fill(0);resetCooldowns();resetOath();resetArc();resetHarmony();resetRage();b.lilyMissed=false
  busy=false;fx=null
  if(win&&!training&&!testOrigin&&b.kind!=='test'){
  let old=level(),sum=k=>b.ids.reduce((n,id)=>n+bestiary[id][k],0)
@@ -3590,8 +3591,10 @@ function inspectGauge(i){
  const box=$('supportDialog')
  const title=['Wolf · Resolve','Lily · Rage','Keanu · Hunger','Ermagerd · Arcane Instability','Suspense · Natural Harmony'][i]
  const info=i===4?harmonyMeter()+harmonyGuide():i===3?arcMeter()+arcGuide():i===0?oathInfo()+'<p>Oath Unbroken unlocks Last Bastion and Judgment of the Pack.</p>':
-  i===1?rageMeter(b.rage)+'<p>Each point adds '+ragePercent(1)+'% Attack, up to +'+ragePercent(20)+'%. Only missed attacks and abilities build Rage. It resets after battle.</p>'+
-   (b.rage===rageLimit?'<p>Maximum Rage reached.</p>':'<p>Next miss · Attack +'+rageGain(-1,b.rage)+visibleMoves(1).map(k=>' · '+skills[1][k][0]+' +'+rageGain(k,b.rage)).join('')+'</p>'):
+  i===1?rageMeter(b.rage)+'<p>Each point adds '+ragePercent(1)+'% Attack, up to +'+ragePercent(20)+'%. Only missed attacks and dances build Rage. KO or battle end clears Rage and Prima Donna.</p>'+
+   (b.lilyReport?'<p>Last attack · '+b.lilyReport+'</p>':'')+
+   (talent(1,14)?'<p>Prima Donna · '+(primaReady()?'Ready':'Inactive')+' · '+criticalRate(1)+'% critical chance. The next attack or dance uses the bonus even on a miss. A landed dance refreshes it.</p>':'')+
+   (b.rage===rageLimit?'<p>Maximum Rage reached.'+(talent(1,15)?' Misses still grant up to 8 barrier.':'')+'</p>':'<p>Next miss · Attack +'+rageGain(-1,b.rage)+visibleMoves(1).map(k=>' · '+skills[1][k][0]+' +'+rageGain(k,b.rage)).join('')+'</p>'):
   hungerMeter(b.hunger)+'<p>At 20 Hunger, Keanu sleeps through his next turn. He wakes at zero Hunger with +'+restedPercent()+'% to all six stats for two turns.</p>'+
    (b.nap?'<p>Asleep until the end of round '+b.nap+'.</p>':'<p>Attack +2 · Defend −2 · Field Lunch −6. Check each move for its projected Hunger.</p>')
  box.innerHTML='<div class=spiritPanel><div class=spiritBody tabindex="0"><h2 id=spiritName>'+title+'</h2>'+info+'</div><div class=spiritActions>'+btn('Close','dismissSupport()')+'</div></div>'
@@ -3662,7 +3665,7 @@ async function common(type,ally){
  if(mustRelease())return
  if(supportPreview||statusUI.active()||busy||mode!=='fight'||b.i===2&&b.nap||b.picking)return
  if(![0,1,2].includes(type))return
- let i=b.i,d=0,msg='',n=b.item,vitality
+ let i=b.i,d=0,msg='',n=b.item,vitality,crit=false
  if(type===2){
   if(b.cmd!=='target'||!b.stock[n]||!Number.isInteger(ally)||ally<0||ally>=b.hp.length||!itemOK(n,ally))return
   let before=b.hp[ally];b.stock[n]--
@@ -3672,7 +3675,7 @@ async function common(type,ally){
  else if(type===0){
   if(rollPercent(accuracy(i))){
    d=attackValue(i,b.dot[0])
-   const crit=rollPercent(criticalRate(i))
+   crit=rollPercent(criticalRate(i))
    if(crit)d=criticalDamage(i,d)
    msg=(crit?'Crit! ':'')+'−'+d
   }else msg='Miss'
@@ -3688,7 +3691,7 @@ async function common(type,ally){
   if(i===2&&type===0&&talent(2,9))heal(i,6)
   if(i===3)changeArc(arcDelta(-1-type))
   if(i===4)earnHarmony(-1-type)
-  if(i===1&&type===0)lilyResult(-1,d>0,false)
+  if(i===1&&type===0)lilyResult(-1,d>0,crit)
   if(i===0&&type!==2)earnResolve(type?3:1)
   if(i===0&&type===0&&talent(0,2))b.msg+=' · '+grantBarrier(5,false)
   if(i===0&&type===1&&talent(0,6))b.msg+=' · '+grantBarrier(5,true)
@@ -3725,35 +3728,40 @@ const ragePerMiss=[4,5,8,6] // Basic, Jeté, Waltz, Pirouette
 const currentRage=()=>mode==='fight'&&b?b.rage:0
 const ragePercent=r=>r*(talent(1,19)?3.25:2.5)
 const primaReady=()=>mode==='fight'&&b?.prima&&talent(1,14)
+function resetRage(){
+ b.rage=0;b.prima=false;b.rageFlash=null;b.lilyReport=''
+}
 function lilyResult(k,hit,crit){
- // Spend the previous charge even on a miss. A successful dance can renew it.
+ const charged=primaReady()
  b.prima=hit&&k>=0&&talent(1,14)
  if(!hit){
-  if(talent(1,15))shield(1,8)
   lilyMiss(k)
-  return
+  if(talent(1,15))b.msg+=' · +'+shield(1,8)+' barrier'
+ }else{
+  const healing=(k>=0&&crit&&talent(1,10)?10:0)+(b.rage>=15&&talent(1,17)?8:0)
+  if(healing)b.msg+=' · +'+heal(1,healing)+' HP'
  }
- if(k>=0&&crit&&talent(1,10))heal(1,10)
- if(b.rage>=15&&talent(1,17))heal(1,8)
+ if(charged||b.prima)b.msg+=' · Prima Donna '+(b.prima?(charged?'renewed':'ready'):'used')
+ b.lilyReport=b.msg
 }
 const rageStage=r=>Math.floor(r/5)
 const rageNames=['Composed','Irritated','Frustrated','Furious','Enraged']
 const rageColors=['#ffc0d4','#ff819e','#ff426c','#f02839','#ffcc54']
-function rageGain(k,r){
+function rageGain(k,r,first=!r&&(mode!=='fight'||!b?.lilyMissed)){
  if(k < -1||k>2||r>=rageLimit)return 0
- // Only misses add points, so zero marks the first miss of the encounter.
  let gain=ragePerMiss[k+1]
- if(!r&&talent(1,7))gain+=3
+ if(first&&talent(1,7))gain+=3
  if(k===-1&&talent(1,3))gain+=2
  if(k===1&&talent(1,9))gain+=3
  return Math.min(rageLimit-r,gain)
 }
 function lilyMiss(k){
  const gain=rageGain(k,b.rage)
- if(!gain)return
+ b.lilyMissed=true
+ if(!gain){b.msg+=' · Rage MAX';return}
  b.rage+=gain
  b.rageFlash={start:performance.now(),gain}
- b.msg+=' · Rage +'+gain+' · ATK +'+ragePercent(b.rage)+'%'
+ b.msg+=' · Rage +'+gain+(b.rage===rageLimit?' MAX':'')+' · ATK +'+ragePercent(b.rage)+'%'
 }
 function criticalDamage(i,d,r=currentRage()){
  return Math.round(d*(i===1&&talent(1,18)?180:150)/100)
@@ -4520,7 +4528,10 @@ function moveDetails(i,k,combatInspect=false){
   add('Base '+label,base);add('Current '+label,a.d||a.protection||a.regen||a.v)
  }
  if(a.d){
-  if(i===1){add('Base accuracy',lilyBaseHit+'%');add('From Agility','+'+(attribute(i,2)-initialStats[i][2])+' pp')}
+  if(i===1){add('Base accuracy',lilyBaseHit+'%');add('From Agility','+'+(attribute(i,2)-initialStats[i][2])+' pp')
+   if(k>=0&&s.ally[1]===1)add('Pip dance bonus','+15 pp')
+   if(k===-1?t(2):t(8))add(k===-1?'Catstep':'Perfect Line','+5 pp')
+  }
   add('Accuracy',a.hit===100?'Guaranteed':a.hit+'%')
   add('Critical',moveCrit(i,k)+'% · '+criticalDamage(i,a.d,a.rage)+' damage')
  }
@@ -4555,7 +4566,13 @@ function moveDetails(i,k,combatInspect=false){
   if(k!==-2)add('Rage on miss',a.rage===rageLimit?'At maximum':'+'+rageGain(k,a.rage))
   notes.push('Only misses build Rage. Each point adds '+ragePercent(1)+'% Attack until battle ends. Hits keep all Rage. Critical damage is '+criticalDamage(1,100)+'%.')
   if(k!==-2){
-   if(primaReady())add('Prima Donna','+5 percentage points included')
+   if(primaReady())add('Prima Donna','Ready · used even on miss')
+   if(live&&b.hp[1]){
+    if(t(15))add('Barrier on miss','+'+Math.min(8,barrierCap(1)-b.sh[1]))
+    const missing=cap(1)-b.hp[1],hp=t(17)&&a.rage>=15?8:0
+    if(hp)add('HP on hit','+'+Math.min(missing,hp))
+    if(k>=0&&t(10))add('Total HP on crit','+'+Math.min(missing,hp+10))
+   }
    for(const n of [10,14,15,17])if(t(n)&&(k>=0||n>=15))notes.push(lilyEffects[n].replace(/\.?$/,'.'))
   }
  }
@@ -4698,8 +4715,8 @@ function mechanicGuide(i){
  (live?'<p>Wolf has '+b.sh[0]+'/'+barrierCap(0)+' shield. '+(defendingParty()?'Taunt is active.':'Taunt is inactive.')+'</p>':'')
  if(i===1){
   const r=a.rage
-  return '<p>Start at zero. Only missed attacks and dances add Rage. Hits preserve it. Each point adds '+ragePercent(1)+'% Attack after equipment and support, up to '+ragePercent(20)+'%. Battle end clears it.</p>'+
-  table(['On a miss','Base','First miss','Next miss'],[-1,0,1,2].map((k,j)=>[title(k),'+'+ragePerMiss[j],'+'+rageGain(k,0),'+'+rageGain(k,r)]))+
+  return '<p>Start at zero. Only missed attacks and dances add Rage. Hits preserve it. KO clears Rage and Prima Donna. The first miss bonus is once per battle, even after revival. Each point adds '+ragePercent(1)+'% Attack after equipment and support, up to '+ragePercent(20)+'%. Battle end clears it.</p>'+
+  table(['On a miss','Base','First miss','Next miss'],[-1,0,1,2].map((k,j)=>[title(k),'+'+ragePerMiss[j],'+'+rageGain(k,0,true),'+'+rageGain(k,r)]))+
   '<p>Next miss includes learned bonuses and the 20-point cap. Basic accuracy is '+accuracy(1)+'% and dance accuracy is '+a.hit+'%. More accuracy means fewer chances to build Rage.</p>'+
   table(['Rage','Bonus','Attack'],[0,5,10,15,20].map(n=>[n,'+'+ragePercent(n)+'%',attribute(1,0,s.ally[1],n)]))+
   '<p>Precision · Pair Pip with accurate dances and critical hits. Frustration · Pair Oro with Ribbon Waltz to build Rage on misses. Tavi offers Agility and Luck for mixed paths. Critical damage is '+criticalDamage(1,100)+'%.</p>'+

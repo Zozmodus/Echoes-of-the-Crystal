@@ -29,8 +29,11 @@ for(const name of ['saves','skills','builds','matrix']){
 }
 require('./offline.cjs')
 assert.equal(html,read('../resolve.html'),'Resolve release link differs')
-const watchdog=setTimeout(()=>{throw Error('Wolf combat checks stalled')},30000)
-vm.runInNewContext(source+'\n;('+read('wolf.js')+')()',environment(),{filename:'wolf.js'})
- .then(result=>console.log('PASS Wolf',result))
- .catch(error=>{console.error(error);process.exitCode=1})
- .finally(()=>clearTimeout(watchdog))
+assert.equal(html,read('../rage.html'),'Rage release link differs')
+for(const name of ['wolf','lily']){
+ const watchdog=setTimeout(()=>{throw Error(name+' combat checks stalled')},30000)
+ vm.runInNewContext(source+'\n;('+read(name+'.js')+')()',environment(),{filename:name+'.js'})
+  .then(result=>console.log('PASS',name,result))
+  .catch(error=>{console.error(error);process.exitCode=1})
+  .finally(()=>clearTimeout(watchdog))
+}

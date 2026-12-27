@@ -45,8 +45,9 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4C.7C | Device validation | Run [the browser checks](tests/mobile.html) and test touch, installed launch and resume on Android and iOS. |
 | 4C.7D | Implemented | Run the [dependency-free test suite](tests/README.md) before deployments. It stays outside the player download. |
 | 4D.1 | Implemented | Wolf · Check all 20 passives, active and passive barriers, Resolve, counters, cooldowns and finishers against combat. See [Wolf checks](tests/wolf.js). |
-| 4D.2 | Review | Lily · Compare attack and dance accuracy, misses, Rage, critical charges, healing, barriers and cooldowns with the previews. |
-| 4D.3–5 | Planned | Check Keanu’s meals and waking, Ermagerd’s ticks and releases, and Suspense’s chains and forms. Include equipment and supports. |
+| 4D.2 | Implemented | Lily · [Combat checks](tests/lily.js) cover accuracy, Rage, Prima Donna, crits, healing, barriers, KO, revival and cooldowns. |
+| 4D.3 | Review | Keanu · Compare Hunger costs, Field Lunch targeting, Food Coma, waking and Well Rested with forecasts. Include Oro and personal cooldowns. |
+| 4D.4–5 | Planned | Check Ermagerd’s ticks and releases, and Suspense’s chains and forms. Include equipment and supports. |
 | 4E | Planned | Balance builds at levels 1, 3, 5, 7 and 10. |
 | 4F | Planned | Check saves, imports, free refunds, supports, gear, cooldowns, Battle Lab and mobile layouts. |
 | 4 overall | In progress | Review all 100 passive nodes for cost, accuracy, prerequisites, scaling, redundancy and tooltip accuracy. Test a specialist, hybrid and defensive path for each hero. |
@@ -403,6 +404,12 @@ Use frame-by-frame pixel art for every new or revised animation, including comba
 - Align each frame to a stable pivot and ground line. Move the assembled sprite for travel, leaps and knockback. Match frame holds, impact, sound and gameplay events. Keep gameplay timing independent of display refresh.
 - Review frame sheets and full-speed playback on light and dark backgrounds. Check alpha edges, green spill, duplicate limbs, sliding feet, hit flashes, collisions, camera clipping and return to idle. Verify single foes, crowded groups, bosses, landscape phones, fullscreen and reduced motion.
 - Add atlases to the offline cache. Update the cache version and test existing saves and fallback entries. Review older animations when those assets are next revised.
+
+### Lily · 4D.2 combat integration
+
+A KO clears Rage and Prima Donna. The first miss bonus stays spent until a fresh encounter. Inspect Rage to review the last attack. Inspect an action to see accuracy sources, healing and barrier gains within current limits. A landed dance renews Prima Donna. Attacking or dancing spends the charge even on a miss. Defend and items preserve it.
+
+For 4E, measure turns to reach 15 and 20 Rage alongside total damage in short encounters and boss fights. Compare Pip’s higher accuracy with Oro and Tavi, check Ribbon Waltz against direct damage, and compare the mutually exclusive critical and Rage masteries. Keep the existing values until those comparisons are complete.
 
 ### Shared combat interface and balance
 

@@ -19,3 +19,7 @@ These files stay outside the game and its offline manifest. Run them after chang
 ## Wolf combat integration
 
 The runner also executes wolf.js in an isolated game with accelerated timers and deterministic rolls. It exercises the live action and enemy turn handlers across four shields and six supports, including counter thresholds, shielding, healing, taunts, group attacks, KO and both finishers. The checks use simulated combat and do not assess animation timing or physical touch behavior.
+
+## Lily combat integration
+
+The same runner loads lily.js in a fresh combat simulation. Rolls just above and below the displayed thresholds exercise misses, normal hits and critical hits. Independent expected values cover attack scaling, damage, accuracy, Rage, healing and barrier limits. Multi-turn checks include cooldowns, Prima Donna, items, KO and revival.
