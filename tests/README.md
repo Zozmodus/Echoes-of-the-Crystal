@@ -1,0 +1,17 @@
+# Skill menu regression checks
+
+Run `node tests/regression.cjs` from the repository root using Node 22 or newer. No dependencies, network access or credentials are needed. A failed assertion returns a nonzero exit code. The suite reads the game script directly from the player entry point. Update the release filenames in the tests when publishing a new release.
+
+- **saves.js** uses temporary storage for migration, recovery, quota errors, import cancellation and Battle Lab isolation.
+- **skills.js** covers skill visibility, pending builds, forecasts, branch filters, swap previews, resets, history and discarding edits. The browser APIs and art are stubbed.
+- **builds.js** checks five heroes at levels 1, 3, 5, 7 and 10 with no skills, left and right specializations, and alternating selections. The hybrid at level 1 has only one tier. It checks costs, hints, numeric outputs, equipment and supports. An observable forecast difference does not establish combat balance.
+- **matrix.js** enumerates affordable tier prefixes and validates every single refund against the common rules.
+- **offline.cjs** simulates a clean install, stale release, interrupted upgrade, a two-write quota, restart and audio seeking.
+
+## Browser pass
+
+Serve the repository over HTTP or use GitHub Pages. Open [mobile.html](mobile.html) and select **Run checks**. Keep the tab visible. The test loads the current release in a sandbox with no origin access and in-memory storage stubs. It skips startup assets and service worker registration. It renders the actual skill menu in eleven viewport sizes, measures synchronous work including layout, and checks pending state across rotation. A timing miss is a signal to repeat on a representative device. These numbers exclude input latency, painting and browser startup.
+
+Before sign-off on devices, test Android and iOS with a disposable journey. Check scrolling, large text, rotation with an open inspection, fullscreen, resume after backgrounding, and a disconnected launch after the update. Record device, browser, timing results and any issues. Do not clear storage on a device with real saves.
+
+These files stay outside the game and its offline manifest. Run them after changes to progression, menu layout, saves or caching.

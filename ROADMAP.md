@@ -40,8 +40,11 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4C.6B | Implemented | Show remaining XP and SP arithmetic, jump to new or affordable skills, keep 48px primary controls and offer side-by-side inspection when space permits. |
 | 4C.6C | Implemented | Shorten purchase and single refund flows, confirm dependent refunds, group combat details and support system or reduced interface motion. |
 | 4C.6D | Validation | Verify real phone layouts, orientation changes and offline updates alongside the regression pass. |
-| 4C.7 | Review | Regression test all five trees and measure menu responsiveness on phones. |
-| 4D | Planned | Integrate passive effects with each hero’s combat mechanic. |
+| 4C.7A | Implemented | Validate the 100 nodes, 10 tiers, discovery, SP, dependencies, individual refunds, mastery swaps and permanent moves. |
+| 4C.7B | Implemented | Compare both specializations, mixed builds and an unspent baseline across five heroes and five checkpoint levels. |
+| 4C.7C | Device validation | Run [the browser checks](tests/mobile.html) and test touch, installed launch and resume on Android and iOS. |
+| 4C.7D | Implemented | Run the [dependency-free test suite](tests/README.md) before deployments. It stays outside the player download. |
+| 4D | Review | Compare actual combat events with descriptions and previews. Check Wolf’s barriers and counters, Lily’s hit and miss effects, Keanu’s meals and waking, Ermagerd’s ticks and releases, and Suspense’s chains and forms. Check interactions with supports, equipment and cooldowns. Defer numerical tuning to 4E. |
 | 4E | Planned | Balance builds at levels 1, 3, 5, 7 and 10. |
 | 4F | Planned | Check saves, imports, free refunds, supports, gear, cooldowns, Battle Lab and mobile layouts. |
 | 4 overall | In progress | Review all 100 passive nodes for cost, accuracy, prerequisites, scaling, redundancy and tooltip accuracy. Test a specialist, hybrid and defensive path for each hero. |

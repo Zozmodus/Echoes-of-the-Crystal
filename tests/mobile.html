@@ -1,0 +1,145 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skill menu checks · Sections of the Crystal</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081629;color:#deefff;font:16px/1.5 system-ui}
+main{max-width:900px;margin:auto;padding:24px}h1,h2{font-family:Georgia;color:#ffe6a0}
+button{border:0;border-radius:8px;min-height:48px;padding:10px 18px;background:#ffd687;color:#0b1e32;font-weight:700}
+#window{overflow:auto;max-height:48vh;border-radius:8px}iframe{border:0;display:block}
+output{display:block;padding:14px 0;color:#90ebcf}table{width:100%;font-size:14px;text-align:left;border-collapse:collapse}
+td,th{padding:7px;border-bottom:1px solid #31506b}p{max-width:72ch}small{color:#bacce4}
+</style>
+<main><h1>Skill menu checks</h1>
+<p>Run the current menu in an isolated frame with a temporary level 10 party. No saves, downloads of battle art or changes to your game settings.</p>
+<button id="start">Run checks</button>
+<output id="result" aria-live="polite">Ready</output>
+<div id="window"></div>
+<h2>Layout and rotation</h2>
+<table><thead><tr><th>Viewport</th><th>Panel checks</th><th>Smallest button</th></tr></thead><tbody id="sizes"></tbody></table>
+<h2>Response time</h2>
+<small>Milliseconds from the start of each menu operation through synchronous layout. Excludes paint, loading and input latency. These are measurements of the current browser.</small>
+<table><thead><tr><th>Operation</th><th>Median</th><th>95th percentile</th><th>Target</th></tr></thead><tbody id="times"></tbody></table>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const sizes=[[320,568],[568,320],[360,640],[640,360],[390,844],[844,390],[430,932],[932,430],[820,360],[768,1024],[1024,768]]
+const limits={Open:200,Hero:100,Filter:100,Inspect:150,Forecast:150,Undo:100,Redo:100}
+function row(id,values){
+ const tr=$(id).insertRow()
+ values.forEach(v=>tr.insertCell().textContent=v)
+}
+// Runs inside a sandbox without origin access. The parent requests sizes only.
+function exercise(){
+ const emit=data=>parent.postMessage(data,'*')
+ const times={},issues=new Set()
+ const bench=(key,fn)=>{
+  const t=performance.now()
+  fn()
+  void ui().offsetHeight
+  ;(times[key]??=[]).push(performance.now()-t)
+ }
+ const check=(value,label)=>{if(!value)issues.add(label)}
+ let min=Infinity
+ function inspectLayout(){
+  for(const el of ui().querySelectorAll('section,button,.skillList,.skillTier,.skillActions,.skillBar,.skillName,.forecast')){
+   const box=el.getBoundingClientRect()
+   if(!box.width||getComputedStyle(el).visibility==='hidden')continue
+   if(el.tagName==='BUTTON')min=Math.min(min,box.height,box.width)
+   if(el.tagName==='SECTION')check(box.left>=-1&&box.right<=innerWidth+1&&box.top>=-1&&box.bottom<=innerHeight+1,'outside viewport')
+   check(el.scrollWidth<=el.clientWidth+1,'overflow '+(el.className||el.tagName))
+  }
+ }
+ document.getElementById('bootGame').remove()
+ for(let i=0;i<5;i++)faces[i]=portraitPaths[i]
+ s={...fresh(),started:true,xp:1570}
+ reconcileSkills(s);spawn();roam()
+ addEventListener('message',async event=>{
+  if(event.source!==parent||event.data?.action!=='check')return
+  try{
+   const {index,w,h}=event.data
+   for(let n=0;n<15&&(innerWidth!==w||innerHeight!==h);n++)await new Promise(requestAnimationFrame)
+   layout()
+   issues.clear();min=Infinity
+   check(innerWidth===w&&innerHeight===h,'wrong dimensions')
+   if(index){
+    check(buildEdit.hero===2&&buildEdit.filters[2]===2&&buildEdit.inspect===1&&panel==='Skill details','lost rotation state')
+    inspectLayout();closeInspection()
+   }
+   buildEdit=null;sel=0;roam();s.unread=names.map(()=>3)
+   bench('Open',()=>skillsPage());inspectLayout()
+   jumpNew()
+   for(let i=0;i<5;i++){
+    bench('Hero',()=>pickSkills(i))
+    bench('Filter',()=>filterSkills(1))
+    inspectLayout();filterSkills(0)
+    bench('Inspect',()=>inspectSkill(0))
+    inspectLayout()
+    bench('Forecast',()=>changeForecast(0,20))
+    check(ui().querySelector('.forecast').textContent.includes('20/20'),'meter')
+    study(0);check(buildEdit.rows[i].includes(0),'learn')
+    bench('Undo',()=>stepBuild());bench('Redo',()=>stepBuild(true))
+    check(buildEdit.rows[i].includes(0),'history');stepBuild()
+    inspectSkill(19);inspectLayout();closeInspection()
+   }
+   check(min>=47.99,'small target')
+   pickSkills(2);filterSkills(2);inspectSkill(1)
+   emit({index,min,issues:[...issues],times,build:document.title})
+  }catch(e){emit({error:e.message})}
+ })
+ emit({ready:true})
+}
+let frame,timeout,errors=0
+function finish(msg){
+ clearTimeout(timeout);$('result').textContent=msg;$('start').disabled=false
+ frame?.remove();frame=null
+}
+function run(index){
+ const [w,h]=sizes[index]
+ frame.width=w;frame.height=h
+ $('result').textContent='Checking '+w+' × '+h
+ clearTimeout(timeout);timeout=setTimeout(()=>finish('Timeout at '+w+' × '+h),30000)
+ frame.contentWindow.postMessage({action:'check',index,w,h},'*')
+}
+let version
+addEventListener('message',event=>{
+ if(!frame||event.source!==frame.contentWindow)return
+ const {ready,error,index,min,issues,times}=event.data||{}
+ if(error)return finish('Failed · '+error)
+ if(ready)return run(0)
+ if(!sizes[index])return
+ errors+=issues.length
+ row('sizes',[sizes[index].join(' × '),issues.join(', ')||'Passed',Math.round(min)+' px'])
+ if(index+1<sizes.length)return run(index+1)
+ let slow=0
+ for(const [key,limit] of Object.entries(limits)){
+  const sample=times[key].sort((a,b)=>a-b)
+  const pct=f=>sample[Math.ceil(sample.length*f)-1]
+  if(pct(.95)>limit)slow++
+  row('times',[key,pct(.5).toFixed(1),pct(.95).toFixed(1),limit+' ms'])
+ }
+ finish(version+' · '+sizes.length+' viewports · '+errors+' layout issues · '+slow+' timing targets exceeded')
+})
+$('start').onclick=async()=>{
+ $('start').disabled=true;errors=0;$('sizes').replaceChildren();$('times').replaceChildren()
+ $('result').textContent='Loading menu'
+ try{
+  const url=new URL('../regression.html',location.href)
+  const res=await fetch(url,{cache:'no-store'})
+  if(!res.ok)throw Error('Game page unavailable')
+  let text=await res.text()
+  version=text.match(/Build 4[^ ·<]*/)?.[0]
+  const start=text.indexOf('\nprepareGame()\n'),end=text.indexOf('requestAnimationFrame(draw)})',start)
+  if(!version||start<0||end<0)throw Error('Game bootstrap changed')
+  text=text.slice(0,start)+text.slice(end+'requestAnimationFrame(draw)})'.length)
+  const stub="const localStorage={getItem:()=>null,setItem(){},removeItem(){}},sessionStorage=localStorage;"
+  frame=document.createElement('iframe');frame.title='Isolated skill tree'
+  frame.setAttribute('sandbox','allow-scripts')
+  frame.width=sizes[0][0];frame.height=sizes[0][1]
+  frame.srcdoc=text.replace('<meta charset=utf-8>',()=>'<meta charset=utf-8><base href="'+url.href+'">')
+   .replace('<script>',()=>'<script>'+stub)
+   .replace('<\/script>',()=>';('+exercise.toString()+')()<\/script>')
+  $('window').append(frame)
+  timeout=setTimeout(()=>finish('Menu did not initialize'),30000)
+ }catch(e){finish('Failed · '+e.message)}
+}
+</script></html>

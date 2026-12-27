@@ -647,7 +647,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./skills-cache.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./regression-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1447,7 +1447,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 4C.6 · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 4C.7 · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn('Return to normal game',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -2012,7 +2012,7 @@ const journeyLevel=q=>thresholds.filter(x=>x<=q.xp).length
 const spentSP=row=>row.reduce((total,k)=>total+priceNode(k),0)
 const tierOpen=(row,k)=>k<2||row.includes(2*Math.floor(k/2)-2)||row.includes(2*Math.floor(k/2)-1)
 function validBuild(row,lv){
- return Array.isArray(row)&&new Set(row).size===row.length&&row.every(k=>Number.isInteger(k)&&k>=0&&k<2*lv&&tierOpen(row,k))&&spentSP(row)<=spBudget[lv]
+ return Array.isArray(row)&&!(row.includes(18)&&row.includes(19))&&new Set(row).size===row.length&&row.every(k=>Number.isInteger(k)&&k>=0&&k<2*lv&&tierOpen(row,k))&&spentSP(row)<=spBudget[lv]
 }
 const skillHints=[
 [
@@ -2169,7 +2169,10 @@ function availableSP(i){return simulated?spBudget[level()]-spentSP(skillRows()[i
 function skillsPage(labMode=false){
  if(labMode&&(!canPreview()))return
  if(mode!=='world'||panel==='intro'||pendingFight)return
- if(buildEdit&&panel==='Skill trees'&&!labMode){pickSkills(sel);return}
+ if(editingSkills()&&buildEdit.labMode===labMode){
+  if(ui().querySelector('.skillList'))pickSkills(sel)
+  return
+ }
  const lv=labMode?10:journeyLevel(s)
  const rows=labMode?(labPlan||s.talent):s.talent
  buildEdit={undo:[],redo:[],labMode,lv,rows:rows.map(row=>row.slice()),hero:sel,scroll:0,original:rows.map(r=>r.slice()),filters:names.map(()=>0),positions:names.map(()=>[0,0,0])}
@@ -2261,20 +2264,25 @@ const pathMarks=[
 // One cached mark per branch, including its mastery.
 const branchMarks=pathMarks.map(pair=>pair.map(pixelGlyph))
 function pathIcon(i,k){return branchMarks[i][k%2]}
-function treePosition(){return ui().querySelector('.skillList')?.scrollTop||0}
+function treeScroller(){
+ const list=ui().querySelector('.skillList')
+ if(!list)return null
+ return list.scrollHeight>list.clientHeight?list:ui().querySelector('.skillBoard')
+}
+function treePosition(){return treeScroller()?.scrollTop||0}
 function rememberTree(){
  const d=buildEdit
  d.scroll=treePosition()
  d.positions[d.hero][d.filters[d.hero]]=d.scroll
 }
 function pickSkills(i){
- if(!editingSkills()||!names[i])return
+ if(!editingSkills()||!names[i]||i===buildEdit.hero&&panel!=='Skill details')return
  rememberTree()
  const d=buildEdit
  d.hero=i;drawSkills(d.positions[i][d.filters[i]])
 }
 function filterSkills(f){
- if(!editingSkills()||![0,1,2].includes(f))return
+ if(!editingSkills()||![0,1,2].includes(f)||f===buildEdit.filters[buildEdit.hero]&&panel!=='Skill details')return
  rememberTree()
  const d=buildEdit
  d.filters[d.hero]=f;drawSkills(d.positions[d.hero][f])
@@ -2405,9 +2413,10 @@ function forecastValues(i,rows,lv,r){
 function forecastHTML(k,r=0){
  if(k>=0&&skillVisibility(k)!=='full')return ''
  const {hero:i,rows,lv}=buildEdit,after=rows.slice(),a=k===-1?null:skillState(k)
- after[i]=!a?buildEdit.refund.keep:a.yes?afterRefund(rows[i],k):[...rows[i],k]
+ const swap=k>=18&&!a.yes&&rows[i].includes(k^1)
+ after[i]=!a?buildEdit.refund.keep:a.yes?afterRefund(rows[i],k):swap?swapMastery(rows[i],k):[...rows[i],k]
  const from=forecastValues(i,rows,lv,r),to=forecastValues(i,after,lv,r)
- const note=!a?'After changes':a.yes?'After refund including dependent skills':a.reason?'Hypothetical · this skill alone at current level':'After learning'
+ const note=!a?'After changes':a.yes?'After refund including dependent skills':swap?'After mastery swap':a.reason?'Hypothetical · this skill alone at current level':'After learning'
  let h='<strong>'+meterTitles[i]+' · '+r+'/20</strong><div class=meters>'+[0,10,20].map(n=>'<button aria-pressed="'+(r===n)+'" onclick="changeForecast('+k+','+n+')">'+n+'/20</button>').join('')+'</div><small>Current → '+note+'</small>'
  if(i===2&&r===20)h+='<p>Skip the next turn. Wake at 0 Hunger with Well Rested for two active turns.</p>'
  if(i===3&&r===20)h+='<p>Release required. Recoil leaves at least 1 HP. Remaining effects can build Instability again.</p>'
@@ -2497,20 +2506,22 @@ function inspectSkill(k,trail=[]){
   if(count)h+='<p class=warn>Also refunds '+count+' dependent skill'+(count===1?'':'s')+'. Review before confirming.</p>'
  }
  else{
-  if(!a.reason)h+=mark(true,'Requirements met · '+(p.free-a.cost)+' SP left after learning')
+  if(p.other!==null){
+   h+='<p>Replaces '+ways[i][p.other]+'. Lower tiers stay unchanged.</p>'
+   h+=mark(true,(p.free+priceNode(p.other)-a.cost)+' SP free after swapping')
+   h+=btn('Preview mastery swap','previewSwap('+k+')','wide go')
+  }
+  else if(!a.reason)h+=mark(true,'Requirements met · '+(p.free-a.cost)+' SP left after learning')
   else{
   h+=mark(lv>=a.tier,'Level '+a.tier+' required · currently '+lv)
   if(a.tier>1)h+=mark(!p.gaps.length,p.gaps.length?'Missing tiers · '+p.gaps.map(j=>1+j/2).join(', '):'Earlier tiers complete')
   h+=mark(p.free>=a.cost,a.cost+' SP for this skill')
   h+='<div class=shelf><b>Minimum additional cost</b><div>'+p.extra+' SP for missing tiers + '+a.cost+' SP = '+p.need+' SP</div><div>Chapter I · '+p.total+' / '+limit+' SP with current choices</div>'
   h+=mark(p.free>=p.need,p.free>=p.need?(p.free-p.need)+' SP left after unlocking':p.total>limit?'Over chapter limit by '+(p.total-limit)+' SP · refund skills first':'Need '+(p.need-p.free)+' more SP for the path')+'</div>'
-  if(p.other!==null){
-   h+='<p class=warn>Both capstones need at least '+(p.base+a.cost+priceNode(p.other))+' SP. Chapter I allows '+limit+'.</p>'
-   h+=btn('Preview capstone swap','previewSwap('+k+')','wide go')
-  }
+
  }
  }
- h+=btn(label+(label==='Review refund'?'':' · '+a.cost+' SP'),action,'wide go',!a.yes&&!!a.reason)
+ if(p.other===null)h+=btn(label+(label==='Review refund'?'':' · '+a.cost+' SP'),action,'wide go',!a.yes&&!!a.reason)
  h+='<div class=forecast>'+forecastHTML(k,buildEdit.meter)+'</div>'
  if(a.tier>1){
   h+='<details'+(p.gaps.length?' open':'')+'><summary>Prerequisites</summary>'
@@ -2526,12 +2537,13 @@ function inspectSkill(k,trail=[]){
  showInspection(ways[i][k],h+'</div>',back,k)
  panel='Skill details'
 }
+function swapMastery(row,k){return row.map(n=>n===(k^1)?k:n)}
 function previewSwap(k,confirm=false){
  if(!editingSkills()||panel!=='Skill details'||![18,19].includes(k))return
  const d=buildEdit,i=d.hero,p=skillPlan(k)
- if(p.other===null)return
+ if(p.other===null||d.inspect!==k)return
  const next=d.rows.slice()
- next[i]=next[i].map(n=>n===p.other?k:n)
+ next[i]=swapMastery(next[i],k)
  if(!validBuild(next[i],d.lv))return
  if(confirm){
   if(d.swap!==i*20+k)return
@@ -2583,7 +2595,7 @@ function drawSkills(scroll=0){
  (!labMode?btn('View abilities','openStatus('+i+');statusUI.book()','wide'):'')+'<details><summary>Permanent combat abilities</summary><p>'+visibleMoves(i).map(k=>moveInfo(i,k)[0]).join(' · ')+'</p></details></div>'
  h+='<div class=skillActions>'+btn('Exit','endSkills()')+btn('Undo','stepBuild()','',!d.undo.length)+btn('Redo','stepBuild(true)','',!d.redo.length)+btn('Reset','resetMenu()','',!row.length&&!d.original[i].length)+btn('Next available','jumpSkill()','',!purchasable)+btn('Review','previewSkills()','go',!changes&&!labMode)+'</div>'
  sheet(labMode?'Practice builds':'Skill trees',h,'endSkills()','skillBoard')
- d.scroll=scroll;ui().querySelector('.skillList').scrollTop=scroll
+ d.scroll=scroll;treeScroller().scrollTop=scroll
  const strip=ui().querySelector('.skillBoard .strip')
  if(strip&&strip.scrollHeight>strip.clientHeight)strip.scrollTop=Math.max(0,i*52-strip.clientHeight/2+24)
 }
