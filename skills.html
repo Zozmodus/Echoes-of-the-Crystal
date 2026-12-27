@@ -647,7 +647,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./branch-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./skills-cache.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting

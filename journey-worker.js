@@ -44,7 +44,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
  }
   for(let i=0;i<files.length;i+=5){
    await Promise.all(files.slice(i,i+5).map(async path=>{
-    const key=new URL(path,scope),url=new URL(path==='index.html'?'branch.html':path,scope)
+    const key=new URL(path,scope),url=new URL(path==='index.html'?'specializations.html':path,scope)
     // Fetch the matching release even if an edge cache still holds the previous HTML.
     // The release-specific page also works on caches that reject query strings.
     let res
@@ -65,7 +65,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
      const app=await res.clone().json()
      if(app.name!==gameTitle||app.short_name!=='Sections')throw Error('Stale app manifest')
     }
-    await (path==='index.html'?store:media).put(key,res)
+    try{await (path==='index.html'?store:media).put(key,res)}catch(err){throw Error(path+' · '+err.message)}
    }))
   }
   await store.put(assetKey,new Response(assetName))
@@ -85,7 +85,7 @@ self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url)
  if(e.request.method!=='GET'||!u.href.startsWith(scope))return
  const relative=u.pathname.slice(new URL(scope).pathname.length)
- const path=(!relative||relative==='branch.html'||relative==='journey.html'||relative==='precision.html'||relative==='guard.html'||relative==='reveal.html'||relative==='discovery.html'||relative==='editor.html'||relative==='forecast.html'||relative==='progression.html'||relative==='trees.html'||relative==='suspense.html'||relative==='ermagerd.html'||relative==='keanu.html'||relative==='lily.html'||relative==='wolf.html'||relative==='stats.html'||relative==='skills.html'||relative==='harmony.html'||relative==='time-bandit.html'||relative==='battle.html'||relative==='play.html'||relative==='update.html')?'index.html':relative
+ const path=(!relative||relative==='specializations.html'||relative==='branch.html'||relative==='journey.html'||relative==='precision.html'||relative==='guard.html'||relative==='reveal.html'||relative==='discovery.html'||relative==='editor.html'||relative==='forecast.html'||relative==='progression.html'||relative==='trees.html'||relative==='suspense.html'||relative==='ermagerd.html'||relative==='keanu.html'||relative==='lily.html'||relative==='wolf.html'||relative==='stats.html'||relative==='skills.html'||relative==='harmony.html'||relative==='time-bandit.html'||relative==='battle.html'||relative==='play.html'||relative==='update.html')?'index.html':relative
  if(!files.includes(path))return
  e.respondWith((async()=>{
   let store=await caches.open(path==='index.html'?cacheName:await assetCache())
