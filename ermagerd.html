@@ -550,6 +550,76 @@ html:not(.isWide) .cards img{height:clamp(34px,12vw,63px);object-fit:contain} .s
 @media(max-height:465px),(max-width:480px){.arcMeter{font-size:11px;line-height:1.2;padding:2px 4px}.arcMeter .plates i{height:6px}}
 @media(prefers-reduced-motion:no-preference){.overloaded .plates{animation:arcPulse .82s ease-in-out infinite alternate}}
 @keyframes arcPulse{from{filter:brightness(.93)}to{filter:brightness(1.5);box-shadow:0 0 7px #fc265d}}
+/* Skill navigation stays static, with glyphs and text for every state. */
+#worldUI .skillList{position:relative;overflow-anchor:none}
+#worldUI .skillBoard .skillActions button,#worldUI .inspection button,#worldUI .skillInfo button,#worldUI .sheet:has(.forecast) button,#worldUI .sheet:has(.buildSummary) button{min-height:48px;min-width:48px}
+#worldUI .skillActions{grid-template-columns:repeat(4,minmax(48px,1fr)) minmax(58px,1.25fr) minmax(54px,1.3fr)}
+#worldUI .skillBoard button,#worldUI .inspection button{touch-action:manipulation}
+#worldUI .skillBoard .skillTier .master{box-shadow:none;padding:8px}
+#worldUI .skillBoard .skillTier .master.revealed{box-shadow:inset 0 -2px #eac278}
+#worldUI .masterLabel{font-weight:700;font-size:12px;color:#ffdb8a}
+#worldUI .skillTier .added{border-color:#6ef6ef}
+#worldUI .skillTier .added .nodeState{color:#80f8f7}
+#worldUI .skillTier .removed .nodeState{color:#ffd193}
+#worldUI .owned .nodeState b,#worldUI .shortSP .nodeState b{color:#bfd1de;font-weight:500}
+#worldUI .skillName{overflow-wrap:anywhere;line-height:1.25}
+#worldUI .skillNode svg,#worldUI .skillInfo svg{width:18px;height:18px}
+#worldUI .skillNode:is(.jumpTarget,[aria-current]){outline:2px solid #fff2c7;outline-offset:-3px}
+#worldUI .skillBoard .skillBar small{display:block;color:#d1e2f2;line-height:1.25}
+#worldUI .skillBoard .skillBar{font-variant-numeric:tabular-nums}
+#worldUI .jumpBar{display:flex;gap:6px;margin:0 0 5px;background:#102139}
+#worldUI .jumpBar button{flex:1;color:#afe9fc}
+#worldUI .jumpBar button:disabled{opacity:.68}
+#worldUI .inspection .lineup{align-items:center;flex-wrap:nowrap;gap:8px}
+#worldUI .inspection .lineup button{flex:none}
+#worldUI .inspection h2{font-size:19px;overflow-wrap:anywhere}
+#worldUI .inspection h3{margin:0 0 4px;font-size:16px}
+#worldUI .inspection p{margin:7px 0}
+#worldUI .inspection,#worldUI .forecast{overflow-wrap:anywhere;letter-spacing:normal}
+#worldUI .skillInfo summary,#worldUI .skillBoard summary{min-height:48px;padding:13px 0;color:#b9dfff;cursor:pointer}
+#worldUI .inspection .skillInfo .meters button{margin:4px 0}
+#worldUI .skillBoard.inspecting{visibility:hidden}
+#worldUI .sheet.inspection{inset:0;margin:auto;width:min(96%,520px);max-height:96%;height:fit-content;padding:12px;font-size:15px}
+#worldUI .sheet:is(.skillBoard,.inspection){padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom));padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+@container (width < 400px){
+ #worldUI .skillBoard .skillActions{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container (width >= 540px) and (height < 500px){
+ #worldUI .skillBoard .strip{grid-template-columns:1fr}
+ #worldUI .sheet.skillBoard{grid-template-columns:116px minmax(0,1fr)}
+ #worldUI .skillBoard .strip button{font-size:12px;gap:3px;padding:3px;flex-wrap:wrap}
+}
+@container (width >= 820px) and (orientation:landscape) and (height >= 340px){
+ #worldUI .sheet.skillBoard.inspecting{visibility:visible;width:59%;left:1%;right:auto;max-height:none}
+ #worldUI .skillBoard.inspecting+.inspection{width:38%;left:auto;right:1%;height:96%;font-size:14px}
+ #worldUI .skillBoard.inspecting .skillActions button{font-size:12px}
+ #worldUI .skillBoard.inspecting .skillTier .skillNode{padding:7px 5px}
+}
+@container (height < 340px) or ((height < 465px) and (width < 540px)){
+ #worldUI .sheet.skillBoard{display:block;overflow:auto}
+ #worldUI .skillBoard .strip{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #worldUI .skillBoard .strip img{display:none}
+ #worldUI .skillBoard .skillList{overflow:visible}
+}
+@media(prefers-reduced-motion:reduce){
+ #worldUI *,#worldUI *::before,#worldUI *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+html.calmUI *,html.calmUI *::before,html.calmUI *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+#worldUI .skillBoard .skillActions button:nth-child(5){font-size:12px}
+#worldUI .inspection .skillInfo .wide{width:100%}
+#worldUI .skillBoard .skillActions{grid-template-columns:repeat(4,minmax(48px,1fr)) minmax(61px,1.25fr) minmax(54px,1.3fr)}
+@container (width < 420px){
+ #worldUI .skillBoard .skillActions{grid-template-columns:repeat(3,minmax(48px,1fr))}
+}
+@container (width >= 820px) and (orientation:landscape) and (height >= 340px) and (height < 500px){
+ #worldUI .sheet.skillBoard.inspecting{grid-template-columns:80px minmax(0,1fr);padding-right:5px}
+ #worldUI .skillBoard.inspecting .strip button{justify-content:center}
+ #worldUI .skillBoard.inspecting .strip img{height:24px;width:24px}
+}
+@container (width >= 540px) and (width < 600px) and (height < 500px){
+ #worldUI .sheet.skillBoard{grid-template-columns:84px minmax(0,1fr)}
+}
+
 </style>
 
 <main><header><span class=brand>✦ Sections of the Crystal</span><div class=tools><button class=mini id=sound onclick="music()">Sound off</button><button class=mini id=expand onclick="toggleWide()"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>Fullscreen</span></button></div></header><div id=stage><canvas width=720 height=450 id=c></canvas><div id=caption></div></div><section id=panel>Gathering the party…</section><nav id=nav></nav><div id=log aria-live=polite></div><div id=supportDialog role=dialog aria-modal=true aria-labelledby=spiritName hidden></div><div id=heroStatus hidden role=dialog aria-modal=true aria-label="Character status"><div id=abilityPage hidden></div><div id=statusPage><canvas id=statusCanvas width=1200 height=700></canvas><canvas id=statusTall width=640 height=1490></canvas><div id=tallKeys></div><div id=statusKeys></div></div></div><div id=notice role=status></div><div id="worldUI"></div></main>
@@ -577,14 +647,14 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./journey-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./branch-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
-    if(!w)return resolve()
+    if(!w)return reg.active?resolve():reject(Error('No active offline worker'))
     function check(){
      if(w.state==='activated')resolve()
-     if(w.state==='redundant')reject()
+     if(w.state==='redundant')reject(Error('Offline files could not be installed. Reopen online to retry.'))
     }
     w.addEventListener('statechange',check);check()
    })
@@ -1377,7 +1447,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 4C.5E · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 4C.6 · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn('Return to normal game',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -1738,7 +1808,18 @@ function openMenu(){
  let list=[['Status','openStatus()'],['Equipment','gearMenu()'],['Items','items()'],['Skill trees','skillsPage()'],['Support','support()'],['Quests','quests()'],['Map','openMap()'],...(toolsOn?[['⚙ Developer Tools','developerMenu(false)']]:[]),['Save & load','slots()'],['Options','prefs()'],['Exit game','exitAsk()']]
  sheet('Party  ·  Lv '+level(),'<p>'+titles[s.zone]+'  ·  '+s.gold+' gold  ·  '+s.xp+' XP</p>'+strip('s.leader=sel;save();openMenu()')+'<small>Tap a portrait to lead. Current leader · '+names[s.leader]+'</small><div class="stack two">'+list.map(([n,f])=>btn(n,f)).join('')+'</div>','roam()')
 }
-function prefs(){sheet('Options','<div class=stack>'+btn('Walking · '+(s.fast?'Fast':'Normal'),'s.fast=!s.fast;save();prefs()')+btn('Wild encounters · '+(s.rate===1?'Normal':s.rate?'Half':'Off'),'s.rate=s.rate===1?.5:s.rate?0:1;save();prefs()')+btn('Sound effects · '+(ac?'On':'Off'),'music();prefs()')+btn(immersive?'Exit fullscreen':'Fullscreen landscape','toggleWide();prefs()')+'</div><small>Tap a tile, building or traveler. Arrow keys or WASD also work. M opens the menu and Space interacts. Scripted battles remain available with wild encounters off.</small>')}
+const motionKey='sections.reduceMotion'
+let calmUI=false
+try{calmUI=localStorage.getItem(motionKey)==='1'}catch{}
+const motionReduced=()=>calmUI||matchMedia('(prefers-reduced-motion: reduce)').matches
+root.classList.toggle('calmUI',calmUI)
+function toggleMotion(){
+ calmUI=!calmUI
+ root.classList.toggle('calmUI',calmUI)
+ prefs()
+ try{localStorage.setItem(motionKey,calmUI?'1':'0')}catch{toast('Motion preference applies to this session')}
+}
+function prefs(){sheet('Options','<div class=stack>'+btn('Motion · '+(calmUI?'Reduced':motionReduced()?'System (reduced)':'System'),'toggleMotion()')+btn('Walking · '+(s.fast?'Fast':'Normal'),'s.fast=!s.fast;save();prefs()')+btn('Wild encounters · '+(s.rate===1?'Normal':s.rate?'Half':'Off'),'s.rate=s.rate===1?.5:s.rate?0:1;save();prefs()')+btn('Sound effects · '+(ac?'On':'Off'),'music();prefs()')+btn(immersive?'Exit fullscreen':'Fullscreen landscape','toggleWide();prefs()')+'</div><small>Tap a tile, building or traveler. Arrow keys or WASD also work. M opens the menu and Space interacts. Scripted battles remain available with wild encounters off.</small>')}
 function exitAsk(){say('Return to title?','Save your journey and leave the world. You can close the browser tab from the title screen.',btn('Save and exit','exitSafe()','go'),'openMenu()')}
 function exitSafe(){save();if(saveOK)showTitleScreen();else say('Storage unavailable','Export a journey code first if you need to keep your progress.',btn('Export journey','backupPage()')+btn('Leave without saving','showTitleScreen()'),'openMenu()')}
 function slots(fromTitle=false){
@@ -2007,14 +2088,29 @@ function unseenTier(i){
  const bits=buildEdit.labMode?0:s.unread?.[i]||0
  return ways[i].findIndex((_,n)=>bits&(1<<n))
 }
-function jumpNew(){
- if(!editingSkills()||buildEdit.labMode)return
- const d=buildEdit,k=unseenTier(d.hero)
- if(k<0)return
- d.filters[d.hero]=0
- drawSkills()
- const list=ui().querySelector('.skillList'),card=list.querySelector?.('[data-tier="'+(1+(k>>1))+'"]')
- if(card)list.scrollTop+=card.getBoundingClientRect().top-list.getBoundingClientRect().top
+function jumpNew(){jumpSkill(true)}
+function jumpSkill(unread=false){
+ if(!editingSkills())return
+ const d=buildEdit,i=d.hero,f=d.filters[i]
+ const options=ways[i].map((_,k)=>k).filter(k=>skillVisibility(k)==='full'&&(unread?isNew(i,k):!skillState(k).yes&&!skillState(k).reason))
+ const visible=options.filter(k=>!f||k%2+1===f)
+ if(!options.length||(!visible.length&&!unread))return
+ if(!visible.length){rememberTree();d.filters[i]=0;drawSkills(d.positions[i][0])}
+ const choices=visible.length?visible:options
+ const id=[i,d.filters[i],unread].join('-')
+ const last=d.jump?.id===id?d.jump.k:-1
+ const k=choices.find(n=>n>last)??choices[0]
+ d.jump={id,k}
+ const list=ui().querySelector('.skillList'),card=list.querySelector('[data-node="'+k+'"]')
+ if(!card)return
+ if(panel==='Skill details'){ui().querySelector('.inspection')?.remove();ui().querySelector('.skillBoard').classList.remove('inspecting');panel=d.labMode?'Practice builds':'Skill trees';delete d.inspect;list.querySelector('[aria-current]')?.removeAttribute('aria-current')}
+ list.querySelector('.jumpTarget')?.classList.remove('jumpTarget')
+ card.classList.add('jumpTarget')
+ card.focus({preventScroll:true})
+ const offset=card.closest('.skillTier').offsetTop
+ if(list.scrollHeight>list.clientHeight)list.scrollTop=Math.max(0,offset-2)
+ else card.scrollIntoView({block:'nearest'})
+ rememberTree()
 }
 function reviewNew(){
  if(training||testOrigin||mode!=='win'||!b?.revealed)return
@@ -2092,7 +2188,7 @@ function buildSummary(d,i){
 function editRow(next,label){
  const d=buildEdit,i=d.hero,prev=d.rows[i]
  if(!validBuild(next,d.lv)||!changedRow(next,prev))return
- if(panel==='Skill trees'||panel==='Practice builds')rememberTree()
+ if(ui().querySelector('.skillList'))rememberTree()
  d.undo.push({i,prev:prev.slice(),next:next.slice(),label})
  if(d.undo.length>50)d.undo.shift()
  d.redo=[]
@@ -2100,7 +2196,7 @@ function editRow(next,label){
  drawSkills(d.scroll)
 }
 function stepBuild(redo=false){
- if(!editingSkills()||!['Skill trees','Practice builds'].includes(panel))return
+ if(!editingSkills()||!ui().querySelector('.skillList'))return
  const d=buildEdit,src=redo?d.redo:d.undo,dst=redo?d.undo:d.redo
  if(!src.length)return
  rememberTree()
@@ -2113,7 +2209,7 @@ function endSkills(){
  if(!editingSkills())return
  const d=buildEdit
  if(!buildDirty(d))return closeBuild()
- if(['Skill trees','Practice builds'].includes(panel))rememberTree()
+ if(ui().querySelector('.skillList'))rememberTree()
  const body=names.map((_,i)=>changedRow(d.rows[i],d.original[i])?buildSummary(d,i):'').join('')
  sheet('Unsaved changes','<p>Keep these changes before leaving?</p>'+body+
  btn('Continue editing','drawSkills(buildEdit.scroll)','wide go')+
@@ -2156,15 +2252,15 @@ const skillPaths=[
  [['Wild Healer','#8ef1b9'],['Beast Guardian','#ffc889']]
 ]
 const pathMarks=[
- [[254,511,273,273,273,146,84,56,16],[1,3,6,140,216,112,56,108,198]],
- [[16,16,56,124,511,124,56,16,16],[16,24,44,102,206,471,495,254,124]],
- [[126,66,74,94,74,66,126,0,0],[56,124,254,511,257,254,124,56,124]],
- [[16,56,84,146,273,146,84,56,16],[0,238,273,381,273,381,273,238,16]],
- [[7,31,63,119,238,220,248,192,256],[68,198,198,0,57,124,254,254,108]]
+ [[16,124,511,273,381,146,84,56,16],[7,15,30,60,184,112,56,108,192]],
+ [[16,146,56,124,511,124,56,146,16],[16,24,44,110,238,471,443,238,108]],
+ [[252,132,150,174,150,134,254,66,126],[68,136,68,0,511,257,254,124,254]],
+ [[7,30,60,248,372,442,378,254,124],[238,273,341,273,341,273,511,238,16]],
+ [[7,31,59,119,239,222,188,192,256],[68,238,68,273,443,124,254,254,198]]
 ]
-function pathIcon(i,k){
- return pixelGlyph(k>=18?[16,56,341,511,254,254,0,254,254]:pathMarks[i][k%2])
-}
+// One cached mark per branch, including its mastery.
+const branchMarks=pathMarks.map(pair=>pair.map(pixelGlyph))
+function pathIcon(i,k){return branchMarks[i][k%2]}
 function treePosition(){return ui().querySelector('.skillList')?.scrollTop||0}
 function rememberTree(){
  const d=buildEdit
@@ -2188,8 +2284,8 @@ function skillState(k){
  const yes=row.includes(k),was=original[i].includes(k),missing=cost+spentSP(row)-spBudget[lv]
  const reason=tier>lv?'Level '+tier+' required':!tierOpen(row,k)?'Learn tier '+(tier-1):k>=18&&row.includes(k^1)?'Swap capstone':missing>0?'Need '+missing+' more SP':''
  const state=yes?(was?'owned':'added'):was?'removed':reason?'blocked':'ready'
- const label={owned:'✓ Learned',added:'+ Pending',removed:'− Refunding',blocked:reason,ready:'Available'}[state]
- const signal=yes||was||!reason?state:tier>lv?'levelLock':!tierOpen(row,k)?'tierLock':'shortSP'
+ const label={owned:'✓ Learned',added:'+ Pending',removed:'− Refunding',blocked:!tierOpen(row,k)?'Locked · '+reason:reason,ready:'Available'}[state]
+ const signal=yes||was||!reason?'':tier>lv?'levelLock':!tierOpen(row,k)?'tierLock':'shortSP'
  return {yes,was,reason,state,label,tier,cost,signal}
 }
 function skillPlan(k){
@@ -2315,7 +2411,8 @@ function forecastHTML(k,r=0){
  let h='<strong>'+meterTitles[i]+' · '+r+'/20</strong><div class=meters>'+[0,10,20].map(n=>'<button aria-pressed="'+(r===n)+'" onclick="changeForecast('+k+','+n+')">'+n+'/20</button>').join('')+'</div><small>Current → '+note+'</small>'
  if(i===2&&r===20)h+='<p>Skip the next turn. Wake at 0 Hunger with Well Rested for two active turns.</p>'
  if(i===3&&r===20)h+='<p>Release required. Recoil leaves at least 1 HP. Remaining effects can build Instability again.</p>'
- if(r!==20||i!==2&&i!==3)h+='<p class="baseNote">'+[
+ let notes=''
+ if(r!==20||i!==2&&i!==3)notes+='<p class="baseNote">'+[
   'Barrier shows the amount offered. Wolf can hold '+barrierCap(0,lv)+' and each ally '+barrierCap(1,lv)+'. Counters require a hit and trigger once per round.',
   'Damage assumes a hit. A miss builds Rage and shortens dance cooldowns by one turn. Crit after dance requires a successful dance.',
   'Hunger is shown immediately after the action. At 20, Food Coma starts. Healing stops at maximum HP.'+(s.ally[2]===2?' Oro removes 2 at the end of even rounds while awake.':''),
@@ -2324,7 +2421,7 @@ function forecastHTML(k,r=0){
  ][i]+'</p>'
  for(const [key,on] of Object.entries(to.flags)){
   const label=x=>x?'Active':'Inactive'
-  h+='<div class=warn>'+key+' · '+(from.flags[key]!==on?label(from.flags[key])+' → ':'')+label(on)+'</div>'
+  notes+='<div class=warn>'+key+' · '+(from.flags[key]!==on?label(from.flags[key])+' → ':'')+label(on)+'</div>'
  }
  let changes='',all=''
  for(const [group,vals] of Object.entries(to.groups)){
@@ -2338,33 +2435,70 @@ function forecastHTML(k,r=0){
   }
   all+='<details><summary>'+group+'</summary>'+lines+'</details>'
  }
- return h+'<div aria-live="polite">'+(changes||'<small>No numeric change in this state. Check the skill conditions above.</small>')+'</div><details><summary>Show all values and abilities</summary>'+all+'</details>'
+ return h+'<div aria-live="polite">'+(changes||'<small>No numeric change in this state. Check the skill conditions above.</small>')+'</div><details><summary>Combat conditions</summary>'+notes+'</details><details><summary>Show all values and abilities</summary>'+all+'</details>'
 }
 function changeForecast(k,r){
  if(panel!==(k===-1?'Refund skills':'Skill details')||!editingSkills()||![0,10,20].includes(r))return
  const box=ui().querySelector('.forecast')
  if(box){buildEdit.meter=r;box.innerHTML=forecastHTML(k,r)}
 }
+function closeInspection(){
+ if(!editingSkills())return
+ if(ui().querySelector('.skillList'))rememberTree()
+ drawSkills(buildEdit.scroll)
+}
+function showInspection(title,content,back,k){
+ const board=ui().querySelector('.skillBoard')
+ if(!board){sheet(title,content,back,'center');panel='Skill details';return}
+ const d=buildEdit
+ board.querySelector('.jumpTarget')?.classList.remove('jumpTarget')
+ const card=board.querySelector('[data-node="'+k+'"]')
+ board.querySelector('[aria-current]')?.removeAttribute('aria-current')
+ if(card){
+  card.setAttribute('aria-current','true')
+  card.querySelector('.newSkill')?.remove()
+  card.setAttribute('aria-label',card.getAttribute('aria-label').replace(' · NEW',''))
+  if(unseenTier(d.hero)<0){
+   board.querySelector('.strip .selected .newSkill')?.remove()
+   board.querySelector('.jumpBar')?.remove()
+  }
+ }
+ let pane=ui().querySelector('.inspection')
+ if(!pane){
+  pane=document.createElement('section');pane.className='sheet inspection'
+  board.classList.add('inspecting');ui().appendChild(pane)
+ }
+ pane.innerHTML='<div class=lineup><h2>'+title+'</h2>'+btn('‹ Back',back)+'</div>'+content
+ pane.scrollTop=0;panel='Skill details'
+ pane.querySelector('button').focus({preventScroll:true})
+}
 function inspectSkill(k,trail=[]){
  if(!editingSkills()||!Number.isInteger(k)||k<0||k>=20)return
  delete buildEdit.swap
- if(panel!=='Skill details')rememberTree()
+ if(ui().querySelector('.skillList'))rememberTree()
+ buildEdit.inspect=k
  const {hero:i,rows,lv}=buildEdit,[branch,ink]=skillPaths[i][k%2]
  const a=skillState(k),p=skillPlan(k),limit=spBudget[10]
- const back=trail.length?'inspectSkill('+trail.at(-1)+','+JSON.stringify(trail.slice(0,-1))+')':'drawSkills(buildEdit.scroll)'
+ const back=trail.length?'inspectSkill('+trail.at(-1)+','+JSON.stringify(trail.slice(0,-1))+')':'closeInspection()'
  if(skillVisibility(k)!=='full'){
   const f=futureSkill(i,k)
-  sheet(f.name,'<div class=skillInfo style="--ink:'+ink+'"><h3>'+f.icon+' '+branch+'</h3><p>'+f.hint+'</p><small>'+f.status+'</small><p>Reach level '+a.tier+' to reveal the full skill.</p></div>',back,'center')
+  showInspection(f.name,'<div class=skillInfo style="--ink:'+ink+'"><h3>'+f.icon+' '+branch+'</h3><p>'+f.hint+'</p><small>'+f.status+'</small><p>Reach level '+a.tier+' to reveal the full skill.</p></div>',back,k)
   panel='Skill details';return
  }
  if(isNew(i,k)){s.unread[i]&=~(1<<k);save()}
  const action=a.yes?'refundSkills('+k+')':'study('+k+')'
- const label=a.yes?(a.was?'Refund skill':'Undo purchase'):a.was?'Restore skill':'Learn skill'
- let h='<div class=skillInfo style="--ink:'+ink+'"><h3>'+pathIcon(i,k)+' '+branch+'</h3><small>'+names[i]+' · Level '+a.tier+(k>=18?' · Capstone':'')+'</small><p>'+skillHints[i][k]+'</p><p>'+explanation(i,k)+'</p>'+
+ const label=a.yes?(afterRefund(rows[i],k).length<rows[i].length-1?'Review refund':a.was?'Refund skill':'Undo purchase'):a.was?'Restore skill':'Learn skill'
+ let h='<div class=skillInfo style="--ink:'+ink+'"><h3>'+pathIcon(i,k)+' '+branch+'</h3><small>'+names[i]+' · Level '+a.tier+(k>=18?' · Mastery':'')+'</small><p>'+explanation(i,k)+'</p>'+
  '<div class=lineup><b>'+a.cost+' SP</b><span>'+p.free+' SP free</span></div>'
  const mark=(ok,msg)=>'<div class="'+(ok?'success':'warn')+'">'+(ok?'✓ ':'× ')+msg+'</div>'
- if(a.yes)h+=mark(true,a.was?'Learned':'Pending purchase')+'<div>After refund · '+(spBudget[lv]-spentSP(afterRefund(rows[i],k)))+' SP free including dependent refunds.</div>'
+ if(a.yes){
+  const keep=afterRefund(rows[i],k),count=rows[i].length-keep.length-1
+  h+=mark(true,a.was?'Learned':'Pending purchase')+'<div>After refund · '+(spBudget[lv]-spentSP(keep))+' SP free</div>'
+  if(count)h+='<p class=warn>Also refunds '+count+' dependent skill'+(count===1?'':'s')+'. Review before confirming.</p>'
+ }
  else{
+  if(!a.reason)h+=mark(true,'Requirements met · '+(p.free-a.cost)+' SP left after learning')
+  else{
   h+=mark(lv>=a.tier,'Level '+a.tier+' required · currently '+lv)
   if(a.tier>1)h+=mark(!p.gaps.length,p.gaps.length?'Missing tiers · '+p.gaps.map(j=>1+j/2).join(', '):'Earlier tiers complete')
   h+=mark(p.free>=a.cost,a.cost+' SP for this skill')
@@ -2375,9 +2509,11 @@ function inspectSkill(k,trail=[]){
    h+=btn('Preview capstone swap','previewSwap('+k+')','wide go')
   }
  }
+ }
+ h+=btn(label+(label==='Review refund'?'':' · '+a.cost+' SP'),action,'wide go',!a.yes&&!!a.reason)
  h+='<div class=forecast>'+forecastHTML(k,buildEdit.meter)+'</div>'
- h+=btn(label,action,'wide go',!a.yes&&!!a.reason)
  if(a.tier>1){
+  h+='<details'+(p.gaps.length?' open':'')+'><summary>Prerequisites</summary>'
   const prior=k-k%2-2
   for(const j of [...new Set([prior,p.gaps[0]])]){
    if(j===undefined)continue
@@ -2385,8 +2521,9 @@ function inspectSkill(k,trail=[]){
    for(const n of [j,j+1])h+=btn((rows[i].includes(n)?'✓ ':'')+ways[i][n]+' · '+priceNode(n)+' SP','inspectSkill('+n+','+JSON.stringify([...trail,k])+')','wide'+(rows[i].includes(n)?' success':''))
   }
  }
+ if(a.tier>1)h+='</details>'
  if(trail.length)h+=btn('Return to skill tree','drawSkills(buildEdit.scroll)','wide')
- sheet(ways[i][k],h+'</div>',back,'center')
+ showInspection(ways[i][k],h+'</div>',back,k)
  panel='Skill details'
 }
 function previewSwap(k,confirm=false){
@@ -2412,14 +2549,19 @@ function previewSwap(k,confirm=false){
  panel='Skill details'
 }
 function drawSkills(scroll=0){
- delete buildEdit.refund;delete buildEdit.swap
+ delete buildEdit.refund;delete buildEdit.swap;delete buildEdit.inspect
  const d=buildEdit,{lv,rows,hero:i,labMode}=d,row=rows[i],spent=spentSP(row),bank=spBudget[lv],filter=d.filters[i]
  const paths=skillPaths[i]
  const changes=rows.reduce((n,r,j)=>n+ways[j].filter((_,k)=>r.includes(k)!==d.original[j].includes(k)).length,0)
  const nav='<div class=strip role=group aria-label="Party">'+names.map((name,j)=>'<button aria-pressed="'+(i===j)+'" class="'+(i===j?'selected':'')+'" onclick="pickSkills('+j+')"><img alt="" src="'+faces[j]+'">'+name+(unseenTier(j)>=0?'<span class=newSkill> NEW</span>':'')+'</button>').join('')+'</div>'
- let h=nav+'<div class=skillBar><div><strong>'+names[i]+'</strong> · Lv '+lv+'<small>'+jobs[i]+' · '+(labMode?'Practice':'Story')+'</small></div><b aria-live="polite">'+(bank-spent)+' / '+bank+' SP free<small>'+row.length+'/20 learned · '+changes+' pending overall</small></b></div>'
+ const oldSpent=spentSP(d.original[i]),delta=spent-oldSpent
+ const xp=labMode?'Practice':lv<10?(thresholds[lv]-s.xp)+' XP to Lv '+(lv+1):'Maximum level'
+ const paid=spentSP(row.filter(k=>!d.original[i].includes(k))),returned=paid-delta
+ const balance=paid||returned?(bank-oldSpent)+' SP'+(returned?' + '+returned:'')+(paid?' − '+paid:'')+' → '+(bank-spent)+' free':(bank-spent)+' / '+bank+' SP free'
+ let h=nav+'<div class=skillBar><div><strong>'+names[i]+'</strong> · Lv '+lv+'<small>'+xp+'</small></div><b aria-live="polite">'+balance+'<small>'+row.length+'/20 skills'+(changes?' · '+changes+' pending overall':'')+'</small></b></div>'
  h+='<div class=branchNav role=group aria-label="Filter skills">'+[['All skills','#ffe5a6'],...paths].map(([title,color],j)=>'<button style="--ink:'+color+'" aria-pressed="'+(filter===j)+'" onclick="filterSkills('+j+')">'+title+'</button>').join('')+'</div>'
- h+='<div class=skillList tabindex="0" aria-label="Skill tiers">'+buildSummary(d,i)+(unseenTier(i)>=0?btn('Jump to new skills','jumpNew()','wide'):'')+'<small>Tap to inspect · Either branch opens the next tier</small>'
+ const purchasable=ways[i].some((_,k)=>!row.includes(k)&&(!filter||filter===1+k%2)&&skillVisibility(k)==='full'&&!skillState(k).reason)
+ h+='<div class=skillList tabindex="0" aria-label="Skill tiers">'+(unseenTier(i)>=0?'<div class=jumpBar>'+btn('Jump to new skills','jumpNew()')+'</div>':'')+'<small>Tap to inspect · Either branch opens the next tier</small>'
  for(let t=0;t<10;t++){
   const open=t<lv&&tierOpen(row,t*2)
   h+='<div data-tier="'+(t+1)+'" class="skillTier'+(filter?' single':'')+(open?' open':'')+'"><h3>'+(t===9?'LEVEL 10 · CAPSTONES':'LEVEL '+(t+1))+'</h3>'
@@ -2432,21 +2574,21 @@ function drawSkills(scroll=0){
     continue
    }
    const freshMark=isNew(i,k)
-   h+='<button class="skillNode '+a.state+' '+a.signal+(k>=18?' master revealed':'')+'" style="--ink:'+color+'" aria-label="'+title+(freshMark?' · NEW':'')+' · '+ways[i][k]+' · '+a.cost+' SP · '+a.label+'" onclick="inspectSkill('+k+')">'+
-    '<span class=skillName>'+pathIcon(i,k)+ways[i][k]+'</span>'+(freshMark?'<span class=newSkill>NEW</span>':'')+'<small>'+explanation(i,k)+'</small><span class=nodeState><span>'+a.label+'</span><b>'+a.cost+' SP</b></span></button>'
+   h+='<button data-node="'+k+'" class="skillNode '+a.state+' '+a.signal+(k>=18?' master revealed':'')+'" style="--ink:'+color+'" aria-label="'+title+(freshMark?' · NEW':'')+(k>=18?' · Mastery':'')+' · '+ways[i][k]+' · '+a.cost+' SP · '+a.label+'" onclick="inspectSkill('+k+')">'+
+    '<span class=skillName>'+pathIcon(i,k)+ways[i][k]+'</span>'+(k>=18?'<span class=masterLabel>Mastery</span>':'')+(freshMark?'<span class=newSkill>NEW</span>':'')+'<small>'+explanation(i,k)+'</small><span class=nodeState><span>'+a.label+'</span><b>'+a.cost+' SP</b></span></button>'
   }
   h+='</div>'
  }
- h+='<small>'+(labMode?'Practice only. Story saves stay unchanged.':lv<10?(thresholds[lv]-s.xp)+' XP to +'+(spBudget[lv+1]-bank)+' SP':'Maximum level')+'</small>'+
+ h+=buildSummary(d,i)+
  (!labMode?btn('View abilities','openStatus('+i+');statusUI.book()','wide'):'')+'<details><summary>Permanent combat abilities</summary><p>'+visibleMoves(i).map(k=>moveInfo(i,k)[0]).join(' · ')+'</p></details></div>'
- h+='<div class=skillActions>'+btn('Exit','endSkills()')+btn('Undo','stepBuild()','',!d.undo.length)+btn('Redo','stepBuild(true)','',!d.redo.length)+btn('Reset','resetMenu()','',!row.length&&!d.original[i].length)+btn('Preview','previewSkills()')+btn(labMode?'Use in lab':'Apply','applySkills()','go')+'</div>'
+ h+='<div class=skillActions>'+btn('Exit','endSkills()')+btn('Undo','stepBuild()','',!d.undo.length)+btn('Redo','stepBuild(true)','',!d.redo.length)+btn('Reset','resetMenu()','',!row.length&&!d.original[i].length)+btn('Next available','jumpSkill()','',!purchasable)+btn('Review','previewSkills()','go',!changes&&!labMode)+'</div>'
  sheet(labMode?'Practice builds':'Skill trees',h,'endSkills()','skillBoard')
  d.scroll=scroll;ui().querySelector('.skillList').scrollTop=scroll
  const strip=ui().querySelector('.skillBoard .strip')
  if(strip&&strip.scrollHeight>strip.clientHeight)strip.scrollTop=Math.max(0,i*52-strip.clientHeight/2+24)
 }
 function study(k){
- if(!editingSkills())return
+ if(!editingSkills()||panel!=='Skill details'||!Number.isInteger(k)||buildEdit.inspect!==k||skillVisibility(k)!=='full'||skillState(k).reason)return
  const {rows,hero,lv}=buildEdit,next=[...rows[hero],k]
  if(!validBuild(next,lv))return
  editRow(next,'Learn '+ways[hero][k])
@@ -2459,15 +2601,16 @@ function pruneTiers(keep){
  return keep
 }
 function refundSkills(k){
- if(!editingSkills()||!Number.isInteger(k)||k< -4)return
+ if(!editingSkills()||!Number.isInteger(k)||k< -4||k>19)return
  const d=buildEdit,i=d.hero,row=d.rows[i],branch=-2-k
- if(k>=0&&!row.includes(k))return
+ if(k>=0&&(panel!=='Skill details'||d.inspect!==k||!row.includes(k)))return
  const direct=row.filter(n=>k===-1||n===k||n%2===branch)
  const keep=k===-4?d.original[i].slice():pruneTiers(row.filter(n=>!direct.includes(n)))
  if(!changedRow(row,keep)||!validBuild(keep,d.lv))return
- if(['Skill trees','Practice builds'].includes(panel))rememberTree()
+ if(ui().querySelector('.skillList'))rememberTree()
  const removed=row.filter(n=>!keep.includes(n)),restored=keep.filter(n=>!row.includes(n))
  const label=k===-4?'Revert edits':k===-1?'Reset character':k<0?'Reset '+skillPaths[i][branch][0]:'Refund '+ways[i][k]
+ if(k>=0&&removed.length===1&&!restored.length)return editRow(keep,label)
  d.refund={i,keep,label}
  let h='<b>'+names[i]+' · '+label+'</b><p>Free SP · '+(spBudget[d.lv]-spentSP(row))+' → '+(spBudget[d.lv]-spentSP(keep))+'</p>'
  h+=removed.map(n=>'<div>− '+ways[i][n]+' · +'+priceNode(n)+' SP'+(k!==-4&&!direct.includes(n)?' <span class=warn>Dependent · missing earlier tier</span>':'')+'</div>').join('')
@@ -2512,7 +2655,7 @@ function buildValues(i,rows,lv){
 }
 function previewSkills(){
  if(!editingSkills())return
- const d=buildEdit,original=d.labMode&&labPlan?labPlan:s.talent
+ const d=buildEdit,original=d.original
  rememberTree()
  let html=''
  d.rows.forEach((row,i)=>{
@@ -2524,7 +2667,7 @@ function previewSkills(){
  sheet('Preview changes',(html||'<p>No pending changes.</p>')+btn(d.labMode?'Use in lab':'Apply changes','applySkills()','wide go'),'drawSkills(buildEdit.scroll)')
 }
 function applySkills(){
- if(!editingSkills()||panel==='Refund skills')return
+ if(!editingSkills()||!['Preview changes','Unsaved changes'].includes(panel))return
  const d=buildEdit
  if((!d.labMode&&d.lv!==journeyLevel(s))||!d.rows.every(row=>validBuild(row,d.lv)))return
  if(d.labMode){labPlan=d.rows;closeBuild();toast('Practice builds ready · Lv 10');return}
@@ -4776,7 +4919,8 @@ function key(e){
 }
 return {show,close,key,select,book,overview,choose,tree,guide,shieldInfo:()=>{if(hero===0)inspectShield(shieldRank())},companion:id=>inspectSupport(hero,id,true),details:()=>inspectSupport(hero,s.ally[hero]),active:()=>hero>=0}
 })()
-prepareGame().then(()=>Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png","gibbons.png",...portraitPaths].map(load))).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,gibbonSheet,...portraits])=>{
+prepareGame()
+Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png","gibbons.png",...portraitPaths].map(load)).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,gibbonSheet,...portraits])=>{
  statusGem=gem
  townArt=village
  loadMotion(motionSheet)
@@ -4944,7 +5088,7 @@ const arcPoses=[
 // Separate the brim along the two hand-drawn poses. Keep the eyes and staff anchored.
 function arcHat(g,a,j,x,y,w,h,t){
  const q=b.arcFx?clamp((t-b.arcFx.t)/b.arcFx.ms):0
- const still=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const still=motionReduced()
  const tilt=j===13&&b.arcFx?.k===0?(still?0:.23*Math.sin(Math.PI*clamp((q-.8)/.2))):0
  const lift=j===33&&!still?3+Math.sin(t/122)*1.4:0
  if(!lift&&!tilt){g.drawImage(a,Math.round(x),Math.round(y),Math.round(w),h);return}
@@ -4959,7 +5103,7 @@ function arcHat(g,a,j,x,y,w,h,t){
 function paintArc(g,t){
  const f=b.arcFx,n=arcNow()
  if(!b.hp[3]||(!f&&n<15))return
- const [x,y]=pos[3],p=f?clamp((t-f.t)/f.ms):0,still=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const [x,y]=pos[3],p=f?clamp((t-f.t)/f.ms):0,still=motionReduced()
  const spin=still?0:t*.002,red='#ff446c',violet='#ca88ff',blue='#89efff',white='#ffefc0'
  g.save()
  const circle=(X,Y,r,c,fill=false)=>{g.beginPath();g.arc(X,Y,Math.max(0,r),0,Math.PI*2);g.fillStyle=g.strokeStyle=c;g.lineWidth=2;fill?g.fill():g.stroke()}

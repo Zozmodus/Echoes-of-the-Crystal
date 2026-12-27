@@ -36,8 +36,11 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4C.5C | Implemented | Preserve the complete character guides, permanent abilities, free respecs and 0/10/20 forecasts. Hide future moves and forms until unlocked. Restrict animation and formation viewers to the Battle Lab. |
 | 4C.5D | Implemented | Keep 0/10/20 accessible. Compare combat against forecasts across thresholds. Show capped barriers, cooldowns, Defend outcomes, wake HP, first ticks after casting and drain limits. |
 | 4C.5E | Implemented | Save format 1, legacy migration, per-hero repair, recovery save, import review, storage warnings and practice guards. |
-| 4C.6 | Review | Finish 100 distinct pixel icons, touch targets, reduced motion and phone layout checks in both orientations. |
-| 4C.7 | Planned | Regression test all five trees and measure menu responsiveness on phones. |
+| 4C.6A | Implemented | Reuse two refined glyphs per hero, with text indicators, thin gold mastery accents and no separate capstone art. |
+| 4C.6B | Implemented | Show remaining XP and SP arithmetic, jump to new or affordable skills, keep 48px primary controls and offer side-by-side inspection when space permits. |
+| 4C.6C | Implemented | Shorten purchase and single refund flows, confirm dependent refunds, group combat details and support system or reduced interface motion. |
+| 4C.6D | Validation | Verify real phone layouts, orientation changes and offline updates alongside the regression pass. |
+| 4C.7 | Review | Regression test all five trees and measure menu responsiveness on phones. |
 | 4D | Planned | Integrate passive effects with each hero’s combat mechanic. |
 | 4E | Planned | Balance builds at levels 1, 3, 5, 7 and 10. |
 | 4F | Planned | Check saves, imports, free refunds, supports, gear, cooldowns, Battle Lab and mobile layouts. |
@@ -46,6 +49,10 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6 | Planned | Add five optional personal quests and their signature techniques, journal entries and character scenes. |
 | 7 | Planned | Design one Level 10 chapter mastery ability for each hero. Reward mastery of the character mechanic without replacing existing finishers. |
 | 8 | Planned | Balance XP pacing, loot, enemy groups and bosses using both quest-free and completionist parties. Test mobile menu size, healing gaps, burst damage and endgame difficulty. |
+
+### Skill menu regression checks
+
+Keep the two specialization marks per hero. Reserve individual artwork for active techniques, transformations, combat feedback and story content. Recheck scrolling and filters per hero, new and affordable jumps, unread markers, direct refunds, cascading refunds, swaps, undo and redo, pending SP, review and cancel. Exercise levels 1 through 10 and all three meter previews. Check short landscape screens and large text. Measure first open, switching heroes and repeated inspections on phones. Verify an installed update and offline relaunch with an existing journey.
 
 ### Journey protection and future saves
 
