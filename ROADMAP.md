@@ -33,9 +33,9 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4C.4 | Implemented | Add undo, redo, branch resets and unsaved change warnings. Explain dependent refunds before applying. |
 | 4C.5A | Implemented | One release with hidden Developer Tools, isolated Battle Lab and optional local preference. |
 | 4C.5B | Implemented | Show full current skills, hint at the next tier and conceal distant skills and undiscovered capstones. Keep respecs free. |
-| 4C.5C | Review | Protect undiscovered abilities, animations, transformations and enemy information across menus. |
-| 4C.5D | Planned | Limit player previews to discovered resource states. Keep full simulations in Developer Tools. |
-| 4C.5E | Planned | Track unknown, learned and witnessed states in story saves. Migrate existing saves and exclude practice. |
+| 4C.5C | Implemented | Preserve the complete character guides, permanent abilities, free respecs and 0/10/20 forecasts. Hide future moves and forms until unlocked. Restrict animation and formation viewers to the Battle Lab. |
+| 4C.5D | Review | Audit resource forecasts against actual combat at 0, 10, 20 and around thresholds. Keep all three previews accessible. |
+| 4C.5E | Planned | Check save compatibility, old journeys, SP, inventory, passive discovery, practice isolation and imports. |
 | 4C.6 | Planned | Finish 100 distinct pixel icons, touch targets, reduced motion and phone layout checks in both orientations. |
 | 4C.7 | Planned | Regression test all five trees and measure menu responsiveness on phones. |
 | 4D | Planned | Integrate passive effects with each hero’s combat mechanic. |
@@ -64,6 +64,23 @@ Maintain one installation. Developer Tools are hidden by default to avoid casual
 | DEV.9 | Frame time and rendering diagnostics. |
 
 Future adventures can reward discovery through bounties, an in-world arena, a bestiary, rematches after victory, a postgame gallery of witnessed animations, New Game Plus and challenge mode. Reserve optimized party templates and automatic suggestions for playtesting.
+
+### Future character introductions
+
+Keep the guides available throughout. Introduce one decision in a real encounter when a character joins. Use only abilities available at that point. Skipping and replaying must preserve progression and avoid duplicate rewards.
+
+| Track | Event | Focus |
+| --- | --- | --- |
+| TUT.1 | Introduction framework | Skippable 1–3 minute events. Guided, Standard (default) and Minimal prompts with identical rewards. Scripted results apply only in tutorials. |
+| TUT.2 | Wolf — A Shield Is a Promise | Protect an ally, build barriers, counter and spend Resolve. |
+| TUT.3 | Lily — A Perfectly Intentional Miss | Turn scripted misses into Rage and choose a follow-up. |
+| TUT.4 | Keanu — Just One More Bite | Manage Hunger, lunch, sleep and waking. |
+| TUT.5 | Ermagerd — A Minor Miscalculation | Build Instability, observe damage over time and choose a release. |
+| TUT.6 | Suspense — The Rhythm of the Wild | Chain forms and decide when to spend Harmony on Awakening. |
+| TUT.7 | Archive | Replay completed introductions without affecting the journey. |
+| TUT.8 | Developer testing | Verify skipping, replay, outcomes, mobile input and save isolation. |
+
+Revisit unknown, discovered, learned and witnessed states only when recruitment and story skills need them. Defer notifications, combat journals, mastery, advanced training, side quests, bestiary entries, boss rematches, a postgame animation gallery and New Game Plus preferences. No new discovery data is required for 4C.5C.
 
 ### Skill menu and Battle Lab
 

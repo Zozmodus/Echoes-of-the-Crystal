@@ -7,14 +7,14 @@
 <img src="./icon-180.png" alt="">
 <h1>Sections of the Crystal</h1>
 <p id="status" role="status">Checking for game updates…</p>
-<a href="./reveal.html">Open game</a>
+<a href="./guard.html">Open game</a>
 <script>
 // This URL stays outside the offline route list so older installations can reach it.
 (async()=>{
  const status=document.getElementById('status')
- if(!('serviceWorker' in navigator))return location.replace('./reveal.html')
+ if(!('serviceWorker' in navigator))return location.replace('./guard.html')
  try{
-  const registration=await navigator.serviceWorker.register('./motion-worker.js?release=reveal-1',{updateViaCache:'none'})
+  const registration=await navigator.serviceWorker.register('./motion-worker.js?release=guard-1',{updateViaCache:'none'})
   const worker=registration.installing||registration.waiting||registration.active
   if(!worker)throw Error('No worker')
   status.textContent='Preparing the game for offline play…'
@@ -26,7 +26,7 @@
    worker.addEventListener('statechange',check)
    check()
   })
-  location.replace('./reveal.html')
+  location.replace('./guard.html')
  }catch{
   status.textContent='The update could not finish. Your saves are untouched. Open the game online below.'
  }

@@ -572,7 +572,7 @@ function offlineNote(msg){
 async function prepareGame(){
  if(!('serviceWorker' in navigator))return offlineNote('Online play only in this browser.')
  try{
-  const reg=await navigator.serviceWorker.register('./motion-worker.js?release=reveal-1',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./motion-worker.js?release=guard-1',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -669,6 +669,18 @@ function supportEffect(i,id){
  }
 }
 const lilyBaseHit=50
+function canPreview(){return !!(toolsOn&&testOrigin)}
+// New slots stay hidden until their story requirement is supplied.
+// Wolf slots 3–5 are reserved for Resolve and Reprisal in the book.
+const storyRules={move:{},form:{},release:{}}
+function available(kind,i,k){
+ if(!Number.isInteger(k)||k<0)return false
+ const list=kind==='form'?primalNames:kind==='release'?arcReleases:skills[i]
+ if(!list?.[k])return false
+ const initial=kind==='form'?4:kind==='release'?3:[3,3,3,3,4][i]
+ return k<initial||canPreview()||storyRules[kind][i+':'+k]?.(s)===true
+}
+function visibleMoves(i){return skills[i].map((_,k)=>k).filter(k=>available('move',i,k))}
 const skills=[
 [['Iron Oath','Shield strike · Taunt'],['Night Wall','Barrier for all · Taunt'],['Gate Crash','Spectral charge · self-shield · Taunt']],
 [['Rose Jeté','84 damage · '+lilyBaseHit+'% base hit'],['Ribbon Waltz','16 damage · +8 Rage on miss · '+lilyBaseHit+'% base hit'],['Silk Pirouette','115 damage · '+lilyBaseHit+'% base hit']],
@@ -1318,7 +1330,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 4C.5B · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 4C.5C · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn('Return to normal game',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -1338,6 +1350,7 @@ function leaveLab(){
  if(!testOrigin||training||panel!=='Battle lab')return
  ;({s,sel,b,land}=testOrigin)
  testOrigin=null;labPlan=null;practiceBuild=null;buildEdit=null;simulated=0
+ fx=null;$('panel').textContent=''
  developerMenu()
 }
 function showTitleScreen(){
@@ -1952,7 +1965,7 @@ function practiceRows(lv){
 }
 function availableSP(i){return simulated?spBudget[level()]-spentSP(skillRows()[i]):s.sp[i]}
 function skillsPage(labMode=false){
- if(labMode&&(!toolsOn||!testOrigin))return
+ if(labMode&&(!canPreview()))return
  if(mode!=='world'||panel==='intro'||pendingFight)return
  if(buildEdit&&panel==='Skill trees'&&!labMode){pickSkills(sel);return}
  const lv=labMode?10:journeyLevel(s)
@@ -2159,8 +2172,8 @@ function forecastValues(i,rows,lv,r){
     if(k===3){v['Magic reduction %']=primal?50:roarPercent();v['Physical reduction %']=primal?sanctuaryPhysical():0}
    }
   }
-  if(r!==20||i!==2&&i!==3)for(let k=-1;k<skills[i].length;k++)move(k)
-  if(i===4&&r===20)for(let k=0;k<4;k++)move(k,true)
+  if(r!==20||i!==2&&i!==3)for(const k of [-1,...visibleMoves(i)])move(k)
+  if(i===4&&r===20)for(let k=0;k<primalNames.length;k++)if(available('form',4,k))move(k,true)
   return {groups,flags}
  }finally{mode=saved.mode;b=saved.b;simulated=saved.simulated;previewTalents=saved.previewTalents}
 }
@@ -2290,7 +2303,7 @@ function drawSkills(scroll=0){
   h+='</div>'
  }
  h+='<small>'+(labMode?'Practice only. Story saves stay unchanged.':lv<10?(thresholds[lv]-s.xp)+' XP to +'+(spBudget[lv+1]-bank)+' SP':'Maximum level')+'</small>'+
- (!labMode?btn('View abilities','openStatus('+i+');statusUI.book()','wide'):'')+'<details><summary>Permanent combat abilities</summary><p>'+skills[i].map((_,k)=>moveInfo(i,k)[0]).join(' · ')+'</p></details></div>'
+ (!labMode?btn('View abilities','openStatus('+i+');statusUI.book()','wide'):'')+'<details><summary>Permanent combat abilities</summary><p>'+visibleMoves(i).map(k=>moveInfo(i,k)[0]).join(' · ')+'</p></details></div>'
  h+='<div class=skillActions>'+btn('Exit','endSkills()')+btn('Undo','stepBuild()','',!d.undo.length)+btn('Redo','stepBuild(true)','',!d.redo.length)+btn('Reset','resetMenu()','',!row.length&&!d.original[i].length)+btn('Preview','previewSkills()')+btn(labMode?'Use in lab':'Apply','applySkills()','go')+'</div>'
  sheet(labMode?'Practice builds':'Skill trees',h,'endSkills()','skillBoard')
  d.scroll=scroll;ui().querySelector('.skillList').scrollTop=scroll
@@ -2355,7 +2368,7 @@ function buildValues(i,rows,lv){
   if(i===2)Object.assign(stats,{Vitality:attribute(2,1),Agility:attribute(2,2),'Magic Defense':attribute(2,4),Luck:attribute(2,5),'Basic heal':talent(2,9)?6:0,'Flash Hunger':hungerCost(0),'Flare crit %':moveCrit(2,2),'Sleep barrier':talent(2,15)?20:0,'Wake heal %':talent(2,17)?15:0,'Well Rested %':restedPercent()})
   if(i===1)Object.assign(stats,{Agility:attribute(1,2),Vitality:attribute(1,1),Luck:attribute(1,5),'Basic hit %':accuracy(1),'Dance hit %':chance(),'Critical chance %':criticalRate(1),'Critical damage %':criticalDamage(1,100),'Attack at 20 Rage':attribute(1,0,s.ally[1],20),'First Waltz miss':rageGain(1,0)})
   if(i===0)Object.assign(stats,{Vitality:attribute(0,1),'Magic Defense':attribute(0,4),Luck:attribute(0,5),'Opening barrier each':talent(0,18)?10+level():0,'Counter at 10':reprisalDamage(10),'Counter at 15':reprisalDamage(15),'Counter at 20':reprisalDamage(20)})
-  skills[i].forEach((_,k)=>{
+  visibleMoves(i).forEach(k=>{
    const a=abilityValues(i,k,false),name=moveInfo(i,k)[0]+(i===2&&k!==1?' (0 Hunger)':'')
    for(const [field,label] of Object.entries({d:'damage',v:'heal',regen:'HP per tick',protection:'barrier',rounds:'rounds',partyHeal:'party heal',partyShield:'party shield',selfHeal:'self heal'}))stats[name+' · '+label]=a[field]
   })
@@ -2403,7 +2416,7 @@ function monsterIcon(id){
  return icons[id]??=(row<0?frames[4-row][0]:beast[row][0]).toDataURL()
 }
 function lab(){
- if(!toolsOn||!testOrigin)return
+ if(!canPreview())return
  enterWorld()
  if(!land)spawn()
  let h='<p>Test any enemy or its formation with your current party. Practice uses free supplies and grants no loot.</p><div class="stack two">'+btn('Hero animations',"fx=null;demo=0;preview(1)")+btn('Battlefield preview','fieldPreview(0)')+'</div>'
@@ -2413,8 +2426,8 @@ function lab(){
  sheet('Battle lab',h,'leaveLab()','broad');ui().querySelector('.sheet').scrollTop=labScroll
 }
 let simulated=0
-function practice(ids,l=0,watch=false){if(!toolsOn||!testOrigin)return;labScroll=ui().querySelector('.sheet').scrollTop;simulated=labPlan&&!watch?10:l;startWild(ids,'test')}
-async function watchMove(id){if(!toolsOn||!testOrigin)return;
+function practice(ids,l=0,watch=false){if(!canPreview()||!Array.isArray(ids)||!ids.length||ids.length>4||ids.some(id=>!Number.isInteger(id)||!bestiary[id]))return;labScroll=ui().querySelector('.sheet').scrollTop;simulated=labPlan&&!watch?10:l;startWild(ids,'test')}
+async function watchMove(id){if(!canPreview()||!Number.isInteger(id)||!bestiary[id])return;
  practice([id],id+1,true);busy=true
  let i=target(),ms=mobTime()
  b.msg=currentEnemy()[8]+' · Preview';fx={i:5,a:i,t:performance.now(),msg:'Preview'};render()
@@ -2578,7 +2591,7 @@ function harmonyGuide(){
  '<p>Attack +1, Defend +2, items +0. All preserve the chain. Banana Toss +2, each other form +3. Change to an unused form for +2, with another +3 on the third and +4 on the fourth. Repeating any used form restarts the chain at that form without losing points.</p>'+
  '<p>Try Spring Howl → Silverback Roar → Banana Toss → Briar Grip for 3 → 8 → 15 → 20. The numbers on the portraits show your order.</p>'+
  '<p>Awakening uses full bonuses, then clears the meter and chain. It advances normal cooldowns independently. All four core forms are permanent. Healing affects living allies only.</p>'+
- primalNames.map((name,k)=>'<p><b>'+ancientForms[k]+' · '+name+'</b><br>'+[
+ primalNames.map((name,k)=>!available('form',4,k)?'':'<p><b>'+ancientForms[k]+' · '+name+'</b><br>'+[
  banquetPercent()+'% Banana Toss healing, 15 barrier and one removable ailment cleared per ally. Food Coma stays.',
  '250% Briar Grip damage. Weaken one foe’s physical strikes by 20% for two enemy phases and recover 20% of HP dealt.',
  'All allies recover 60% of a standard Spring Howl tick now and after each of two enemy phases. Replaces existing regeneration.',
@@ -2591,7 +2604,7 @@ function primalPreview(k){
 }
 function primalMenu(){
  return harmonyMeter()+'<div class=line>Spend 20 and one turn. Normal cooldowns advance.</div><div class=actionList>'+
- primalNames.map((name,k)=>btn('<span>'+name+'</span><small>'+ancientForms[k]+' · '+primalPreview(k)+'</small>','act('+k+',undefined,true)','gold',busy)).join('')+'</div>'
+ primalNames.map((name,k)=>!available('form',4,k)?'':btn('<span>'+name+'</span><small>'+ancientForms[k]+' · '+primalPreview(k)+'</small>','act('+k+',undefined,true)','gold',busy)).join('')+'</div>'
 }
 function applyApe(k,ally,values,primal,damage){
  const {rounds,regen,partyShield,v,partyHeal,selfHeal}=values
@@ -2646,7 +2659,7 @@ function cooldownBadge(i,k){
  return '<small class="skillWait">'+pixelGlyph([511,130,198,108,56,68,186,254,511])+turnCount(n)+'</small>'
 }
 function startWild(ids,kind='wild'){
- if(kind==='test'?(!toolsOn||!testOrigin):!!testOrigin)return
+ if(kind==='test'?(!canPreview()):!!testOrigin)return
  toast('');pendingFight=false;route=[];goal=null;hold=''
  if(kind!=='test')simulated=0
  training=kind==='test';practiceBuild=training&&simulated?practiceRows(simulated):null
@@ -2993,7 +3006,7 @@ function skillPower(i,k,rage=currentRage()){
  if(i===2&&k===0)return Math.round((attribute(i,0)+attribute(i,3))/2)-15
  return attribute(i,i<2||i===4&&k===1?0:3,s.ally[i],rage)-15
 }
-const btn=(t,fn,cl='',off=false)=>'<button class="'+cl+'" onclick="'+fn+'" '+(off?'disabled':'')+'>'+t+'</button>',bar=(n,m)=>'<div class=bar><div style="width:'+100*n/m+'%"></div></div>',pic=i=>'<img class=portrait src="'+faces[i]+'">',go=m=>{if(m==='home'){lab();return}root.classList.remove('explore');mode=m;render()},start=()=>{line=0;go('talk')},next=()=>{if(++line<talks[s.chapter].length)render();else if(s.chapter===3){s.won=true;save();roam();toast('Chapter complete · All forty aboard')}else battle(s.chapter)}
+const btn=(t,fn,cl='',off=false)=>'<button class="'+cl+'" onclick="'+fn+'" '+(off?'disabled':'')+'>'+t+'</button>',bar=(n,m)=>'<div class=bar><div style="width:'+100*n/m+'%"></div></div>',pic=i=>'<img class=portrait src="'+faces[i]+'">',go=m=>{if((m==='studio'||m==='field')&&!canPreview())return;if(m==='home'){lab();return}root.classList.remove('explore');mode=m;render()},start=()=>{line=0;go('talk')},next=()=>{if(++line<talks[s.chapter].length)render();else if(s.chapter===3){s.won=true;save();roam();toast('Chapter complete · All forty aboard')}else battle(s.chapter)}
 // Instability belongs to this battle, while Burn and Blight belong to individual foes.
 const arcNames=['Stable','Charged','Unstable','Critical','Overloaded']
 const arcColors=['#91baff','#bc87ff','#df68ff','#ff8655','#ff385f']
@@ -3051,10 +3064,10 @@ function releaseMenu(){
  const info=['All foes · '+v.blast+' each · Burn + Blight ≥2 rounds · −'+v.recoil+' HP',
  currentEnemy()[0]+' · '+v.shot+' total · '+(v.extra?'includes '+v.extra+' from effects':'no effects')+' · No recoil',
  'Self · '+(v.heal?'+'+v.heal+' HP':'Full HP')+' · +20% MDEF for 2 rounds']
- return '<div class="actionList releases">'+arcReleases.map((name,k)=>btn(name+'<small>'+info[k]+'</small>','releaseArc('+k+')','',busy)).join('')+'</div>'
+ return '<div class="actionList releases">'+arcReleases.map((name,k)=>!available('release',3,k)?'':btn(name+'<small>'+info[k]+'</small>','releaseArc('+k+')','',busy)).join('')+'</div>'
 }
 async function releaseArc(k){
- if(!mustRelease()||busy||supportPreview||statusUI.active()||![0,1,2].includes(k)||!b.life||b.picking)return
+ if(!mustRelease()||busy||supportPreview||statusUI.active()||!available('release',3,k)||![0,1,2].includes(k)||!b.life||b.picking)return
  const v=releaseValues(),t=performance.now(),ms=[2640,2200,1960][k],targets=b.units.filter(o=>o.hp&&(!k||o.index===b.index))
  busy=true;cancelMoveHold();b.cmd='main';$('panel').scrollTop=0
  b.arcFx={k,t,ms,targets:targets.map(o=>o.index),dots:b.dot.slice(),v}
@@ -3099,7 +3112,7 @@ function cards(fight=false){
   return '<div class=partySlot>'+btn(badges+face+health,'openStatus('+i+')','heroCard'+(i===b.i?' on':''),busy)+partyGauge(i)+'</div>'
  }).join('')+'</div>'
 }
-function render(){if(mode==='world')return
+function render(){if((mode==='studio'||mode==='field')&&!canPreview())return showTitleScreen();if(mode==='world')return
 let h='',ch=s.chapter,i=sel,capText=mode==='talk'?['Lantern Span','Frostpine Aviary','Hour Gate','Bellwater Ferry'][ch]:mode==='win'||mode==='loss'?currentEnemy()[0]:places[Math.min(2,ch)],menu=['home','tree','allies'].includes(mode)
 $('nav').innerHTML=menu?['Journey','Skills','Support'].map((n,j)=>btn(n,"go('"+['home','tree','allies'][j]+"')",mode===['home','tree','allies'][j]?'on':'')).join(''):''
 if(mode==='field'){
@@ -3107,9 +3120,9 @@ if(mode==='field'){
  h='<div class=row><label>Battlefield preview</label>'+btn('Close',"go('home')",'mini')+'</div><p>'+desc+'</p>'+encounters.map(([title,desc,units],j)=>btn(title,'fieldPreview('+j+')',j===layoutIndex?'wide on':'wide')).join('')+'<p><small>Formation preview only. Your journey and equipment stay unchanged.</small></p>'
 }else if(mode==='studio'){
 capText=demo<5?names[demo]:foes[demo-5]
-h='<div class=row><label>Animation preview</label>'+btn('Close',"fx=null;go('home')",'mini')+'</div><div class=grid style="grid-template-columns:repeat(3,1fr)">'+names.concat(foes).map((n,i)=>btn(n,'demo='+i+';'+(i<5?'tryCmd(0)':'preview(0)'),demo===i?'on':'')).join('')+'</div>'+(demo<5?'<div class=showcase>'+['Attack','Defend','Use Items'].map((name,num)=>btn(name,'tryCmd('+num+')',choice===-num-1?'on':'')).join('')+'</div>':'')+'<div class=gallery>'+ (demo<5?skills[demo].map(a=>a[0]):['Hammerfall','Undertow']).map((n,k)=>btn('▷ '+n,'preview('+k+')',k===choice?'on':'')).join('')+'</div>'
+h='<div class=row><label>Animation preview</label>'+btn('Close',"fx=null;go('home')",'mini')+'</div><div class=grid style="grid-template-columns:repeat(3,1fr)">'+names.concat(foes).map((n,i)=>btn(n,'demo='+i+';'+(i<5?'tryCmd(0)':'preview(0)'),demo===i?'on':'')).join('')+'</div>'+(demo<5?'<div class=showcase>'+['Attack','Defend','Use Items'].map((name,num)=>btn(name,'tryCmd('+num+')',choice===-num-1?'on':'')).join('')+'</div>':'')+'<div class=gallery>'+ (demo<5?skills[demo].map(a=>a[0]):[bestiary[[2,4,8][demo-5]][8],'Party-wide magic']).map((n,k)=>btn('▷ '+n,'preview('+k+')',k===choice?'on':'')).join('')+'</div>'
 }else if(mode==='home'){
-h='<div class=row><label>Chapter I • Bellwater</label><small>Lv '+level()+' · '+s.xp+' XP</small></div><h1>The Time Bandit</h1><p>' +['An empty ferry drifts into port at the thirteenth chime. Follow the sound of voices trapped in a brass shell.','Break the Hushwing’s spell and recover the missing minutes.','Stop the tower guardian before the next chime takes the entire town.','The ferry is coming home.'][ch]+'</p>'+btn(s.won?'Replay the ending':ch===3?'Meet the ferry  ›':'Enter '+places[ch]+'  ›','start()','wide gold')+'<div class=box><label>Side quest • A diver’s promise</label>'+(s.cache?'✓ Tavi recovered the lost wedding rings. +1 SP each.':s.ally.includes(5)?btn('Dive for the rings  ·  +1 SP each','cache()','wide'):'Equip Tavi in Support to search beneath the bridge.')+'</div>'+ (ch?btn('Rematch  ·  Earn XP & SP',"go('rematch')",'wide'):'')+'<div class=line>'+(saveOK?'Autosaves between battles on this browser.':'Storage unavailable. Keep this tab open.')+'</div>' +btn('▷  Animation preview','demo=0;preview(1)','wide')+btn('◇  Battlefield preview','fieldPreview(0)','wide')+btn('New journey' ,"go('reset')",'mini')
+h='<div class=row><label>Chapter I • Bellwater</label><small>Lv '+level()+' · '+s.xp+' XP</small></div><h1>The Time Bandit</h1><p>' +['An empty ferry drifts into port at the thirteenth chime. Follow the sound of voices trapped in a brass shell.','Break the Hushwing’s spell and recover the missing minutes.','Stop the tower guardian before the next chime takes the entire town.','The ferry is coming home.'][ch]+'</p>'+btn(s.won?'Replay the ending':ch===3?'Meet the ferry  ›':'Enter '+places[ch]+'  ›','start()','wide gold')+'<div class=box><label>Side quest • A diver’s promise</label>'+(s.cache?'✓ Tavi recovered the lost wedding rings. +1 SP each.':s.ally.includes(5)?btn('Dive for the rings  ·  +1 SP each','cache()','wide'):'Equip Tavi in Support to search beneath the bridge.')+'</div>'+ (ch?btn('Rematch  ·  Earn XP & SP',"go('rematch')",'wide'):'')+'<div class=line>'+(saveOK?'Autosaves between battles on this browser.':'Storage unavailable. Keep this tab open.')+'</div>' +btn('New journey' ,"go('reset')",'mini')
 }else if(mode==='reset')h='Erase this journey?'+btn('Keep playing',"go('home')",'wide gold')+btn('Erase save','s=fresh();save();go(\'home\')','wide')
 else if(mode==='rematch')h='<h2>Echo battles</h2>'+foes.slice(0,ch).map((n,j)=>btn(n,'battle('+j+')','wide')).join('')+btn('Back',"go('home')",'wide')
 else if(mode==='talk'){let [who,t]=talks[ch][line];h='<label>The Time Bandit • '+(line+1)+' / '+talks[ch].length+'</label><div id=dialog>'+pic(who)+'<div><h2>'+names[who]+'</h2><small>'+jobs[who]+'</small><p>'+t+'</p></div></div>'+btn(line+1<talks[ch].length?'Continue  ›':ch===3?'Complete chapter':'To battle  ›','next()','wide gold')}
@@ -3260,7 +3273,7 @@ function inspectGauge(i){
  const title=['Wolf · Resolve','Lily · Rage','Keanu · Hunger','Ermagerd · Arcane Instability','Suspense · Natural Harmony'][i]
  const info=i===4?harmonyMeter()+harmonyGuide():i===3?arcMeter()+arcGuide():i===0?oathInfo()+'<p>Oath Unbroken unlocks Last Bastion and Judgment of the Pack.</p>':
   i===1?rageMeter(b.rage)+'<p>Each point adds '+ragePercent(1)+'% Attack, up to +'+ragePercent(20)+'%. Only missed attacks and abilities build Rage. It resets after battle.</p>'+
-   (b.rage===rageLimit?'<p>Maximum Rage reached.</p>':'<p>Next miss · Attack +'+rageGain(-1,b.rage)+skills[1].map(([name],k)=>' · '+name+' +'+rageGain(k,b.rage)).join('')+'</p>'):
+   (b.rage===rageLimit?'<p>Maximum Rage reached.</p>':'<p>Next miss · Attack +'+rageGain(-1,b.rage)+visibleMoves(1).map(k=>' · '+skills[1][k][0]+' +'+rageGain(k,b.rage)).join('')+'</p>'):
   hungerMeter(b.hunger)+'<p>At 20 Hunger, Keanu sleeps through his next turn. He wakes at zero Hunger with +'+restedPercent()+'% to all six stats for two turns.</p>'+
    (b.nap?'<p>Asleep until the end of round '+b.nap+'.</p>':'<p>Attack +2 · Defend −2 · Field Lunch −6. Check each move for its projected Hunger.</p>')
  box.innerHTML='<div class=spiritPanel><div class=spiritBody tabindex="0"><h2 id=spiritName>'+title+'</h2>'+info+'</div><div class=spiritActions>'+btn('Close','dismissSupport()')+'</div></div>'
@@ -3314,7 +3327,7 @@ function combat(){
  const awaken=i===4&&harmonyNow()===20?btn('✦ Primal Awakening',"openCmd('primal')",'wide gold',busy):''
  if(cmd==='ability'){
  let note=['Barrier '+b.sh[0]+'/'+barrierCap(0)+' · Taunt draws strikes. Finishers at 20.','Misses build Rage. Each point adds '+ragePercent(1)+'% ATK.','At 20, sleep one turn. Wake with +'+restedPercent()+'% stats for two turns.','Burn and Blight tick before each foe acts. Recast to refresh.','Use different apes to build Harmony. Tap the meter under HP for details.'][i]
- return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+awaken+'<div class=line>'+note+'</div><div class=actionList>'+skills[i].map(([n,d],k)=>{
+ return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+awaken+'<div class=line>'+note+'</div><div class=actionList>'+visibleMoves(i).map(k=>{
  const a=abilityValues(i,k)
  const text=i===2?(k===1?'Heal '+a.v+' / '+a.selfHeal:a.d+' dmg')+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit'+(b.rage<20?' · +'+rageGain(k,b.rage)+' Rage on miss':''):i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?' · Taunt':''):a.v?'Heal all '+a.v+(i===4&&talent(4,16)?' · '+emergencyHeal(a.v)+' below 30%':''):a.protection?'Shield all '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−'+roarPercent()+'% magic · '+a.rounds+' rounds'
  return moveButton(k,'<span>'+moveInfo(i,k)[0]+cooldownBadge(i,k)+'</span><small>'+text+(i===0&&!a.locked?' · '+oathHint(k):i===3&&!a.locked?' · '+arcHint(k):i===4&&!a.locked?' · '+harmonyHint(k):'')+'</small>','act('+k+')',a.locked)
@@ -3509,7 +3522,7 @@ async function act(k,ally,primal=false){
 if(mustRelease())return
 if(supportPreview||statusUI.active()||busy||mode!=='fight'||b.i===2&&b.nap)return
 if(primal&&(b.i!==4||b.harmony!==20||b.cmd!=='primal'||b.picking))return
-if(!Number.isInteger(k)||!skills[b.i]?.[k]||!b.hp[b.i]||(!primal&&cooldownLeft(b.i,k)))return
+if(!available(primal?'form':'move',b.i,k)||(primal&&b.i!==4)||!b.hp[b.i]||(!primal&&cooldownLeft(b.i,k)))return
 if(b.i===2&&k===1){
  const solo=b.hp.every((v,j)=>j===2||!v)
  if(ally===undefined&&solo)ally=2
@@ -3783,7 +3796,7 @@ function showMarks(g,x,y,t,dots){
 
 const cmdTime=(i,m)=>[[1420,1510,1560,1540,1440],[1190,1280,1410,1430,1370],[1580,1680,1730,1780,1700]][m][i]
 const cmdBeat=(i,m)=>m===0?[.495,.476,.46,.509,.487][i]:m===1?.46:.764
-function tryCmd(m){if(!toolsOn||!testOrigin)return;
+function tryCmd(m){if(!canPreview()||!Number.isInteger(demo)||!skills[demo]||![0,1,2].includes(m))return;
  let i=demo,a=m===2?[1,2,0,4,3][i]:i,d=m===0?attackValue(i):0
  choice=-m-1;fx={basic:true,i,a,type:m,item:0,k:0,d,msg:['−'+d,'Defend','+60 HP'][m],t:performance.now()}
  commandSound(i,m);go('studio')
@@ -4041,10 +4054,13 @@ const encounters=[
  ['Giant boss','An oversized Vesper at the center of the enemy side.',[[2,176,393,1.62]]],
  ['Three enemies','Two ground positions and a flying enemy.',[[1,166,245,.72],[0,84,385,.88],[0,264,413,.88]]]
 ]
-function fieldPreview(j){if(!toolsOn||!testOrigin)return;layoutIndex=j;fx=null;go('field')}
-function preview(k){if(!toolsOn||!testOrigin)return;
- choice=k;let i=Math.min(5,demo),d=[[26,0,50],[84,16,115],[38,0,67],[18,34,34],[0,30,0,0],[50,30]][i][k]
- fx={i,k,a:0,t:performance.now(),msg:i===4&&k===2?'Regen ×'+abilityValues(4,2,false).rounds:i===2&&k===1?'Field Lunch':d?'−'+d:i===0?'Shield':k===3?'Magic −'+roarPercent()+'%':'Heal',d}
+function fieldPreview(j){if(!canPreview()||!Number.isInteger(j)||!encounters[j])return;layoutIndex=j;fx=null;go('field')}
+function preview(k){if(!canPreview()||!Number.isInteger(demo)||demo<0||demo>=5+foes.length||!Number.isInteger(k)||(demo<5?!skills[demo][k]:![0,1].includes(k)))return;
+ choice=k
+ const i=Math.min(5,demo),enemy=i===5?bestiary[[2,4,8][demo-5]]:null
+ const a=enemy?null:abilityValues(i,k,false),d=enemy?enemy[3+k]:a.d
+ const msg=enemy?(k?'Party-wide magic':enemy[8]):d?'−'+d:a.protection?'Shield +'+a.protection:a.v?'Heal +'+a.v:a.regen?'Regen ×'+a.rounds:'Magic −'+roarPercent()+'%'
+ fx={i,k,a:0,t:performance.now(),msg,d}
  if(!i)wolfAudio(k);else castAudio(i,k);tone(i===5?82:[147,370,440,220,523][i]);tone(i===5?65:d?110:784,duration(i,k)*contact(i,k)/1000);go('studio')
 }
 // Each battle cell has a fixed foot anchor at (120,150). Crop once at startup.
@@ -4159,6 +4175,7 @@ function pixelGlyph(rows){
 }
 // Only an inspection launched from battle may include a live resource meter.
 function moveDetails(i,k,combatInspect=false){
+ if(![-1,-2].includes(k)&&!(i===0&&[3,4,5].includes(k))&&!available('move',i,k))return ''
  if(!i&&k>=3)return oathDetail(k)
  const live=mode==='fight',a=abilityValues(i,k),[name,type,base,desc]=moveInfo(i,k),t=n=>talent(i,n)
  const group=i===0&&k===1||i===4&&(k===0||k===3)
@@ -4247,7 +4264,7 @@ function moveDetails(i,k,combatInspect=false){
   if(k===0&&t(16))add('Below 30% HP',emergencyHeal(a.v)+' HP per injured ally')
   if(k===1&&t(17))add('Apex Predator',live&&harmonyNow()>=15?'+15% included':'Requires 15 Harmony')
   add('Harmony',live?harmonyHint(k):'+'+harmonyStep(k).gain+' base')
-  if(k>=0)notes.push(apeNames[k]+' · At 20, choose '+primalNames[k]+' from Primal Awakening.')
+  if(available('form',4,k))notes.push(apeNames[k]+' · At 20, choose '+primalNames[k]+' from Primal Awakening.')
   if(live){add('Sanctuary',b.sanctuary+' rounds');add('Ward left',b.ward+' rounds');const active=b.regen.map((n,j)=>n?names[j]+' '+n:'').filter(Boolean);if(active.length)add('Howl left',active.join(' · '))}
   notes.push('Animal forms last for the action. Healing stops at max HP and cannot revive allies.')
  }
@@ -4349,7 +4366,7 @@ function guideTable(head,rows){
  return '<table><thead><tr>'+head.map(x=>'<th scope=col>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((v,j)=>j?'<td>'+v+'</td>':'<th scope=row>'+v+'</th>').join('')+'</tr>').join('')+'</tbody></table>'
 }
 function mechanicGuide(i){
- const live=mode==='fight',moves=skills[i].map((_,k)=>abilityValues(i,k)),[a,b1,c,d]=moves
+ const live=mode==='fight',moves=visibleMoves(i).map(k=>abilityValues(i,k)),[a,b1,c,d]=moves
  const title=k=>moveInfo(i,k)[0]
  const table=guideTable
  if(i===0)return oathGuide()+'<p>Shield Bash and Iron Oath scale with 70% Attack and 30% Vitality. Gate Crash uses 60% Attack and 40% Vitality. Night Wall and the Gate Crash barrier use 30% Attack and 70% Vitality.</p><p>All three skills draw single strikes to Wolf until round end. Taunt cannot redirect party-wide magic. Shields absorb damage before HP and stack to individual limits.</p>'+
@@ -4525,7 +4542,7 @@ function guide(){
  const summary='<div class=guideTitle>'+pixelGlyph(g.icon)+'<h2>'+g.theme+'</h2></div><p>'+g.role+'</p>'
  const gearLine='<p>'+[0,1].map(j=>(i===0&&j===0?'':tiers[s.equipment[i][j]]+' ')+gearName(i,j)).join(' · ')+' · '+sup[s.ally[i]][0]+'</p>'
  const cooldowns='<p>A one-turn cooldown means you must take one other turn before using the skill again. Attack, Defend and items all count. Sleep counts, while a knockout pauses recovery. New battles reset every cooldown.</p>'+
-  guideTable(['Ability','Cooldown'],skills[i].map((_,k)=>[moveInfo(i,k)[0],skillCooldowns[i][k]?turnCount(skillCooldowns[i][k]):'None']))+
+  guideTable(['Ability','Cooldown'],visibleMoves(i).map(k=>[moveInfo(i,k)[0],skillCooldowns[i][k]?turnCount(skillCooldowns[i][k]):'None']))+
   (i===1?'<p>A missed dance shortens its cooldown by one turn. After a miss you can retry Silk Pirouette next turn and keep the Rage you gained.</p>':'')
  const contents=summary+section('Unique mechanics',mechanicGuide(i)+gearLine,true)+section('Ability cooldowns',cooldowns)+section('Playstyles & recommended attributes',styles)+section('Support synergies','<p>Tap a companion for a read-only comparison.</p>'+companions)+section('Combat tips & combinations','<p>'+g.tip+'</p>')+section('Party synergies',pairs)
  const shortcuts='<div class=guideLinks>'+btn('View abilities','statusUI.book()')+(mode==='world'?btn('Skill tree · '+s.sp[i]+' SP','statusUI.tree()'):'')+'</div>'
@@ -4534,7 +4551,7 @@ function guide(){
  page.querySelector('.guideScroll').focus?.({preventScroll:true})
 }
 
-const actions=()=>[-1,...skills[hero].map((_,k)=>k),-2,...(hero===0?[5,3,4]:[])]
+const actions=()=>[-1,...visibleMoves(hero),-2,...(hero===0?[5,3,4]:[])]
 function overview(){
  reading=false;$('abilityPage').hidden=true;$('statusPage').hidden=false;$('heroStatus').scrollTop=0
  draw()
@@ -4554,6 +4571,7 @@ function book(k=-1,combatInspect=false){
  page.querySelector('[aria-pressed=true]').focus?.({preventScroll:true})
 }
 function choose(k){
+ if(!actions().includes(k))return
  chosen=k
  const page=$('abilityPage')
  for(const el of page.querySelectorAll('[data-move]'))el.setAttribute('aria-pressed',String(Number(el.dataset.move)===k))
