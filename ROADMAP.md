@@ -31,7 +31,11 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4C.2 | Implemented | Explain every unmet requirement, highlight either qualifying skill, jump to missing tiers and preview the minimum SP needed. |
 | 4C.3 | Implemented | Show immediate stat and ability changes with 0, 10 and 20 resource comparisons for all five heroes. |
 | 4C.4 | Implemented | Add undo, redo, branch resets and unsaved change warnings. Explain dependent refunds before applying. |
-| 4C.5 | Review | Practice presets, three custom slots per hero, copy from story, level 1–10 budget controls and build comparisons. Keep story saves isolated. |
+| 4C.5A | Implemented | One release with hidden Developer Tools, isolated Battle Lab and optional local preference. |
+| 4C.5B | Review | Show full current skills, hint at the next tier and conceal distant skills and undiscovered capstones. Keep respecs free. |
+| 4C.5C | Planned | Protect undiscovered abilities, animations, transformations and enemy information across menus. |
+| 4C.5D | Planned | Limit player previews to discovered resource states. Keep full simulations in Developer Tools. |
+| 4C.5E | Planned | Track unknown, learned and witnessed states in story saves. Migrate existing saves and exclude practice. |
 | 4C.6 | Planned | Finish 100 distinct pixel icons, touch targets, reduced motion and phone layout checks in both orientations. |
 | 4C.7 | Planned | Regression test all five trees and measure menu responsiveness on phones. |
 | 4D | Planned | Integrate passive effects with each hero’s combat mechanic. |
@@ -42,6 +46,24 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6 | Planned | Add five optional personal quests and their signature techniques, journal entries and character scenes. |
 | 7 | Planned | Design one Level 10 chapter mastery ability for each hero. Reward mastery of the character mechanic without replacing existing finishers. |
 | 8 | Planned | Balance XP pacing, loot, enemy groups and bosses using both quest-free and completionist parties. Test mobile menu size, healing gaps, burst damage and endgame difficulty. |
+
+### Developer tools and discovery
+
+Maintain one installation. Developer Tools are hidden by default to avoid casual spoilers. The preference stays outside story data. The public client is not an access control boundary.
+
+| Stage | Scope |
+|---|---|
+| DEV.1 · Implemented | Hidden activation, confirmation, optional persistence, build indicator and disable control. |
+| DEV.2 · Implemented | Lab integration, temporary party, save guards and test labeling. |
+| DEV.3 | Animation viewer with replay, speed, frame stepping, effects and sprite bounds. |
+| DEV.4 | Levels, meters, invincibility, repeated abilities and cooldown controls. |
+| DEV.5 | Formations, frozen AI, skip intros, replay encounters and force outcomes. |
+| DEV.6 | Damage breakdown, status controls and event logs. |
+| DEV.7 | Character and party presets, scenario slots, one-way story copies and comparisons. |
+| DEV.8 | Automated balance simulations. |
+| DEV.9 | Frame time and rendering diagnostics. |
+
+Future adventures can reward discovery through bounties, an in-world arena, a bestiary, rematches after victory, a postgame gallery of witnessed animations, New Game Plus and challenge mode. Reserve optimized party templates and automatic suggestions for playtesting.
 
 ### Skill menu and Battle Lab
 
@@ -55,7 +77,7 @@ Keep the Chapter I budget and flexible prerequisites. One selection in either br
 
 Future build tools under consideration include restoring applied builds from history, marking favorites, importing and exporting build codes, suggesting skills by role and identifying gaps or synergies across the party.
 
-For 4C.5, offer three editable examples per hero. Use Immovable Fortress, Avenging Knight and Balanced Paladin for Wolf. Use Precision Dancer, Furious Performer and Elegant Assassin for Lily. Use Spellblade, Sleeping Giant and Traveling Chef for Keanu. Use Archmage, Affliction Scholar and Battle Wizard for Ermagerd. Use Wild Healer, Beast Guardian and Feral Fighter for Suspense.
+For DEV.7 only, offer three editable examples per hero. Use Immovable Fortress, Avenging Knight and Balanced Paladin for Wolf. Use Precision Dancer, Furious Performer and Elegant Assassin for Lily. Use Spellblade, Sleeping Giant and Traveling Chef for Keanu. Use Archmage, Affliction Scholar and Battle Wizard for Ermagerd. Use Wild Healer, Beast Guardian and Feral Fighter for Suspense.
 
 Later ideas include named builds, build sharing codes, recommended builds, skill mastery, hidden nodes, branch-specific animations, advanced specializations, favorites, party synergy previews and performance reports.
 
@@ -110,7 +132,7 @@ These are playtest proposals. Start with three-turn cooldowns and tune alongside
 
 ### Future build and loadout options
 
-Explore three named presets per character, freely switchable outside combat. Validate costs and dependencies after every balance change.
+Explore three player-created loadouts per character in midgame, freely switchable outside combat. Validate costs and dependencies after every balance change.
 
 | Hero | Preset 1 | Preset 2 | Preset 3 |
 | --- | --- | --- | --- |
