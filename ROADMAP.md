@@ -24,8 +24,9 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4A | Implemented | Show Attack and Magic Attack separately for passive skills and weapons. Use actual totals in equipment summaries. Preserve level growth, shields, combat scaling, saves and SP costs. |
 | 4B.1 | Implemented | Wolf · Bastion and Retaliation. Refund previous Wolf allocations once per legacy save. Keep 24 SP and mixed paths. |
 | 4B.2 | Implemented | Lily · Precision and Frustration. Preserve 50% base accuracy, miss-only Rage and the 20-point cap. Return Lily’s prior SP once per legacy build. |
-| 4B.3 | Review | Keanu · Caado Mastery and Bottomless Appetite. Preserve intentional sleep and targeted meals. |
-| 4B.4–5 | Planned | Ermagerd and Suspense. Review and deploy individually. |
+| 4B.3 | Implemented | Keanu · Caado Mastery and Bottomless Appetite. 20 passives, one-time Keanu refund, targeted meals and intentional sleep. |
+| 4B.4 | Review | Ermagerd · Balance Burn and Blight against Instability and release costs. |
+| 4B.5 | Planned | Suspense · Review Natural Harmony and shapeshifting. |
 | 4C | Planned | Improve branch navigation, stat previews and prerequisite explanations. |
 | 4D | Planned | Integrate passive effects with each hero’s combat mechanic. |
 | 4E | Planned | Balance builds at levels 1, 3, 5, 7 and 10. |
@@ -115,18 +116,21 @@ Explore five ranks earned through continued use.
 
 Consider unlockable dialogue and side quests. Decide whether progress belongs to each companion or each hero–companion pair. Before release, test balance across every pairing, extend the comparison and status views, and migrate old saves without changing assignments. Keep practice battles free of permanent rewards.
 
-## Future skill tree expansion — Keanu
+## Keanu — Phase 4B.3
 
-These are proposed upgrades for a later balance pass. The initial Hunger system uses a cap of 20, one skipped turn and two active turns of Well Rested at +20%.
+Caado Mastery rewards low Hunger. Grand Caado checks before paying the action cost, so a cast at 9 gets the bonus and a cast at 10 does not. Royal Flush adds ten percentage points to Flare's critical chance within the game's 50% limit.
 
-| Proposed talent | Effect to test |
-| --- | --- |
-| Second Helping | Field Lunch removes 2 additional Hunger. |
-| Light Sleeper | Gain 20 shield on entering Food Coma. |
-| Power Nap | Extend Well Rested to 3 active turns. |
-| Bottomless Stomach | Raise maximum Hunger to 24. |
-| Breakfast of Champions | Raise Well Rested bonuses to 25%. |
-| Midnight Snack | Recover 10% of maximum HP on awakening. |
+Bottomless Appetite rewards timed sleep. At 20 Hunger, skip one turn and wake at zero. Well Rested lasts two active turns (+20% to six stats, or +25% with Five-Star Feast). Breakfast of Champions heals 15% of the rested maximum on waking. Field Lunch feeds one living ally and Keanu, or Keanu alone when all allies are down.
+
+Test mixed paths with the 24 SP budget, Oro's even-round relief, a knockout during sleep, reloading after a refund and HP limits when rest expires.
+
+### Keanu expansion backlog
+
+- Explore Master Chef as a third branch, recipe collection through exploration, regional cuisine and campfire cooking before fights.
+- Add rare Caado cards and test Food Fight as an offensive technique.
+- Consider Dream Casting as a minor passive during sleep. Preserve the skipped action.
+- Compare All-You-Can-Eat with Second Serving for the personal quest before choosing a reward.
+- Explore support affinity and weapon mastery without making a specific pairing mandatory.
 
 ## Future Character Guide expansion
 

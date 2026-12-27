@@ -483,7 +483,7 @@ function offlineNote(msg){
 async function prepareGame(){
  if(!('serviceWorker' in navigator))return offlineNote('Online play only in this browser.')
  try{
-  const reg=await navigator.serviceWorker.register('./motion-worker.js?release=lily-1',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./motion-worker.js?release=keanu-1',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -667,6 +667,7 @@ function upgradeTown(q){
  if(q&&typeof q==='object'){
   q.wolfTree??=0
   q.lilyTree??=0
+  q.keanuTree??=0
  }
  if(q&&typeof q==='object'&&q.bellwaterVersion===undefined){
   // Positions in the original 24 by 15 town have no direct tile equivalent.
@@ -1551,19 +1552,19 @@ const thresholds=[0,54,150,285,440,620,820,1040,1290,1570]
 const ways=[
  ['Reinforced Guard', 'Shield Training', 'High Guard', 'Battering Ram', 'Runic Plating', 'Watchful Eye', 'Guardian’s Presence', 'Challenger', 'Fortification', 'Reprisal', 'Breakwater', 'Gatebreaker', 'Unyielding', 'Fighting Spirit', 'Protector’s Instinct', 'Vengeful Knight', 'Lodestar', 'Black Sunrise', 'Living Fortress', 'Retribution'],
  ['Perfect Posture','Sharpened Edge','Catstep','Bruised Ego','Lucky Step','Thick Skin','Opening Night','Silk Veil','Perfect Line','Temper Tantrum','Heel Turn','Wild Waltz','Graceful Execution','Seeing Red','Prima Donna','Fan Guard','Final Bow','Dramatic Exit','Standing Ovation','Last Dance'],
- ['Red edge','Reserve','Good credit','Packed lunch','Card throw','Dine in','Cash advance','Emergency fund','Ruby edge','Apron','High stakes','Dessert','Fine print','Savings','Hot streak','Rainy day','Royal flush','Larder','Black card','Banquet'],
+ ["Apprentice Dealer","Hearty Appetite","Sharpened Edge","Second Helping","Ruby Resonance","Comfort Food","Quick Draw","Iron Stomach","Lucky Hand","Midnight Snack","Arcane Deck","Family Recipe","Spellblade Training","Growing Appetite","Perfect Shuffle","Food for Thought","Royal Flush","Breakfast of Champions","Grand Caado","Five-Star Feast"],
  ['Ink well','Soft cover','Firebrand','Kind hands','Quill cut','Ward script','First page','Bookmark','Kindling','Felt hat','Long eclipse','Safe harbor','Footnote','Margin','Ash letter','Quiet shelf','Nova','Return spell','Final chapter','Sanctuary'],
  ['Vine lash','Thick bark','Medic','Old roots','Knuckle','Shade','Spring sap','Canopy','Thorn crown','Heartwood','Wild growth','Grove','Orchard','Shelter','Elder ape','Seed bank','High canopy','Bramble','Great silverback','Tree of life']]
 const specialty=[
  ['+10 shield from Night Wall','Gate Crash deals 18 more','Begin with 22 shield','Iron Oath deals 20 more','Gate Crash adds 20 shield','Begin with 12 shield for all'],
  [],
- ['Lunch heals the chosen ally for 12 more HP','Recover 1 Hunger per active turn unless exhausted','Ruby Flash deals 15 more','Flare deals 30 more','Lunch grants both diners 12 shield','Flare costs 6 Hunger'],
+ [],
  ['Burn deals 9 more per tick','Blight deals 12 more per tick','Dark Star deals 18 more','Burn lasts another round','Cinder Ink deals 18 more','Blight lasts another round'],
  ['Bananas heal 12 more','Regen restores 12 more','Briar Grip deals 18 more','Roar lasts another round','Bananas add 12 shield','Regen lasts two more rounds']]
 const perks=[
  ['+4 self shield on basic attacks','Guard allies for 5 when defending','+2 to Night Wall','Start with 8 more shield','Iron Oath also shields Wolf for 8','Protect everyone for 6 at round end'],
  [],
- ['+4 Ruby Flash damage','Lunch heals Keanu an extra 10','Start with 10 shield','Heal 6 on a basic attack','Flare deals 14 more','Lunch adds 8 shield to both diners'],
+ [],
  ['+3 Cinder Ink damage','Dark Star gains 6 against burn','Blight deals 4 more per tick','Heal 5 each round','Basic attacks deal 10 more to burning foes','Dark Star deals 14 more against burn'],
  ['+4 to Banana Toss','Briar Grip deals 8 more','Roar adds 5 party shield','Regen restores 6 more per tick','Heal all for 10 when using Roar','Briar Grip heals Suspense for 15']]
 const perkNodes=[0,4,7,8,12,16]
@@ -1593,6 +1594,19 @@ const lilyEffects=[
  'At 15+ Rage, each successful attack or dance heals Lily for 8 HP',
  'Critical hits deal 180% damage instead of 150%','Each Rage grants +3.25% Attack, up to +65%'
 ]
+const keanuStats={0:{3:4},1:{1:4},2:{0:4},6:{2:3},7:{4:4},8:{5:4},12:{0:4,3:4},13:{1:4,3:4}}
+const keanuEffects=[
+ 'Magic Attack +4','Vitality +4','Attack +4','Field Lunch heals the chosen ally for 12 more HP',
+ 'Ruby Flash damage +15','Field Lunch heals Keanu for 10 more HP','Agility +3','Magic Defense +4',
+ 'Luck +4','Basic attacks restore 6 HP, even on a miss','Caado Flare damage +25',
+ 'Field Lunch grants each diner 12 barrier','Attack +4 · Magic Attack +4','Vitality +4 · Magic Attack +4',
+ 'Ruby Flash adds 4 Hunger instead of 5','Gain 20 barrier on entering Food Coma',
+ 'Caado Flare critical chance +10 percentage points (50% cap)','Recover 15% of maximum HP on waking',
+ 'Ruby Flash and Caado Flare deal 20% more damage when cast below 10 Hunger',
+ 'Well Rested boosts all six stats by 25% instead of 20% for two active turns'
+]
+function restedPercent(){return talent(2,19)?25:20}
+function moveCrit(i,k){return Math.min(50,criticalRate(i)+(i===2&&k===2&&talent(2,16)?10:0))}
 function talent(i,n){return skillRows()[i].includes(n)}
 // Each passive and weapon rank grants flat stats before combat multipliers.
 const passiveStats={
@@ -1607,16 +1621,17 @@ function offenseTotals(i){return 'ATK '+attribute(i,0)+' · MATK '+attribute(i,3
 function offenseBonus(i,stat){
  if(i===0)return 0
  const weapon=weaponStats[s.equipment[i][0]][stat]
- if(i===1)return weapon
+ if(i===1||i===2)return weapon
  return weapon+skillRows()[i].reduce((sum,n)=>sum+(passiveStats[n]?.[stat]||0),0)
 }
 function bonus(i,stat){
- if(i===1)return 0
+ if(i===1||i===2)return 0
  if(i===0)return stat==='basic'&&talent(0,3)?6:0
  let nodes={hp:[[1,20],[5,20],[13,32],[17,40]],def:[[7,3],[11,4],[19,6]],basic:[[4,6]],regen:[[9,7],[15,10]]}[stat]
  return nodes.reduce((v,[n,a])=>v+(talent(i,n)?a:0),0)
 }
 function explanation(i,n){
+ if(i===2)return keanuEffects[n]
  if(i===1)return lilyEffects[n]
  if(i===0)return wolfEffects[n]
  let j=specialtyNodes.indexOf(n)
@@ -1632,8 +1647,8 @@ function validBuild(row,lv){
  return Array.isArray(row)&&new Set(row).size===row.length&&row.every(k=>Number.isInteger(k)&&k>=0&&k<2*lv&&tierOpen(row,k))&&spentSP(row)<=spBudget[lv]
 }
 function reconcileSkills(q){
- const lv=journeyLevel(q),reset=[],legacy=[q.wolfTree!==1,q.lilyTree!==1]
- q.wolfTree=q.lilyTree=1
+ const lv=journeyLevel(q),reset=[],legacy=[q.wolfTree!==1,q.lilyTree!==1,q.keanuTree!==1]
+ q.wolfTree=q.lilyTree=q.keanuTree=1
  q.talent=names.map((name,i)=>{
   const row=q.talent?.[i]||[]
   if(!(legacy[i]&&row.length)&&validBuild(row,lv))return row
@@ -1644,12 +1659,12 @@ function reconcileSkills(q){
  return reset
 }
 function resumeJourney(q,imported=false){
- const changed=[q.wolfTree,q.lilyTree].flatMap((v,i)=>v!==1&&q.talent?.[i]?.length?[names[i]]:[])
+ const changed=[q.wolfTree,q.lilyTree,q.keanuTree].flatMap((v,i)=>v!==1&&q.talent?.[i]?.length?[names[i]]:[])
  const reset=reconcileSkills(q)
  s=q;sel=q.leader;spawn();roam();save()
  if(reset.length){
   const invalid=reset.filter(name=>!changed.includes(name))
-  const note=changed.map(name=>name+'’s skills have been redesigned. Invest returned SP in '+(name==='Wolf'?'Bastion or Retaliation':'Precision or Frustration')+'. ').join('')
+  const note=changed.map(name=>name+'’s skills have been redesigned. Invest returned SP in '+(name==='Wolf'?'Bastion or Retaliation':name==='Keanu'?'Caado Mastery or Bottomless Appetite':'Precision or Frustration')+'. ').join('')
   say('Skill points refunded',note+(invalid.length?invalid.join(', ')+' received a free reset for an invalid build. ':'')+'You have '+spBudget[level()]+' SP per reset hero. Core moves are permanent.',btn('Review skills','sel='+names.indexOf(reset[0])+';skillsPage()','go'))
  }
  else if(imported)toast('Journey imported')
@@ -1700,7 +1715,7 @@ function drawSkills(scroll=0){
   const open=t<lv&&tierOpen(row,t*2)
   h+='<h3>Level '+(t+1)+(open?'':t>=lv?' · Locked':' · Learn a tier '+t+' skill')+'</h3><div class="stack two">'+[2*t,2*t+1].map(k=>{
    const yes=row.includes(k),cost=priceNode(k)
-   const branch=i===1?'<small style="color:'+(k%2?'#ff957c':'#ffbad8')+'">'+(k%2?'Frustration':'Precision')+'</small>':i===0?'<small style="color:'+(k%2?'#ffba89':'#a4d8ff')+'">'+(k%2?'Retaliation':'Bastion')+'</small>':''
+   const branch=i===2?'<small style="color:'+(k%2?'#ffbf78':'#91d5ff')+'">'+(k%2?'Bottomless Appetite':'Caado Mastery')+'</small>':i===1?'<small style="color:'+(k%2?'#ff957c':'#ffbad8')+'">'+(k%2?'Frustration':'Precision')+'</small>':i===0?'<small style="color:'+(k%2?'#ffba89':'#a4d8ff')+'">'+(k%2?'Retaliation':'Bastion')+'</small>':''
    return btn(branch+(yes?'✓ ':'')+ways[i][k]+' · '+cost+' SP<small>'+explanation(i,k)+'</small>',(yes?'refundSkills':'study')+'('+k+')',yes?'selected':'',!yes&&(!open||spent+cost>bank))
   }).join('')+'</div>'
  }
@@ -1734,10 +1749,11 @@ function buildValues(i,rows,lv){
  try{
   simulated=lv;previewTalents=rows
   const stats={'Max HP':cap(i),'Attack':attribute(i,0),'Magic Attack':attribute(i,3),'Basic damage':attackValue(i),'Damage reduction':bonus(i,'def'),'HP per round':bonus(i,'regen')}
+  if(i===2)Object.assign(stats,{Vitality:attribute(2,1),Agility:attribute(2,2),'Magic Defense':attribute(2,4),Luck:attribute(2,5),'Basic heal':talent(2,9)?6:0,'Flash Hunger':hungerCost(0),'Flare crit %':moveCrit(2,2),'Sleep barrier':talent(2,15)?20:0,'Wake heal %':talent(2,17)?15:0,'Well Rested %':restedPercent()})
   if(i===1)Object.assign(stats,{Agility:attribute(1,2),Vitality:attribute(1,1),Luck:attribute(1,5),'Basic hit %':accuracy(1),'Dance hit %':chance(),'Critical chance %':criticalRate(1),'Critical damage %':criticalDamage(1,100),'Attack at 20 Rage':attribute(1,0,s.ally[1],20),'First Waltz miss':rageGain(1,0)})
   if(i===0)Object.assign(stats,{Vitality:attribute(0,1),'Magic Defense':attribute(0,4),Luck:attribute(0,5),'Opening barrier each':talent(0,18)?10+level():0,'Counter at 10':reprisalDamage(10),'Counter at 15':reprisalDamage(15),'Counter at 20':reprisalDamage(20)})
   skills[i].forEach((_,k)=>{
-   const a=abilityValues(i,k,false),name=moveInfo(i,k)[0]
+   const a=abilityValues(i,k,false),name=moveInfo(i,k)[0]+(i===2&&k!==1?' (0 Hunger)':'')
    for(const [field,label] of Object.entries({d:'damage',v:'heal',regen:'HP per tick',protection:'barrier',rounds:'rounds',partyHeal:'party heal',partyShield:'party shield',selfHeal:'self heal'}))stats[name+' · '+label]=a[field]
   })
   return stats
@@ -2031,7 +2047,7 @@ function startWild(ids,kind='wild'){
  if(kind!=='test')simulated=0
  training=kind==='test';practiceBuild=training&&simulated?practiceRows(simulated):null
  let j=bestiary[ids[0]][10]
- b={j,kind,ids,cmd:'main',stock:training?[5,3,2]:s.bag.slice(),block:names.map(()=>false),hp:names.map((_,i)=>cap(i)),sh:names.map((_,i)=>Math.min(barrierCap(i),(talent(0,18)?10+level():0)+(i===2&&talent(2,7)?10:0))),r:1,i:0,rage:0,prima:false,hunger:0,nap:0,rest:0,restUsed:false,napStart:null,wakeStart:null,regen:names.map(()=>0),picking:false,ward:0,guard:false,msg:training?'Practice · no rewards':'Choose an action.',index:0}
+ b={j,kind,ids,cmd:'main',stock:training?[5,3,2]:s.bag.slice(),block:names.map(()=>false),hp:names.map((_,i)=>cap(i)),sh:names.map((_,i)=>Math.min(barrierCap(i),(talent(0,18)?10+level():0))),r:1,i:0,rage:0,prima:false,hunger:0,nap:0,rest:0,restUsed:false,napStart:null,wakeStart:null,regen:names.map(()=>0),picking:false,ward:0,guard:false,msg:training?'Practice · no rewards':'Choose an action.',index:0}
  resetCooldowns();resetOath();resetArc();resetHarmony();b.regenPower=names.map(()=>0);b.ailments=names.map(()=>[]);b.sanctuary=0;b.units=ids.map((id,index)=>({id,index,hp:bestiary[id][2],dot:[0,0]}))
  Object.defineProperties(b,{life:{get(){return this.units[this.index].hp},set(v){this.units[this.index].hp=v}},dot:{get(){return this.units[this.index].dot}}})
  b.i=beginRound();busy=false;fx=null;go('fight')
@@ -2332,7 +2348,7 @@ function paintAtlas(canvas){
 }
 
 let s,mode='home',sel=0,line=0,b=null,fx=null,busy=false,ac,saveOK=true
-const fresh=()=>({...defaults(),wolfTree:1,lilyTree:1,chapter:0,xp:0,sp:[2,2,2,2,2],nodes:[4,4,4,4,4],ally:[0,1,2,3,4],cache:false,won:false})
+const fresh=()=>({...defaults(),wolfTree:1,lilyTree:1,keanuTree:1,chapter:0,xp:0,sp:[2,2,2,2,2],nodes:[4,4,4,4,4],ally:[0,1,2,3,4],cache:false,won:false})
 s=readSlot(0)||fresh();reconcileSkills(s)
 function save(){if(s.started)writeSlot(0)}
 function music(){if(ac){ac.close();ac=null}else{ac=new AudioContext();tone(523);tone(784,.12)}$('sound').innerText=ac?'Sound on':'Sound off'}
@@ -2343,7 +2359,7 @@ const initialStats=[[21,24,9,10,16,10],[18,10,24,7,10,21],[17,13,16,17,12,15],[7
 function attribute(i,j,id=s.ally[i],rage=currentRage(),rank=shieldRank()){
  const offense=j===0?'attack':j===3?'magicAttack':null
  const growth=offense?3*(level()-1)+offenseBonus(i,offense):level()-1
- const passives=i===0?wolfStats:i===1?lilyStats:null
+ const passives=i===0?wolfStats:i===1?lilyStats:i===2?keanuStats:null
  const bonusStat=passives?skillRows()[i].reduce((sum,k)=>sum+(passives[k]?.[j]||0),0):0
  const value=initialStats[i][j]+(i===0?wolfShields[rank].stats[j]:0)+bonusStat+(spiritsData[id]?.stats[j]||0)+growth
  if(i===4&&j===0)return Math.round(value*(100+harmonyNow())/100)
@@ -2351,7 +2367,7 @@ function attribute(i,j,id=s.ally[i],rage=currentRage(),rank=shieldRank()){
   if(j===3)return Math.round(value*(40+arcNow())/40)
   if(j===4)return Math.round(value*(100-arcPenalty(arcNow())+(b.meditation?20:0))/100)
  }
- if(i===2&&mode==='fight'&&b?.rest)return Math.round(value*1.2)
+ if(i===2&&mode==='fight'&&b?.rest)return Math.round(value*(100+restedPercent())/100)
  return i===1&&j===0?Math.round(value*(100+ragePercent(rage))/100):value
 }
 const guardianHP=(i,id=s.ally[i])=>id===0?28:0
@@ -2511,11 +2527,11 @@ function pickAlly(){
 const bag=[['Potion','Restore 60 HP',60],['High Potion','Restore 120 HP',120],['Dawn Feather','Revive with 50 HP',50]]
 // Command keys: -3 item, -2 defend, -1 basic, 0 Flash, 1 Lunch, 2 Flare.
 const hungerLimit=20
-const hungerCost=k=>[0,-2,2,5,-6,talent(2,18)?6:8][k+3]
+const hungerCost=k=>[0,-2,2,talent(2,14)?4:5,-6,8][k+3]
 function hungerPreview(k,h){
  const cost=hungerCost(k),raw=Math.max(0,Math.min(hungerLimit,h+cost))
  const coma=raw===hungerLimit
- const after=coma?raw:Math.max(0,raw-(talent(2,3)?1:0))
+ const after=raw
  return {cost,after,coma}
 }
 function hungerHint(k,h=b.hunger){
@@ -2552,6 +2568,7 @@ async function keanuTurn(k){
  b.hunger=plan.after
  if(plan.coma){
   b.rest=0;b.restUsed=false;b.nap=b.r+1;b.napStart=performance.now()
+  if(talent(2,15))shield(2,20)
   b.hp[2]=Math.min(cap(2),b.hp[2])
   if(b.units.some(u=>u.hp)){
    b.msg='Food Coma · Keanu sleeps through his next turn.'
@@ -2564,7 +2581,9 @@ async function endHungerRound(){
  if(b.nap){
   if(b.nap===b.r){
    b.nap=0;b.hunger=0;b.rest=2;b.napStart=null;b.wakeStart=performance.now()
-   b.msg='Well Rested · All six stats +20% for two turns.'
+   const before=b.hp[2]
+   if(talent(2,17))heal(2,Math.round(cap(2)*.15))
+   b.msg='Well Rested · All six stats +'+restedPercent()+'% for two turns.'+(b.hp[2]>before?' · +'+(b.hp[2]-before)+' HP':'')
    tone(523);tone(660,.12);tone(784,.24);render();await sleep(1250);b.wakeStart=null
   }
   return
@@ -2634,7 +2653,7 @@ function inspectGauge(i){
  const info=i===4?harmonyMeter()+harmonyGuide():i===3?arcMeter()+arcGuide():i===0?oathInfo()+'<p>Oath Unbroken unlocks Last Bastion and Judgment of the Pack.</p>':
   i===1?rageMeter(b.rage)+'<p>Each point adds '+ragePercent(1)+'% Attack, up to +'+ragePercent(20)+'%. Only missed attacks and abilities build Rage. It resets after battle.</p>'+
    (b.rage===rageLimit?'<p>Maximum Rage reached.</p>':'<p>Next miss · Attack +'+rageGain(-1,b.rage)+skills[1].map(([name],k)=>' · '+name+' +'+rageGain(k,b.rage)).join('')+'</p>'):
-  hungerMeter(b.hunger)+'<p>At 20 Hunger, Keanu sleeps through his next turn. He wakes at zero Hunger with +20% to all six stats for two turns.</p>'+
+  hungerMeter(b.hunger)+'<p>At 20 Hunger, Keanu sleeps through his next turn. He wakes at zero Hunger with +'+restedPercent()+'% to all six stats for two turns.</p>'+
    (b.nap?'<p>Asleep until the end of round '+b.nap+'.</p>':'<p>Attack +2 · Defend −2 · Field Lunch −6. Check each move for its projected Hunger.</p>')
  box.innerHTML='<div class=spiritPanel><div class=spiritBody tabindex="0"><h2 id=spiritName>'+title+'</h2>'+info+'</div><div class=spiritActions>'+btn('Close','dismissSupport()')+'</div></div>'
  box.hidden=false;box.querySelector('button').focus?.()
@@ -2686,7 +2705,7 @@ function combat(){
  if(i===4&&cmd==='primal'&&harmonyNow()===20)return title('Primal Awakening')+primalMenu()
  const awaken=i===4&&harmonyNow()===20?btn('✦ Primal Awakening',"openCmd('primal')",'wide gold',busy):''
  if(cmd==='ability'){
- let note=['Barrier '+b.sh[0]+'/'+barrierCap(0)+' · Taunt draws strikes. Finishers at 20.','Misses build Rage. Each point adds '+ragePercent(1)+'% ATK.','At 20, sleep one turn. Wake with +20% stats for two turns.','Burn and blight tick at round end. Recast to refresh.','Use different apes to build Harmony. Tap the meter under HP for details.'][i]
+ let note=['Barrier '+b.sh[0]+'/'+barrierCap(0)+' · Taunt draws strikes. Finishers at 20.','Misses build Rage. Each point adds '+ragePercent(1)+'% ATK.','At 20, sleep one turn. Wake with +'+restedPercent()+'% stats for two turns.','Burn and blight tick at round end. Recast to refresh.','Use different apes to build Harmony. Tap the meter under HP for details.'][i]
  return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+awaken+'<div class=line>'+note+'</div><div class=actionList>'+skills[i].map(([n,d],k)=>{
  const a=abilityValues(i,k)
  const text=i===2?(k===1?'Heal '+a.v+' / '+a.selfHeal:a.d+' dmg')+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit'+(b.rage<20?' · +'+rageGain(k,b.rage)+' Rage on miss':''):i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?' · Taunt':''):a.v?'Heal all '+a.v:a.protection?'Shield all '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−40% magic · '+a.rounds+' rounds'
@@ -2727,7 +2746,7 @@ async function common(type,ally){
  commandSound(i,type)
  render();await resolveAction(cmdTime(i,type),cmdBeat(i,type),d,()=>{
   if(type===2){if(ally===2&&!b.hp[2])clearAppetite();b.hp[ally]=vitality}
-  if(i===2&&type===0&&talent(2,8))heal(i,6)
+  if(i===2&&type===0&&talent(2,9))heal(i,6)
   if(i===3)changeArc(arcDelta(-1-type))
   if(i===4)earnHarmony(-1-type)
   if(i===1&&type===0)lilyResult(-1,d>0,false)
@@ -2837,9 +2856,12 @@ function abilityValues(i,k,live=mode==='fight',primal=false){
   }
   if(i===2){
    if(k===1){
-    v=28+p+(t(2)?12:0);selfHeal=20+p+(t(4)?10:0)
-    partyShield=(t(14)?12:0)+(t(16)?8:0)
-   }else d=spellDamage(i,p+(k?67+(t(10)?30:0)+(t(12)?14:0):38+(t(6)?15:0)+(t(0)?4:0)))
+    v=28+p+(t(3)?12:0);selfHeal=20+p+(t(5)?10:0)
+    partyShield=t(11)?12:0
+   }else{
+    d=spellDamage(i,p+(k?67+(t(10)?25:0):38+(t(4)?15:0)))
+    if(t(18)&&hunger<10)d=Math.round(d*1.2)
+   }
   }
   if(i===3){
    d=p+(k===0?18:34)+(k===1&&t(6)||!k&&t(14)?18:0)+(!k&&t(0)?3:0)
@@ -2897,7 +2919,7 @@ if(missed){
 if(i===4&&k===2)msg=primal?'Party regen':'Regen ×'+rounds
 if(i===4&&k===3)msg=primal?'Sanctuary':'Magic −40%'
 if(v)msg=i===2?'Sharing rice':'Heal +'+v
-const crit=!primal&&d>0&&rollPercent(criticalRate(i))
+const crit=!primal&&d>0&&rollPercent(moveCrit(i,k))
 if(crit)d=criticalDamage(i,d)
 if(d)msg=(crit?'Crit! ':'')+'−'+d
 b.msg=names[i]+' · '+(primal?primalNames[k]:skills[i][k][0])+(i===1?'':' · '+msg)
@@ -3545,7 +3567,7 @@ function moveDetails(i,k,combatInspect=false){
  if(a.d){
   if(i===1){add('Base accuracy',lilyBaseHit+'%');add('From Agility','+'+(attribute(i,2)-initialStats[i][2])+' pp')}
   add('Accuracy',a.hit===100?'Guaranteed':a.hit+'%')
-  add('Critical',criticalRate(i)+'% · '+criticalDamage(i,a.d,a.rage)+' damage')
+  add('Critical',moveCrit(i,k)+'% · '+criticalDamage(i,a.d,a.rage)+' damage')
  }
  if(a.protection&&a.d)add('Self shield','+'+a.protection)
  if(a.partyShield)add(i===2?'Shield per diner':'Party shield','+'+a.partyShield)
@@ -3554,7 +3576,7 @@ function moveDetails(i,k,combatInspect=false){
  if(a.rounds)add('Duration',a.rounds+' rounds')
  if(k===-1){
   if(i===0&&t(2))add('Self shield','+5')
-  if(i===2&&t(8))add('Self HP','+6')
+  if(i===2&&t(9))add('Self HP','+6')
  }
  if(k===-2&&i===0&&t(6))add('Party shield','+5')
  if(i===0){
@@ -3583,11 +3605,14 @@ function moveDetails(i,k,combatInspect=false){
  }
  if(i===2){
   const forecast=hungerPreview(k,a.hunger)
+  if((k===0||k===2)&&t(18))add('Grand Caado',a.hunger<10?'+20% included':'Requires <10 Hunger')
+  if(forecast.coma&&t(15))add('Sleep barrier','+20')
+  if(forecast.coma&&t(17))add('Wake heal','15% of max HP')
   add('Hunger change',(forecast.cost>0?'+':'')+forecast.cost)
   add('After use',live&&b.nap?'Asleep':forecast.after+'/20'+(forecast.coma?' · 💤 Food Coma':''))
   if(k===1)add('Accuracy','Guaranteed')
 
-  notes.push('At 20 Hunger, finish the action and sleep through one turn. Wake at 0 with +20% to all six stats for two active turns. Misses still cost Hunger.'+(t(3)?' Recover 1 after each active turn unless exhausted.':'')+(s.ally[2]===2?' Oro removes 2 at the end of even rounds while awake.':''))
+  notes.push('At 20 Hunger, finish the action and sleep through one turn. Wake at 0 with +'+restedPercent()+'% to all six stats for two active turns. Misses still cost Hunger.'+(s.ally[2]===2?' Oro removes 2 at the end of even rounds while awake.':''))
  }
  if(i===3){
   add('Instability',live?(arcNow()===20?'Release first':arcHint(k)):(arcDelta(k)>0?'+':'')+arcDelta(k))
@@ -3723,11 +3748,12 @@ function mechanicGuide(i){
  }
  if(i===2){
   const h=a.hunger,asleep=live&&b.nap
-  return '<p>At 20 Hunger, finish your action and skip one personal turn. While asleep you can take damage, receive shields and heal. Wake at zero with +20% to all six stats for two active turns.</p>'+
+  return '<p>At 20 Hunger, finish your action and skip one personal turn. While asleep you can take damage, receive shields and heal. Wake at zero with +'+restedPercent()+'% to all six stats for two active turns.</p>'+
   table(['Action','Base','Your cost','After use'],[-1,0,1,2,-2,-3].map((k,j)=>{
    const v=hungerPreview(k,h),signed=n=>n>0?'+'+n:n
    return [k===-3?'Item':title(k),signed([2,5,-6,8,-2,0][j]),signed(v.cost),asleep?'Asleep':v.coma?'20 · Sleep':v.after]
-  }))+'<p>Even a miss costs Hunger. '+(talent(2,3)?'After use includes 1 point of recovery unless you reach 20. ':'')+(s.ally[2]===2?'Oro removes 2 more at the end of even rounds while awake. ':'')+'Field Lunch heals Keanu for up to '+b1.selfHeal+' HP and one living ally for '+b1.v+' HP. He can eat alone if no allies are standing.</p>'
+  }))+'<p>Even a miss costs Hunger. '+(s.ally[2]===2?'Oro removes 2 more at the end of even rounds while awake. ':'')+'Field Lunch heals Keanu for up to '+b1.selfHeal+' HP and one living ally for '+b1.v+' HP. He can eat alone if no allies are standing.</p>'+
+  [9,11,15,16,17,18,19].filter(k=>talent(2,k)).map(k=>'<p>'+ways[2][k]+' · '+keanuEffects[k]+'</p>').join('')
  }
  if(i===3)return arcGuide()+'<p>Burn and Blight can affect the same enemy. Each ticks before that enemy acts. Recasting refreshes its duration. Dark Star gets extra damage against a burning foe without consuming Burn.</p>'+
  table(['Effect','Source','Base','Your damage'],[0,1].map(k=>[k?'Blight':'Burn',title(2*k),(k?28:17)+' × 3',spellDamage(3,tickBase(k))+' × '+moves[2*k].rounds]))+
@@ -3815,7 +3841,7 @@ txt('Party XP',396,214,21,white);txt(lab?'Practice':xp+(next?' / '+next:''),762,
 bar(396,224,365,13,lab?0:next?xp/next:1,'#68b4ff')
 txt(lab?'Simulated level':next?(next-xp)+' XP to level '+(level()+1):'Maximum level',396,261,18,dim,500)
 head('STATS',395,332,i===1&&mode==='fight'||i===2?92:366)
-if(i===2)txt(mode==='fight'&&b.nap?'Food Coma · 20/20':mode==='fight'&&b.rest?'Well Rested ×'+b.rest+' · +20%':'Hunger '+(mode==='fight'?b.hunger:0)+'/20',761,332,17,gold,700,'right')
+if(i===2)txt(mode==='fight'&&b.nap?'Food Coma · 20/20':mode==='fight'&&b.rest?'Well Rested ×'+b.rest+' · +'+restedPercent()+'%':'Hunger '+(mode==='fight'?b.hunger:0)+'/20',761,332,17,gold,700,'right')
 if(i===1&&mode==='fight')txt('Rage '+currentRage()+'/20   ATK +'+ragePercent(currentRage())+'%',761,332,17,rageColors[rageStage(currentRage())],700,'right')
 for(let j=0;j<6;j++){
  let y=372+j*43,val=attribute(i,j)
