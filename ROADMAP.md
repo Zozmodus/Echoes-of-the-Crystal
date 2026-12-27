@@ -27,7 +27,13 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4B.3 | Implemented | Keanu · Caado Mastery and Bottomless Appetite. 20 passives, one-time Keanu refund, targeted meals and intentional sleep. |
 | 4B.4 | Implemented | Ermagerd · Arcane Destruction and Forbidden Knowledge. One-time refund for old builds. |
 | 4B.5 | Implemented | Suspense · Wild Healer and Beast Guardian. One-time SP refund for previous Suspense builds. |
-| 4C | Review | Improve branch navigation, stat previews and prerequisite explanations. |
+| 4C.1 | Implemented | Mobile skill layout, branch filters, tier markers, inspect before spending, per-hero scroll positions and pending changes. |
+| 4C.2 | Review | Explain every unmet requirement, highlight either qualifying skill, jump to missing tiers and preview the minimum SP needed. |
+| 4C.3 | Planned | Show immediate stat and ability changes with zero and maximum resource comparisons for all five heroes. |
+| 4C.4 | Planned | Add undo, redo, branch resets and unsaved change warnings. Explain dependent refunds before applying. |
+| 4C.5 | Planned | Practice presets, three custom slots per hero, copy from story, level 1–10 budget controls and build comparisons. Keep story saves isolated. |
+| 4C.6 | Planned | Finish 100 distinct pixel icons, touch targets, reduced motion and phone layout checks in both orientations. |
+| 4C.7 | Planned | Regression test all five trees and measure menu responsiveness on phones. |
 | 4D | Planned | Integrate passive effects with each hero’s combat mechanic. |
 | 4E | Planned | Balance builds at levels 1, 3, 5, 7 and 10. |
 | 4F | Planned | Check saves, imports, free refunds, supports, gear, cooldowns, Battle Lab and mobile layouts. |
@@ -36,6 +42,18 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6 | Planned | Add five optional personal quests and their signature techniques, journal entries and character scenes. |
 | 7 | Planned | Design one Level 10 chapter mastery ability for each hero. Reward mastery of the character mechanic without replacing existing finishers. |
 | 8 | Planned | Balance XP pacing, loot, enemy groups and bosses using both quest-free and completionist parties. Test mobile menu size, healing gaps, burst damage and endgame difficulty. |
+
+### Skill menu and Battle Lab
+
+Keep the Chapter I budget and flexible prerequisites. One selection in either branch opens the next tier at the required level. A direct route to a capstone costs 22 SP. Both capstones would require at least 26 SP.
+
+In 4C.2, test an early-level character, an empty level 10 practice build, a mixed build and a build with insufficient SP. Keep a visible way back to the selected hero, filter and tier after inspecting a requirement.
+
+In 4C.3, compare Wolf’s barrier and counters, Lily’s accuracy and Rage, Keanu’s Hunger and Well Rested, Ermagerd’s ticks and releases, and Suspense’s healing, wards and awakenings. Show before and after values from combat calculations.
+
+For 4C.5, offer three editable examples per hero. Use Immovable Fortress, Avenging Knight and Balanced Paladin for Wolf. Use Precision Dancer, Furious Performer and Elegant Assassin for Lily. Use Spellblade, Sleeping Giant and Traveling Chef for Keanu. Use Archmage, Affliction Scholar and Battle Wizard for Ermagerd. Use Wild Healer, Beast Guardian and Feral Fighter for Suspense.
+
+Later ideas include named builds, build sharing codes, recommended builds, skill mastery, hidden nodes, branch-specific animations, advanced specializations, favorites, party synergy previews and performance reports.
 
 ### Chapter I budget
 
