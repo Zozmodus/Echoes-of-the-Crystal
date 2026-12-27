@@ -209,6 +209,16 @@ html.explore #c{width:100%;height:100%;margin:0;touch-action:none;image-renderin
 #worldUI .skillNode.levelLock .nodeState{color:#d0bdff}
 #worldUI .skillNode.tierLock .nodeState{color:#ffcd92}
 #worldUI .skillNode.shortSP .nodeState{color:#ffa39e}
+#worldUI .forecast{padding:10px;margin-top:10px;background:#081727;border:1px solid #416483;border-radius:10px;text-align:left;font-size:14px}
+#worldUI .forecast strong{display:block;color:#ffda90;margin:8px 0 3px}
+#worldUI .meters{display:flex;gap:5px}
+#worldUI .meters button{flex:1;padding:4px;margin:4px 0}
+#worldUI .meters [aria-pressed=true]{background:#ffd98b;color:#132133}
+#worldUI .metric{display:flex;flex-wrap:wrap;gap:2px 6px;justify-content:space-between;padding:5px 0;border-bottom:1px solid #ffffff1c}
+#worldUI .metric b{font-variant-numeric:tabular-nums}
+#worldUI .forecast summary{padding:12px 0;cursor:pointer;color:#b9dfff}
+#worldUI .forecast .gain{color:#82efb4}
+#worldUI .forecast .loss{color:#ffa09a}
 #worldUI .skillInfo{padding:10px 0;line-height:1.45}
 #worldUI .skillInfo h3{color:var(--ink)}
 #worldUI .skillInfo button{min-height:48px;margin-top:12px}
@@ -554,7 +564,7 @@ function offlineNote(msg){
 async function prepareGame(){
  if(!('serviceWorker' in navigator))return offlineNote('Online play only in this browser.')
  try{
-  const reg=await navigator.serviceWorker.register('./motion-worker.js?release=progression-1',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./motion-worker.js?release=forecast-1',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1824,6 +1834,116 @@ function skillPlan(k){
  const other=k>=18&&row.includes(k^1)&&!row.includes(k)?k^1:null
  return {free,gaps,extra,need,base,other,total:spentSP(row)+need}
 }
+const meterTitles=['Resolve','Rage','Hunger','Instability','Natural Harmony']
+function forecastValues(i,rows,lv,r){
+ const saved={mode,b,simulated,previewTalents}
+ try{
+  simulated=lv;previewTalents=rows;mode='fight'
+  b={resolve:0,rage:0,hunger:0,instability:0,harmony:0,dot:[0,0],chain:[],sh:[0],hp:[],rest:0}
+  b[['resolve','rage','hunger','instability','harmony'][i]]=r
+  const t=n=>talent(i,n),groups={},flags={}
+  const attrs=()=>Object.fromEntries(['Attack','Vitality','Agility','Magic Attack','Magic Defense','Luck'].map((name,j)=>[name,attribute(i,j)]))
+  const base=groups.Stats={'Max HP':cap(i),...attrs(),'Critical chance %':criticalRate(i)}
+  if(i===0){
+   if(r===20)groups['Oath Unbroken · spend 20']={'Last Bastion barrier':oathBarrier(40),'Physical reduction %':25,'Enemy phases':2,'Judgment without barrier':judgment(),'Judgment at full barrier':judgment(shieldRank(),s.ally[0],barrierCap(0))}
+   flags['Counter · 10+']=r>=10
+   Object.assign(base,{'Counter damage':reprisalDamage(),'Counter barrier':r>=15&&t(17)?8:0,'Opening barrier each':t(18)?10+lv:0,'Defend barrier each':t(6)?5:0,'Round end barrier each':t(16)?5:0,'First hit bonus Resolve':t(13)?1:0,'Ally absorb heal':t(14)?5:0,'Last Bastion healing':t(18)?15:0})
+  }
+  if(i===1){
+   flags['Enraged · 20']=r===20
+   flags['Hit healing · 15+']=r>=15&&t(17)
+   Object.assign(base,{'Attack bonus %':ragePercent(r),'Critical damage %':criticalDamage(i,100),'Miss barrier':t(15)?8:0,'Critical dance heal':t(10)?10:0,'Heal on hit':r>=15&&t(17)?8:0,'Crit after dance %':Math.min(50,criticalRate(i)+(t(14)?5:0))})
+  }
+  if(i===2){
+   flags['Grand Caado · below 10']=r<10&&t(18)
+   flags['Food Coma · 20']=r===20
+   groups['Food Coma and recovery']={'Entry barrier':t(15)?20:0,'Wake healing %':t(17)?15:0,'Well Rested %':restedPercent()}
+   if(r===20){b.rest=2;b.hunger=0;groups['On waking · 2 turns']=attrs();b.rest=0;b.hunger=r}
+  }
+  if(i===3){
+   flags['Spell damage bonus · 15+']=r>=15&&t(16)
+   flags['Spell crit bonus · 15+']=r>=15&&t(14)
+   base['Magic Defense penalty %']=arcPenalty(r)
+   if(r===20){
+    b.hp[3]=cap(3)
+    const v=releaseValues()
+    b.dot=[1,1]
+    groups['Releases · reset to 0']={'Cataclysm per foe':v.blast,'Recoil at full HP':v.recoil,'Discharge':v.shot,'Discharge with both effects':releaseValues().shot,'Meditation heal limit':Math.round(cap(3)*meditationPercent()/100),'Magic Defense bonus %':20,'Enemy phases':2}
+    b.dot=[0,0]
+   }
+  }
+  if(i===4){
+   flags['Briar Grip bonus · 15+']=r>=15&&t(17)
+   flags['Primal Awakening · 20']=r===20
+  }
+  function move(k,primal=false){
+   const a=abilityValues(i,k,true,primal),v={}
+   groups[primal?primalNames[k]:k<0?(i?'Basic attack':'Shield Bash'):moveInfo(i,k)[0]]=v
+   if(a.d){v.Damage=a.d;v['Hit %']=a.hit;if(!primal){v['Crit %']=moveCrit(i,k);v['Critical damage']=criticalDamage(i,a.d)}}
+   if(a.v)v.Healing=a.v
+   if(a.protection)v.Barrier=a.protection
+   if(a.rounds)v.Rounds=a.rounds
+   if(a.regen){v['HP per tick']=a.regen;v['Total HP per ally']=a.regen*a.rounds}
+   if(i===0){
+    if(k===-1)v['Self barrier']=t(2)?5:0
+    v['Resolve after']=Math.min(20,r+oathPoints(k))
+   }
+   if(i===1)v['Rage after miss']=r+rageGain(k,r)
+   if(i===2){
+    v['Hunger after']=hungerPreview(k,r).after
+    if(k===-1)v['Self heal']=t(9)?6:0
+    if(k===1){v['Self heal']=a.selfHeal;v['Barrier per diner']=a.partyShield}
+   }
+   if(i===3){
+    v['Instability after']=Math.max(0,Math.min(20,r+arcDelta(k)))
+    if(k===0||k===2){v['Damage per tick']=spellDamage(3,tickBase(k/2));v['Total damage from ticks']=v['Damage per tick']*a.rounds}
+    if(k===1){b.dot[0]=1;v['Against Burn']=abilityValues(i,k,true).d;b.dot[0]=0}
+   }
+   if(i===4){
+    v['Harmony after']=primal?0:harmonyStep(k).value
+    if(k===0||k===3)v['Barrier each']=a.partyShield
+    if(k===0&&!primal)v['Heal below 30% HP']=t(16)?emergencyHeal(a.v):a.v
+    if(k===1&&!primal)v['Self heal']=a.selfHeal
+    if(k===3){v['Magic reduction %']=primal?50:roarPercent();v['Physical reduction %']=primal?sanctuaryPhysical():0}
+   }
+  }
+  if(r!==20||i!==2&&i!==3)for(let k=-1;k<skills[i].length;k++)move(k)
+  if(i===4&&r===20)for(let k=0;k<4;k++)move(k,true)
+  return {groups,flags}
+ }finally{mode=saved.mode;b=saved.b;simulated=saved.simulated;previewTalents=saved.previewTalents}
+}
+function forecastHTML(k,r=0){
+ const {hero:i,rows,lv}=buildEdit,after=rows.slice(),a=skillState(k)
+ after[i]=a.yes?afterRefund(rows[i],k):[...rows[i],k]
+ const from=forecastValues(i,rows,lv,r),to=forecastValues(i,after,lv,r)
+ const note=a.yes?'After refund including dependent skills':a.reason?'Hypothetical · this skill alone at current level':'After learning'
+ let h='<strong>'+meterTitles[i]+' · '+r+'/20</strong><div class=meters>'+[0,10,20].map(n=>'<button aria-pressed="'+(r===n)+'" onclick="changeForecast('+k+','+n+')">'+n+'/20</button>').join('')+'</div><small>Current → '+note+'</small>'
+ if(i===2&&r===20)h+='<p>Skip the next turn. Wake at 0 Hunger with Well Rested.</p>'
+ if(i===3&&r===20)h+='<p>Release required. Normal spells are unavailable.</p>'
+ if(i===4)h+='<small>Harmony gains assume a fresh chain.</small>'
+ for(const [key,on] of Object.entries(to.flags)){
+  const label=x=>x?'Active':'Inactive'
+  h+='<div class=warn>'+key+' · '+(from.flags[key]!==on?label(from.flags[key])+' → ':'')+label(on)+'</div>'
+ }
+ let changes='',all=''
+ for(const [group,vals] of Object.entries(to.groups)){
+  let lines='',changed=false
+  for(const [key,y] of Object.entries(vals)){
+   const x=from.groups[group][key],delta=y-x
+   const neutral=/after|Recoil/.test(key),better=/penalty|Hunger after/.test(key)?delta<0:delta>0
+   const row='<div class=metric><span>'+key+'</span><b class="'+(!delta?'':neutral?'warn':better?'gain':'loss')+'">'+x+(delta?' → '+y+' ('+(delta>0?'+':'')+Number(delta.toFixed(2))+')':'')+'</b></div>'
+   lines+=row
+   if(delta){if(!changed)changes+='<strong>'+group+'</strong>';changes+=row;changed=true}
+  }
+  all+='<details><summary>'+group+'</summary>'+lines+'</details>'
+ }
+ return h+'<div aria-live="polite">'+(changes||'<small>No numeric change in this state. Check the skill conditions above.</small>')+'</div><details><summary>Show all values and abilities</summary>'+all+'</details>'
+}
+function changeForecast(k,r){
+ if(panel!=='Skill details'||!editingSkills()||![0,10,20].includes(r))return
+ const box=ui().querySelector('.forecast')
+ if(box){buildEdit.meter=r;box.innerHTML=forecastHTML(k,r)}
+}
 function inspectSkill(k,trail=[]){
  if(!editingSkills()||!Number.isInteger(k)||k<0||k>=20)return
  delete buildEdit.swap
@@ -1848,6 +1968,7 @@ function inspectSkill(k,trail=[]){
    h+=btn('Preview capstone swap','previewSwap('+k+')','wide go')
   }
  }
+ h+='<div class=forecast>'+forecastHTML(k,buildEdit.meter)+'</div>'
  h+=btn(label,action,'wide go',!a.yes&&!!a.reason)
  if(a.tier>1){
   const prior=k-k%2-2
