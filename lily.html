@@ -483,7 +483,7 @@ function offlineNote(msg){
 async function prepareGame(){
  if(!('serviceWorker' in navigator))return offlineNote('Online play only in this browser.')
  try{
-  const reg=await navigator.serviceWorker.register('./motion-worker.js?release=ermagerd-1',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./motion-worker.js?release=suspense-1',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -669,6 +669,7 @@ function upgradeTown(q){
   q.lilyTree??=0
   q.keanuTree??=0
   q.ermagerdTree??=0
+  q.suspenseTree??=0
  }
  if(q&&typeof q==='object'&&q.bellwaterVersion===undefined){
   // Positions in the original 24 by 15 town have no direct tile equivalent.
@@ -1555,22 +1556,7 @@ const ways=[
  ['Perfect Posture','Sharpened Edge','Catstep','Bruised Ego','Lucky Step','Thick Skin','Opening Night','Silk Veil','Perfect Line','Temper Tantrum','Heel Turn','Wild Waltz','Graceful Execution','Seeing Red','Prima Donna','Fan Guard','Final Bow','Dramatic Exit','Standing Ovation','Last Dance'],
  ["Apprentice Dealer","Hearty Appetite","Sharpened Edge","Second Helping","Ruby Resonance","Comfort Food","Quick Draw","Iron Stomach","Lucky Hand","Midnight Snack","Arcane Deck","Family Recipe","Spellblade Training","Growing Appetite","Perfect Shuffle","Food for Thought","Royal Flush","Breakfast of Champions","Grand Caado","Five-Star Feast"],
  ["Arcane Initiate","Studious Mind","Burning Quill","Smoldering Pages","Unstable Formula","Forbidden Text","Falling Star","Reinforced Robes","Quick Casting","Lingering Embers","Explosive Ink","Endless Night","Grand Magus","Ancient Wisdom","Dangerous Experiment","Controlled Chaos","Uncontrolled Power","Tranquil Mind","Apocalypse","Final Chapter"],
- ['Vine lash','Thick bark','Medic','Old roots','Knuckle','Shade','Spring sap','Canopy','Thorn crown','Heartwood','Wild growth','Grove','Orchard','Shelter','Elder ape','Seed bank','High canopy','Bramble','Great silverback','Tree of life']]
-const specialty=[
- ['+10 shield from Night Wall','Gate Crash deals 18 more','Begin with 22 shield','Iron Oath deals 20 more','Gate Crash adds 20 shield','Begin with 12 shield for all'],
- [],
- [],
- [],
- ['Bananas heal 12 more','Regen restores 12 more','Briar Grip deals 18 more','Roar lasts another round','Bananas add 12 shield','Regen lasts two more rounds']]
-const perks=[
- ['+4 self shield on basic attacks','Guard allies for 5 when defending','+2 to Night Wall','Start with 8 more shield','Iron Oath also shields Wolf for 8','Protect everyone for 6 at round end'],
- [],
- [],
- [],
- ['+4 to Banana Toss','Briar Grip deals 8 more','Roar adds 5 party shield','Regen restores 6 more per tick','Heal all for 10 when using Roar','Briar Grip heals Suspense for 15']]
-const perkNodes=[0,4,7,8,12,16]
-const specialtyNodes=[2,3,6,10,14,18]
-// Wolf uses independent passives. Numeric keys follow the six attribute slots.
+ ["Natural Remedy","Thick Hide","Ripe Bananas","Powerful Grip","Quick Climb","Primal Strength","Soothing Song","Protective Instinct","Gentle Spirit","Dense Fur","Fruit Basket","Jungle Feast","Forest Wisdom","Alpha Presence","Lingering Melody","Territorial Roar","Emergency Care","Apex Predator","Nature's Bounty","King of the Jungle"]]
 const wolfStats={0:{1:3},1:{0:4},4:{4:4},5:{5:3},10:{1:4,4:3},12:{1:5,4:4},15:{0:6,5:3}}
 const wolfEffects=[
  'Vitality +3','Attack +4','Shield Bash grants Wolf 5 barrier','Shield Bash damage +6',
@@ -1622,37 +1608,33 @@ const ermagerdEffects=[
  'Cataclysm deals 165% of unburned Dark Star damage instead of 140%',
  'Arcane Discharge deals 150% of its normal bonus tick damage. Base hit stays at 110%.'
 ]
+const suspenseStats={0:{3:3},1:{1:4},4:{2:3},5:{0:4},8:{4:4},9:{4:4},12:{3:4,2:3},13:{0:5,1:3}}
+const suspenseEffects=[
+ 'Magic Attack +3','Vitality +4','Banana Toss heals 6 more HP per ally','Briar Grip damage +12',
+ 'Agility +3','Attack +4','Spring Howl heals 5 more HP per tick','Silverback Roar grants each living ally 6 barrier',
+ 'Magic Defense +4','Magic Defense +4','Banana Toss grants each living ally 6 barrier','Briar Grip restores 10 HP to Suspense',
+ 'Magic Attack +4 · Agility +3','Attack +5 · Vitality +3','Spring Howl lasts 4 rounds instead of 3',
+ 'Silverback Roar reduces magic damage by 45% instead of 40%',
+ 'Normal Banana Toss heals each ally below 30% HP for 10% more',
+ 'At 15+ Harmony, normal Briar Grip deals 15% more damage',
+ 'Miracle Banquet heals for 175% of Banana Toss instead of 150%',
+ 'Sanctuary grants 30 barrier and 25% physical protection. Magic protection stays at 50%.'
+]
+function roarPercent(){return talent(4,15)?45:40}
+function banquetPercent(){return talent(4,18)?175:150}
+function sanctuaryBarrier(){return talent(4,19)?30:20}
+function sanctuaryPhysical(){return talent(4,19)?25:20}
+function emergencyHeal(amount){return Math.round(amount*1.1)}
 function talent(i,n){return skillRows()[i].includes(n)}
 // Each passive and weapon rank grants flat stats before combat multipliers.
-const passiveStats={
- 0:{attack:4,magicAttack:4},8:{attack:5,magicAttack:5},
- 12:{attack:6,magicAttack:6},16:{attack:7,magicAttack:7}
-}
 const weaponStats=[0,1,2,3].map(rank=>({attack:5*rank,magicAttack:5*rank}))
 function offenseLabel(stats,compact=false){
  return (compact?'ATK':'Attack')+' +'+stats.attack+' · '+(compact?'MATK':'Magic Attack')+' +'+stats.magicAttack
 }
 function offenseTotals(i){return 'ATK '+attribute(i,0)+' · MATK '+attribute(i,3)}
-function offenseBonus(i,stat){
- if(i===0)return 0
- const weapon=weaponStats[s.equipment[i][0]][stat]
- if(i===1||i===2||i===3)return weapon
- return weapon+skillRows()[i].reduce((sum,n)=>sum+(passiveStats[n]?.[stat]||0),0)
-}
-function bonus(i,stat){
- if(i===1||i===2||i===3)return 0
- if(i===0)return stat==='basic'&&talent(0,3)?6:0
- let nodes={hp:[[1,20],[5,20],[13,32],[17,40]],def:[[7,3],[11,4],[19,6]],basic:[[4,6]],regen:[[9,7],[15,10]]}[stat]
- return nodes.reduce((v,[n,a])=>v+(talent(i,n)?a:0),0)
-}
-function explanation(i,n){
- if(i===3)return ermagerdEffects[n]
- if(i===2)return keanuEffects[n]
- if(i===1)return lilyEffects[n]
- if(i===0)return wolfEffects[n]
- let j=specialtyNodes.indexOf(n)
- let k=perkNodes.indexOf(n);return j>=0?specialty[i][j]:((passiveStats[n]?offenseLabel(passiveStats[n]):['','+20 HP','','','+6 basic damage','+20 HP','','−3 incoming damage','','Heal 7 each round','','−4 incoming damage','','+32 HP','','Heal 10 each round','','+40 HP','','−6 incoming damage'][n])+(k<0?'':' · '+perks[i][k]))
-}
+function offenseBonus(i,stat){return i===0?0:weaponStats[s.equipment[i][0]][stat]}
+function bonus(i,stat){return i===0&&stat==='basic'&&talent(0,3)?6:0}
+function explanation(i,n){return [wolfEffects,lilyEffects,keanuEffects,ermagerdEffects,suspenseEffects][i][n]}
 function priceNode(n){return 1+Math.floor(n/6)}
 // Derive unspent SP from XP and purchases. No history or mutable refund ledger.
 const spBudget=[0,2,3,4,6,8,10,13,16,19,24]
@@ -1663,8 +1645,8 @@ function validBuild(row,lv){
  return Array.isArray(row)&&new Set(row).size===row.length&&row.every(k=>Number.isInteger(k)&&k>=0&&k<2*lv&&tierOpen(row,k))&&spentSP(row)<=spBudget[lv]
 }
 function reconcileSkills(q){
- const lv=journeyLevel(q),reset=[],legacy=[q.wolfTree!==1,q.lilyTree!==1,q.keanuTree!==1,q.ermagerdTree!==1]
- q.wolfTree=q.lilyTree=q.keanuTree=q.ermagerdTree=1
+ const lv=journeyLevel(q),reset=[],legacy=[q.wolfTree!==1,q.lilyTree!==1,q.keanuTree!==1,q.ermagerdTree!==1,q.suspenseTree!==1]
+ q.wolfTree=q.lilyTree=q.keanuTree=q.ermagerdTree=q.suspenseTree=1
  q.talent=names.map((name,i)=>{
   const row=q.talent?.[i]||[]
   if(!(legacy[i]&&row.length)&&validBuild(row,lv))return row
@@ -1675,12 +1657,12 @@ function reconcileSkills(q){
  return reset
 }
 function resumeJourney(q,imported=false){
- const changed=[q.wolfTree,q.lilyTree,q.keanuTree,q.ermagerdTree].flatMap((v,i)=>v!==1&&q.talent?.[i]?.length?[names[i]]:[])
+ const changed=[q.wolfTree,q.lilyTree,q.keanuTree,q.ermagerdTree,q.suspenseTree].flatMap((v,i)=>v!==1&&q.talent?.[i]?.length?[names[i]]:[])
  const reset=reconcileSkills(q)
  s=q;sel=q.leader;spawn();roam();save()
  if(reset.length){
   const invalid=reset.filter(name=>!changed.includes(name))
-  const note=changed.map(name=>name+'’s skills have been redesigned. Invest returned SP in '+(name==='Wolf'?'Bastion or Retaliation':name==='Keanu'?'Caado Mastery or Bottomless Appetite':name==='Ermagerd'?'Arcane Destruction or Forbidden Knowledge':'Precision or Frustration')+'. ').join('')
+  const note=changed.map(name=>name+'’s skills have been redesigned. Invest returned SP in '+(name==='Wolf'?'Bastion or Retaliation':name==='Keanu'?'Caado Mastery or Bottomless Appetite':name==='Ermagerd'?'Arcane Destruction or Forbidden Knowledge':name==='Suspense'?'Wild Healer or Beast Guardian':'Precision or Frustration')+'. ').join('')
   say('Skill points refunded',note+(invalid.length?invalid.join(', ')+' received a free reset for an invalid build. ':'')+'You have '+spBudget[level()]+' SP per reset hero. Core moves are permanent.',btn('Review skills','sel='+names.indexOf(reset[0])+';skillsPage()','go'))
  }
  else if(imported)toast('Journey imported')
@@ -1731,7 +1713,7 @@ function drawSkills(scroll=0){
   const open=t<lv&&tierOpen(row,t*2)
   h+='<h3>Level '+(t+1)+(open?'':t>=lv?' · Locked':' · Learn a tier '+t+' skill')+'</h3><div class="stack two">'+[2*t,2*t+1].map(k=>{
    const yes=row.includes(k),cost=priceNode(k)
-   const branch=i===3?'<small style="color:'+(k%2?'#97edcc':'#deb4ff')+'">'+(k%2?'Forbidden Knowledge':'Arcane Destruction')+'</small>':i===2?'<small style="color:'+(k%2?'#ffbf78':'#91d5ff')+'">'+(k%2?'Bottomless Appetite':'Caado Mastery')+'</small>':i===1?'<small style="color:'+(k%2?'#ff957c':'#ffbad8')+'">'+(k%2?'Frustration':'Precision')+'</small>':i===0?'<small style="color:'+(k%2?'#ffba89':'#a4d8ff')+'">'+(k%2?'Retaliation':'Bastion')+'</small>':''
+   const branch=i===4?'<small style="color:'+(k%2?'#ffc889':'#8ef1b9')+'">'+(k%2?'Beast Guardian':'Wild Healer')+'</small>':i===3?'<small style="color:'+(k%2?'#97edcc':'#deb4ff')+'">'+(k%2?'Forbidden Knowledge':'Arcane Destruction')+'</small>':i===2?'<small style="color:'+(k%2?'#ffbf78':'#91d5ff')+'">'+(k%2?'Bottomless Appetite':'Caado Mastery')+'</small>':i===1?'<small style="color:'+(k%2?'#ff957c':'#ffbad8')+'">'+(k%2?'Frustration':'Precision')+'</small>':i===0?'<small style="color:'+(k%2?'#ffba89':'#a4d8ff')+'">'+(k%2?'Retaliation':'Bastion')+'</small>':''
    return btn(branch+(yes?'✓ ':'')+ways[i][k]+' · '+cost+' SP<small>'+explanation(i,k)+'</small>',(yes?'refundSkills':'study')+'('+k+')',yes?'selected':'',!yes&&(!open||spent+cost>bank))
   }).join('')+'</div>'
  }
@@ -1765,6 +1747,12 @@ function buildValues(i,rows,lv){
  try{
   simulated=lv;previewTalents=rows
   const stats={'Max HP':cap(i),'Attack':attribute(i,0),'Magic Attack':attribute(i,3),'Basic damage':attackValue(i),'Damage reduction':bonus(i,'def'),'HP per round':bonus(i,'regen')}
+  if(i===4)Object.assign(stats,{
+   Vitality:attribute(4,1),Agility:attribute(4,2),'Magic Defense':attribute(4,4),
+   'Roar magic reduction %':roarPercent(),'Emergency heal bonus %':talent(4,16)?10:0,
+   'Grip bonus at 15 Harmony %':talent(4,17)?15:0,'Banquet healing %':banquetPercent(),
+   'Sanctuary barrier':sanctuaryBarrier(),'Sanctuary physical reduction %':sanctuaryPhysical()
+  })
   if(i===3)Object.assign(stats,{
    Vitality:attribute(3,1),Agility:attribute(3,2),'Magic Defense':attribute(3,4),Luck:attribute(3,5),
    'Burn per tick':spellDamage(3,tickBase(0)),'Blight per tick':spellDamage(3,tickBase(1)),
@@ -2000,15 +1988,15 @@ function harmonyGuide(){
  '<p>Try Spring Howl → Silverback Roar → Banana Toss → Briar Grip for 3 → 8 → 15 → 20. The numbers on the portraits show your order.</p>'+
  '<p>Awakening uses full bonuses, then clears the meter and chain. It advances normal cooldowns independently. All four core forms are permanent. Healing affects living allies only.</p>'+
  primalNames.map((name,k)=>'<p><b>'+ancientForms[k]+' · '+name+'</b><br>'+[
- '150% Banana Toss healing, 15 barrier and one removable ailment cleared per ally. Food Coma stays.',
+ banquetPercent()+'% Banana Toss healing, 15 barrier and one removable ailment cleared per ally. Food Coma stays.',
  '250% Briar Grip damage. Weaken one foe’s physical strikes by 20% for two enemy phases and recover 20% of HP dealt.',
  'All allies recover 60% of a standard Spring Howl tick now and after each of two enemy phases. Replaces existing regeneration.',
- '20 barrier per ally and 50% magic / 20% physical protection for two enemy phases. The stronger ward applies during overlap.'
+ sanctuaryBarrier()+' barrier per ally and 50% magic / '+sanctuaryPhysical()+'% physical protection for two enemy phases. The stronger ward applies during overlap.'
  ][k]+'</p>').join('')
 }
 function primalPreview(k){
  const a=abilityValues(4,k,true,true)
- return ['Heal all '+a.v+' · cleanse 1 · +15 barrier',a.d+' dmg · weaken 20% ×2 · drain 20%','All +'+a.regen+' now and twice more','+20 barrier · −50% magic / −20% physical ×2'][k]
+ return ['Heal all '+a.v+' · cleanse 1 · +15 barrier',a.d+' dmg · weaken 20% ×2 · drain 20%','All +'+a.regen+' now and twice more','+'+a.partyShield+' barrier · −50% magic / −'+sanctuaryPhysical()+'% physical ×2'][k]
 }
 function primalMenu(){
  return harmonyMeter()+'<div class=line>Spend 20 and one turn. Normal cooldowns advance.</div><div class=actionList>'+
@@ -2027,7 +2015,8 @@ function applyApe(k,ally,values,primal,damage){
  b.hp.forEach((hp,j)=>{
   if(!hp)return
   if(partyShield)shield(j,partyShield)
-  if(v||partyHeal)heal(j,v+partyHeal)
+  const emergency=!primal&&k===0&&talent(4,16)&&hp*10<cap(j)*3
+  if(v||partyHeal)heal(j,(emergency?emergencyHeal(v):v)+partyHeal)
   if(primal&&k===0){
    const list=b.ailments[j],index=list.findIndex(effect=>effect.removable===true)
    if(index>=0)list.splice(index,1)
@@ -2371,7 +2360,7 @@ function paintAtlas(canvas){
 }
 
 let s,mode='home',sel=0,line=0,b=null,fx=null,busy=false,ac,saveOK=true
-const fresh=()=>({...defaults(),wolfTree:1,lilyTree:1,keanuTree:1,ermagerdTree:1,chapter:0,xp:0,sp:[2,2,2,2,2],nodes:[4,4,4,4,4],ally:[0,1,2,3,4],cache:false,won:false})
+const fresh=()=>({...defaults(),wolfTree:1,lilyTree:1,keanuTree:1,ermagerdTree:1,suspenseTree:1,chapter:0,xp:0,sp:[2,2,2,2,2],nodes:[4,4,4,4,4],ally:[0,1,2,3,4],cache:false,won:false})
 s=readSlot(0)||fresh();reconcileSkills(s)
 function save(){if(s.started)writeSlot(0)}
 function music(){if(ac){ac.close();ac=null}else{ac=new AudioContext();tone(523);tone(784,.12)}$('sound').innerText=ac?'Sound on':'Sound off'}
@@ -2382,7 +2371,7 @@ const initialStats=[[21,24,9,10,16,10],[18,10,24,7,10,21],[17,13,16,17,12,15],[7
 function attribute(i,j,id=s.ally[i],rage=currentRage(),rank=shieldRank()){
  const offense=j===0?'attack':j===3?'magicAttack':null
  const growth=offense?3*(level()-1)+offenseBonus(i,offense):level()-1
- const passives=i===0?wolfStats:i===1?lilyStats:i===2?keanuStats:i===3?ermagerdStats:null
+ const passives=i===0?wolfStats:i===1?lilyStats:i===2?keanuStats:i===3?ermagerdStats:suspenseStats
  const bonusStat=passives?skillRows()[i].reduce((sum,k)=>sum+(passives[k]?.[j]||0),0):0
  const value=initialStats[i][j]+(i===0?wolfShields[rank].stats[j]:0)+bonusStat+(spiritsData[id]?.stats[j]||0)+growth
  if(i===4&&j===0)return Math.round(value*(100+harmonyNow())/100)
@@ -2546,7 +2535,7 @@ $('panel').innerHTML=h;$('caption').innerHTML='<span>'+capText+'</span>'
 function cache(){if(s.cache||!s.ally.includes(5))return;s.cache=true;s.gold+=50;save();toast('Recovered the rings · +50 gold')}
 function equip(j){let old=s.ally.indexOf(j);if(old>=0)s.ally[old]=s.ally[sel];s.ally[sel]=j;save();render()}
 function battle(j){startWild([[2],[4],[8]][j],'story')}
-const aoe=()=>b.r%2===0,enemyD=()=>aoe()?Math.round(currentEnemy()[4]*(b.sanctuary?.5:b.ward?.6:1)):Math.round(currentEnemy()[3]*(b.units[b.index].weaken?.8:1)),target=()=>defendingParty()?0:((b.r+1+b.index)%5)
+const aoe=()=>b.r%2===0,enemyD=()=>aoe()?Math.round(currentEnemy()[4]*(b.sanctuary?.5:b.ward?(100-roarPercent())/100:1)):Math.round(currentEnemy()[3]*(b.units[b.index].weaken?.8:1)),target=()=>defendingParty()?0:((b.r+1+b.index)%5)
 const chance=(id=s.ally[1])=>Math.min(100,lilyHit(id)+(id===1?15:0)+(talent(1,8)?5:0))
 function pickAlly(){
  return '<label>Spring Howl · Choose an ally</label><h2>+'+(abilityValues(4,2).regen)+' HP per round</h2><div class=line>Heals after each of '+abilityValues(4,2).rounds+' rounds. Recasting replaces the old heal and duration.</div><div id=choose>'+names.map((n,i)=>btn('<img src="'+faces[i]+'"><span>'+n+'<small>'+(b.hp[i]?b.hp[i]+' / '+cap(i)+' HP':'Fallen')+(b.regen[i]?'<br>✿ '+b.regen[i]+' left':'')+'</small></span>','act(2,'+i+')','',!b.hp[i])).join('')+btn('Cancel','b.picking=false;render()')+'</div>'
@@ -2641,7 +2630,7 @@ function serveLunch(ally,meal){
 }
 
 const attackValue=(i,burning=false,rage=currentRage())=>i===0?wolfTechnique(-1).d:attribute(i,0,s.ally[i],rage)+3+bonus(i,'basic')
-const incoming=j=>Math.max(1,Math.ceil((enemyD()-Math.floor(attribute(j,aoe()?4:1)/3)-bonus(j,'def')-2*s.equipment[j][1])*(!aoe()?(b.bastion?.75:b.sanctuary?.8:1):1)/(b.block[j]?2:1)))
+const incoming=j=>Math.max(1,Math.ceil((enemyD()-Math.floor(attribute(j,aoe()?4:1)/3)-bonus(j,'def')-2*s.equipment[j][1])*(!aoe()?(b.bastion?.75:b.sanctuary?(100-sanctuaryPhysical())/100:1):1)/(b.block[j]?2:1)))
 function partyDamageRange(){
  const hits=b.hp.flatMap((hp,j)=>hp?[incoming(j)]:[])
  if(!hits.length)return '0'
@@ -2735,7 +2724,7 @@ function combat(){
  let note=['Barrier '+b.sh[0]+'/'+barrierCap(0)+' · Taunt draws strikes. Finishers at 20.','Misses build Rage. Each point adds '+ragePercent(1)+'% ATK.','At 20, sleep one turn. Wake with +'+restedPercent()+'% stats for two turns.','Burn and Blight tick before each foe acts. Recast to refresh.','Use different apes to build Harmony. Tap the meter under HP for details.'][i]
  return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+awaken+'<div class=line>'+note+'</div><div class=actionList>'+skills[i].map(([n,d],k)=>{
  const a=abilityValues(i,k)
- const text=i===2?(k===1?'Heal '+a.v+' / '+a.selfHeal:a.d+' dmg')+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit'+(b.rage<20?' · +'+rageGain(k,b.rage)+' Rage on miss':''):i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?' · Taunt':''):a.v?'Heal all '+a.v:a.protection?'Shield all '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−40% magic · '+a.rounds+' rounds'
+ const text=i===2?(k===1?'Heal '+a.v+' / '+a.selfHeal:a.d+' dmg')+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit'+(b.rage<20?' · +'+rageGain(k,b.rage)+' Rage on miss':''):i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?' · Taunt':''):a.v?'Heal all '+a.v+(i===4&&talent(4,16)?' · '+emergencyHeal(a.v)+' below 30%':''):a.protection?'Shield all '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−'+roarPercent()+'% magic · '+a.rounds+' rounds'
  return moveButton(k,'<span>'+moveInfo(i,k)[0]+cooldownBadge(i,k)+'</span><small>'+text+(i===0&&!a.locked?' · '+oathHint(k):i===3&&!a.locked?' · '+arcHint(k):i===4&&!a.locked?' · '+harmonyHint(k):'')+'</small>','act('+k+')',a.locked)
  }).join('')+oathButtons()+'</div><small class=baseNote>Hourglass counts your turns. Hold to inspect.</small>'
  }
@@ -2900,17 +2889,21 @@ function abilityValues(i,k,live=mode==='fight',primal=false){
    if(arcNow()>=15&&t(16))d=Math.round(d*1.1)
   }
   if(i===4){
-   if(k===0){v=27+p+(t(2)?12:0)+(t(0)?4:0);partyShield=t(14)?12:0}
-   if(k===1){d=30+p+(t(6)?18:0)+(t(4)?8:0);selfHeal=t(16)?15:0}
-   if(k===2){rounds=t(18)?5:3;regen=22+p+(t(8)?6:0)+(t(3)?12:0)}
-   if(k===3){rounds=t(10)?4:3;partyShield=t(7)?5:0;partyHeal=t(12)?10:0}
+   if(k===0){v=27+p+(t(2)?6:0);partyShield=t(10)?6:0}
+   if(k===1){
+    d=30+p+(t(3)?12:0)
+    if(!primal&&live&&harmonyNow()>=15&&t(17))d=Math.round(d*1.15)
+    selfHeal=t(11)?10:0
+   }
+   if(k===2){rounds=t(14)?4:3;regen=22+p+(t(6)?5:0)}
+   if(k===3){rounds=3;partyShield=t(7)?6:0}
    const boost=live?(100+1.5*harmonyNow())/100:1
-   v=Math.round(v*boost*(primal?1.5:1))
+   v=Math.round(v*boost*(primal?banquetPercent()/100:1))
    regen=Math.round(regen*boost*(primal?.6:1))
-   selfHeal=Math.round(selfHeal*boost);partyHeal=Math.round(partyHeal*boost)
+   // Jungle Feast restores a fixed 10 HP on normal Grip only.
    if(primal){
     d=Math.round(d*2.5)
-    partyShield=k===0?15:k===3?20:0
+    partyShield=k===0?15:k===3?sanctuaryBarrier():0
     selfHeal=partyHeal=0
     rounds=k===2?3:2
    }
@@ -2947,7 +2940,7 @@ if(missed){
  msg='Miss'
 }
 if(i===4&&k===2)msg=primal?'Party regen':'Regen ×'+rounds
-if(i===4&&k===3)msg=primal?'Sanctuary':'Magic −40%'
+if(i===4&&k===3)msg=primal?'Sanctuary':'Magic −'+roarPercent()+'%'
 if(v)msg=i===2?'Sharing rice':'Heal +'+v
 const crit=!primal&&d>0&&rollPercent(moveCrit(i,k))
 if(crit)d=criticalDamage(i,d)
@@ -3459,7 +3452,7 @@ const encounters=[
 function fieldPreview(j){layoutIndex=j;fx=null;go('field')}
 function preview(k){
  choice=k;let i=Math.min(5,demo),d=[[26,0,50],[84,16,115],[38,0,67],[18,34,34],[0,30,0,0],[50,30]][i][k]
- fx={i,k,a:0,t:performance.now(),msg:i===4&&k===2?'Regen ×3':i===2&&k===1?'Field Lunch':d?'−'+d:i===0?'Shield':k===3?'Magic −40%':'Heal',d}
+ fx={i,k,a:0,t:performance.now(),msg:i===4&&k===2?'Regen ×'+abilityValues(4,2,false).rounds:i===2&&k===1?'Field Lunch':d?'−'+d:i===0?'Shield':k===3?'Magic −'+roarPercent()+'%':'Heal',d}
  if(!i)wolfAudio(k);else castAudio(i,k);tone(i===5?82:[147,370,440,220,523][i]);tone(i===5?65:d?110:784,duration(i,k)*contact(i,k)/1000);go('studio')
 }
 // Each battle cell has a fixed foot anchor at (120,150). Crop once at startup.
@@ -3546,7 +3539,7 @@ const moveCards=[
  [['Rose Jeté','Physical',84,'Leap into a spinning strike.'],['Ribbon Waltz','Physical',16,'A light strike that builds the most Rage on a miss.'],['Silk Pirouette','Physical',115,'Spin through the target.']],
  [['Ruby Flash','Hybrid',38,'Channel magic through a sword strike.'],['Field Lunch','Healing',28,'Eat rice with one living ally, or alone if nobody else is standing. Full HP is allowed.'],['Caado Flare','Magic',67,'Unleash a concentrated burst of magic.']],
  [['Cinder Ink','Magic',18,'Ignite the target. Burn prevents Vesper’s rewind.'],['Dark Star','Magic',34,'Deal extra damage to a burning target without consuming Burn.'],['Slow Eclipse','Magic',34,'Inflict Blight. It stacks with Burn.']],
- [['Banana Toss','Healing',27,'Take chimp form and restore HP to all living allies.'],['Briar Grip','Physical',30,'Take orangutan form and crush one foe.'],['Spring Howl','Healing',22,'Take white-handed gibbon form and restore HP after each enemy phase. Recasting refreshes the duration.'],['Silverback Roar','Utility',40,'Take silverback form to reduce incoming party magic damage by 40%.']]
+ [['Banana Toss','Healing',27,'Take chimp form and restore HP to all living allies.'],['Briar Grip','Physical',30,'Take orangutan form and crush one foe.'],['Spring Howl','Healing',22,'Take white-handed gibbon form and restore HP after each enemy phase. Recasting refreshes the duration.'],['Silverback Roar','Utility',40,'Take silverback form to reduce incoming party magic damage for three rounds.']]
 ]
 const moveInfo=(i,k)=>i===0&&k>=3?[k===5?'Shield Reprisal':oathNames[k-1],k===3?'Protection':'Physical']:k===-1&&i===0?['Shield Bash','Physical',24,'Drive the reinforced edge of the shield into one enemy.']:k===-1?['Attack','Physical',initialStats[i][0]+3,'Make a basic physical attack.']:k===-2?['Defend','Protection',50,'Halve incoming damage for the rest of this round.']:moveCards[i][k]
 // Nine pixels per row. Each silhouette has a bright upper edge.
@@ -3588,7 +3581,7 @@ function moveDetails(i,k,combatInspect=false){
   if(turns&&i===1)notes.push('A miss shortens this dance’s cooldown by one turn. You can use it again next turn.')
  }
  if(k===-2)add('Reduction','50%')
- else if(i===4&&k===3)add('Magic reduction','40%')
+ else if(i===4&&k===3)add('Magic reduction',roarPercent()+'%')
  else {
   add('Scaling',i===0?(k===1?'30% ATK + 70% VIT':k===2?'60% ATK + 40% VIT':'70% ATK + 30% VIT'):type==='Hybrid'?'Attack + Magic Attack':type==='Magic'||type==='Healing'?'Magic Attack':'Attack')
   const label=a.d?'damage':a.protection?'shield':a.regen?'HP / round':i===2?'ally HP':'healing'
@@ -3659,6 +3652,8 @@ function moveDetails(i,k,combatInspect=false){
   notes.push('Burn and Blight tick before the foe acts. Recasting refreshes the effect.'+(a.burn?' This target is burning.':''))
  }
  if(i===4){
+  if(k===0&&t(16))add('Below 30% HP',emergencyHeal(a.v)+' HP per injured ally')
+  if(k===1&&t(17))add('Apex Predator',live&&harmonyNow()>=15?'+15% included':'Requires 15 Harmony')
   add('Harmony',live?harmonyHint(k):'+'+harmonyStep(k).gain+' base')
   if(k>=0)notes.push(apeNames[k]+' · At 20, choose '+primalNames[k]+' from Primal Awakening.')
   if(live){add('Sanctuary',b.sanctuary+' rounds');add('Ward left',b.ward+' rounds');const active=b.regen.map((n,j)=>n?names[j]+' '+n:'').filter(Boolean);if(active.length)add('Howl left',active.join(' · '))}
@@ -3791,8 +3786,8 @@ function mechanicGuide(i){
  '<p>Damage per round × rounds. Together they deal '+spellDamage(3,tickBase(0)+tickBase(1))+' per tick. Dark Star deals '+b1.d+' damage '+(b1.burn?'against this burning target.':'before the Burn bonus.')+'</p>'+
  (live?'<p>'+currentEnemy()[0]+' · Burn '+b.dot[0]+' / Blight '+b.dot[1]+' rounds remaining.</p>':'')
  return harmonyGuide()+'<p>Each form lasts one action. Regeneration and magical protection persist. Healing cannot revive fallen allies. Recasting refreshes the duration.</p>'+
- table(['Form','Ability','Current effect'],[['Chimpanzee',title(0),'Heal all · '+a.v+' HP'],['Orangutan',title(1),b1.d+' physical damage'],['Gibbon',title(2),c.regen+' HP × '+c.rounds+' rounds'],['Silverback',title(3),'−40% magic damage · '+d.rounds+' rounds']])+
- '<p>Spring Howl heals one ally after each enemy phase.'+(live?' Ward remaining · '+b.ward+' rounds. '+b.regen.map((n,j)=>n?names[j]+' × '+n:'').filter(Boolean).join(' · '):'')+'</p>'
+ table(['Form','Ability','Current effect'],[['Chimpanzee',title(0),'Heal all · '+a.v+' HP'],['Orangutan',title(1),b1.d+' physical damage'],['Gibbon',title(2),c.regen+' HP × '+c.rounds+' rounds'],['Silverback',title(3),'−'+roarPercent()+'% magic damage · '+d.rounds+' rounds']])+
+ [7,10,11,16,17].filter(k=>talent(4,k)).map(k=>'<p>'+ways[4][k]+' · '+suspenseEffects[k]+'</p>').join('')+'<p>Spring Howl heals one ally after each enemy phase.'+(live?' Ward remaining · '+b.ward+' rounds. '+b.regen.map((n,j)=>n?names[j]+' × '+n:'').filter(Boolean).join(' · '):'')+'</p>'
 }
 
 const statusUI=(()=>{

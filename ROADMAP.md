@@ -26,8 +26,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4B.2 | Implemented | Lily · Precision and Frustration. Preserve 50% base accuracy, miss-only Rage and the 20-point cap. Return Lily’s prior SP once per legacy build. |
 | 4B.3 | Implemented | Keanu · Caado Mastery and Bottomless Appetite. 20 passives, one-time Keanu refund, targeted meals and intentional sleep. |
 | 4B.4 | Implemented | Ermagerd · Arcane Destruction and Forbidden Knowledge. One-time refund for old builds. |
-| 4B.5 | Review | Suspense · Review Natural Harmony and shapeshifting. |
-| 4C | Planned | Improve branch navigation, stat previews and prerequisite explanations. |
+| 4B.5 | Implemented | Suspense · Wild Healer and Beast Guardian. One-time SP refund for previous Suspense builds. |
+| 4C | Review | Improve branch navigation, stat previews and prerequisite explanations. |
 | 4D | Planned | Integrate passive effects with each hero’s combat mechanic. |
 | 4E | Planned | Balance builds at levels 1, 3, 5, 7 and 10. |
 | 4F | Planned | Check saves, imports, free refunds, supports, gear, cooldowns, Battle Lab and mobile layouts. |
@@ -279,9 +279,20 @@ The Healorilla uses Briar Crook and Canopy Mantle. Una favors healing, Nell favo
 
 Awakening is optional at full Harmony. Sample power before spending. It takes one turn, advances existing cooldowns independently and cannot crit. Spring Howl is permanent. Howl of Renewal requires only full Harmony. Regeneration stores power at casting. Renewal heals immediately and after two enemy phases. Recasting replaces the previous effect. Judgment drains actual HP removed. Sanctuary supersedes Roar on magic and the stronger physical ward applies with Bastion. Guard and weakening the source remain independent. Banquet removes one explicitly removable ailment per living ally. Current enemies do not yet inflict such ailments. Never clear Food Coma or other class mechanics.
 
+#### Phase 4B.5 — Wild Healer and Beast Guardian
+
+The 20 passives share a 24 SP budget at level 10. Test specialist and mixed paths. Keep all eight forms accessible. Emergency Care checks each living ally before normal Banana Toss, strictly below 30% HP. Apex Predator checks Harmony before normal Briar Grip. Jungle Feast heals a flat 10 HP. Primal forms use the underlying stat and flat move upgrades once, with their own barrier, healing and damage rules.
+
+Nature’s Bounty raises Miracle Banquet from 150% to 175%. King of the Jungle raises Sanctuary to 30 barrier and 25% physical protection. Magic protection stays at 50%. Territorial Roar raises the standard ward to 45% for three rounds. Use the strongest ward during overlap. Spring Howl lasts up to four rounds and never stacks.
+
 #### Future talents and ape forms
 
-Future talents include Animal Whisperer (+1 on change), Deep Roots (+4 starting Harmony), Nature's Memory (preserve chain on one repeat per battle), Primal Strength (more Attack), Evergreen (more healing) and Circle of Life (retain 5 after awakening).
+- Explore Feral Fighter as a third branch, Ancient Ape Forms and Animal Companions. Keep transformations exclusive to apes.
+- Test Seasonal Fruits, Harmony Combinations and Ancestral Memory as exploration and mastery rewards.
+- Evaluate Extended Primal Awakening separately from the current single action. Compare Forest Sanctuary with Winds of Freedom for the personal quest.
+- Explore support affinity with Una, Nell and Oro, and weapon mastery for crooks and nature-themed weapons.
+
+Future talents include Animal Whisperer (+1 on change), Deep Roots (+4 starting Harmony), Nature's Memory (preserve chain on one repeat per battle), Evergreen (more healing) and Circle of Life (retain 5 after awakening).
 
 Only apes are playable transformations for Suspense. A companion may appear during an animation and earns no additional Harmony or chain slot. Keep four distinct forms as the chain cap. Explore these pairings in the skill tree.
 
