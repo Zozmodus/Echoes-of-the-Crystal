@@ -44,7 +44,9 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4C.7B | Implemented | Compare both specializations, mixed builds and an unspent baseline across five heroes and five checkpoint levels. |
 | 4C.7C | Device validation | Run [the browser checks](tests/mobile.html) and test touch, installed launch and resume on Android and iOS. |
 | 4C.7D | Implemented | Run the [dependency-free test suite](tests/README.md) before deployments. It stays outside the player download. |
-| 4D | Review | Compare actual combat events with descriptions and previews. Check Wolf’s barriers and counters, Lily’s hit and miss effects, Keanu’s meals and waking, Ermagerd’s ticks and releases, and Suspense’s chains and forms. Check interactions with supports, equipment and cooldowns. Defer numerical tuning to 4E. |
+| 4D.1 | Implemented | Wolf · Check all 20 passives, active and passive barriers, Resolve, counters, cooldowns and finishers against combat. See [Wolf checks](tests/wolf.js). |
+| 4D.2 | Review | Lily · Compare attack and dance accuracy, misses, Rage, critical charges, healing, barriers and cooldowns with the previews. |
+| 4D.3–5 | Planned | Check Keanu’s meals and waking, Ermagerd’s ticks and releases, and Suspense’s chains and forms. Include equipment and supports. |
 | 4E | Planned | Balance builds at levels 1, 3, 5, 7 and 10. |
 | 4F | Planned | Check saves, imports, free refunds, supports, gear, cooldowns, Battle Lab and mobile layouts. |
 | 4 overall | In progress | Review all 100 passive nodes for cost, accuracy, prerequisites, scaling, redundancy and tooltip accuracy. Test a specialist, hybrid and defensive path for each hero. |
@@ -250,6 +252,10 @@ Wolf’s Resolve and Ermagerd’s Arcane Instability are in the game. Suspense�
 
 ### Wolf · Resolve · implemented
 
+4D.1 verified the two paths, mixed allocations and unspent points against real actions. The combat forecast shows HP at risk after current barriers. Open Resolve to see the most recent strike, including absorption and any counter. Party totals exclude fallen heroes. Protector’s Instinct counts HP actually recovered toward its phase limit.
+
+For 4E, compare holding 20 with Iron Oath against Judgment in single-target fights and enemy groups. Holding keeps the boosted counter against one attacker per phase. Judgment hits each enemy and consumes Wolf’s barrier. Track unused Last Bastion protection after Night Wall, especially when allies approach 65. Check how often the taunt matters when the next phase is party magic. No balance changes in 4D.1.
+
 The BLACK Paladin protects allies to earn Resolve. His shield and Bastion Plate let him stay in front. Prefer Nell for durability, Oro for offensive pressure or Una for sustained recovery.
 
 | Source | Resolve |
@@ -264,7 +270,7 @@ The BLACK Paladin protects allies to earn Resolve. His shield and Bastion Plate 
 
 Award action points once on use. Count absorption once per recipient per enemy action, regardless of hit count. Cap all incoming gains together at 6 per enemy phase. Require actual absorption. Compare damage after mitigation to HP immediately before the hit to detect a save.
 
-**Level scaling.** Replace the fixed 65 cap for Wolf with 65 + 5 × (level − 1). Keep allies at 65 initially. Keep the existing level growth of +3 Attack and +1 Vitality per level in active barriers. Night Wall starts at 24 and Gate Crash at 28 with Oathkeeper and Nell. Add 30% of Attack above 21 and 70% of Vitality above 30, rounding the combined adjustment as today. Include gear, supports and talents once. Apply +2.5% per Resolve to active barriers using the meter before the action, round to nearest, then limit by remaining capacity. Include Iron Oath's unlocked self-barrier. Keep starting, passive, item and other heroes' barriers at their listed amounts. Preview effective gain and cap in combat, gear comparisons and status.
+**Level scaling.** Replace the fixed 65 cap for Wolf with 65 + 5 × (level − 1). Keep allies at 65 initially. Keep the existing level growth of +3 Attack and +1 Vitality per level in active barriers. Night Wall starts at 24 and Gate Crash at 28 with Oathkeeper and Nell. Add 30% of Attack above 21 and 70% of Vitality above 30, rounding the combined adjustment as today. Include gear, supports and talents once. Apply +2.5% per Resolve to active barriers using the meter before the action, round to nearest, then limit by remaining capacity. High Guard adds a flat 5 barrier on Shield Bash. Iron Oath taunts without granting barrier. Keep starting, passive, item and other heroes' barriers at their listed amounts. Preview effective gain and cap in combat, gear comparisons and status.
 
 **Shield Reprisal.** Once per enemy phase, Wolf automatically counters the first eligible enemy that damages his HP or barrier while he survives at 10+ Resolve. Check after awarding that action's Resolve. No stance requirement. Taunt still redirects eligible hits and Defend still mitigates damage. Include physical and magical attacks, single and multiple targets, full barrier absorption and future enemy damage ticks with a living source. Finish the incoming action before retaliating. Count a multi-hit sequence once. Only strike the attacker. Skip misses, zero damage, lethal hits, recoil, environmental damage and defeated sources. No turn cost, Resolve change from the counter itself, miss, critical hit, on-hit triggers or reaction chains. Resolve attacker defeat before continuing the queue or awarding victory.
 

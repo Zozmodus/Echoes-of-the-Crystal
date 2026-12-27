@@ -15,3 +15,7 @@ Serve the repository over HTTP or use GitHub Pages. Open [mobile.html](mobile.ht
 Before sign-off on devices, test Android and iOS with a disposable journey. Check scrolling, large text, rotation with an open inspection, fullscreen, resume after backgrounding, and a disconnected launch after the update. Record device, browser, timing results and any issues. Do not clear storage on a device with real saves.
 
 These files stay outside the game and its offline manifest. Run them after changes to progression, menu layout, saves or caching.
+
+## Wolf combat integration
+
+The runner also executes wolf.js in an isolated game with accelerated timers and deterministic rolls. It exercises the live action and enemy turn handlers across four shields and six supports, including counter thresholds, shielding, healing, taunts, group attacks, KO and both finishers. The checks use simulated combat and do not assess animation timing or physical touch behavior.

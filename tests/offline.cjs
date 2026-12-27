@@ -1,9 +1,9 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=name=>fs.readFileSync(__dirname+'/../'+name,'utf8')
-const html=read('time-bandit.html'),src=read('regression-worker.js')
+const html=read('time-bandit.html'),src=read('resolve-worker.js')
 const scope='https://example.test/game/',prefix='echoes-'+scope+'-'
 const files=JSON.parse(src.match(/const files=(.+)/)[1])
-const old=prefix+'branch-4c6-2',partial=prefix+'branch-4c6-1'
+const old=prefix+'trees-4c7-1',partial=prefix+'branch-4c6-1'
 const db=new Map()
 let writes=0,fetches=0,limit=Infinity,stale=false
 const caches={
@@ -58,7 +58,7 @@ async function run(){
   worker.fetch({request:new Request(scope+path,{headers}),respondWith:p=>reply=p})
   return reply
  }
- for(const f of [...files,'','time-bandit.html','regression.html','specializations.html']){
+ for(const f of [...files,'','time-bandit.html','resolve.html','regression.html','specializations.html']){
   const response=await cached(f)
   assert.equal(await response.text(),!f||!files.includes(f)||f==='index.html'?html:f)
  }
