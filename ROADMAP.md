@@ -35,8 +35,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4C.5B | Implemented | Show full current skills, hint at the next tier and conceal distant skills and undiscovered capstones. Keep respecs free. |
 | 4C.5C | Implemented | Preserve the complete character guides, permanent abilities, free respecs and 0/10/20 forecasts. Hide future moves and forms until unlocked. Restrict animation and formation viewers to the Battle Lab. |
 | 4C.5D | Implemented | Keep 0/10/20 accessible. Compare combat against forecasts across thresholds. Show capped barriers, cooldowns, Defend outcomes, wake HP, first ticks after casting and drain limits. |
-| 4C.5E | Review | Check save compatibility, old journeys, SP, inventory, passive discovery, practice isolation and imports. |
-| 4C.6 | Planned | Finish 100 distinct pixel icons, touch targets, reduced motion and phone layout checks in both orientations. |
+| 4C.5E | Implemented | Save format 1, legacy migration, per-hero repair, recovery save, import review, storage warnings and practice guards. |
+| 4C.6 | Review | Finish 100 distinct pixel icons, touch targets, reduced motion and phone layout checks in both orientations. |
 | 4C.7 | Planned | Regression test all five trees and measure menu responsiveness on phones. |
 | 4D | Planned | Integrate passive effects with each hero’s combat mechanic. |
 | 4E | Planned | Balance builds at levels 1, 3, 5, 7 and 10. |
@@ -46,6 +46,12 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6 | Planned | Add five optional personal quests and their signature techniques, journal entries and character scenes. |
 | 7 | Planned | Design one Level 10 chapter mastery ability for each hero. Reward mastery of the character mechanic without replacing existing finishers. |
 | 8 | Planned | Balance XP pacing, loot, enemy groups and bosses using both quest-free and completionist parties. Test mobile menu size, healing gaps, burst damage and endgame difficulty. |
+
+### Journey protection and future saves
+
+Keep AST1 codes readable across save upgrades. Validate imports before showing a preview. Keep manual slots independent. Preserve the previous readable autosave before replacement or migration. Review the recovery copy from Load game. Practice must never write to story or recovery storage. Recheck storage failure, legacy refunds, map arrivals and recovery on installed phones.
+
+Future options include cloud sync, downloadable backups, party portraits and location thumbnails for slots, playtime, multiple profiles, chapter selection and New Game Plus.
 
 ### Developer tools and discovery
 
