@@ -30,8 +30,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4C.1 | Implemented | Mobile skill layout, branch filters, tier markers, inspect before spending, per-hero scroll positions and pending changes. |
 | 4C.2 | Implemented | Explain every unmet requirement, highlight either qualifying skill, jump to missing tiers and preview the minimum SP needed. |
 | 4C.3 | Implemented | Show immediate stat and ability changes with 0, 10 and 20 resource comparisons for all five heroes. |
-| 4C.4 | Review | Add undo, redo, branch resets and unsaved change warnings. Explain dependent refunds before applying. |
-| 4C.5 | Planned | Practice presets, three custom slots per hero, copy from story, level 1–10 budget controls and build comparisons. Keep story saves isolated. |
+| 4C.4 | Implemented | Add undo, redo, branch resets and unsaved change warnings. Explain dependent refunds before applying. |
+| 4C.5 | Review | Practice presets, three custom slots per hero, copy from story, level 1–10 budget controls and build comparisons. Keep story saves isolated. |
 | 4C.6 | Planned | Finish 100 distinct pixel icons, touch targets, reduced motion and phone layout checks in both orientations. |
 | 4C.7 | Planned | Regression test all five trees and measure menu responsiveness on phones. |
 | 4D | Planned | Integrate passive effects with each hero’s combat mechanic. |
@@ -50,6 +50,10 @@ Keep the Chapter I budget and flexible prerequisites. One selection in either br
 4C.2 shows level, missing tiers, both qualifying skills, first missing tier, remaining path costs and projected refunds. The Chapter I cap is 24 SP. Both capstones together need at least 26 SP. Preview the swap, confirm it as pending, then apply or cancel. Lower tiers remain intact.
 
 4C.3 previews compare Wolf’s barrier and counters, Lily’s accuracy and Rage, Keanu’s Hunger and Well Rested, Ermagerd’s ticks and releases, and Suspense’s healing, wards and awakenings. Expand all values to see unchanged abilities. Locked skills show their isolated effect. Refunds include dependent skills. At full Hunger show recovery, and at full Instability show releases.
+
+4C.4 keeps 50 undoable actions across the party per editing session. Branch and character resets are free. Each refund shows affected dependencies, SP and combat changes. Revert restores the selected hero’s last applied build. Applying or discarding closes history. Story and Battle Lab remain separate.
+
+Future build tools under consideration include restoring applied builds from history, marking favorites, importing and exporting build codes, suggesting skills by role and identifying gaps or synergies across the party.
 
 For 4C.5, offer three editable examples per hero. Use Immovable Fortress, Avenging Knight and Balanced Paladin for Wolf. Use Precision Dancer, Furious Performer and Elegant Assassin for Lily. Use Spellblade, Sleeping Giant and Traveling Chef for Keanu. Use Archmage, Affliction Scholar and Battle Wizard for Ermagerd. Use Wild Healer, Beast Guardian and Feral Fighter for Suspense.
 

@@ -181,7 +181,11 @@ html.explore #c{width:100%;height:100%;margin:0;touch-action:none;image-renderin
 #worldUI .branchNav,#worldUI .skillActions{display:grid;gap:5px;grid-template-columns:.68fr 1.2fr 1.2fr}
 #worldUI .branchNav button{color:var(--ink,#fbe6b3);background:#09172d;border:1px solid #385574}
 #worldUI .branchNav button[aria-pressed=true]{background:#28405a;border-color:currentColor;box-shadow:inset 0 -3px currentColor}
-#worldUI .skillActions{grid-template-columns:1fr 1fr 1.17fr 1.17fr;border-top:1px solid #54718b;padding-top:6px}
+#worldUI .skillActions{grid-template-columns:repeat(4,minmax(0,1fr)) 1.25fr 1.35fr;border-top:1px solid #54718b;padding-top:6px}
+#worldUI .buildSummary{font-size:13px;line-height:1.5;text-align:center;background:#0c1b30;border:1px solid #405974;color:#c6dbef;padding:6px;border-radius:9px;margin:4px 0}
+#worldUI .buildSummary b{color:#ffde9b}
+#worldUI .skillBoard .skillActions button{padding:4px 1px;font-size:13px;min-width:0;min-height:42px}
+@container (width < 400px){#worldUI .skillBoard .skillActions{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #worldUI .skillList{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 3px 10px}
 #worldUI .skillList>small{text-align:center;font-size:12px;margin:5px 0}
 #worldUI .skillTier{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:0 0 3px}
@@ -564,7 +568,7 @@ function offlineNote(msg){
 async function prepareGame(){
  if(!('serviceWorker' in navigator))return offlineNote('Online play only in this browser.')
  try{
-  const reg=await navigator.serviceWorker.register('./motion-worker.js?release=forecast-1',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./motion-worker.js?release=editor-1',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1765,18 +1769,78 @@ function skillsPage(labMode=false){
  if(buildEdit&&panel==='Skill trees'&&!labMode){pickSkills(sel);return}
  const lv=labMode?10:journeyLevel(s)
  const rows=labMode?(labPlan||s.talent):s.talent
- buildEdit={labMode,lv,rows:rows.map(row=>row.slice()),hero:sel,scroll:0,original:rows.map(r=>r.slice()),filters:names.map(()=>0),positions:names.map(()=>[0,0,0])}
+ buildEdit={undo:[],redo:[],labMode,lv,rows:rows.map(row=>row.slice()),hero:sel,scroll:0,original:rows.map(r=>r.slice()),filters:names.map(()=>0),positions:names.map(()=>[0,0,0])}
  drawSkills()
 }
 function editingSkills(){
- return !!buildEdit&&mode==='world'&&!pendingFight&&['Skill trees','Practice builds','Skill details','Refund skills','Preview changes'].includes(panel)
+ return !!buildEdit&&mode==='world'&&!pendingFight&&['Skill trees','Practice builds','Skill details','Refund skills','Preview changes','Reset options','Unsaved changes'].includes(panel)
+}
+function changedRow(a,b){return a.length!==b.length||a.some(n=>!b.includes(n))}
+function buildDirty(d){return d.rows.some((r,i)=>changedRow(r,d.original[i]))}
+function buildSummary(d,i){
+ const r=d.rows[i],before=d.original[i],bank=spBudget[d.lv],used=spentSP(r)
+ return '<div class=buildSummary><b>'+names[i]+' · '+r.length+'/20 skills · '+used+'/'+bank+' SP spent · '+(bank-used)+' free</b><br>'+
+ skillPaths[i].map(([name],j)=>name+' '+r.filter(k=>k%2===j).length).join(' · ')+'<br>Pending · '+r.filter(k=>!before.includes(k)).length+' purchases · '+before.filter(k=>!r.includes(k)).length+' refunds</div>'
+}
+function editRow(next,label){
+ const d=buildEdit,i=d.hero,prev=d.rows[i]
+ if(!validBuild(next,d.lv)||!changedRow(next,prev))return
+ if(panel==='Skill trees'||panel==='Practice builds')rememberTree()
+ d.undo.push({i,prev:prev.slice(),next:next.slice(),label})
+ if(d.undo.length>50)d.undo.shift()
+ d.redo=[]
+ d.rows[i]=next.slice()
+ drawSkills(d.scroll)
+}
+function stepBuild(redo=false){
+ if(!editingSkills()||!['Skill trees','Practice builds'].includes(panel))return
+ const d=buildEdit,src=redo?d.redo:d.undo,dst=redo?d.undo:d.redo
+ if(!src.length)return
+ rememberTree()
+ const a=src.pop()
+ dst.push(a);d.hero=a.i;d.rows[a.i]=(redo?a.next:a.prev).slice()
+ drawSkills(d.positions[a.i][d.filters[a.i]])
+ toast((redo?'Redid ':'Undid ')+names[a.i]+' · '+a.label)
 }
 function endSkills(){
  if(!editingSkills())return
+ const d=buildEdit
+ if(!buildDirty(d))return closeBuild()
+ if(['Skill trees','Practice builds'].includes(panel))rememberTree()
+ const body=names.map((_,i)=>changedRow(d.rows[i],d.original[i])?buildSummary(d,i):'').join('')
+ sheet('Unsaved changes','<p>Keep these changes before leaving?</p>'+body+
+ btn('Continue editing','drawSkills(buildEdit.scroll)','wide go')+
+ btn(d.labMode?'Use in lab':'Apply changes','applySkills()','wide')+
+ btn('Discard changes','discardBuild()','wide'),'drawSkills(buildEdit.scroll)','center')
+}
+function discardBuild(){if(editingSkills()&&panel==='Unsaved changes')closeBuild()}
+function closeBuild(){
  const labMode=buildEdit.labMode
  buildEdit=null
  if(labMode)lab();else openMenu()
 }
+function resetMenu(){
+ if(!editingSkills())return
+ const d=buildEdit,i=d.hero,r=d.rows[i]
+ rememberTree()
+ let h=buildSummary(d,i)+'<p>Free resets affect only '+names[i]+'. Permanent abilities stay unlocked.</p>'
+ h+=skillPaths[i].map(([name],j)=>btn('Reset '+name,'refundSkills('+(-2-j)+')','wide',!r.some(n=>n%2===j))).join('')
+ h+=btn('Reset character','refundSkills(-1)','wide',!r.length)+btn('Revert pending changes for '+names[i],'refundSkills(-4)','wide',!changedRow(r,d.original[i]))
+ sheet('Reset options',h,'drawSkills(buildEdit.scroll)','center')
+}
+window.addEventListener('beforeunload',event=>{
+ if(buildEdit&&buildDirty(buildEdit)){
+  event.preventDefault()
+  event.returnValue=true
+ }
+})
+window.addEventListener('keydown',event=>{
+ if(!(event.ctrlKey||event.metaKey)||!editingSkills()||statusUI.active()||!['Skill trees','Practice builds'].includes(panel))return
+ const key=event.key.toLowerCase()
+ if(key!=='z'&&key!=='y')return
+ event.preventDefault()
+ stepBuild(key==='y'||event.shiftKey)
+})
 const skillPaths=[
  [['Bastion','#a4d8ff'],['Retaliation','#ffba89']],
  [['Precision','#ffbad8'],['Frustration','#ff957c']],
@@ -1913,10 +1977,10 @@ function forecastValues(i,rows,lv,r){
  }finally{mode=saved.mode;b=saved.b;simulated=saved.simulated;previewTalents=saved.previewTalents}
 }
 function forecastHTML(k,r=0){
- const {hero:i,rows,lv}=buildEdit,after=rows.slice(),a=skillState(k)
- after[i]=a.yes?afterRefund(rows[i],k):[...rows[i],k]
+ const {hero:i,rows,lv}=buildEdit,after=rows.slice(),a=k===-1?null:skillState(k)
+ after[i]=!a?buildEdit.refund.keep:a.yes?afterRefund(rows[i],k):[...rows[i],k]
  const from=forecastValues(i,rows,lv,r),to=forecastValues(i,after,lv,r)
- const note=a.yes?'After refund including dependent skills':a.reason?'Hypothetical · this skill alone at current level':'After learning'
+ const note=!a?'After changes':a.yes?'After refund including dependent skills':a.reason?'Hypothetical · this skill alone at current level':'After learning'
  let h='<strong>'+meterTitles[i]+' · '+r+'/20</strong><div class=meters>'+[0,10,20].map(n=>'<button aria-pressed="'+(r===n)+'" onclick="changeForecast('+k+','+n+')">'+n+'/20</button>').join('')+'</div><small>Current → '+note+'</small>'
  if(i===2&&r===20)h+='<p>Skip the next turn. Wake at 0 Hunger with Well Rested.</p>'
  if(i===3&&r===20)h+='<p>Release required. Normal spells are unavailable.</p>'
@@ -1940,7 +2004,7 @@ function forecastHTML(k,r=0){
  return h+'<div aria-live="polite">'+(changes||'<small>No numeric change in this state. Check the skill conditions above.</small>')+'</div><details><summary>Show all values and abilities</summary>'+all+'</details>'
 }
 function changeForecast(k,r){
- if(panel!=='Skill details'||!editingSkills()||![0,10,20].includes(r))return
+ if(panel!==(k===-1?'Refund skills':'Skill details')||!editingSkills()||![0,10,20].includes(r))return
  const box=ui().querySelector('.forecast')
  if(box){buildEdit.meter=r;box.innerHTML=forecastHTML(k,r)}
 }
@@ -1992,7 +2056,7 @@ function previewSwap(k,confirm=false){
  if(confirm){
   if(d.swap!==i*20+k)return
   delete d.swap
-  d.rows=next;drawSkills(d.scroll);return
+  editRow(next[i],'Swap capstone');return
  }
  d.swap=i*20+k
  const before=buildValues(i,d.rows,d.lv),after=buildValues(i,next,d.lv)
@@ -2005,13 +2069,14 @@ function previewSwap(k,confirm=false){
  panel='Skill details'
 }
 function drawSkills(scroll=0){
+ delete buildEdit.refund;delete buildEdit.swap
  const d=buildEdit,{lv,rows,hero:i,labMode}=d,row=rows[i],spent=spentSP(row),bank=spBudget[lv],filter=d.filters[i]
  const paths=skillPaths[i]
  const changes=rows.reduce((n,r,j)=>n+ways[j].filter((_,k)=>r.includes(k)!==d.original[j].includes(k)).length,0)
  const nav='<div class=strip role=group aria-label="Party">'+names.map((name,j)=>'<button aria-pressed="'+(i===j)+'" class="'+(i===j?'selected':'')+'" onclick="pickSkills('+j+')"><img alt="" src="'+faces[j]+'">'+name+'</button>').join('')+'</div>'
  let h=nav+'<div class=skillBar><div><strong>'+names[i]+'</strong> · Lv '+lv+'<small>'+jobs[i]+' · '+(labMode?'Practice':'Story')+'</small></div><b aria-live="polite">'+(bank-spent)+' / '+bank+' SP free<small>'+row.length+'/20 learned · '+changes+' pending overall</small></b></div>'
  h+='<div class=branchNav role=group aria-label="Filter skills">'+[['All skills','#ffe5a6'],...paths].map(([title,color],j)=>'<button style="--ink:'+color+'" aria-pressed="'+(filter===j)+'" onclick="filterSkills('+j+')">'+title+'</button>').join('')+'</div>'
- h+='<div class=skillList tabindex="0" aria-label="Skill tiers"><small>Tap to inspect · Either branch opens the next tier</small>'
+ h+='<div class=skillList tabindex="0" aria-label="Skill tiers">'+buildSummary(d,i)+'<small>Tap to inspect · Either branch opens the next tier</small>'
  for(let t=0;t<10;t++){
   const open=t<lv&&tierOpen(row,t*2)
   h+='<div class="skillTier'+(filter?' single':'')+(open?' open':'')+'"><h3>'+(t===9?'LEVEL 10 · CAPSTONES':'LEVEL '+(t+1))+'</h3>'
@@ -2025,7 +2090,7 @@ function drawSkills(scroll=0){
  }
  h+='<small>'+(labMode?'Practice only. Story saves stay unchanged.':lv<10?(thresholds[lv]-s.xp)+' XP to +'+(spBudget[lv+1]-bank)+' SP':'Maximum level')+'</small>'+
  (!labMode?btn('View abilities','openStatus('+i+');statusUI.book()','wide'):'')+'<details><summary>Permanent combat abilities</summary><p>'+skills[i].map((_,k)=>moveInfo(i,k)[0]).join(' · ')+'</p></details></div>'
- h+='<div class=skillActions>'+btn('Cancel','endSkills()')+btn('Reset','refundSkills(-1)','',!row.length)+btn('Preview','previewSkills()')+btn(labMode?'Use in lab':'Apply','applySkills()','go')+'</div>'
+ h+='<div class=skillActions>'+btn('Exit','endSkills()')+btn('Undo','stepBuild()','',!d.undo.length)+btn('Redo','stepBuild(true)','',!d.redo.length)+btn('Reset','resetMenu()','',!row.length&&!d.original[i].length)+btn('Preview','previewSkills()')+btn(labMode?'Use in lab':'Apply','applySkills()','go')+'</div>'
  sheet(labMode?'Practice builds':'Skill trees',h,'endSkills()','skillBoard')
  d.scroll=scroll;ui().querySelector('.skillList').scrollTop=scroll
  const strip=ui().querySelector('.skillBoard .strip')
@@ -2035,28 +2100,38 @@ function study(k){
  if(!editingSkills())return
  const {rows,hero,lv}=buildEdit,next=[...rows[hero],k]
  if(!validBuild(next,lv))return
- rows[hero]=next;drawSkills(panel==='Skill details'?buildEdit.scroll:treePosition())
+ editRow(next,'Learn '+ways[hero][k])
 }
 function afterRefund(row,k){
- let keep=k===-1?[]:row.filter(n=>n!==k)
+ return pruneTiers(k===-1?[]:row.filter(n=>n!==k))
+}
+function pruneTiers(keep){
  for(let t=1;t<10;t++)if(!tierOpen(keep,t*2)){keep=keep.filter(n=>n<2*t);break}
  return keep
 }
 function refundSkills(k){
- if(!editingSkills())return
- const d=buildEdit,i=d.hero,row=d.rows[i]
- if(!row.length||k!==-1&&!row.includes(k))return
- const keep=afterRefund(row,k)
- const removed=row.filter(n=>!keep.includes(n))
- if(panel!=='Skill details')rememberTree()
- d.refund=keep
- say('Refund skills',names[i]+' · '+removed.length+(removed.length===1?' skill · +':' skills · +')+spentSP(removed)+' SP<br>'+removed.map(n=>ways[i][n]).join(' · ')+(k!==-1&&removed.length>1?'<br>This includes all dependent skills.':''),
- btn('Confirm refund','confirmRefund()','go')+btn('Cancel','drawSkills(buildEdit.scroll)'),'drawSkills(buildEdit.scroll)')
+ if(!editingSkills()||!Number.isInteger(k)||k< -4)return
+ const d=buildEdit,i=d.hero,row=d.rows[i],branch=-2-k
+ if(k>=0&&!row.includes(k))return
+ const direct=row.filter(n=>k===-1||n===k||n%2===branch)
+ const keep=k===-4?d.original[i].slice():pruneTiers(row.filter(n=>!direct.includes(n)))
+ if(!changedRow(row,keep)||!validBuild(keep,d.lv))return
+ if(['Skill trees','Practice builds'].includes(panel))rememberTree()
+ const removed=row.filter(n=>!keep.includes(n)),restored=keep.filter(n=>!row.includes(n))
+ const label=k===-4?'Revert edits':k===-1?'Reset character':k<0?'Reset '+skillPaths[i][branch][0]:'Refund '+ways[i][k]
+ d.refund={i,keep,label}
+ let h='<b>'+names[i]+' · '+label+'</b><p>Free SP · '+(spBudget[d.lv]-spentSP(row))+' → '+(spBudget[d.lv]-spentSP(keep))+'</p>'
+ h+=removed.map(n=>'<div>− '+ways[i][n]+' · +'+priceNode(n)+' SP'+(k!==-4&&!direct.includes(n)?' <span class=warn>Dependent · missing earlier tier</span>':'')+'</div>').join('')
+ h+=restored.map(n=>'<div>+ '+ways[i][n]+' · −'+priceNode(n)+' SP</div>').join('')
+ h+='<p>'+spentSP(removed)+' SP refunded'+(restored.length?' · '+spentSP(restored)+' SP restored to skills':'')+'</p>'
+ h+='<div class=forecast>'+forecastHTML(-1,d.meter)+'</div>'
+ h+=btn(k===-4?'Confirm revert':'Confirm refund','confirmRefund()','wide go')+btn('Cancel','drawSkills(buildEdit.scroll)','wide')
+ sheet('Refund skills',h,'drawSkills(buildEdit.scroll)','center')
 }
 function confirmRefund(){
- if(!editingSkills()||panel!=='Refund skills'||!buildEdit.refund)return
- buildEdit.rows[buildEdit.hero]=buildEdit.refund;delete buildEdit.refund
- drawSkills(buildEdit.scroll)
+ if(!editingSkills()||panel!=='Refund skills'||buildEdit.refund?.i!==buildEdit.hero)return
+ const {keep,label}=buildEdit.refund
+ editRow(keep,label)
 }
 function buildValues(i,rows,lv){
  const old=simulated
@@ -2095,7 +2170,7 @@ function previewSkills(){
   const changes=ways[i].flatMap((name,k)=>row.includes(k)===original[i].includes(k)?[]:['<p>'+(row.includes(k)?'+ ':'− ')+name+' · '+explanation(i,k)+'</p>'])
   if(!changes.length)return
   const a=buildValues(i,original,d.lv),b=buildValues(i,d.rows,d.lv)
-  html+='<div class=shelf><b>'+names[i]+' · '+(spBudget[d.lv]-spentSP(original[i]))+' → '+(spBudget[d.lv]-spentSP(row))+' free SP</b>'+changes.join('')+Object.keys(a).filter(k=>a[k]!==b[k]).map(k=>'<div>'+k+' · '+a[k]+' → '+b[k]+'</div>').join('')+'</div>'
+  html+=buildSummary(d,i)+'<div class=shelf><b>'+names[i]+' · '+(spBudget[d.lv]-spentSP(original[i]))+' → '+(spBudget[d.lv]-spentSP(row))+' free SP</b>'+changes.join('')+Object.keys(a).filter(k=>a[k]!==b[k]).map(k=>'<div>'+k+' · '+a[k]+' → '+b[k]+'</div>').join('')+'</div>'
  })
  sheet('Preview changes',(html||'<p>No pending changes.</p>')+btn(d.labMode?'Use in lab':'Apply changes','applySkills()','wide go'),'drawSkills(buildEdit.scroll)')
 }
@@ -2103,8 +2178,8 @@ function applySkills(){
  if(!editingSkills()||panel==='Refund skills')return
  const d=buildEdit
  if((!d.labMode&&d.lv!==journeyLevel(s))||!d.rows.every(row=>validBuild(row,d.lv)))return
- if(d.labMode){labPlan=d.rows;endSkills();toast('Practice builds ready · Lv 10');return}
- s.talent=d.rows;sel=d.hero;reconcileSkills(s);save();endSkills();toast(saveOK?'Skills applied':'Skills applied for this session. Save unavailable.')
+ if(d.labMode){labPlan=d.rows;closeBuild();toast('Practice builds ready · Lv 10');return}
+ s.talent=d.rows;sel=d.hero;reconcileSkills(s);save();closeBuild();toast(saveOK?'Skills applied':'Skills applied for this session. Save unavailable.')
 }
 
 const bestiary=[
