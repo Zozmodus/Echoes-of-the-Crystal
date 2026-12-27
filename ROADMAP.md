@@ -6,6 +6,14 @@
 
 Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limited barrier overflow, rare shield mastery, support affinity with Nell and Oro, partial Resolve spenders and combined techniques. Check counter loops and the value of holding 20 Resolve before introducing these.
 
+### Lily expansion backlog
+
+- Explore Treasure Hunter as a third specialization with stealing, rare drops, Luck and evasion.
+- Reward specific dance sequences and consecutive successes with dance combinations and Perfect Performance.
+- Reserve Encore for the character quest. Explore partial and full Rage finishers.
+- Animate Curtain Call as an original frame-by-frame finishing flourish on a defeating blow.
+- Explore affinity bonuses with Pip, Oro and Tavi, plus weapon mastery for future weapons.
+
 ### Release plan
 
 | Phase | Status | Work and acceptance checks |
@@ -15,8 +23,9 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 3 | Implemented | Unlock every existing core combat ability permanently. Migrate old saves and imported journey codes. |
 | 4A | Implemented | Show Attack and Magic Attack separately for passive skills and weapons. Use actual totals in equipment summaries. Preserve level growth, shields, combat scaling, saves and SP costs. |
 | 4B.1 | Implemented | Wolf · Bastion and Retaliation. Refund previous Wolf allocations once per legacy save. Keep 24 SP and mixed paths. |
-| 4B.2 | Review | Lily · Precision and Frustration. Preserve 50% base accuracy and miss-only Rage. |
-| 4B.3–5 | Planned | Keanu, Ermagerd and Suspense. Review and deploy individually. |
+| 4B.2 | Implemented | Lily · Precision and Frustration. Preserve 50% base accuracy, miss-only Rage and the 20-point cap. Return Lily’s prior SP once per legacy build. |
+| 4B.3 | Review | Keanu · Caado Mastery and Bottomless Appetite. Preserve intentional sleep and targeted meals. |
+| 4B.4–5 | Planned | Ermagerd and Suspense. Review and deploy individually. |
 | 4C | Planned | Improve branch navigation, stat previews and prerequisite explanations. |
 | 4D | Planned | Integrate passive effects with each hero’s combat mechanic. |
 | 4E | Planned | Balance builds at levels 1, 3, 5, 7 and 10. |
@@ -71,7 +80,7 @@ These are playtest proposals. Start with three-turn cooldowns and tune alongside
 | Hero and quest | Story hook | Proposed reward |
 | --- | --- | --- |
 | Wolf · The Weight of Duty | A former Guild member questions the cost of protecting everyone. | Guardian’s Intercession redirects part of one ally’s damage to Wolf for two turns. Successful protection builds Resolve and follows normal counter limits. |
-| Lily · A Dance Unfinished | An abandoned theatre brings back a memory. | Encore repeats the last offensive dance at reduced power, retains the 50% base hit chance and earns reduced Rage on a miss. Prevent recursive repeats. Resolve the name collision with Lily’s existing Encore passive before release. |
+| Lily · A Dance Unfinished | An abandoned theatre brings back a memory. | Encore repeats the last offensive dance at reduced power, retains the 50% base hit chance and earns reduced Rage on a miss. Prevent recursive repeats. The passive name was retired in 4B.2. |
 | Keanu · A Recipe for Disaster | He recreates a legendary dish using Caado magic. | Second Serving removes 6 Hunger, restores a little personal HP and briefly raises Attack and Magic Attack. Keep Field Lunch valuable for team recovery. |
 | Ermagerd · Forbidden Ink | A forbidden grimoire reveals research into unstable energy. | Arcane Siphon deals moderate magic damage, removes 4 Instability and extends one active Burn or Blight by one round. Unavailable during forced Overload. |
 | Suspense · The Call of Frostpine | A forest spirit offers a clue about Iona. | Winds of Freedom raises party Agility by 15% for two rounds. The Siamang summons an eagle in a frame-by-frame animation. Gain 3 base Harmony. Only the ape counts toward the four-form chain. |
