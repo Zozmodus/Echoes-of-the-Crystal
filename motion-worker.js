@@ -13,9 +13,9 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
    await Promise.all(files.slice(i,i+5).map(async path=>{
     const key=new URL(path,scope),url=new URL(path==='index.html'?'journey.html':path,scope)
     // Fetch the matching release even if an edge cache still holds the previous HTML.
-    if(path==='index.html')url.searchParams.set('build',cacheName.slice(prefix.length))
+    // The release-specific page also works on caches that reject query strings.
     let res
-    if(previous&&path!=='index.html'&&path!=='gibbons.png')res=await previous.match(key)
+    if(previous&&path!=='index.html')res=await previous.match(key)
     if(!res)res=await fetch(url,{cache:'reload'}).catch(()=>null)
     if(path==='index.html'&&(!res?.ok||!(await res.clone().text()).includes('function prepareJourney('))){
      res=await fetch(new URL('index.html',scope),{cache:'reload'})
@@ -36,7 +36,10 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
   }
   await self.skipWaiting()
 
-})()))
+})().catch(async error=>{
+ for(const client of await self.clients.matchAll({includeUncontrolled:true,type:'window'}))client.postMessage({offlineError:String(error.message).slice(0,96)})
+ throw error
+})))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(const k of await caches.keys())if(k.startsWith(prefix)&&k!==cacheName)await caches.delete(k)
  await self.clients.claim()

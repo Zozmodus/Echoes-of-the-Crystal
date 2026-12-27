@@ -565,14 +565,19 @@ async function installGameNow(){
  sheet('Install Sections of the Crystal','<p id="offlineState">'+offlineStatus+'</p><p><b>Android</b> · Open this page in Chrome. Tap ⋮, then Add to Home screen and Install.</p><p><b>iPhone</b> · Open this page in Safari. Tap Share, then Add to Home Screen. Enable Open as Web App if shown and tap Add.</p><p>If the game is installed, open Sections from your home screen.</p>','showTitleScreen()')
 }
 function offlineNote(msg){
- offlineStatus=msg
+ offlineStatus=msg.replace(/[<>&]/g,'')
  let el=document.getElementById('offlineState')
  if(el)el.textContent=msg
 }
 async function prepareGame(){
  if(!('serviceWorker' in navigator))return offlineNote('Online play only in this browser.')
  try{
-  const reg=await navigator.serviceWorker.register('./motion-worker.js?release=journey-1',{updateViaCache:'none'})
+  navigator.serviceWorker.addEventListener('message',e=>{
+   if(typeof e.data?.offlineError==='string'){
+    offlineNote('Offline setup failed · '+e.data.offlineError)
+   }
+  })
+  const reg=await navigator.serviceWorker.register('./journey-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -585,7 +590,7 @@ async function prepareGame(){
    })
   }
   offlineNote('Ready for offline play')
- }catch{offlineNote('Offline setup unavailable. Reopen online to retry.')}
+ }catch(error){if(!offlineStatus.startsWith('Offline setup failed'))offlineNote('Offline setup unavailable. '+(error?.message||'Reopen online to retry.'))}
 }
 
 const root=document.documentElement, expandBtn=document.getElementById('expand')
