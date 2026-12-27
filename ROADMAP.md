@@ -1,5 +1,83 @@
 # Sections of the Crystal
 
+## Character progression and skill development
+
+### Release plan
+
+| Phase | Status | Work and acceptance checks |
+| --- | --- | --- |
+| 1 | Implemented | Award each hero SP from shared party levels. No repeatable SP from battles. Show exact level rewards and next threshold. |
+| 2 | Implemented | Free individual refunds, full resets, prerequisite previews, stat and ability comparisons, Apply and Cancel. Test high-level allocations in Battle Lab. |
+| 3 | Implemented | Unlock every existing core combat ability permanently. Migrate old saves and imported journey codes. |
+| 4 | Planned | Review all 100 passive nodes for cost, accuracy, prerequisites, scaling, redundancy and tooltip accuracy. Test a specialist, hybrid and defensive path for each hero. |
+| 5 | Planned | Design one Level 5 advanced move for each hero. Expand each role and test its interaction with cooldowns and unique mechanics. |
+| 6 | Planned | Add five optional personal quests and their signature techniques, journal entries and character scenes. |
+| 7 | Planned | Design one Level 10 chapter mastery ability for each hero. Reward mastery of the character mechanic without replacing existing finishers. |
+| 8 | Planned | Balance XP pacing, loot, enemy groups and bosses using both quest-free and completionist parties. Test mobile menu size, healing gaps, burst damage and endgame difficulty. |
+
+### Chapter I budget
+
+| Party level | Cumulative XP | SP awarded to each hero | Total per hero |
+| ---: | ---: | ---: | ---: |
+| 1 | 0 | 2 | 2 |
+| 2 | 54 | 1 | 3 |
+| 3 | 150 | 1 | 4 |
+| 4 | 285 | 2 | 6 |
+| 5 | 440 | 2 | 8 |
+| 6 | 620 | 2 | 10 |
+| 7 | 820 | 3 | 13 |
+| 8 | 1040 | 3 | 16 |
+| 9 | 1290 | 3 | 19 |
+| 10 | 1570 | 5 | 24 |
+
+Each hero has a separate budget. Include fallen heroes, award every crossed level and carry unspent points forward. Cap Chapter I at 24 per hero. No purchases with gold. Keep XP, gold and loot in battles. First-time seals grant 25 extra gold and the Old Ferry rings grant 50 gold once. Consider unique boss equipment or treasure. Test rare, strictly capped chapter bonus SP only after the 24-point balance pass.
+
+Each hero has two choices per tier. Tiers 1–3 cost 1 SP per node, 4–6 cost 2, 7–9 cost 3 and tier 10 costs 4. A full path costs 22 of 24 SP. Both branches cost 44. Spend the spare points on an early alternative or skip a high tier for a broader build.
+
+Reallocate outside battle and cutscenes without a fee, NPC or consumable. Preview changes for all edited heroes before committing. Retain the next tier if either preceding skill remains. Confirm dependent removals and show the full refund. Never heal a combatant through a reset. Keep Battle Lab allocations separate from the journey.
+
+On load or import, derive each budget from XP. Preserve valid builds. Refund only an invalid or unaffordable build and notify the player. Normalize unspent SP without adding legacy balances. Preserve level, XP, equipment, inventory, gold, supports, story and quests. Leave manual slots alone until explicitly saved.
+
+### Permanent abilities and chapter milestones
+
+All core commands are available from the beginning. Resetting passives leaves combat commands, unique mechanics and finishers intact.
+
+| Hero | Starting abilities |
+| --- | --- |
+| Wolf | Iron Oath, Night Wall, Gate Crash |
+| Lily | Rose Jeté, Ribbon Waltz, Silk Pirouette |
+| Keanu | Ruby Flash, Field Lunch, Caado Flare |
+| Ermagerd | Cinder Ink, Dark Star, Slow Eclipse |
+| Suspense | Banana Toss, Briar Grip, Spring Howl, Silverback Roar |
+
+Plan roughly ten levels per chapter. Add advanced abilities at 5, 15, 25 and so on. Offer one permanent signature technique per hero during a personal quest around 7, 17, 27 and so on. Grant chapter mastery abilities at 10, 20, 30 and so on. Each chapter adds three moves per hero. Keep quests available across chapters, track them in the journal and show an Ability Learned pixel animation with character dialogue. Balance the main story without requiring optional moves.
+
+### Phase 6 quest concepts for The Time Bandit
+
+These are playtest proposals. Start with three-turn cooldowns and tune alongside the Level 5 and 10 moves.
+
+| Hero and quest | Story hook | Proposed reward |
+| --- | --- | --- |
+| Wolf · The Weight of Duty | A former Guild member questions the cost of protecting everyone. | Guardian’s Intercession redirects part of one ally’s damage to Wolf for two turns. Successful protection builds Resolve and follows normal counter limits. |
+| Lily · A Dance Unfinished | An abandoned theatre brings back a memory. | Encore repeats the last offensive dance at reduced power, retains the 50% base hit chance and earns reduced Rage on a miss. Prevent recursive repeats. Resolve the name collision with Lily’s existing Encore passive before release. |
+| Keanu · A Recipe for Disaster | He recreates a legendary dish using Caado magic. | Second Serving removes 6 Hunger, restores a little personal HP and briefly raises Attack and Magic Attack. Keep Field Lunch valuable for team recovery. |
+| Ermagerd · Forbidden Ink | A forbidden grimoire reveals research into unstable energy. | Arcane Siphon deals moderate magic damage, removes 4 Instability and extends one active Burn or Blight by one round. Unavailable during forced Overload. |
+| Suspense · The Call of Frostpine | A forest spirit offers a clue about Iona. | Winds of Freedom raises party Agility by 15% for two rounds. The Siamang summons an eagle in a frame-by-frame animation. Gain 3 base Harmony. Only the ape counts toward the four-form chain. |
+
+### Future build and loadout options
+
+Explore three named presets per character, freely switchable outside combat. Validate costs and dependencies after every balance change.
+
+| Hero | Preset 1 | Preset 2 | Preset 3 |
+| --- | --- | --- | --- |
+| Wolf | Fortress | Counter Guardian | Battle Commander |
+| Lily | Rage Assassin | Reckless Dancer | Treasure Hunter |
+| Keanu | Caado-mancer | Arcane Warrior | Battle Chef |
+| Ermagerd | Elementalist | Arcane Overlord | Master of Affliction |
+| Suspense | Wild Healer | Beast Guardian | Feral Fighter |
+
+Chapter I would end with six regular abilities per hero, seven for Suspense. Chapter II would reach nine and ten respectively. From Chapter II, prototype eight reorderable equipped abilities. Retain all learned moves, allow free changes outside combat and reserve access to essential commands and at least four distinct ape forms. Keep Attack, Defend, Items, Escape, unique commands and finishers separate. Test landscape phones and integrate equipment, passives, support pairings, expanded trees and future Support Affinity.
+
 ## Future update — Support Affinity
 
 Planned for a later release. Equipping a companion currently grants the complete standard stat package and passive immediately.
@@ -145,10 +223,6 @@ The normal rotation is Cinder Ink → Slow Eclipse → Dark Star → release. Wi
 
 Keep Arcane Echo as a later cooldown experiment alongside the new spells, gear and talents below. Test whether the three-spell sequence into a forced release already gives enough recovery.
 
-Awakening is optional at full Harmony. Sample power before spending. It takes one turn, advances existing cooldowns independently and cannot crit. Spring Howl must be learned for Howl of Renewal. Regeneration stores power at casting. Renewal heals immediately and after two enemy phases. Recasting replaces the previous effect. Judgment drains actual HP removed. Sanctuary supersedes Roar on magic and the stronger physical ward applies with Bastion. Guard and weakening the source remain independent. Banquet removes one explicitly removable ailment per living ally. Current enemies do not yet inflict such ailments. Never clear Food Coma or other class mechanics.
-
-#### Future talents and ape forms
-
 Future talents include Arcane Discipline (Defend removes 3 extra), Unstable Genius (3% per point), Controlled Chaos (10% recoil), Lingering Embers (+1 Cataclysm Burn round), Dark Scholar (two bonus Discharge ticks) and Forbidden Knowledge (one ordinary spell before release).
 
 | Future spell | Effect | Instability |
@@ -176,6 +250,10 @@ The Healorilla uses Briar Crook and Canopy Mantle. Una favors healing, Nell favo
 | Moonlight Gibbon · Howl of Renewal | Party regeneration at 60% Spring Howl for three rounds, first tick immediate, refresh without stacking | Moon, eight gibbon frames and five healing streams |
 | Elder Silverback · Sanctuary of the Wild | 20 party barrier, reduce magic 50% and physical 20% for two rounds, supersede Roar during overlap | Chest beat and forest canopy |
 
+Awakening is optional at full Harmony. Sample power before spending. It takes one turn, advances existing cooldowns independently and cannot crit. Spring Howl is permanent. Howl of Renewal requires only full Harmony. Regeneration stores power at casting. Renewal heals immediately and after two enemy phases. Recasting replaces the previous effect. Judgment drains actual HP removed. Sanctuary supersedes Roar on magic and the stronger physical ward applies with Bastion. Guard and weakening the source remain independent. Banquet removes one explicitly removable ailment per living ally. Current enemies do not yet inflict such ailments. Never clear Food Coma or other class mechanics.
+
+#### Future talents and ape forms
+
 Future talents include Animal Whisperer (+1 on change), Deep Roots (+4 starting Harmony), Nature's Memory (preserve chain on one repeat per battle), Primal Strength (more Attack), Evergreen (more healing) and Circle of Life (retain 5 after awakening).
 
 Only apes are playable transformations for Suspense. A companion may appear during an animation and earns no additional Harmony or chain slot. Keep four distinct forms as the chain cap. Explore these pairings in the skill tree.
@@ -192,7 +270,7 @@ Only apes are playable transformations for Suspense. A companion may appear duri
 | Spectral Ape | Spirit animals | Advanced nature magic |
 | Great Forest Spirit in ancestral ape form | Unlocked ape spirits | Personal quest unlocks Genesis |
 
-Test cleanse against the first removable ailment, track fourth-form completion with Spring Howl locked, and compare holding Harmony at 20 against spending it. Review regeneration overwrites, Una synergy and physical protection stacking in longer boss battles.
+Test cleanse against the first removable ailment, track fourth-form completion from Level 1, and compare holding Harmony at 20 against spending it. Review regeneration overwrites, Una synergy and physical protection stacking in longer boss battles.
 
 ### Animation standard for all new work
 
