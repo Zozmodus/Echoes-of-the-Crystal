@@ -483,7 +483,7 @@ function offlineNote(msg){
 async function prepareGame(){
  if(!('serviceWorker' in navigator))return offlineNote('Online play only in this browser.')
  try{
-  const reg=await navigator.serviceWorker.register('./motion-worker.js?release=keanu-1',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./motion-worker.js?release=ermagerd-1',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -668,6 +668,7 @@ function upgradeTown(q){
   q.wolfTree??=0
   q.lilyTree??=0
   q.keanuTree??=0
+  q.ermagerdTree??=0
  }
  if(q&&typeof q==='object'&&q.bellwaterVersion===undefined){
   // Positions in the original 24 by 15 town have no direct tile equivalent.
@@ -1553,19 +1554,19 @@ const ways=[
  ['Reinforced Guard', 'Shield Training', 'High Guard', 'Battering Ram', 'Runic Plating', 'Watchful Eye', 'Guardian’s Presence', 'Challenger', 'Fortification', 'Reprisal', 'Breakwater', 'Gatebreaker', 'Unyielding', 'Fighting Spirit', 'Protector’s Instinct', 'Vengeful Knight', 'Lodestar', 'Black Sunrise', 'Living Fortress', 'Retribution'],
  ['Perfect Posture','Sharpened Edge','Catstep','Bruised Ego','Lucky Step','Thick Skin','Opening Night','Silk Veil','Perfect Line','Temper Tantrum','Heel Turn','Wild Waltz','Graceful Execution','Seeing Red','Prima Donna','Fan Guard','Final Bow','Dramatic Exit','Standing Ovation','Last Dance'],
  ["Apprentice Dealer","Hearty Appetite","Sharpened Edge","Second Helping","Ruby Resonance","Comfort Food","Quick Draw","Iron Stomach","Lucky Hand","Midnight Snack","Arcane Deck","Family Recipe","Spellblade Training","Growing Appetite","Perfect Shuffle","Food for Thought","Royal Flush","Breakfast of Champions","Grand Caado","Five-Star Feast"],
- ['Ink well','Soft cover','Firebrand','Kind hands','Quill cut','Ward script','First page','Bookmark','Kindling','Felt hat','Long eclipse','Safe harbor','Footnote','Margin','Ash letter','Quiet shelf','Nova','Return spell','Final chapter','Sanctuary'],
+ ["Arcane Initiate","Studious Mind","Burning Quill","Smoldering Pages","Unstable Formula","Forbidden Text","Falling Star","Reinforced Robes","Quick Casting","Lingering Embers","Explosive Ink","Endless Night","Grand Magus","Ancient Wisdom","Dangerous Experiment","Controlled Chaos","Uncontrolled Power","Tranquil Mind","Apocalypse","Final Chapter"],
  ['Vine lash','Thick bark','Medic','Old roots','Knuckle','Shade','Spring sap','Canopy','Thorn crown','Heartwood','Wild growth','Grove','Orchard','Shelter','Elder ape','Seed bank','High canopy','Bramble','Great silverback','Tree of life']]
 const specialty=[
  ['+10 shield from Night Wall','Gate Crash deals 18 more','Begin with 22 shield','Iron Oath deals 20 more','Gate Crash adds 20 shield','Begin with 12 shield for all'],
  [],
  [],
- ['Burn deals 9 more per tick','Blight deals 12 more per tick','Dark Star deals 18 more','Burn lasts another round','Cinder Ink deals 18 more','Blight lasts another round'],
+ [],
  ['Bananas heal 12 more','Regen restores 12 more','Briar Grip deals 18 more','Roar lasts another round','Bananas add 12 shield','Regen lasts two more rounds']]
 const perks=[
  ['+4 self shield on basic attacks','Guard allies for 5 when defending','+2 to Night Wall','Start with 8 more shield','Iron Oath also shields Wolf for 8','Protect everyone for 6 at round end'],
  [],
  [],
- ['+3 Cinder Ink damage','Dark Star gains 6 against burn','Blight deals 4 more per tick','Heal 5 each round','Basic attacks deal 10 more to burning foes','Dark Star deals 14 more against burn'],
+ [],
  ['+4 to Banana Toss','Briar Grip deals 8 more','Roar adds 5 party shield','Regen restores 6 more per tick','Heal all for 10 when using Roar','Briar Grip heals Suspense for 15']]
 const perkNodes=[0,4,7,8,12,16]
 const specialtyNodes=[2,3,6,10,14,18]
@@ -1606,7 +1607,21 @@ const keanuEffects=[
  'Well Rested boosts all six stats by 25% instead of 20% for two active turns'
 ]
 function restedPercent(){return talent(2,19)?25:20}
-function moveCrit(i,k){return Math.min(50,criticalRate(i)+(i===2&&k===2&&talent(2,16)?10:0))}
+function moveCrit(i,k){return Math.min(50,criticalRate(i)+(i===2&&k===2&&talent(2,16)?10:i===3&&k>=0&&k<=2&&arcNow()>=15&&talent(3,14)?8:0))}
+const ermagerdStats={0:{3:4},1:{4:4},4:{5:4},7:{1:4},8:{2:3},12:{3:5,5:3},13:{3:4,4:4}}
+const ermagerdEffects=[
+ 'Magic Attack +4','Magic Defense +4','Cinder Ink direct damage +12','Burn damage +6 per tick',
+ 'Luck +4','Blight damage +8 per tick','Dark Star damage +18','Vitality +4',
+ 'Agility +3','Cinder Ink inflicts Burn for 4 rounds instead of 3',
+ 'Slow Eclipse direct damage +18','Slow Eclipse inflicts Blight for 4 rounds instead of 3',
+ 'Magic Attack +5 · Luck +3','Magic Attack +4 · Magic Defense +4',
+ 'At 15+ Instability, direct spells gain 8 percentage points of critical chance (50% cap)',
+ 'Reduce the Magic Defense penalty by 5 percentage points, down to zero',
+ 'At 15+ Instability, direct spells deal 10% more damage. Excludes releases and ticks.',
+ 'Meditation restores 20% of max HP instead of 15%',
+ 'Cataclysm deals 165% of unburned Dark Star damage instead of 140%',
+ 'Arcane Discharge deals 150% of its normal bonus tick damage. Base hit stays at 110%.'
+]
 function talent(i,n){return skillRows()[i].includes(n)}
 // Each passive and weapon rank grants flat stats before combat multipliers.
 const passiveStats={
@@ -1621,16 +1636,17 @@ function offenseTotals(i){return 'ATK '+attribute(i,0)+' · MATK '+attribute(i,3
 function offenseBonus(i,stat){
  if(i===0)return 0
  const weapon=weaponStats[s.equipment[i][0]][stat]
- if(i===1||i===2)return weapon
+ if(i===1||i===2||i===3)return weapon
  return weapon+skillRows()[i].reduce((sum,n)=>sum+(passiveStats[n]?.[stat]||0),0)
 }
 function bonus(i,stat){
- if(i===1||i===2)return 0
+ if(i===1||i===2||i===3)return 0
  if(i===0)return stat==='basic'&&talent(0,3)?6:0
  let nodes={hp:[[1,20],[5,20],[13,32],[17,40]],def:[[7,3],[11,4],[19,6]],basic:[[4,6]],regen:[[9,7],[15,10]]}[stat]
  return nodes.reduce((v,[n,a])=>v+(talent(i,n)?a:0),0)
 }
 function explanation(i,n){
+ if(i===3)return ermagerdEffects[n]
  if(i===2)return keanuEffects[n]
  if(i===1)return lilyEffects[n]
  if(i===0)return wolfEffects[n]
@@ -1647,8 +1663,8 @@ function validBuild(row,lv){
  return Array.isArray(row)&&new Set(row).size===row.length&&row.every(k=>Number.isInteger(k)&&k>=0&&k<2*lv&&tierOpen(row,k))&&spentSP(row)<=spBudget[lv]
 }
 function reconcileSkills(q){
- const lv=journeyLevel(q),reset=[],legacy=[q.wolfTree!==1,q.lilyTree!==1,q.keanuTree!==1]
- q.wolfTree=q.lilyTree=q.keanuTree=1
+ const lv=journeyLevel(q),reset=[],legacy=[q.wolfTree!==1,q.lilyTree!==1,q.keanuTree!==1,q.ermagerdTree!==1]
+ q.wolfTree=q.lilyTree=q.keanuTree=q.ermagerdTree=1
  q.talent=names.map((name,i)=>{
   const row=q.talent?.[i]||[]
   if(!(legacy[i]&&row.length)&&validBuild(row,lv))return row
@@ -1659,12 +1675,12 @@ function reconcileSkills(q){
  return reset
 }
 function resumeJourney(q,imported=false){
- const changed=[q.wolfTree,q.lilyTree,q.keanuTree].flatMap((v,i)=>v!==1&&q.talent?.[i]?.length?[names[i]]:[])
+ const changed=[q.wolfTree,q.lilyTree,q.keanuTree,q.ermagerdTree].flatMap((v,i)=>v!==1&&q.talent?.[i]?.length?[names[i]]:[])
  const reset=reconcileSkills(q)
  s=q;sel=q.leader;spawn();roam();save()
  if(reset.length){
   const invalid=reset.filter(name=>!changed.includes(name))
-  const note=changed.map(name=>name+'’s skills have been redesigned. Invest returned SP in '+(name==='Wolf'?'Bastion or Retaliation':name==='Keanu'?'Caado Mastery or Bottomless Appetite':'Precision or Frustration')+'. ').join('')
+  const note=changed.map(name=>name+'’s skills have been redesigned. Invest returned SP in '+(name==='Wolf'?'Bastion or Retaliation':name==='Keanu'?'Caado Mastery or Bottomless Appetite':name==='Ermagerd'?'Arcane Destruction or Forbidden Knowledge':'Precision or Frustration')+'. ').join('')
   say('Skill points refunded',note+(invalid.length?invalid.join(', ')+' received a free reset for an invalid build. ':'')+'You have '+spBudget[level()]+' SP per reset hero. Core moves are permanent.',btn('Review skills','sel='+names.indexOf(reset[0])+';skillsPage()','go'))
  }
  else if(imported)toast('Journey imported')
@@ -1715,7 +1731,7 @@ function drawSkills(scroll=0){
   const open=t<lv&&tierOpen(row,t*2)
   h+='<h3>Level '+(t+1)+(open?'':t>=lv?' · Locked':' · Learn a tier '+t+' skill')+'</h3><div class="stack two">'+[2*t,2*t+1].map(k=>{
    const yes=row.includes(k),cost=priceNode(k)
-   const branch=i===2?'<small style="color:'+(k%2?'#ffbf78':'#91d5ff')+'">'+(k%2?'Bottomless Appetite':'Caado Mastery')+'</small>':i===1?'<small style="color:'+(k%2?'#ff957c':'#ffbad8')+'">'+(k%2?'Frustration':'Precision')+'</small>':i===0?'<small style="color:'+(k%2?'#ffba89':'#a4d8ff')+'">'+(k%2?'Retaliation':'Bastion')+'</small>':''
+   const branch=i===3?'<small style="color:'+(k%2?'#97edcc':'#deb4ff')+'">'+(k%2?'Forbidden Knowledge':'Arcane Destruction')+'</small>':i===2?'<small style="color:'+(k%2?'#ffbf78':'#91d5ff')+'">'+(k%2?'Bottomless Appetite':'Caado Mastery')+'</small>':i===1?'<small style="color:'+(k%2?'#ff957c':'#ffbad8')+'">'+(k%2?'Frustration':'Precision')+'</small>':i===0?'<small style="color:'+(k%2?'#ffba89':'#a4d8ff')+'">'+(k%2?'Retaliation':'Bastion')+'</small>':''
    return btn(branch+(yes?'✓ ':'')+ways[i][k]+' · '+cost+' SP<small>'+explanation(i,k)+'</small>',(yes?'refundSkills':'study')+'('+k+')',yes?'selected':'',!yes&&(!open||spent+cost>bank))
   }).join('')+'</div>'
  }
@@ -1749,6 +1765,13 @@ function buildValues(i,rows,lv){
  try{
   simulated=lv;previewTalents=rows
   const stats={'Max HP':cap(i),'Attack':attribute(i,0),'Magic Attack':attribute(i,3),'Basic damage':attackValue(i),'Damage reduction':bonus(i,'def'),'HP per round':bonus(i,'regen')}
+  if(i===3)Object.assign(stats,{
+   Vitality:attribute(3,1),Agility:attribute(3,2),'Magic Defense':attribute(3,4),Luck:attribute(3,5),
+   'Burn per tick':spellDamage(3,tickBase(0)),'Blight per tick':spellDamage(3,tickBase(1)),
+   'Spell crit at 15 %':Math.min(50,criticalRate(3)+(talent(3,14)?8:0)),
+   'Spell bonus at 15 %':talent(3,16)?10:0,'MDEF penalty at 20 %':arcPenalty(20),
+   'Cataclysm %':blastPercent(),'Discharge bonus tick %':dischargePercent(),'Meditation heal %':meditationPercent()
+  })
   if(i===2)Object.assign(stats,{Vitality:attribute(2,1),Agility:attribute(2,2),'Magic Defense':attribute(2,4),Luck:attribute(2,5),'Basic heal':talent(2,9)?6:0,'Flash Hunger':hungerCost(0),'Flare crit %':moveCrit(2,2),'Sleep barrier':talent(2,15)?20:0,'Wake heal %':talent(2,17)?15:0,'Well Rested %':restedPercent()})
   if(i===1)Object.assign(stats,{Agility:attribute(1,2),Vitality:attribute(1,1),Luck:attribute(1,5),'Basic hit %':accuracy(1),'Dance hit %':chance(),'Critical chance %':criticalRate(1),'Critical damage %':criticalDamage(1,100),'Attack at 20 Rage':attribute(1,0,s.ally[1],20),'First Waltz miss':rageGain(1,0)})
   if(i===0)Object.assign(stats,{Vitality:attribute(0,1),'Magic Defense':attribute(0,4),Luck:attribute(0,5),'Opening barrier each':talent(0,18)?10+level():0,'Counter at 10':reprisalDamage(10),'Counter at 15':reprisalDamage(15),'Counter at 20':reprisalDamage(20)})
@@ -2116,7 +2139,7 @@ async function advanceTurn(i,used=-1,missed=false){
  aim(b.units[chosen].hp?chosen:b.units.findIndex(o=>o.hp))
  let blooms=[]
  b.regen.forEach((left,j)=>{
- if(talent(0,16)&&b.hp[0])shield(j,5);heal(j,bonus(j,'regen')+(j===3&&talent(3,8)?5:0)+(s.ally[j]===4?10:0)+(s.ally[j]===2&&b.r%3===0?mealHP(j):0))
+ if(talent(0,16)&&b.hp[0])shield(j,5);heal(j,bonus(j,'regen')+(s.ally[j]===4?10:0)+(s.ally[j]===2&&b.r%3===0?mealHP(j):0))
  if(!b.hp[j]){b.regen[j]=0;return}
  if(!left)return
  const before=b.hp[j];heal(j,b.regenPower[j]);b.regen[j]--;blooms.push({j,gain:b.hp[j]-before})
@@ -2348,7 +2371,7 @@ function paintAtlas(canvas){
 }
 
 let s,mode='home',sel=0,line=0,b=null,fx=null,busy=false,ac,saveOK=true
-const fresh=()=>({...defaults(),wolfTree:1,lilyTree:1,keanuTree:1,chapter:0,xp:0,sp:[2,2,2,2,2],nodes:[4,4,4,4,4],ally:[0,1,2,3,4],cache:false,won:false})
+const fresh=()=>({...defaults(),wolfTree:1,lilyTree:1,keanuTree:1,ermagerdTree:1,chapter:0,xp:0,sp:[2,2,2,2,2],nodes:[4,4,4,4,4],ally:[0,1,2,3,4],cache:false,won:false})
 s=readSlot(0)||fresh();reconcileSkills(s)
 function save(){if(s.started)writeSlot(0)}
 function music(){if(ac){ac.close();ac=null}else{ac=new AudioContext();tone(523);tone(784,.12)}$('sound').innerText=ac?'Sound on':'Sound off'}
@@ -2359,7 +2382,7 @@ const initialStats=[[21,24,9,10,16,10],[18,10,24,7,10,21],[17,13,16,17,12,15],[7
 function attribute(i,j,id=s.ally[i],rage=currentRage(),rank=shieldRank()){
  const offense=j===0?'attack':j===3?'magicAttack':null
  const growth=offense?3*(level()-1)+offenseBonus(i,offense):level()-1
- const passives=i===0?wolfStats:i===1?lilyStats:i===2?keanuStats:null
+ const passives=i===0?wolfStats:i===1?lilyStats:i===2?keanuStats:i===3?ermagerdStats:null
  const bonusStat=passives?skillRows()[i].reduce((sum,k)=>sum+(passives[k]?.[j]||0),0):0
  const value=initialStats[i][j]+(i===0?wolfShields[rank].stats[j]:0)+bonusStat+(spiritsData[id]?.stats[j]||0)+growth
  if(i===4&&j===0)return Math.round(value*(100+harmonyNow())/100)
@@ -2396,7 +2419,10 @@ const arcColors=['#91baff','#bc87ff','#df68ff','#ff8655','#ff385f']
 const arcReleases=['Cataclysm','Arcane Discharge','Meditation']
 const arcStage=n=>Math.floor(n/5)
 const arcNow=()=>mode==='fight'&&b?b.instability||0:0
-const arcPenalty=n=>[0,0,5,15,20][arcStage(n)]
+const arcPenalty=n=>Math.max(0,[0,0,5,15,20][arcStage(n)]-(talent(3,15)?5:0))
+const blastPercent=()=>talent(3,18)?165:140
+const dischargePercent=()=>talent(3,19)?150:100
+const meditationPercent=()=>talent(3,17)?20:15
 const arcDelta=k=>[0,-5,-3,4,6,7][k+3]??0
 const arcClamp=n=>Math.max(0,Math.min(20,n))
 const mustRelease=()=>arcNow()===20&&b.i===3&&b.hp[3]>0
@@ -2425,18 +2451,19 @@ function arcMeter(){
 function arcGuide(){
  return '<p>Every point adds 2.5% Magic Attack to spells and lingering damage. Attack removes 3 points even on a miss. Defend removes 5. Items have no cost in Instability.</p>'+
  '<p>Cinder Ink +4 · Dark Star +6 · Slow Eclipse +7. Burn and Blight each add 1 when they tick, once per type across all foes each round. The meter resets on knockout or battle end.</p>'+
- guideTable(['State','Points','Magic Defense'],arcNames.map((name,j)=>[name,j===4?'20':(j*5)+'–'+(j*5+4),j<2?'Normal':'−'+arcPenalty(j*5)+'%']))+
+ guideTable(['State','Points','Magic Defense'],arcNames.map((name,j)=>[name,j===4?'20':(j*5)+'–'+(j*5+4),!arcPenalty(j*5)?'Normal':'−'+arcPenalty(j*5)+'%']))+
  '<p>At 20, choose a release on your next turn. It uses one turn and advances cooldowns. Releases cannot crit. Release damage is calculated before the meter empties. Surviving effects can start charging it again.</p>'+
- '<p><strong>Cataclysm</strong> hits all foes for 140% of an unburned Dark Star and grants at least two rounds of Burn and Blight. Lose 20% of max HP, leaving at least 1 HP.</p>'+
- '<p><strong>Arcane Discharge</strong> hits one foe for 110% of an unburned Dark Star plus an extra tick of its active effects. No recoil, duration loss or extra Instability.</p>'+
- '<p><strong>Meditation</strong> restores 15% of max HP and grants +20% Magic Defense for two enemy phases. Choose it before heavy magic.</p>'
+ '<p><strong>Cataclysm</strong> hits all foes for '+blastPercent()+'% of an unburned Dark Star and grants at least two rounds of Burn and Blight. Lose 20% of max HP, leaving at least 1 HP.</p>'+
+ '<p><strong>Arcane Discharge</strong> hits one foe for 110% of an unburned Dark Star plus '+dischargePercent()+'% of one tick of its active effects. No recoil, duration loss or extra Instability.</p>'+
+ '<p><strong>Meditation</strong> restores '+meditationPercent()+'% of max HP and grants +20% Magic Defense for two enemy phases. Choose it before heavy magic.</p>'
 }
 function releaseValues(){
  // Use the live Magic Attack stat but exclude the target’s Burn bonus.
- const base=abilityValues(3,1,false).d
- const extra=spellDamage(3,b.dot.reduce((v,n,k)=>v+(n?tickBase(k):0),0))
- return {blast:Math.round(base*1.4),recoil:Math.min(b.hp[3]-1,Math.round(cap(3)*.20)),
-  shot:Math.round(base*1.1)+extra,extra,heal:Math.min(cap(3)-b.hp[3],Math.round(cap(3)*.15))}
+ const base=darkStarBase()
+ const tick=spellDamage(3,b.dot.reduce((v,n,k)=>v+(n?tickBase(k):0),0))
+ const extra=Math.round(tick*dischargePercent()/100)
+ return {blast:Math.round(base*blastPercent()/100),recoil:Math.min(b.hp[3]-1,Math.round(cap(3)*.20)),
+  shot:Math.round(base*1.1)+extra,extra,heal:Math.min(cap(3)-b.hp[3],Math.round(cap(3)*meditationPercent()/100))}
 }
 function releaseMenu(){
  const v=releaseValues()
@@ -2613,7 +2640,7 @@ function serveLunch(ally,meal){
  b.msg='Field Lunch · '+portions.map(({j,gain})=>names[j]+' +'+gain).join(' · ')+' · Hunger −'+fx.relief
 }
 
-const attackValue=(i,burning=false,rage=currentRage())=>i===0?wolfTechnique(-1).d:attribute(i,0,s.ally[i],rage)+3+bonus(i,'basic')+(i===3&&burning&&talent(3,12)?10:0)
+const attackValue=(i,burning=false,rage=currentRage())=>i===0?wolfTechnique(-1).d:attribute(i,0,s.ally[i],rage)+3+bonus(i,'basic')
 const incoming=j=>Math.max(1,Math.ceil((enemyD()-Math.floor(attribute(j,aoe()?4:1)/3)-bonus(j,'def')-2*s.equipment[j][1])*(!aoe()?(b.bastion?.75:b.sanctuary?.8:1):1)/(b.block[j]?2:1)))
 function partyDamageRange(){
  const hits=b.hp.flatMap((hp,j)=>hp?[incoming(j)]:[])
@@ -2705,7 +2732,7 @@ function combat(){
  if(i===4&&cmd==='primal'&&harmonyNow()===20)return title('Primal Awakening')+primalMenu()
  const awaken=i===4&&harmonyNow()===20?btn('✦ Primal Awakening',"openCmd('primal')",'wide gold',busy):''
  if(cmd==='ability'){
- let note=['Barrier '+b.sh[0]+'/'+barrierCap(0)+' · Taunt draws strikes. Finishers at 20.','Misses build Rage. Each point adds '+ragePercent(1)+'% ATK.','At 20, sleep one turn. Wake with +'+restedPercent()+'% stats for two turns.','Burn and blight tick at round end. Recast to refresh.','Use different apes to build Harmony. Tap the meter under HP for details.'][i]
+ let note=['Barrier '+b.sh[0]+'/'+barrierCap(0)+' · Taunt draws strikes. Finishers at 20.','Misses build Rage. Each point adds '+ragePercent(1)+'% ATK.','At 20, sleep one turn. Wake with +'+restedPercent()+'% stats for two turns.','Burn and Blight tick before each foe acts. Recast to refresh.','Use different apes to build Harmony. Tap the meter under HP for details.'][i]
  return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+awaken+'<div class=line>'+note+'</div><div class=actionList>'+skills[i].map(([n,d],k)=>{
  const a=abilityValues(i,k)
  const text=i===2?(k===1?'Heal '+a.v+' / '+a.selfHeal:a.d+' dmg')+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit'+(b.rage<20?' · +'+rageGain(k,b.rage)+' Rage on miss':''):i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?' · Taunt':''):a.v?'Heal all '+a.v:a.protection?'Shield all '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−40% magic · '+a.rounds+' rounds'
@@ -2836,8 +2863,10 @@ function paintRageGain(g,t){
  g.restore()
 }
 
+// Releases share Dark Star's flat upgrade, without its Burn or high-meter spell multipliers.
+function darkStarBase(){return spellDamage(3,skillPower(3,1)+34+(talent(3,6)?18:0))}
 function tickBase(k){
- return Math.floor(attribute(3,3)/10)+(k?28+(talent(3,3)?12:0)+(talent(3,7)?4:0):17+(talent(3,2)?9:0))
+ return Math.floor(attribute(3,3)/10)+(k?28+(talent(3,5)?8:0):17+(talent(3,3)?6:0))
 }
 function abilityValues(i,k,live=mode==='fight',primal=false){
  const rage=live?b.rage:0,burn=live&&b.dot[0]>0,hunger=live?b.hunger:0
@@ -2864,10 +2893,11 @@ function abilityValues(i,k,live=mode==='fight',primal=false){
    }
   }
   if(i===3){
-   d=p+(k===0?18:34)+(k===1&&t(6)||!k&&t(14)?18:0)+(!k&&t(0)?3:0)
-   if(k===1&&burn)d+=16+(t(4)?6:0)+(t(16)?14:0)
-   if(k!==1)rounds=3+(t(k?18:10)?1:0)
+   d=p+[18,34,34][k]+(t([2,6,10][k])?(k?18:12):0)
+   if(k===1&&burn)d+=16
+   if(k!==1)rounds=3+(t(k?11:9)?1:0)
    d=spellDamage(i,d)
+   if(arcNow()>=15&&t(16))d=Math.round(d*1.1)
   }
   if(i===4){
    if(k===0){v=27+p+(t(2)?12:0)+(t(0)?4:0);partyShield=t(14)?12:0}
@@ -3617,6 +3647,7 @@ function moveDetails(i,k,combatInspect=false){
  if(i===3){
   add('Instability',live?(arcNow()===20?'Release first':arcHint(k)):(arcDelta(k)>0?'+':'')+arcDelta(k))
   notes.push('Each point adds 2.5% Magic Attack. Burn and Blight each add 1 per round across all enemies. At 20 your next action must be a release.')
+  if(k>=0&&arcNow()>=15&&(t(14)||t(16)))notes.push('Included at 15+ Instability · '+[t(14)?'+8 points of spell crit (50% cap)':'',t(16)?'+10% spell damage':''].filter(Boolean).join(' · '))
   if(k===0||k===2)add(k?'Blight':'Burn',spellDamage(i,tickBase(k/2))+' / round')
   if(live){
    add('Enemy',currentEnemy()[0]);add('Burn / Blight',b.dot.join(' / ')+' rounds')

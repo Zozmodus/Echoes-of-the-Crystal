@@ -25,8 +25,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4B.1 | Implemented | Wolf · Bastion and Retaliation. Refund previous Wolf allocations once per legacy save. Keep 24 SP and mixed paths. |
 | 4B.2 | Implemented | Lily · Precision and Frustration. Preserve 50% base accuracy, miss-only Rage and the 20-point cap. Return Lily’s prior SP once per legacy build. |
 | 4B.3 | Implemented | Keanu · Caado Mastery and Bottomless Appetite. 20 passives, one-time Keanu refund, targeted meals and intentional sleep. |
-| 4B.4 | Review | Ermagerd · Balance Burn and Blight against Instability and release costs. |
-| 4B.5 | Planned | Suspense · Review Natural Harmony and shapeshifting. |
+| 4B.4 | Implemented | Ermagerd · Arcane Destruction and Forbidden Knowledge. One-time refund for old builds. |
+| 4B.5 | Review | Suspense · Review Natural Harmony and shapeshifting. |
 | 4C | Planned | Improve branch navigation, stat previews and prerequisite explanations. |
 | 4D | Planned | Integrate passive effects with each hero’s combat mechanic. |
 | 4E | Planned | Balance builds at levels 1, 3, 5, 7 and 10. |
@@ -240,7 +240,9 @@ All five heroes have miniature party meters and larger active meters. Lily’s l
 - Arcane Discharge deals moderate single-target damage and triggers one extra tick of each active effect without shortening it or adding recoil.
 - Meditation restores 15% max HP and boosts Magic Defense by 20% for two rounds without dealing damage.
 
-**Release rules.** Releases take one turn, advance active cooldowns once and cannot crit. Cataclysm deals 140% and Discharge deals 110% of Dark Star against a non-burning enemy, using the full meter and equipped bonuses once. Apply Discharge’s extra tick separately. Cataclysm preserves effects with more than two rounds left. Meditation protects through the next two enemy phases. Its +20 percentage points stack additively with the Instability defense modifier.
+**Phase 4B.4** gives Ermagerd 20 passive skills. At 15+ Instability, Dangerous Experiment and Uncontrolled Power affect direct spells only. Controlled Chaos softens the defense penalty by five points, to a minimum of zero. Falling Star raises the unburned Dark Star base once. Apocalypse increases Cataclysm to 165%. Final Chapter multiplies only the extra Discharge tick by 1.5. Tranquil Mind increases Meditation healing to 20%. Cinder Ink and Slow Eclipse can each last four rounds with their respective skills.
+
+**Base release rules.** Releases take one turn, advance active cooldowns once and cannot crit. Cataclysm deals 140% and Discharge deals 110% of Dark Star against a non-burning enemy, using the full meter and equipped bonuses once. Apply Discharge’s extra tick separately. Cataclysm preserves effects with more than two rounds left. Meditation protects through the next two enemy phases. Its +20 percentage points stack additively with the Instability defense modifier.
 
 The normal rotation is Cinder Ink → Slow Eclipse → Dark Star → release. With a surviving target and no interruptions, the first three rounds end at 5, 14 and 20. At 20, Cataclysm can block Vesper’s rewind when Burn has expired. Review release choices in short encounters and multi-enemy fights before changing the existing cooldowns.
 
@@ -248,7 +250,7 @@ The normal rotation is Cinder Ink → Slow Eclipse → Dark Star → release. Wi
 
 Keep Arcane Echo as a later cooldown experiment alongside the new spells, gear and talents below. Test whether the three-spell sequence into a forced release already gives enough recovery.
 
-Future talents include Arcane Discipline (Defend removes 3 extra), Unstable Genius (3% per point), Controlled Chaos (10% recoil), Lingering Embers (+1 Cataclysm Burn round), Dark Scholar (two bonus Discharge ticks) and Forbidden Knowledge (one ordinary spell before release).
+Explore Ritual Magic, grimoire collection, elemental mastery, spell combinations and Forbidden Research. Test Mana Barrier and Chain Reaction against multi-enemy encounters. Consider Living Grimoire alongside Arcane Siphon for the personal quest, plus support affinity and weapon mastery. Keep the 20-point cap, mandatory release and Cataclysm recoil intact. Reserve Arcane Discipline for later testing.
 
 | Future spell | Effect | Instability |
 | --- | --- | ---: |
