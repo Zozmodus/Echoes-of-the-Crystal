@@ -9,7 +9,13 @@
 | 1 | Implemented | Award each hero SP from shared party levels. No repeatable SP from battles. Show exact level rewards and next threshold. |
 | 2 | Implemented | Free individual refunds, full resets, prerequisite previews, stat and ability comparisons, Apply and Cancel. Test high-level allocations in Battle Lab. |
 | 3 | Implemented | Unlock every existing core combat ability permanently. Migrate old saves and imported journey codes. |
-| 4 | Planned | Review all 100 passive nodes for cost, accuracy, prerequisites, scaling, redundancy and tooltip accuracy. Test a specialist, hybrid and defensive path for each hero. |
+| 4A | Implemented | Show Attack and Magic Attack separately for passive skills and weapons. Use actual totals in equipment summaries. Preserve level growth, shields, combat scaling, saves and SP costs. |
+| 4B | Planned | Design and review two branches per hero, starting with Wolf. |
+| 4C | Planned | Improve branch navigation, stat previews and prerequisite explanations. |
+| 4D | Planned | Integrate passive effects with each hero’s combat mechanic. |
+| 4E | Planned | Balance builds at levels 1, 3, 5, 7 and 10. |
+| 4F | Planned | Check saves, imports, free refunds, supports, gear, cooldowns, Battle Lab and mobile layouts. |
+| 4 overall | In progress | Review all 100 passive nodes for cost, accuracy, prerequisites, scaling, redundancy and tooltip accuracy. Test a specialist, hybrid and defensive path for each hero. |
 | 5 | Planned | Design one Level 5 advanced move for each hero. Expand each role and test its interaction with cooldowns and unique mechanics. |
 | 6 | Planned | Add five optional personal quests and their signature techniques, journal entries and character scenes. |
 | 7 | Planned | Design one Level 10 chapter mastery ability for each hero. Reward mastery of the character mechanic without replacing existing finishers. |

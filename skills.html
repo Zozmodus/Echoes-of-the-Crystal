@@ -479,7 +479,7 @@ function offlineNote(msg){
 async function prepareGame(){
  if(!('serviceWorker' in navigator))return offlineNote('Online play only in this browser.')
  try{
-  const reg=await navigator.serviceWorker.register('./motion-worker.js?release=skills-1',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./motion-worker.js?release=stats-1',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1419,7 +1419,7 @@ function shop(k){
  body+=strip('shop('+k+')')+'<h3>'+names[sel]+' · '+gear[k][sel]+'</h3><div class=stack>'+tiers.slice(1,rank+1).map((t,j)=>{
  if(sel===0&&k===0)return shieldChoice(j+1,true)
  let n=j+1,now=s.equipment[sel][k],owned=ownedRanks(sel,k).includes(n)
- return btn(t+' · '+costs[n]+' gold<small>'+(k?'+'+22*n+' HP · −'+n*2+' damage':'+'+5*n+' power')+' · '+(now===n?'Equipped':owned?'Owned':'Buy & equip')+'</small>','buyGear('+k+','+n+')','',owned||now>=n||s.gold<costs[n])
+ return btn(t+' · '+costs[n]+' gold<small>'+(k?'+'+22*n+' HP · −'+n*2+' damage':offenseLabel(weaponStats[n],true))+' · '+(now===n?'Equipped':owned?'Owned':'Buy & equip')+'</small>','buyGear('+k+','+n+')','',owned||now>=n||s.gold<costs[n])
  }).join('')+'</div>'
  }else body+='<div class=stack>'+bag.map(([n,d],j)=>btn(n+' · '+price(k,j)+' gold<small>'+d+' · Owned '+s.bag[j]+'</small>','buyItem('+k+','+j+')','',s.gold<price(k,j))).join('')+'</div>'
  sheet(sel===0&&k===0?'Forge · Shields':heading,body,'roam()')
@@ -1431,8 +1431,8 @@ function buyGear(k,n){
  grantGear(sel,k,n);s.gold-=costs[n];s.equipment[sel][k]=n;tone(660);save();shop(k)
 }
 function gearMenu(){
- let head=strip('gearMenu()')+'<p>'+cap(sel)+' HP · '+(sel===0?'ATK '+attribute(0,0)+' · VIT '+attribute(0,1)+' · MDEF '+attribute(0,4):'+'+power(sel)+' power')+'</p>'
- sheet('Equipment',head+[0,1].map(k=>sel===0&&k===0?'<h3>Shield · '+gearName(0,0)+'</h3><div class="stack shieldList">'+ownedRanks(0,0).map(n=>shieldChoice(n,false)).join('')+'</div>':'<h3>'+gear[k][sel]+'</h3><div class="stack two">'+ownedRanks(sel,k).map(n=>btn(tiers[n]+'<small>'+(k?'+'+22*n+' HP · −'+n*2+' damage':'+'+n*5+' power')+'</small>','wear('+k+','+n+')',s.equipment[sel][k]===n?'selected':'')).join('')+'</div>').join('')+'<small>Buy gear in shops. Each hero keeps their own gear.</small>')
+ let head=strip('gearMenu()')+'<p>'+cap(sel)+' HP · '+(sel===0?'ATK '+attribute(0,0)+' · VIT '+attribute(0,1)+' · MDEF '+attribute(0,4):offenseTotals(sel))+'</p>'
+ sheet('Equipment',head+[0,1].map(k=>sel===0&&k===0?'<h3>Shield · '+gearName(0,0)+'</h3><div class="stack shieldList">'+ownedRanks(0,0).map(n=>shieldChoice(n,false)).join('')+'</div>':'<h3>'+gear[k][sel]+'</h3><div class="stack two">'+ownedRanks(sel,k).map(n=>btn(tiers[n]+'<small>'+(k?'+'+22*n+' HP · −'+n*2+' damage':offenseLabel(weaponStats[n],true))+'</small>','wear('+k+','+n+')',s.equipment[sel][k]===n?'selected':'')).join('')+'</div>').join('')+'<small>Buy gear in shops. Each hero keeps their own gear.</small>')
 }
 function wear(k,n,store=false){
  if(mode!=='world'||![0,1].includes(k)||!ownedRanks(sel,k).includes(n))return
@@ -1554,20 +1554,34 @@ const specialty=[
  ['Bananas heal 12 more','Regen restores 12 more','Briar Grip deals 18 more','Roar lasts another round','Bananas add 12 shield','Regen lasts two more rounds']]
 const perks=[
  ['+4 self shield on basic attacks','Guard allies for 5 when defending','+2 to Night Wall','Start with 8 more shield','Iron Oath also shields Wolf for 8','Protect everyone for 6 at round end'],
- ['+3% skill accuracy','+2 Rage when Attack misses','First miss grants another 2 Rage','Heal 10 on a critical dance','+3 Rage when Ribbon Waltz misses','+12 damage on a successful dance'],
+ ['+3% skill accuracy','+2 Rage when Attack misses','First miss grants another 2 Rage','Heal 10 HP on a critical Rose Jeté or Silk Pirouette','+3 Rage when Ribbon Waltz misses','Rose Jeté and Silk Pirouette deal 12 more damage'],
  ['+4 Ruby Flash damage','Lunch heals Keanu an extra 10','Start with 10 shield','Heal 6 on a basic attack','Flare deals 14 more','Lunch adds 8 shield to both diners'],
  ['+3 Cinder Ink damage','Dark Star gains 6 against burn','Blight deals 4 more per tick','Heal 5 each round','Basic attacks deal 10 more to burning foes','Dark Star deals 14 more against burn'],
  ['+4 to Banana Toss','Briar Grip deals 8 more','Roar adds 5 party shield','Regen restores 6 more per tick','Heal all for 10 when using Roar','Briar Grip heals Suspense for 15']]
 const perkNodes=[0,4,7,8,12,16]
 const specialtyNodes=[2,3,6,10,14,18]
 function talent(i,n){return skillRows()[i].includes(n)}
+// Each passive and weapon rank grants flat stats before combat multipliers.
+const passiveStats={
+ 0:{attack:4,magicAttack:4},8:{attack:5,magicAttack:5},
+ 12:{attack:6,magicAttack:6},16:{attack:7,magicAttack:7}
+}
+const weaponStats=[0,1,2,3].map(rank=>({attack:5*rank,magicAttack:5*rank}))
+function offenseLabel(stats,compact=false){
+ return (compact?'ATK':'Attack')+' +'+stats.attack+' · '+(compact?'MATK':'Magic Attack')+' +'+stats.magicAttack
+}
+function offenseTotals(i){return 'ATK '+attribute(i,0)+' · MATK '+attribute(i,3)}
+function offenseBonus(i,stat){
+ const weapon=i===0?0:weaponStats[s.equipment[i][0]][stat]
+ return weapon+skillRows()[i].reduce((sum,n)=>sum+(passiveStats[n]?.[stat]||0),0)
+}
 function bonus(i,stat){
- let nodes={hp:[[1,20],[5,20],[13,32],[17,40]],power:[[0,4],[8,5],[12,6],[16,7]],def:[[7,3],[11,4],[19,6]],basic:[[4,6]],regen:[[9,7],[15,10]]}[stat]
+ let nodes={hp:[[1,20],[5,20],[13,32],[17,40]],def:[[7,3],[11,4],[19,6]],basic:[[4,6]],regen:[[9,7],[15,10]]}[stat]
  return nodes.reduce((v,[n,a])=>v+(talent(i,n)?a:0),0)
 }
 function explanation(i,n){
  let j=specialtyNodes.indexOf(n)
- let k=perkNodes.indexOf(n);return j>=0?specialty[i][j]:(['+4 power','+20 HP','','','+6 basic damage','+20 HP','','−3 incoming damage','+5 power','Heal 7 each round','','−4 incoming damage','+6 power','+32 HP','','Heal 10 each round','+7 power','+40 HP','','−6 incoming damage'][n]+(k<0?'':' · '+perks[i][k]))
+ let k=perkNodes.indexOf(n);return j>=0?specialty[i][j]:((passiveStats[n]?offenseLabel(passiveStats[n]):['','+20 HP','','','+6 basic damage','+20 HP','','−3 incoming damage','','Heal 7 each round','','−4 incoming damage','','+32 HP','','Heal 10 each round','','+40 HP','','−6 incoming damage'][n])+(k<0?'':' · '+perks[i][k]))
 }
 function priceNode(n){return 1+Math.floor(n/6)}
 // Derive unspent SP from XP and purchases. No history or mutable refund ledger.
@@ -1892,7 +1906,7 @@ function harmonyGuide(){
  primalNames.map((name,k)=>'<p><b>'+ancientForms[k]+' · '+name+'</b><br>'+[
  '150% Banana Toss healing, 15 barrier and one removable ailment cleared per ally. Food Coma stays.',
  '250% Briar Grip damage. Weaken one foe’s physical strikes by 20% for two enemy phases and recover 20% of HP dealt.',
- 'All allies recover 60% of a full-power Spring Howl tick now and after each of two enemy phases. Replaces existing regeneration.',
+ 'All allies recover 60% of a standard Spring Howl tick now and after each of two enemy phases. Replaces existing regeneration.',
  '20 barrier per ally and 50% magic / 20% physical protection for two enemy phases. The stronger ward applies during overlap.'
  ][k]+'</p>').join('')
 }
@@ -2266,12 +2280,13 @@ s=readSlot(0)||fresh();reconcileSkills(s)
 function save(){if(s.started)writeSlot(0)}
 function music(){if(ac){ac.close();ac=null}else{ac=new AudioContext();tone(523);tone(784,.12)}$('sound').innerText=ac?'Sound on':'Sound off'}
 function tone(f,d=0){if(!ac)return;let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+d;o.type='triangle';o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.13,t);g.gain.exponentialRampToValueAtTime(.001,t+.32);o.start(t);o.stop(t+.33)}
-const level=()=>simulated||thresholds.filter(v=>v<=s.xp).length,has=(i,k)=>k===2||!!(s.nodes[i]&(1<<k)),power=i=>3*(level()-1)+(i===0?0:s.equipment[i][0]*5)+bonus(i,'power')
+const level=()=>simulated||thresholds.filter(v=>v<=s.xp).length,has=(i,k)=>k===2||!!(s.nodes[i]&(1<<k))
 const initialStats=[[21,24,9,10,16,10],[18,10,24,7,10,21],[17,13,16,17,12,15],[7,9,12,26,22,14],[13,14,11,21,20,11]]
-// ATK, VIT, AGI, MATK, MDEF, LCK. Power applies once to either kind of offense.
+// ATK, VIT, AGI, MATK, MDEF, LCK.
 function attribute(i,j,id=s.ally[i],rage=currentRage(),rank=shieldRank()){
- const growth=(level()-1)
- const value=initialStats[i][j]+(i===0?wolfShields[rank].stats[j]:0)+(spiritsData[id]?.stats[j]||0)+(j===0||j===3?power(i):growth)
+ const offense=j===0?'attack':j===3?'magicAttack':null
+ const growth=offense?3*(level()-1)+offenseBonus(i,offense):level()-1
+ const value=initialStats[i][j]+(i===0?wolfShields[rank].stats[j]:0)+(spiritsData[id]?.stats[j]||0)+growth
  if(i===4&&j===0)return Math.round(value*(100+harmonyNow())/100)
  if(i===3&&mode==='fight'&&b){
   if(j===3)return Math.round(value*(40+arcNow())/40)
@@ -2335,7 +2350,7 @@ function arcGuide(){
  return '<p>Every point adds 2.5% Magic Attack to spells and lingering damage. Attack removes 3 points even on a miss. Defend removes 5. Items have no cost in Instability.</p>'+
  '<p>Cinder Ink +4 · Dark Star +6 · Slow Eclipse +7. Burn and Blight each add 1 when they tick, once per type across all foes each round. The meter resets on knockout or battle end.</p>'+
  guideTable(['State','Points','Magic Defense'],arcNames.map((name,j)=>[name,j===4?'20':(j*5)+'–'+(j*5+4),j<2?'Normal':'−'+arcPenalty(j*5)+'%']))+
- '<p>At 20, choose a release on your next turn. It uses one turn and advances cooldowns. Releases cannot crit. Power is calculated before the meter empties. Surviving effects can start charging it again.</p>'+
+ '<p>At 20, choose a release on your next turn. It uses one turn and advances cooldowns. Releases cannot crit. Release damage is calculated before the meter empties. Surviving effects can start charging it again.</p>'+
  '<p><strong>Cataclysm</strong> hits all foes for 140% of an unburned Dark Star and grants at least two rounds of Burn and Blight. Lose 20% of max HP, leaving at least 1 HP.</p>'+
  '<p><strong>Arcane Discharge</strong> hits one foe for 110% of an unburned Dark Star plus an extra tick of its active effects. No recoil, duration loss or extra Instability.</p>'+
  '<p><strong>Meditation</strong> restores 15% of max HP and grants +20% Magic Defense for two enemy phases. Choose it before heavy magic.</p>'
@@ -2415,7 +2430,7 @@ h='<div class=row><label>Chapter I • Bellwater</label><small>Lv '+level()+' ·
 else if(mode==='rematch')h='<h2>Echo battles</h2>'+foes.slice(0,ch).map((n,j)=>btn(n,'battle('+j+')','wide')).join('')+btn('Back',"go('home')",'wide')
 else if(mode==='talk'){let [who,t]=talks[ch][line];h='<label>The Time Bandit • '+(line+1)+' / '+talks[ch].length+'</label><div id=dialog>'+pic(who)+'<div><h2>'+names[who]+'</h2><small>'+jobs[who]+'</small><p>'+t+'</p></div></div>'+btn(line+1<talks[ch].length?'Continue  ›':ch===3?'Complete chapter':'To battle  ›','next()','wide gold')}
 else if(menu){
-h=cards()+'<h2>'+names[i]+' · '+jobs[i]+'</h2><small>'+cap(i)+' HP　 '+(i===0?gearName(0,0):'+'+power(i)+' power')+'　 '+sup[s.ally[i]][0]+' equipped</small>'
+h=cards()+'<h2>'+names[i]+' · '+jobs[i]+'</h2><small>'+cap(i)+' HP　 '+(i===0?gearName(0,0):offenseTotals(i))+'　 '+sup[s.ally[i]][0]+' equipped</small>'
 if(mode==='tree')h+='<p>Level up for SP. All core abilities are permanent.</p>'+btn('Skill trees','enterWorld();skillsPage()','wide')
 else h+='<p class=line>Select a guardian to preview bonuses or a swap.</p><div class=grid>'+sup.map(([n,d],j)=>btn('<span class="guardian"><img alt="" src="'+spiritIcons[j]+'">'+n+'</span>'+'<small>'+d+'<br>◆ '+(names[s.ally.indexOf(j)]||'Available')+'</small>','inspectSupport('+i+','+j+')',j===s.ally[i]?'on':'')).join('')+'</div>'
 }else if(mode==='fight'){capText='Lv '+(b.ids[b.index]+1)+' · '+currentEnemy()[0]+' · '+b.life+' HP'+bar(b.life,currentEnemy()[2])+groveStatus();h=(b.cmd==='main'&&!b.picking?targets():'')+combat()}
@@ -3577,14 +3592,14 @@ const guideEntries=[
  role:'Lily is a physical attacker with high critical potential. His misses increase Attack for the rest of the encounter.',
  styles:[
  ['The Precision Dancer','Raise accuracy for reliable damage in short fights.',2,0],
- ['The Enraged Assassin','Stay alive long enough to turn missed strikes into lasting power.',0,1],
+ ['The Enraged Assassin','Stay alive long enough to turn missed strikes into lasting Attack bonuses.',0,1],
  ['The Critical Performer','Combine strong hits with a higher chance of critical damage.',5,0]],
  supports:[[1,'Gain accuracy on all three dances and improve critical chance.'],[2,'Increase the Attack that Rage multiplies.'],[5,'Raise accuracy and Luck, then aim for finishing blows.']],
  tip:'Ribbon Waltz earns the most Rage on a miss, but deals less damage on a hit. In a short fight, open with Rose Jeté. Alternate Silk Pirouette with Rose Jeté. If Pirouette misses, you can retry it next turn.',
  pairs:[[0,'Let Wolf draw strikes while Lily builds Rage.'],[2,'A shared Field Lunch can keep Lily attacking instead of using a Potion.']]},
  {color:'#ffc271',icon:[68,34,0,124,254,511,254,124,56],theme:'Hunger & Well Rested',
  quote:'I could save the world right now. Or we could have lunch first.',
- role:'Keanu blends sword attacks, spells and two-person healing. Manage Hunger to stay available or time a nap for a burst of power.',
+ role:'Keanu blends sword attacks, spells and two-person healing. Manage Hunger to stay available or time a nap for a boost to all six stats.',
  styles:[
  ['The Spellblade','Alternate basic attacks with Ruby Flash, which uses both offensive stats.',0,3],
  ['The Hungry Hero','Push toward Food Coma with Flare. Build enough HP to survive the skipped turn.',3,1],
@@ -3594,12 +3609,12 @@ const guideEntries=[
  pairs:[[0,'Have Wolf draw single strikes while Keanu is asleep.'],[1,'Share rice with Lily so he can keep attacking.'],[4,'Handle a single injured ally while Suspense protects the party from magic.']]},
  {color:'#d4adff',icon:[130,455,511,341,511,341,511,238,16],theme:'Arcane Instability',
  quote:'Magic is a delicate art. Occasionally, it explodes.',
- role:'Build magical power with spells and lingering effects. Stay below 10 to protect your Magic Defense, or push to 20 for a release.',
+ role:'Build Instability with spells and lingering effects. Stay below 10 to protect your Magic Defense, or push to 20 for a release.',
  styles:[
  ['The Archmage','Rush to 20 with three spells. Use Cataclysm on groups and save enough HP for its recoil.',3,5],
  ['The Affliction Scholar','Layer Burn and Blight on a boss, then trigger both again with Arcane Discharge.',3,2],
- ['The Battle Wizard','Use Attack or Defend to regulate power. Choose Meditation when a heavy spell is coming.',3,1]],
- supports:[[3,'Boost direct spell damage and lingering effects.'],[0,'Protect the party’s lowest starting Vitality.'],[4,'Improve spell power and recover HP over time.']],
+ ['The Battle Wizard','Use Attack or Defend to regulate Instability. Choose Meditation when a heavy spell is coming.',3,1]],
+ supports:[[3,'Boost direct spell damage and lingering effects.'],[0,'Protect the party’s lowest starting Vitality.'],[4,'Raise Magic Attack and recover HP over time.']],
  tip:'Cinder Ink → Slow Eclipse → Dark Star. Against Vesper, keep Burn active on rewind rounds. If overloaded, Cataclysm can restore Burn before the rewind.',
  pairs:[[2,'Field Lunch can heal Ermagerd after Cataclysm.'],[1,'Lily can cover damage while Ermagerd stabilizes.'],[0,'Wolf can draw strikes while Ermagerd sets up both effects.'],[4,'Silverback Roar helps Ermagerd survive party-wide magic while his spells work.']]},
  {color:'#8eefbd',icon:[108,108,387,403,56,124,254,238,0],theme:'Natural Harmony',
@@ -3753,7 +3768,7 @@ for(let j=0;j<2;j++){
  txt(j?'ARMOR':'WEAPON',902,y+17,15,dim,700)
  const rank=s.equipment[i][j];txt(tiers[rank],1151,y+17,16,rank?aqua:dim,500,'right')
  txt(a.gear[j],902,y+43,22,white,700,'left','sans-serif',251)
- if(rank)txt(j?'+'+rank*22+' HP   −'+rank*2+' damage':'+'+rank*5+' power',902,y+63,16,aqua)
+ if(rank)txt(j?'+'+rank*22+' HP   −'+rank*2+' damage':offenseLabel(weaponStats[rank],true),902,y+63,16,aqua,600,'left','sans-serif',249)
 }
 box(824,226,327,1,'#405a81')
 head('SUPPORT',825,398,327)

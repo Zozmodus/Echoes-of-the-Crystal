@@ -14,7 +14,7 @@
  const status=document.getElementById('status')
  if(!('serviceWorker' in navigator))return location.replace('./time-bandit.html')
  try{
-  const registration=await navigator.serviceWorker.register('./motion-worker.js?release=skills-1',{updateViaCache:'none'})
+  const registration=await navigator.serviceWorker.register('./motion-worker.js?release=stats-1',{updateViaCache:'none'})
   const worker=registration.installing||registration.waiting||registration.active
   if(!worker)throw Error('No worker')
   status.textContent='Preparing the game for offline play…'
