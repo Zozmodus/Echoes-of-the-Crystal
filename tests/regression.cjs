@@ -31,7 +31,8 @@ require('./offline.cjs')
 assert.equal(html,read('../resolve.html'),'Resolve release link differs')
 assert.equal(html,read('../rage.html'),'Rage release link differs')
 assert.equal(html,read('../hunger.html'),'Hunger release link differs')
-for(const name of ['wolf','lily','keanu']){
+assert.equal(html,read('../overload.html'),'Overload release link differs')
+for(const name of ['wolf','lily','keanu','ermagerd']){
  const watchdog=setTimeout(()=>{throw Error(name+' combat checks stalled')},30000)
  vm.runInNewContext(source+'\n;('+read(name+'.js')+')()',environment(),{filename:name+'.js'})
   .then(result=>console.log('PASS',name,result))

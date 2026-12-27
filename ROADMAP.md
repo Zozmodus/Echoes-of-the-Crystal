@@ -47,8 +47,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4D.1 | Implemented | Wolf · Check all 20 passives, active and passive barriers, Resolve, counters, cooldowns and finishers against combat. See [Wolf checks](tests/wolf.js). |
 | 4D.2 | Implemented | Lily · [Combat checks](tests/lily.js) cover accuracy, Rage, Prima Donna, crits, healing, barriers, KO, revival and cooldowns. |
 | 4D.3 | Implemented | Keanu · [Combat checks](tests/keanu.js) cover effective Hunger, Field Lunch, sleep, wake, rested stats, turn order, support bonuses and cooldowns. |
-| 4D.4 | Review | Ermagerd · Check direct spells, Burn, Blight, Instability, Overload releases, enemy groups and Vesper’s rewind. |
-| 4D.5 | Planned | Suspense · Check chains, forms, equipment and supports. |
+| 4D.4 | Implemented | Ermagerd · [Combat checks](tests/ermagerd.js) cover direct spells, ordered effect damage, Instability, Overload releases, enemy groups and Vesper’s rewind. |
+| 4D.5 | Review | Suspense · Check Harmony, all eight forms, stored regeneration, effective healing and barriers, overlapping wards, equipment and supports. |
 | 4E | Planned | Balance builds at levels 1, 3, 5, 7 and 10. |
 | 4F | Planned | Check saves, imports, free refunds, supports, gear, cooldowns, Battle Lab and mobile layouts. |
 | 4 overall | In progress | Review all 100 passive nodes for cost, accuracy, prerequisites, scaling, redundancy and tooltip accuracy. Test a specialist, hybrid and defensive path for each hero. |
@@ -321,6 +321,10 @@ At maximum Resolve, give Oathkeeper blue and gold spectral flames, Brass Bulwark
 All five heroes have miniature party meters and larger active meters. Lily’s large meter uses rose petals and a blooming rose. Keanu’s uses rice grains and an emptying bowl. Both respect reduced motion. Suspense uses green leaves and four numbered ape portraits alongside Ermagerd’s violet runes. Keep the shared tap controls and numerical labels while using each hero's own thresholds and rules.
 
 ### Ermagerd · Arcane Instability
+
+4D.4 adds selected enemy durations, ordered tick forecasts and release breakdowns. Forecasts assume no intervening changes or knockouts. The first enemy to trigger each effect type charges Instability after damage. Later enemies can take stronger ticks. Vey applies once to the combined damage. Release damage is calculated at full Instability and surviving effects can charge the next cycle.
+
+For 4E, compare Cataclysm across different enemy counts, Discharge with zero to two effects against bosses, and Meditation before heavy magic. Track the cost of the Magic Defense penalty and how often extended Burn or Blight changes the best release. Compare results over several cycles before adjusting any numbers.
 
 **Implemented.** The Kind Wizard uses Inkstaff and Star Robes. Choose Vey for spell damage and magic resistance, Nell for survival or Una for sustain. Reward maintaining Burn and Blight, timing Dark Star against Burn and managing overload.
 

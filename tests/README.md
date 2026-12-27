@@ -27,3 +27,7 @@ The same runner loads lily.js in a fresh combat simulation. Rolls just above and
 ## Keanu combat integration
 
 keanu.js checks Hunger and damage thresholds, support and gear combinations, targeting, cancellation, solo meals, healing and barrier caps. It exercises turn progression through sleep, KO, revival, initiative changes and two active rested turns. It also checks that a finishing blow at 20 Hunger leaves no pending sleep.
+
+## Ermagerd combat integration
+
+ermagerd.js checks spell and release values independently at multiple levels and Instability thresholds. It runs ordered enemy phases, the standard three-spell rotation, both duration paths, Vesper’s rewind, forced releases, Meditation expiry, knockout and cooldown scenarios. Group forecasts assume enemies survive until their effects take place and other actors leave the effects unchanged.

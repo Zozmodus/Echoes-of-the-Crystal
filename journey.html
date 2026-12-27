@@ -647,7 +647,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./hunger-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./overload-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1447,7 +1447,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 4D.3 · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 4D.4 · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn('Return to normal game',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -2311,10 +2311,29 @@ function skillPlan(k){
 }
 const meterTitles=['Resolve','Rage','Hunger','Instability','Natural Harmony']
 // Preview a single target. Apply the cast before evaluating the first enemy phase.
+// Vey applies once to the combined damage before any Instability is earned.
+function lingeringDamage(dots,n=arcNow()){
+ return spellDamage(3,dots.reduce((total,left,a)=>total+(left?tickBase(a,n):0),0))
+}
 function tickForecast(k,combined=false){
  const n=arcClamp(arcNow()+arcDelta(k))
- const amount=a=>tickBase(a,n)
- return spellDamage(3,combined?amount(0)+amount(1):amount(k/2))
+ return lingeringDamage(combined?[1,1]:[k===0,k===2],n)
+}
+// Project the selected foe in actual enemy order. Assume no other actions or KOs.
+function arcOutlook(k=null){
+ const after=arcClamp(arcNow()+(k===null?0:arcDelta(k)))
+ const seen=new Set()
+ let at=after,damage=0
+ for(const foe of b.units){
+  if(!foe.hp)continue
+  const active=foe.dot.map((left,a)=>left||(foe.index===b.index&&k===2*a))
+  if(foe.index===b.index){
+   at=arcClamp(after+(b.hp[3]?seen.size:0))
+   damage=lingeringDamage(active,at)
+  }
+  active.forEach((on,a)=>{if(on)seen.add(a)})
+ }
+ return {after,at,damage,end:arcClamp(after+(b.hp[3]?seen.size:0))}
 }
 function forecastValues(i,rows,lv,r){
  const saved={mode,b,simulated,previewTalents}
@@ -3028,12 +3047,20 @@ async function advanceTurn(i,used=-1,missed=false){
  for(let unit of b.units){
  if(!unit.hp)continue
  aim(unit.index)
- if(unit.id===8&&b.r%3===0){b.msg=b.dot[0]?'Burn broke Vesper’s rewind!':'Vesper rewinds time · +100 HP';if(!b.dot[0])b.life=Math.min(currentEnemy()[2],b.life+100);render();await sleep(850)}
- let dot=0;b.ticking=b.dot.slice();b.dot.forEach((x,a)=>{if(x){b.dot[a]--;dot+=tickBase(a)}})
+ if(unit.id===8&&b.r%3===0){
+  const restored=b.dot[0]?0:Math.max(0,Math.min(100,currentEnemy()[2]-b.life))
+  b.life+=restored
+  b.msg=b.dot[0]?'Burn broke Vesper’s rewind!':'Vesper rewinds time · +'+restored+' HP'
+  render();await sleep(850)
+ }
+ b.ticking=b.dot.slice()
+ const dot=lingeringDamage(b.ticking),beforeArc=b.instability
+ b.dot.forEach((x,a)=>{if(x)b.dot[a]--})
  if(dot){
-  dot=spellDamage(3,dot);strikeFoe(unit,dot,3)
+  const damage=Math.min(dot,unit.hp);strikeFoe(unit,dot,3)
   b.ticking.forEach((active,a)=>{if(active&&!chargedTypes.has(a)){chargedTypes.add(a);changeArc(1)}})
-  b.msg='Lingering magic · −'+dot;render();await sleep(460)}
+  b.msg=currentEnemy()[0]+' · '+b.ticking.map((n,a)=>n?(a?'Blight':'Burn'):'').filter(Boolean).join(' + ')+' −'+damage+(b.instability>beforeArc?' · Instability +'+(b.instability-beforeArc):'')
+  render();await sleep(460)}
  b.ticking=null
  if(!b.life)continue
  if(!b.hp.some(Boolean))return finish(false)
@@ -3338,7 +3365,7 @@ const meditationPercent=()=>talent(3,17)?20:15
 const arcDelta=k=>[0,-5,-3,4,6,7][k+3]??0
 const arcClamp=n=>Math.max(0,Math.min(20,n))
 const mustRelease=()=>arcNow()===20&&b.i===3&&b.hp[3]>0
-function resetArc(){Object.assign(b,{instability:0,meditation:0,arcFx:null,arcFlash:null})}
+function resetArc(){Object.assign(b,{instability:0,meditation:0,arcFx:null,arcFlash:null,arcReport:''})}
 function changeArc(delta){
  if(!b.hp[3])return
  const old=b.instability
@@ -3360,6 +3387,19 @@ function arcMeter(){
  '<div role="meter" aria-label="Arcane Instability" aria-valuemin="0" aria-valuemax="20" aria-valuenow="'+n+'">'+plates(n,arcColors[stage])+'</div>'+'<div>'+(effects.length?(b.units.length>1?'Field · ':'')+effects.map(a=>a?'Blight':'Burn').join(' + ')+' · up to +'+effects.length+' per round':'No active effects')+
  (b.meditation?' · Meditation ×'+b.meditation:'')+(n===20?' · Release required':n+effects.length>=20?' · ⚠ Ticks may overload':'')+'</div></div>'
 }
+function arcTarget(){
+ const dots='Burn '+b.dot[0]+' · Blight '+b.dot[1]
+ const foe=(b.units.length>1?String.fromCharCode(65+b.index)+' · ':'')+currentEnemy()[0]
+ return foe+' · '+dots
+}
+function arcInfo(showMeter=true){
+ const p=arcOutlook()
+ return (showMeter?arcMeter():'')+'<p>'+arcTarget()+' rounds left.</p>'+
+  (arcNow()===20?'<p>Release first. Remaining effects can recharge Instability after the reset.</p>':
+  '<p>Next tick · '+p.damage+' damage at '+p.at+' Instability. Projected round end · '+p.end+'/20 if no one else changes the effects or falls.</p>')+
+  (b.meditation?'<p>Meditation · +20% Magic Defense for '+b.meditation+' more enemy phase'+(b.meditation===1?'':'s')+'.</p>':'')+
+  (b.arcReport?'<p>Last release · '+b.arcReport+'</p>':'')+arcGuide()
+}
 function arcGuide(){
  return '<p>Every point adds 2.5% Magic Attack to spells and lingering damage. Attack removes 3 points even on a miss. Defend removes 5. Items have no cost in Instability.</p>'+
  '<p>Cinder Ink +4 · Dark Star +6 · Slow Eclipse +7. Burn and Blight each add 1 when they tick, once per type across all foes each round. The meter resets on knockout or battle end.</p>'+
@@ -3372,15 +3412,15 @@ function arcGuide(){
 function releaseValues(){
  // Use the live Magic Attack stat but exclude the target’s Burn bonus.
  const base=darkStarBase()
- const tick=spellDamage(3,b.dot.reduce((v,n,k)=>v+(n?tickBase(k):0),0))
- const extra=Math.round(tick*dischargePercent()/100)
- return {blast:Math.round(base*blastPercent()/100),recoil:Math.min(b.hp[3]-1,Math.round(cap(3)*.20)),
-  shot:Math.round(base*1.1)+extra,extra,heal:Math.min(cap(3)-b.hp[3],Math.round(cap(3)*meditationPercent()/100))}
+ const tick=lingeringDamage(b.dot)
+ const extra=Math.round(tick*dischargePercent()/100),direct=Math.round(base*1.1)
+ return {blast:Math.round(base*blastPercent()/100),recoil:Math.min(Math.max(0,b.hp[3]-1),Math.round(cap(3)*.20)),
+  shot:direct+extra,direct,extra,heal:Math.min(cap(3)-b.hp[3],Math.round(cap(3)*meditationPercent()/100))}
 }
 function releaseMenu(){
  const v=releaseValues()
  const info=['All foes · '+v.blast+' each · Burn + Blight ≥2 rounds · −'+v.recoil+' HP',
- currentEnemy()[0]+' · '+v.shot+' total · '+(v.extra?'includes '+v.extra+' from effects':'no effects')+' · No recoil',
+ arcTarget()+'<br>'+v.direct+' base + '+v.extra+' effects = '+v.shot+' · No recoil',
  'Self · '+(v.heal?'+'+v.heal+' HP':'Full HP')+' · +20% MDEF for 2 rounds']
  return '<div class="actionList releases">'+arcReleases.map((name,k)=>!available('release',3,k)?'':btn(name+'<small>'+info[k]+'</small>','releaseArc('+k+')','',busy)).join('')+'</div>'
 }
@@ -3399,10 +3439,11 @@ async function releaseArc(k){
   }
   b.hp[3]-=v.recoil;b.msg+=' · '+v.blast+' each · Recoil '+v.recoil+' HP'
  }else if(k===1){
-  strikeFoe(targets[0],v.shot,3);b.msg+=' · '+v.shot+' damage'
+  strikeFoe(targets[0],v.shot,3);b.msg+=' · '+v.direct+' + '+v.extra+' effects = '+v.shot
  }else{
   heal(3,v.heal);b.meditation=2;b.msg+=' · +'+v.heal+' HP · Magic Defense +20%'
  }
+ b.arcReport=b.msg
  b.instability=0;b.arcFlash=null
  tone([98,247,523][k]);render()
  await sleep(Math.max(0,t+ms-performance.now()))
@@ -3618,7 +3659,7 @@ function inspectGauge(i){
  supportPreview={readOnly:true,focus:document.activeElement}
  const box=$('supportDialog')
  const title=['Wolf · Resolve','Lily · Rage','Keanu · Hunger','Ermagerd · Arcane Instability','Suspense · Natural Harmony'][i]
- const info=i===4?harmonyMeter()+harmonyGuide():i===3?arcMeter()+arcGuide():i===0?oathInfo()+'<p>Oath Unbroken unlocks Last Bastion and Judgment of the Pack.</p>':
+ const info=i===4?harmonyMeter()+harmonyGuide():i===3?arcInfo():i===0?oathInfo()+'<p>Oath Unbroken unlocks Last Bastion and Judgment of the Pack.</p>':
   i===1?rageMeter(b.rage)+'<p>Each point adds '+ragePercent(1)+'% Attack, up to +'+ragePercent(20)+'%. Only missed attacks and dances build Rage. KO or battle end clears Rage and Prima Donna.</p>'+
    (b.lilyReport?'<p>Last attack · '+b.lilyReport+'</p>':'')+
    (talent(1,14)?'<p>Prima Donna · '+(primaReady()?'Ready':'Inactive')+' · '+criticalRate(1)+'% critical chance. The next attack or dance uses the bonus even on a miss. A landed dance refreshes it.</p>':'')+
@@ -4624,13 +4665,16 @@ function moveDetails(i,k,combatInspect=false){
   add('Instability',live?(arcNow()===20?'Release first':arcHint(k)):(arcDelta(k)>0?'+':'')+arcDelta(k))
   notes.push('Each point adds 2.5% Magic Attack. Burn and Blight each add 1 per round across all enemies. At 20 your next action must be a release.')
   if(k>=0&&arcNow()>=15&&(t(14)||t(16)))notes.push('Included at 15+ Instability · '+[t(14)?'+8 points of spell crit (50% cap)':'',t(16)?'+10% spell damage':''].filter(Boolean).join(' · '))
-  if(k===0||k===2)add(k?'First Blight tick':'First Burn tick',tickForecast(k)+' after cast')
+  if(!live&&(k===0||k===2))add(k?'First Blight tick':'First Burn tick',tickForecast(k)+' after cast')
   if(live){
    add('Enemy',currentEnemy()[0]);add('Burn / Blight',b.dot.join(' / ')+' rounds')
-   if(k===0||k===2){
-    const other=1-k/2
-    if(b.dot[other])add('Combined after cast',tickForecast(k,true))
+   if(arcNow()<20){
+    const p=arcOutlook(k)
+    add('Next tick after action',p.damage+' damage at '+p.at+' Instability')
+    add('Projected round end',p.end+'/20'+(p.end===20?' · Overload':''))
+    notes.push('Assumes all living enemies survive and no other actions change the effects.')
    }
+   if(b.meditation)add('Meditation',b.meditation+' enemy phases left')
   }
   notes.push('Ticks use Instability when the foe acts. Earlier enemies can raise it. Recasting refreshes the effect.'+(a.burn?' This target is burning.':''))
  }
@@ -4764,10 +4808,9 @@ function mechanicGuide(i){
   }))+'<p>Even a miss costs Hunger. '+(s.ally[2]===2?'Oro removes 2 more at the end of even rounds while awake. ':'')+'Field Lunch heals Keanu for up to '+b1.selfHeal+' HP and one living ally for '+b1.v+' HP. He can eat alone if no allies are standing.</p>'+
   [9,11,15,16,17,18,19].filter(k=>talent(2,k)).map(k=>'<p>'+ways[2][k]+' · '+keanuEffects[k]+'</p>').join('')
  }
- if(i===3)return arcGuide()+'<p>Burn and Blight can affect the same enemy. Each ticks before that enemy acts. Recasting refreshes its duration. Dark Star gets extra damage against a burning foe without consuming Burn.</p>'+
- table(['Effect','Source','Base','First tick after cast'],[0,1].map(k=>[k?'Blight':'Burn',title(2*k),(k?28:17)+' × 3',tickForecast(2*k)+' · '+moves[2*k].rounds+' rounds']))+
- '<p>Later ticks scale with Instability. At current Instability both effects together deal '+spellDamage(3,tickBase(0)+tickBase(1))+' per tick. Dark Star deals '+b1.d+' damage '+(b1.burn?'against this burning target.':'before the Burn bonus.')+'</p>'+
- (live?'<p>'+currentEnemy()[0]+' · Burn '+b.dot[0]+' / Blight '+b.dot[1]+' rounds remaining.</p>':'')
+ if(i===3)return (live?arcInfo(false):arcGuide())+'<p>Burn and Blight can affect the same enemy. Each ticks before that enemy acts. Recasting refreshes its duration. Dark Star gets extra damage against a burning foe without consuming Burn.</p>'+
+ table(['Effect','Source','Base','Solo first tick'],[0,1].map(k=>[k?'Blight':'Burn',title(2*k),(k?28:17)+' × 3',tickForecast(2*k)+' · '+moves[2*k].rounds+' rounds']))+
+ '<p>Later ticks scale with Instability. At current Instability both effects together deal '+lingeringDamage([1,1])+' per tick. Dark Star deals '+b1.d+' damage '+(b1.burn?'against this burning target.':'before the Burn bonus.')+'</p>'
  return harmonyGuide()+'<p>Each form lasts one action. Regeneration and magical protection persist. Healing cannot revive fallen allies. Recasting refreshes the duration.</p>'+
  table(['Form','Ability','Current effect'],[['Chimpanzee',title(0),'Heal all · '+a.v+' HP'],['Orangutan',title(1),b1.d+' physical damage'],['Gibbon',title(2),c.regen+' HP × '+c.rounds+' rounds'],['Silverback',title(3),'−'+roarPercent()+'% magic damage · '+d.rounds+' rounds']])+
  [7,10,11,16,17].filter(k=>talent(4,k)).map(k=>'<p>'+ways[4][k]+' · '+suspenseEffects[k]+'</p>').join('')+'<p>Spring Howl heals one ally after each enemy phase.'+(live?' Ward remaining · '+b.ward+' rounds. '+b.regen.map((n,j)=>n?names[j]+' × '+n:'').filter(Boolean).join(' · '):'')+'</p>'
