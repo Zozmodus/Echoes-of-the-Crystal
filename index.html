@@ -204,6 +204,11 @@ html.explore #c{width:100%;height:100%;margin:0;touch-action:none;image-renderin
 #worldUI .skillTier .added .nodeState,#worldUI .skillTier .owned .nodeState{color:#ffe2a0}
 #worldUI .skillTier .removed{border-color:#f79d6b}
 #worldUI .removed .nodeState{color:#ffb18b}
+#worldUI .skillNode.ready .nodeState{color:#8df2ba}
+#worldUI .skillNode.owned .nodeState{color:#98d7ff}
+#worldUI .skillNode.levelLock .nodeState{color:#d0bdff}
+#worldUI .skillNode.tierLock .nodeState{color:#ffcd92}
+#worldUI .skillNode.shortSP .nodeState{color:#ffa39e}
 #worldUI .skillInfo{padding:10px 0;line-height:1.45}
 #worldUI .skillInfo h3{color:var(--ink)}
 #worldUI .skillInfo button{min-height:48px;margin-top:12px}
@@ -549,7 +554,7 @@ function offlineNote(msg){
 async function prepareGame(){
  if(!('serviceWorker' in navigator))return offlineNote('Online play only in this browser.')
  try{
-  const reg=await navigator.serviceWorker.register('./motion-worker.js?release=trees-1',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./motion-worker.js?release=progression-1',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1800,25 +1805,82 @@ function filterSkills(f){
 function skillState(k){
  const {hero:i,rows,lv,original}=buildEdit,row=rows[i],cost=priceNode(k),tier=Math.floor(k/2)+1
  const yes=row.includes(k),was=original[i].includes(k),missing=cost+spentSP(row)-spBudget[lv]
- const reason=tier>lv?'Level '+tier+' required':!tierOpen(row,k)?'Learn tier '+(tier-1):missing>0?'Need '+missing+' more SP':''
+ const reason=tier>lv?'Level '+tier+' required':!tierOpen(row,k)?'Learn tier '+(tier-1):k>=18&&row.includes(k^1)?'Swap capstone':missing>0?'Need '+missing+' more SP':''
  const state=yes?(was?'owned':'added'):was?'removed':reason?'blocked':'ready'
  const label={owned:'✓ Learned',added:'+ Pending',removed:'− Refunding',blocked:reason,ready:'Available'}[state]
- return {yes,was,reason,state,label,tier,cost}
+ const signal=yes||was||!reason?state:tier>lv?'levelLock':!tierOpen(row,k)?'tierLock':'shortSP'
+ return {yes,was,reason,state,label,tier,cost,signal}
 }
-function inspectSkill(k){
+function skillPlan(k){
+ const {hero,rows,lv}=buildEdit,row=rows[hero],free=spBudget[lv]-spentSP(row)
+ const gaps=[]
+ let base=0
+ for(let j=0;j<k-k%2;j+=2){
+  base+=Math.min(priceNode(j),priceNode(j+1))
+  if(!row.includes(j)&&!row.includes(j+1))gaps.push(j)
+ }
+ const extra=gaps.reduce((v,j)=>v+Math.min(priceNode(j),priceNode(j+1)),0)
+ const need=extra+(row.includes(k)?0:priceNode(k))
+ const other=k>=18&&row.includes(k^1)&&!row.includes(k)?k^1:null
+ return {free,gaps,extra,need,base,other,total:spentSP(row)+need}
+}
+function inspectSkill(k,trail=[]){
  if(!editingSkills()||!Number.isInteger(k)||k<0||k>=20)return
- rememberTree()
+ delete buildEdit.swap
+ if(panel!=='Skill details')rememberTree()
  const {hero:i,rows,lv}=buildEdit,[branch,ink]=skillPaths[i][k%2]
- const a=skillState(k),free=spBudget[lv]-spentSP(rows[i])
- const back='drawSkills(buildEdit.scroll)'
+ const a=skillState(k),p=skillPlan(k),limit=spBudget[10]
+ const back=trail.length?'inspectSkill('+trail.at(-1)+','+JSON.stringify(trail.slice(0,-1))+')':'drawSkills(buildEdit.scroll)'
  const action=a.yes?'refundSkills('+k+')':'study('+k+')'
  const label=a.yes?(a.was?'Refund skill':'Undo purchase'):a.was?'Restore skill':'Learn skill'
  let h='<div class=skillInfo style="--ink:'+ink+'"><h3>'+pathIcon(i,k)+' '+branch+'</h3><small>'+names[i]+' · Level '+a.tier+(k>=18?' · Capstone':'')+'</small><p>'+explanation(i,k)+'</p>'+
- '<div class=lineup><b>'+a.cost+' SP</b><span>'+free+' SP free</span></div>'
- if(a.reason)h+='<p class=warn>'+a.reason+'</p>'
- if(a.tier>1)h+='<small>Learn either '+ways[i][k-2-k%2]+' or '+ways[i][k-1-k%2]+' in tier '+(a.tier-1)+'.</small>'
- h+=btn(label,action,'wide go',!a.yes&&!!a.reason)+'</div>'
- sheet(ways[i][k],h,back,'center')
+ '<div class=lineup><b>'+a.cost+' SP</b><span>'+p.free+' SP free</span></div>'
+ const mark=(ok,msg)=>'<div class="'+(ok?'success':'warn')+'">'+(ok?'✓ ':'× ')+msg+'</div>'
+ if(a.yes)h+=mark(true,a.was?'Learned':'Pending purchase')+'<div>After refund · '+(spBudget[lv]-spentSP(afterRefund(rows[i],k)))+' SP free including dependent refunds.</div>'
+ else{
+  h+=mark(lv>=a.tier,'Level '+a.tier+' required · currently '+lv)
+  if(a.tier>1)h+=mark(!p.gaps.length,p.gaps.length?'Missing tiers · '+p.gaps.map(j=>1+j/2).join(', '):'Earlier tiers complete')
+  h+=mark(p.free>=a.cost,a.cost+' SP for this skill')
+  h+='<div class=shelf><b>Minimum additional cost</b><div>'+p.extra+' SP for missing tiers + '+a.cost+' SP = '+p.need+' SP</div><div>Chapter I · '+p.total+' / '+limit+' SP with current choices</div>'
+  h+=mark(p.free>=p.need,p.free>=p.need?(p.free-p.need)+' SP left after unlocking':p.total>limit?'Over chapter limit by '+(p.total-limit)+' SP · refund skills first':'Need '+(p.need-p.free)+' more SP for the path')+'</div>'
+  if(p.other!==null){
+   h+='<p class=warn>Both capstones need at least '+(p.base+a.cost+priceNode(p.other))+' SP. Chapter I allows '+limit+'.</p>'
+   h+=btn('Preview capstone swap','previewSwap('+k+')','wide go')
+  }
+ }
+ h+=btn(label,action,'wide go',!a.yes&&!!a.reason)
+ if(a.tier>1){
+  const prior=k-k%2-2
+  for(const j of [...new Set([prior,p.gaps[0]])]){
+   if(j===undefined)continue
+   h+='<p>Tier '+(1+j/2)+' · '+(j===prior?'Either skill qualifies':'First missing tier')+'</p>'
+   for(const n of [j,j+1])h+=btn((rows[i].includes(n)?'✓ ':'')+ways[i][n]+' · '+priceNode(n)+' SP','inspectSkill('+n+','+JSON.stringify([...trail,k])+')','wide'+(rows[i].includes(n)?' success':''))
+  }
+ }
+ if(trail.length)h+=btn('Return to skill tree','drawSkills(buildEdit.scroll)','wide')
+ sheet(ways[i][k],h+'</div>',back,'center')
+ panel='Skill details'
+}
+function previewSwap(k,confirm=false){
+ if(!editingSkills()||panel!=='Skill details'||![18,19].includes(k))return
+ const d=buildEdit,i=d.hero,p=skillPlan(k)
+ if(p.other===null)return
+ const next=d.rows.slice()
+ next[i]=next[i].map(n=>n===p.other?k:n)
+ if(!validBuild(next[i],d.lv))return
+ if(confirm){
+  if(d.swap!==i*20+k)return
+  delete d.swap
+  d.rows=next;drawSkills(d.scroll);return
+ }
+ d.swap=i*20+k
+ const before=buildValues(i,d.rows,d.lv),after=buildValues(i,next,d.lv)
+ const refunded=p.free+priceNode(p.other)
+ let h='<div class=skillInfo><b>'+names[i]+' · '+(d.labMode?'Practice':'Story')+'</b><p>− '+ways[i][p.other]+' · '+explanation(i,p.other)+'</p><p>+ '+ways[i][k]+' · '+explanation(i,k)+'</p>'+
+ '<div class=shelf>Free SP · '+p.free+' → '+refunded+' after refund → '+(refunded-priceNode(k))+' after purchase</div>'+
+ Object.keys(before).filter(key=>before[key]!==after[key]).map(key=>'<div>'+key+' · '+before[key]+' → '+after[key]+'</div>').join('')+
+ '<p>Lower tiers stay unchanged. Confirm to add this swap to pending changes.</p>'+btn('Confirm swap','previewSwap('+k+',true)','wide go')+btn('Cancel','inspectSkill('+k+')','wide')+'</div>'
+ sheet('Capstone swap',h,'inspectSkill('+k+')','center')
  panel='Skill details'
 }
 function drawSkills(scroll=0){
@@ -1835,7 +1897,7 @@ function drawSkills(scroll=0){
   for(const k of [2*t,2*t+1]){
    if(filter&&filter!==1+k%2)continue
    const a=skillState(k),[title,color]=paths[k%2]
-   h+='<button class="skillNode '+a.state+(k>=18?' master':'')+'" style="--ink:'+color+'" aria-label="'+title+' · '+ways[i][k]+' · '+a.cost+' SP · '+a.label+'" onclick="inspectSkill('+k+')">'+
+   h+='<button class="skillNode '+a.state+' '+a.signal+(k>=18?' master':'')+'" style="--ink:'+color+'" aria-label="'+title+' · '+ways[i][k]+' · '+a.cost+' SP · '+a.label+'" onclick="inspectSkill('+k+')">'+
     '<span class=skillName>'+pathIcon(i,k)+ways[i][k]+'</span><small>'+explanation(i,k)+'</small><span class=nodeState><span>'+a.label+'</span><b>'+a.cost+' SP</b></span></button>'
   }
   h+='</div>'
@@ -1854,12 +1916,16 @@ function study(k){
  if(!validBuild(next,lv))return
  rows[hero]=next;drawSkills(panel==='Skill details'?buildEdit.scroll:treePosition())
 }
+function afterRefund(row,k){
+ let keep=k===-1?[]:row.filter(n=>n!==k)
+ for(let t=1;t<10;t++)if(!tierOpen(keep,t*2)){keep=keep.filter(n=>n<2*t);break}
+ return keep
+}
 function refundSkills(k){
  if(!editingSkills())return
  const d=buildEdit,i=d.hero,row=d.rows[i]
  if(!row.length||k!==-1&&!row.includes(k))return
- let keep=k===-1?[]:row.filter(n=>n!==k)
- for(let t=1;t<10;t++)if(!tierOpen(keep,t*2)){keep=keep.filter(n=>n<2*t);break}
+ const keep=afterRefund(row,k)
  const removed=row.filter(n=>!keep.includes(n))
  if(panel!=='Skill details')rememberTree()
  d.refund=keep

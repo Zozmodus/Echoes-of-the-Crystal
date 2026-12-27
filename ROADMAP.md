@@ -28,8 +28,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4B.4 | Implemented | Ermagerd · Arcane Destruction and Forbidden Knowledge. One-time refund for old builds. |
 | 4B.5 | Implemented | Suspense · Wild Healer and Beast Guardian. One-time SP refund for previous Suspense builds. |
 | 4C.1 | Implemented | Mobile skill layout, branch filters, tier markers, inspect before spending, per-hero scroll positions and pending changes. |
-| 4C.2 | Review | Explain every unmet requirement, highlight either qualifying skill, jump to missing tiers and preview the minimum SP needed. |
-| 4C.3 | Planned | Show immediate stat and ability changes with zero and maximum resource comparisons for all five heroes. |
+| 4C.2 | Implemented | Explain every unmet requirement, highlight either qualifying skill, jump to missing tiers and preview the minimum SP needed. |
+| 4C.3 | Review | Show immediate stat and ability changes with zero and maximum resource comparisons for all five heroes. |
 | 4C.4 | Planned | Add undo, redo, branch resets and unsaved change warnings. Explain dependent refunds before applying. |
 | 4C.5 | Planned | Practice presets, three custom slots per hero, copy from story, level 1–10 budget controls and build comparisons. Keep story saves isolated. |
 | 4C.6 | Planned | Finish 100 distinct pixel icons, touch targets, reduced motion and phone layout checks in both orientations. |
@@ -47,7 +47,7 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 
 Keep the Chapter I budget and flexible prerequisites. One selection in either branch opens the next tier at the required level. A direct route to a capstone costs 22 SP. Both capstones would require at least 26 SP.
 
-In 4C.2, test an early-level character, an empty level 10 practice build, a mixed build and a build with insufficient SP. Keep a visible way back to the selected hero, filter and tier after inspecting a requirement.
+4C.2 shows level, missing tiers, both qualifying skills, first missing tier, remaining path costs and projected refunds. The Chapter I cap is 24 SP. Both capstones together need at least 26 SP. Preview the swap, confirm it as pending, then apply or cancel. Lower tiers remain intact.
 
 In 4C.3, compare Wolf’s barrier and counters, Lily’s accuracy and Rage, Keanu’s Hunger and Well Rested, Ermagerd’s ticks and releases, and Suspense’s healing, wards and awakenings. Show before and after values from combat calculations.
 
