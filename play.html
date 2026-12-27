@@ -166,6 +166,10 @@ html.explore #c{width:100%;height:100%;margin:0;touch-action:none;image-renderin
 #worldUI .broad{width:min(770px,94%)}
 #worldUI .dialogue{bottom:3%;left:5%;width:90%;max-height:55%;display:flex;align-items:center;gap:14px}
 .dialogue img{width:min(18%,24cqh);image-rendering:pixelated;align-self:flex-end}
+#worldUI .skillTools{position:sticky;top:0;z-index:3;padding:6px;background:#0b1b30;border-bottom:1px solid #548998;color:#ffdf91}
+#worldUI .skillTools .stack{margin:4px 0 0;gap:4px}
+#worldUI .skillTools button{text-align:center;min-height:34px;padding:5px;font-size:13px}
+@media(max-height:480px){#worldUI .skillTools{position:static}}
 #worldUI .stack{display:grid;gap:7px;margin:10px 0}
 #worldUI .two{grid-template-columns:repeat(2,minmax(0,1fr))}
 #worldUI .stack button{text-align:left}
@@ -475,7 +479,7 @@ function offlineNote(msg){
 async function prepareGame(){
  if(!('serviceWorker' in navigator))return offlineNote('Online play only in this browser.')
  try{
-  const reg=await navigator.serviceWorker.register('./motion-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./motion-worker.js?release=skills-1',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1289,7 +1293,7 @@ function interact(o){
  if(s.won&&s.bread&&!s.delivered)return say('Tess','That’s my name in the icing! The baker promised it would still be warm. Here, take my wishing coin. It worked.',btn('Share the loaf · 100 gold','s.delivered=true;s.gold+=100;save();roam()','go'))
  if(s.won)return say('Iona','Take this jar of honey. The bees made it while we were away. I’m told it’s quite a good vintage.',s.honey?'':btn('Take honey · 2 High Potions','s.honey=true;s.bag[1]+=2;save();roam()','go'))
  if(s.chapter===3)return storyStart()
- return say('Old ferry','Tavi knows the flooded hold. A pair of wedding rings is caught under the anchor.',s.cache?'Recovered · 1 SP each':s.ally.includes(5)?btn('Dive for rings','cache();roam()','go'):'Equip Tavi under Support.')
+ return say('Old ferry','Tavi knows the flooded hold. A pair of wedding rings is caught under the anchor.',s.cache?'Recovered · 50 gold':s.ally.includes(5)?btn('Dive for rings · 50 gold','cache();roam()','go'):'Equip Tavi under Support.')
  }
  if(o.kind==='shop')shop(i)
  if(o.kind==='exchange')say('The Exchange','We buy weather reports from travelers. The peak is worth more than a week of sunshine.',s.badges.length===2&&!s.paid?btn('Sell the report · 150 gold','s.paid=true;s.gold+=150;save();roam()','go'):'')
@@ -1501,7 +1505,7 @@ function slots(){
  }).join('')+'<div class="stack two">'+(inGame?btn('Export journey','backupPage()'):'')+btn('Import journey','backupPage(true)')+'</div>',inGame?'openMenu()':'showTitleScreen()')
 }
 function manual(k){if(readSlot(k))return say('Overwrite slot '+k+'?','Replace the previous manual save?',btn('Overwrite','writeSlot('+k+');slots()','go'),'slots()');writeSlot(k);slots()}
-function loadSlot(k){let v=readSlot(k);if(!v)return toast('Save unavailable');s={...fresh(),...v};sel=s.leader;spawn();roam();save()}
+function loadSlot(k){let v=readSlot(k);if(!v)return toast('Save unavailable');resumeJourney({...fresh(),...v})}
 function backupPage(load=false){
  let inGame=panel==='Save & load'
  let h=load?'<p>Paste a journey code below. Importing replaces only the autosave. Your manual slots stay intact.</p>':'<p>Copy this journey code into your notes before switching phones or opening a new build.</p>'
@@ -1531,7 +1535,7 @@ function importJourney(){
  if(!n(q.zone,7)||!n(q.chapter,3)||!n(q.homeTown||0,3)||!n(q.leader,4)||!n(q.track,3)||!fixed(q.bag,3)||!fixed(q.sp,5)||!fixed(q.quests,2,2)||!fixed(q.nodes,5,4)||!fixed(q.ally,5,5)||!fixed(q.counts,10)||!q.equipment.every(v=>fixed(v,2,3))||q.equipment.length!==5||q.talent.length!==5||!q.talent.every(a=>fixed(a,a.length,19))||!['opened','visits','badges','found'].every(k=>fixed(q[k],q[k].length,20)))throw Error()
  if(q.owned&&(q.owned.length!==5||!q.owned.every(v=>v.length===2&&v.every(a=>fixed(a,a.length,3)))))throw Error()
  let map=makeLand(q.zone),k=map.tiles[q.y]?.[q.x];if(!k||['water','wall','tree','pine','rock','peak'].includes(k))throw Error()
- s=q;sel=q.leader;spawn();save();roam();toast('Journey imported')
+ resumeJourney(q,true)
  }catch{toast('Invalid Asterfall code. Copy the whole code and try again.')}
 }
 
@@ -1556,7 +1560,7 @@ const perks=[
  ['+4 to Banana Toss','Briar Grip deals 8 more','Roar adds 5 party shield','Regen restores 6 more per tick','Heal all for 10 when using Roar','Briar Grip heals Suspense for 15']]
 const perkNodes=[0,4,7,8,12,16]
 const specialtyNodes=[2,3,6,10,14,18]
-function talent(i,n){return s.talent[i].includes(n)}
+function talent(i,n){return skillRows()[i].includes(n)}
 function bonus(i,stat){
  let nodes={hp:[[1,20],[5,20],[13,32],[17,40]],power:[[0,4],[8,5],[12,6],[16,7]],def:[[7,3],[11,4],[19,6]],basic:[[4,6]],regen:[[9,7],[15,10]]}[stat]
  return nodes.reduce((v,[n,a])=>v+(talent(i,n)?a:0),0)
@@ -1566,54 +1570,172 @@ function explanation(i,n){
  let k=perkNodes.indexOf(n);return j>=0?specialty[i][j]:(['+4 power','+20 HP','','','+6 basic damage','+20 HP','','−3 incoming damage','+5 power','Heal 7 each round','','−4 incoming damage','+6 power','+32 HP','','Heal 10 each round','+7 power','+40 HP','','−6 incoming damage'][n]+(k<0?'':' · '+perks[i][k]))
 }
 function priceNode(n){return 1+Math.floor(n/6)}
-function skillsPage(scroll=0){
- let i=sel,n=level()
- let h=strip('skillsPage()')+btn('View abilities','openStatus(sel);statusUI.book()','wide')+'<p>'+names[i]+' · Lv '+n+' · '+s.sp[i]+' SP · '+(n<10?(thresholds[n]-s.xp)+' XP to next level':'Maximum level')+'</p><small>Learn either or both branches. Open each tier by learning one skill from the preceding tier.</small>'
- h+='<div class=stack>'+btn(skills[i][2][0]+' · '+(has(i,2)?'Learned':'2 SP')+'<small>'+(i===0?wolfTechnique(2).d+' damage · +'+wolfTechnique(2).protection+' shield':i===2?'67 damage · +'+hungerCost(2)+' Hunger':skills[i][2][1])+'</small>','learnSpecial()',has(i,2)?'selected':'',!!has(i,2)||s.sp[i]<2)+'</div>'
- for(let j=0;j<10;j++){
- let ready=j<n&&(!j||talent(i,j*2-2)||talent(i,j*2-1))
- h+='<h3>Level '+(j+1)+(ready?'':' · Locked')+'</h3><div class="stack two">'+[j*2,j*2+1].map(k=>{
- let yes=talent(i,k)
- return btn((yes?'✓ ':'')+ways[i][k]+(yes?'':' · '+priceNode(k)+' SP')+'<small>'+explanation(i,k)+'</small>','study('+k+')',yes?'selected':'',yes||!ready||s.sp[i]<priceNode(k))
- }).join('')+'</div>'
- }
- sheet('Skill trees',h,'openMenu()','broad');ui().querySelector('.sheet').scrollTop=scroll
+// Derive unspent SP from XP and purchases. No history or mutable refund ledger.
+const spBudget=[0,2,3,4,6,8,10,13,16,19,24]
+const journeyLevel=q=>thresholds.filter(x=>x<=q.xp).length
+const spentSP=row=>row.reduce((total,k)=>total+priceNode(k),0)
+const tierOpen=(row,k)=>k<2||row.includes(2*Math.floor(k/2)-2)||row.includes(2*Math.floor(k/2)-1)
+function validBuild(row,lv){
+ return Array.isArray(row)&&new Set(row).size===row.length&&row.every(k=>Number.isInteger(k)&&k>=0&&k<2*lv&&tierOpen(row,k))&&spentSP(row)<=spBudget[lv]
 }
-function study(k){let t=Math.floor(k/2);if(t>=level()||talent(sel,k)||s.sp[sel]<priceNode(k)||t&&!talent(sel,2*t-1)&&!talent(sel,2*t-2))return;let y=ui().querySelector('.sheet').scrollTop;s.talent[sel].push(k);s.sp[sel]-=priceNode(k);tone(784);save();skillsPage(y)}
-function learnSpecial(){if(s.sp[sel]>=2&&!has(sel,2)){s.nodes[sel]|=4;s.sp[sel]-=2;tone(660);save();skillsPage()}}
+function reconcileSkills(q){
+ const lv=journeyLevel(q),reset=[]
+ q.talent=names.map((name,i)=>{
+  const row=q.talent?.[i]||[]
+  if(validBuild(row,lv))return row
+  reset.push(name);return []
+ })
+ q.nodes=names.map(()=>4)
+ q.sp=q.talent.map(row=>spBudget[lv]-spentSP(row))
+ return reset
+}
+function resumeJourney(q,imported=false){
+ const reset=reconcileSkills(q)
+ s=q;sel=q.leader;spawn();roam();save()
+ if(reset.length)say('Skill points refunded',reset.join(', ')+' received a free reset. The old build exceeded the level budget or needed a missing prerequisite. You have '+spBudget[level()]+' SP per reset hero. Core moves are permanent.',btn('Review skills','sel='+names.indexOf(reset[0])+';skillsPage()','go'))
+ else if(imported)toast('Journey imported')
+}
+let buildEdit=null,labPlan=null,previewTalents=null
+function skillRows(){return previewTalents||(training&&practiceBuild||s.talent)}
+function practiceRows(lv){
+ if(lv===10&&labPlan)return labPlan
+ // A lower-level enemy preview cannot borrow higher-level passives.
+ return s.talent.map(row=>{
+  const keep=[]
+  for(const k of [...row].sort((a,b)=>a-b))if(validBuild([...keep,k],lv))keep.push(k)
+  return keep
+ })
+}
+function availableSP(i){return simulated?spBudget[level()]-spentSP(skillRows()[i]):s.sp[i]}
+function skillsPage(labMode=false){
+ if(mode!=='world'||panel==='intro'||pendingFight)return
+ if(buildEdit&&panel==='Skill trees'&&!labMode){buildEdit.hero=sel;drawSkills();return}
+ const lv=labMode?10:journeyLevel(s)
+ const rows=labMode?(labPlan||s.talent):s.talent
+ buildEdit={labMode,lv,rows:rows.map(row=>row.slice()),hero:sel,scroll:0}
+ drawSkills()
+}
+function editingSkills(){
+ return !!buildEdit&&mode==='world'&&!pendingFight&&['Skill trees','Practice builds','Refund skills','Preview changes'].includes(panel)
+}
+function endSkills(){
+ if(!editingSkills())return
+ const labMode=buildEdit.labMode
+ buildEdit=null
+ if(labMode)lab();else openMenu()
+}
+function pickSkills(i){
+ if(!editingSkills()||!names[i])return
+ buildEdit.hero=i;drawSkills()
+}
+function drawSkills(scroll=0){
+ const {lv,rows,hero:i,labMode}=buildEdit,row=rows[i],spent=spentSP(row),bank=spBudget[lv]
+ const nav='<div class=strip>'+names.map((name,j)=>btn('<img src="'+faces[j]+'">'+name,'pickSkills('+j+')',i===j?'selected':'')).join('')+'</div>'
+ let h=nav+'<div class=skillTools><div class=lineup><b>'+names[i]+' · Lv '+lv+'</b><b>'+ (bank-spent)+' / '+bank+' SP free</b></div>'+
+ '<div class="stack two">'+btn('Preview changes','previewSkills()')+btn(labMode?'Use in lab':'Apply changes','applySkills()','go')+
+ btn('Reset '+names[i],'refundSkills(-1)','',!row.length)+btn('Cancel','endSkills()')+'</div></div>'+
+ '<p>'+spent+' SP allocated · '+row.length+'/20 learned · '+(labMode?'Practice only. No save changes.':lv<10?(thresholds[lv]-s.xp)+' XP to +'+(spBudget[lv+1]-bank)+' SP':'Maximum level')+'</p>'+
+ '<small>Tap a skill to learn or refund it for free. Learn one skill per tier to open the next. Changes across all heroes stay pending until applied.</small>'+
+ (!labMode?btn('View abilities','openStatus('+i+');statusUI.book()','wide'):'')+'<details><summary>Permanent combat abilities</summary><p>'+skills[i].map((_,k)=>moveInfo(i,k)[0]).join(' · ')+'</p></details>'
+ for(let t=0;t<10;t++){
+  const open=t<lv&&tierOpen(row,t*2)
+  h+='<h3>Level '+(t+1)+(open?'':t>=lv?' · Locked':' · Learn a tier '+t+' skill')+'</h3><div class="stack two">'+[2*t,2*t+1].map(k=>{
+   const yes=row.includes(k),cost=priceNode(k)
+   return btn((yes?'✓ ':'')+ways[i][k]+' · '+cost+' SP<small>'+explanation(i,k)+'</small>',(yes?'refundSkills':'study')+'('+k+')',yes?'selected':'',!yes&&(!open||spent+cost>bank))
+  }).join('')+'</div>'
+ }
+ sheet(labMode?'Practice builds':'Skill trees',h,'endSkills()','broad')
+ ui().querySelector('.sheet').scrollTop=scroll
+}
+function study(k){
+ if(!editingSkills())return
+ const {rows,hero,lv}=buildEdit,next=[...rows[hero],k]
+ if(!validBuild(next,lv))return
+ rows[hero]=next;drawSkills(ui().querySelector('.sheet').scrollTop)
+}
+function refundSkills(k){
+ if(!editingSkills())return
+ const d=buildEdit,i=d.hero,row=d.rows[i]
+ if(!row.length||k!==-1&&!row.includes(k))return
+ let keep=k===-1?[]:row.filter(n=>n!==k)
+ for(let t=1;t<10;t++)if(!tierOpen(keep,t*2)){keep=keep.filter(n=>n<2*t);break}
+ const removed=row.filter(n=>!keep.includes(n))
+ d.scroll=ui().querySelector('.sheet').scrollTop;d.refund=keep
+ say('Refund skills',names[i]+' · '+removed.length+(removed.length===1?' skill · +':' skills · +')+spentSP(removed)+' SP<br>'+removed.map(n=>ways[i][n]).join(' · ')+(k!==-1&&removed.length>1?'<br>This includes all dependent skills.':''),
+ btn('Confirm refund','confirmRefund()','go')+btn('Cancel','drawSkills(buildEdit.scroll)'),'drawSkills(buildEdit.scroll)')
+}
+function confirmRefund(){
+ if(!editingSkills()||panel!=='Refund skills'||!buildEdit.refund)return
+ buildEdit.rows[buildEdit.hero]=buildEdit.refund;delete buildEdit.refund
+ drawSkills(buildEdit.scroll)
+}
+function buildValues(i,rows,lv){
+ const old=simulated
+ try{
+  simulated=lv;previewTalents=rows
+  const stats={'Max HP':cap(i),'Attack':attribute(i,0),'Magic Attack':attribute(i,3),'Basic damage':attackValue(i),'Damage reduction':bonus(i,'def'),'HP per round':bonus(i,'regen')}
+  skills[i].forEach((_,k)=>{
+   const a=abilityValues(i,k,false),name=moveInfo(i,k)[0]
+   for(const [field,label] of Object.entries({d:'damage',v:'heal',regen:'HP per tick',protection:'barrier',rounds:'rounds',partyHeal:'party heal',partyShield:'party shield',selfHeal:'self heal'}))stats[name+' · '+label]=a[field]
+  })
+  return stats
+ }finally{previewTalents=null;simulated=old}
+}
+function previewSkills(){
+ if(!editingSkills())return
+ const d=buildEdit,original=d.labMode&&labPlan?labPlan:s.talent
+ d.scroll=ui().querySelector('.sheet').scrollTop
+ let html=''
+ d.rows.forEach((row,i)=>{
+  const changes=ways[i].flatMap((name,k)=>row.includes(k)===original[i].includes(k)?[]:['<p>'+(row.includes(k)?'+ ':'− ')+name+' · '+explanation(i,k)+'</p>'])
+  if(!changes.length)return
+  const a=buildValues(i,original,d.lv),b=buildValues(i,d.rows,d.lv)
+  html+='<div class=shelf><b>'+names[i]+' · '+(spBudget[d.lv]-spentSP(original[i]))+' → '+(spBudget[d.lv]-spentSP(row))+' free SP</b>'+changes.join('')+Object.keys(a).filter(k=>a[k]!==b[k]).map(k=>'<div>'+k+' · '+a[k]+' → '+b[k]+'</div>').join('')+'</div>'
+ })
+ sheet('Preview changes',(html||'<p>No pending changes.</p>')+btn(d.labMode?'Use in lab':'Apply changes','applySkills()','wide go'),'drawSkills(buildEdit.scroll)')
+}
+function applySkills(){
+ if(!editingSkills()||panel==='Refund skills')return
+ const d=buildEdit
+ if((!d.labMode&&d.lv!==journeyLevel(s))||!d.rows.every(row=>validBuild(row,d.lv)))return
+ if(d.labMode){labPlan=d.rows;endSkills();toast('Practice builds ready · Lv 10');return}
+ s.talent=d.rows;sel=d.hero;reconcileSkills(s);save();endSkills();toast(saveOK?'Skills applied':'Skills applied for this session. Save unavailable.')
+}
+
 const bestiary=[
- ['Dewdrop',0,83,21,8,18,1,8,'Bank splash','West meadows',0,'#7ae6ff'],
- ['Kilnfox',1,162,34,12,30,1,14,'Cinder pounce','Mill road',0,'#ff843d'],
- ['Tollpincher',-1,490,57,23,78,3,42,'Hammerfall','Lantern Span',0,'#ffb755'],
- ['Vesperling',2,221,46,19,44,2,21,'Echo fang','Glassroot',1,'#df96ff'],
- ['The Hushwing',-2,785,84,37,130,4,71,'Gale talon','Frostpine aviary',1,'#deb5ff'],
- ['Brasshorn',3,449,72,29,76,3,38,'Ratchet charge','Glassroot heart',0,'#ffcd5a'],
- ['Rimefang',4,568,88,36,85,3,42,'Hoarfrost rake','High pass',0,'#8ce8ff'],
- ['Coalheart',5,720,97,39,122,4,60,'Caldera fist','Stormglass',0,'#ff834e'],
- ['Vesper',-3,1360,116,48,202,6,120,'Pendulum crash','Hour Gate',2,'#ffcf59'],
- ['Voltara',6,1690,137,55,325,8,210,'Thunder breath','Summit',2,'#a6dfff']
+ ['Dewdrop',0,83,21,8,18,0,8,'Bank splash','West meadows',0,'#7ae6ff'],
+ ['Kilnfox',1,162,34,12,30,0,14,'Cinder pounce','Mill road',0,'#ff843d'],
+ ['Tollpincher',-1,490,57,23,78,0,42,'Hammerfall','Lantern Span',0,'#ffb755'],
+ ['Vesperling',2,221,46,19,44,0,21,'Echo fang','Glassroot',1,'#df96ff'],
+ ['The Hushwing',-2,785,84,37,130,0,71,'Gale talon','Frostpine aviary',1,'#deb5ff'],
+ ['Brasshorn',3,449,72,29,76,0,38,'Ratchet charge','Glassroot heart',0,'#ffcd5a'],
+ ['Rimefang',4,568,88,36,85,0,42,'Hoarfrost rake','High pass',0,'#8ce8ff'],
+ ['Coalheart',5,720,97,39,122,0,60,'Caldera fist','Stormglass',0,'#ff834e'],
+ ['Vesper',-3,1360,116,48,202,0,120,'Pendulum crash','Hour Gate',2,'#ffcf59'],
+ ['Voltara',6,1690,137,55,325,0,210,'Thunder breath','Summit',2,'#a6dfff']
 ]
 const teams=[[0,0,0],[1,0],[2],[3,3],[4],[5,3],[6,1],[7,3],[8],[9]]
-let training=false,labHome=false,labScroll=0
+let practiceBuild=null,training=false,labHome=false,labScroll=0
 const icons=[]
 function monsterIcon(id){
  let row=bestiary[id][1]
  return icons[id]??=(row<0?frames[4-row][0]:beast[row][0]).toDataURL()
 }
 function lab(){
- if(mode==='world'&&panel==='title')labHome=true
- else if(mode==='world'&&panel==='Party  ·  Lv '+level())labHome=false
+ if(mode==='world'&&panel==='title'){labHome=true;labPlan=null}
+ else if(mode==='world'&&panel==='Party  ·  Lv '+level()){labHome=false;labPlan=null}
  enterWorld()
  if(!land)spawn()
  let h='<p>Test any enemy or its formation with your current party. Practice uses free supplies and grants no loot.</p><div class="stack two">'+btn('Hero animations',"fx=null;demo=0;preview(1)")+btn('Battlefield preview','fieldPreview(0)')+'</div>'
- h+=bestiary.map(([n,row,hp,atk,magic,xp,sp,gold,move,where],id)=>'<div class=shelf><img style="float:right;height:64px;max-width:28%;object-fit:contain;image-rendering:pixelated" src="'+monsterIcon(id)+'"><h3>Lv '+(id+1)+' · '+n+'</h3><small>'+where+' · '+move+'<br>'+hp+' HP · '+atk+' strike · '+magic+' magic<br>'+xp+' XP · '+sp+' SP each · '+gold+' gold</small><div class="stack three">'+btn('Watch move','watchMove('+id+')')+btn('Test solo','practice(['+id+'])')+btn(teams[id].length>1?'Test group':'Test at level','practice(['+teams[id]+'],'+(teams[id].length===1?id+1:0)+')')+'</div></div>').join('')
+ h+='<div class=shelf>'+btn('Lv 10 practice builds · 24 SP each','skillsPage(true)','wide')+(labPlan?btn('Clear practice builds','labPlan=null;lab()','wide')+'<small>Tests use Lv 10 builds. Move previews use the enemy level.</small>':'<small>Builds stay in the lab. Story battles award SP only on level-up.</small>')+'</div>'
+ h+=bestiary.map(([n,row,hp,atk,magic,xp,sp,gold,move,where],id)=>'<div class=shelf><img style="float:right;height:64px;max-width:28%;object-fit:contain;image-rendering:pixelated" src="'+monsterIcon(id)+'"><h3>Lv '+(id+1)+' · '+n+'</h3><small>'+where+' · '+move+'<br>'+hp+' HP · '+atk+' strike · '+magic+' magic<br>'+xp+' XP · '+gold+' gold</small><div class="stack three">'+btn('Watch move','watchMove('+id+')')+btn('Test solo','practice(['+id+'])')+btn(teams[id].length>1?'Test group':'Test at level','practice(['+teams[id]+'],'+(teams[id].length===1?id+1:0)+')')+'</div></div>').join('')
  h+='<div class=stack>'+btn('Four enemies · Mixed patrol','practice([0,1,0,1])')+'</div>'
  sheet('Battle lab',h,labHome?'showTitleScreen()':'openMenu()','broad');ui().querySelector('.sheet').scrollTop=labScroll
 }
 let simulated=0
-function practice(ids,l=0){labScroll=ui().querySelector('.sheet').scrollTop;simulated=l;startWild(ids,'test')}
+function practice(ids,l=0,watch=false){labScroll=ui().querySelector('.sheet').scrollTop;simulated=labPlan&&!watch?10:l;startWild(ids,'test')}
 async function watchMove(id){
- practice([id],id+1);busy=true
+ practice([id],id+1,true);busy=true
  let i=target(),ms=mobTime()
  b.msg=currentEnemy()[8]+' · Preview';fx={i:5,a:i,t:performance.now(),msg:'Preview'};render()
  await sleep(ms);fx=null;busy=false;b.msg='Practice · choose an action';render()
@@ -1766,7 +1888,7 @@ function harmonyGuide(){
  return '<p>Start at zero. Each point adds 1.5% healing and 1% Attack. At 20, keep +30% healing and +20% Attack or spend one turn and all Harmony on Primal Awakening. Falling or ending battle resets the meter and chain.</p>'+
  '<p>Attack +1, Defend +2, items +0. All preserve the chain. Banana Toss +2, each other form +3. Change to an unused form for +2, with another +3 on the third and +4 on the fourth. Repeating any used form restarts the chain at that form without losing points.</p>'+
  '<p>Try Spring Howl → Silverback Roar → Banana Toss → Briar Grip for 3 → 8 → 15 → 20. The numbers on the portraits show your order.</p>'+
- '<p>Awakening uses full bonuses, then clears the meter and chain. It advances normal cooldowns independently. Learn Spring Howl to unlock its enhanced form. Healing affects living allies only.</p>'+
+ '<p>Awakening uses full bonuses, then clears the meter and chain. It advances normal cooldowns independently. All four core forms are permanent. Healing affects living allies only.</p>'+
  primalNames.map((name,k)=>'<p><b>'+ancientForms[k]+' · '+name+'</b><br>'+[
  '150% Banana Toss healing, 15 barrier and one removable ailment cleared per ally. Food Coma stays.',
  '250% Briar Grip damage. Weaken one foe’s physical strikes by 20% for two enemy phases and recover 20% of HP dealt.',
@@ -1780,7 +1902,7 @@ function primalPreview(k){
 }
 function primalMenu(){
  return harmonyMeter()+'<div class=line>Spend 20 and one turn. Normal cooldowns advance.</div><div class=actionList>'+
- primalNames.map((name,k)=>btn('<span>'+name+'</span><small>'+ancientForms[k]+' · '+(k===2&&!has(4,2)?'Learn Spring Howl':primalPreview(k))+'</small>','act('+k+',undefined,true)','gold',busy||k===2&&!has(4,2))).join('')+'</div>'
+ primalNames.map((name,k)=>btn('<span>'+name+'</span><small>'+ancientForms[k]+' · '+primalPreview(k)+'</small>','act('+k+',undefined,true)','gold',busy)).join('')+'</div>'
 }
 function applyApe(k,ally,values,primal,damage){
  const {rounds,regen,partyShield,v,partyHeal,selfHeal}=values
@@ -1836,7 +1958,7 @@ function cooldownBadge(i,k){
 function startWild(ids,kind='wild'){
  toast('');pendingFight=false;route=[];goal=null;hold=''
  if(kind!=='test')simulated=0
- training=kind==='test'
+ training=kind==='test';practiceBuild=training&&simulated?practiceRows(simulated):null
  let j=bestiary[ids[0]][10]
  b={j,kind,ids,cmd:'main',stock:training?[5,3,2]:s.bag.slice(),block:names.map(()=>false),hp:names.map((_,i)=>cap(i)),sh:names.map((_,i)=>(talent(0,18)?12:0)+(i===0&&talent(0,6)?22:0)+(i===0&&talent(0,8)?8:0)+(i===2&&talent(2,7)?10:0)),r:1,i:0,rage:0,hunger:0,nap:0,rest:0,restUsed:false,napStart:null,wakeStart:null,regen:names.map(()=>0),picking:false,ward:0,guard:false,msg:training?'Practice · no rewards':'Choose an action.',index:0}
  resetCooldowns();resetOath();resetArc();resetHarmony();b.regenPower=names.map(()=>0);b.ailments=names.map(()=>[]);b.sanctuary=0;b.units=ids.map((id,index)=>({id,index,hp:bestiary[id][2],dot:[0,0]}))
@@ -1852,7 +1974,7 @@ function targets(){
 }
 function outcome(win){
  let h='<label>'+b.ids.map(id=>bestiary[id][0]).join(' · ')+'</label><h1>'+(win?'Victory':'Party fallen')+'</h1>'
- h+=training?'<p>Practice complete · no changes to your journey.</p>':win?'<p>+'+b.reward+' XP · +'+b.earned+' SP each · '+b.coin+' gold</p>'+(b.loot?'<p>Loot · '+b.loot+'</p>':'')+(b.up?'<h2>Level '+level()+'!</h2>':'')+'<p>'+questLine(s.track)+'</p>':'<p>Your party regroups outside the fight. No supplies lost.</p>'
+ h+=training?'<p>Practice complete · no changes to your journey.</p>':win?'<p>+'+b.reward+' XP'+(b.earned?' · +'+b.earned+' SP each':'')+' · '+b.coin+' gold</p>'+(b.loot?'<p>Loot · '+b.loot+'</p>':'')+(b.up?'<h2>Level '+level()+'!</h2>':'')+'<p>'+questLine(s.track)+'</p>':'<p>Your party regroups outside the fight. No supplies lost.</p>'
  return h+btn(training?'Battle lab':'Return to map','backFromBattle()','wide gold')+(!training&&win?btn('Skill trees','backFromBattle();skillsPage()','wide'):!win?btn('Retry','startWild(b.ids,b.kind)','wide'):'')
 }
 function finish(win){
@@ -1861,8 +1983,8 @@ function finish(win){
  busy=false;fx=null
  if(win&&!training){
  let old=level(),sum=k=>b.ids.reduce((n,id)=>n+bestiary[id][k],0)
- b.reward=sum(5);b.earned=sum(6);b.coin=sum(7)
- if(b.kind==='seal'&&!s.badges.includes(b.ids[0])){s.badges.push(b.ids[0]);b.earned++}
+ b.reward=sum(5);b.coin=sum(7)
+ if(b.kind==='seal'&&!s.badges.includes(b.ids[0])){s.badges.push(b.ids[0]);b.coin+=25}
  const drops=[0,0,0]
  for(const u of b.units){
   if(u.hp||u.slayer==null||!rollPercent(u.dropChance??dropRate(u.slayer)))continue
@@ -1870,7 +1992,7 @@ function finish(win){
   drops[slot]++;b.stock[slot]++
  }
  b.loot=drops.map((n,j)=>n?bag[j][0]+' × '+n:'').filter(Boolean).join(' · ')
- s.gold+=b.coin;s.xp+=b.reward;s.bag=b.stock.slice();s.sp=s.sp.map(x=>x+b.earned);b.up=level()>old
+ s.gold+=b.coin;s.xp+=b.reward;s.bag=b.stock.slice();b.up=level()>old;b.earned=spBudget[level()]-spBudget[old];reconcileSkills(s)
  if(b.kind==='story')s.chapter=Math.min(3,s.chapter+1)
  b.ids.forEach(id=>{s.counts[id]++;if(id===0&&s.quests[1]===1)s.kills=Math.min(3,s.kills+1)})
  save();tone(523);tone(659,.15);tone(784,.3)
@@ -2139,12 +2261,12 @@ function paintAtlas(canvas){
 }
 
 let s,mode='home',sel=0,line=0,b=null,fx=null,busy=false,ac,saveOK=true
-const fresh=()=>({...defaults(),chapter:0,xp:0,sp:[2,2,2,2,2],nodes:[0,0,0,0,0],ally:[0,1,2,3,4],cache:false,won:false})
-s=readSlot(0)||fresh()
+const fresh=()=>({...defaults(),chapter:0,xp:0,sp:[2,2,2,2,2],nodes:[4,4,4,4,4],ally:[0,1,2,3,4],cache:false,won:false})
+s=readSlot(0)||fresh();reconcileSkills(s)
 function save(){if(s.started)writeSlot(0)}
 function music(){if(ac){ac.close();ac=null}else{ac=new AudioContext();tone(523);tone(784,.12)}$('sound').innerText=ac?'Sound on':'Sound off'}
 function tone(f,d=0){if(!ac)return;let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+d;o.type='triangle';o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.13,t);g.gain.exponentialRampToValueAtTime(.001,t+.32);o.start(t);o.stop(t+.33)}
-const level=()=>simulated||thresholds.filter(v=>v<=s.xp).length,has=(i,k)=>s.nodes[i]&(1<<k),power=i=>3*(level()-1)+(i===0?0:s.equipment[i][0]*5)+bonus(i,'power')
+const level=()=>simulated||thresholds.filter(v=>v<=s.xp).length,has=(i,k)=>k===2||!!(s.nodes[i]&(1<<k)),power=i=>3*(level()-1)+(i===0?0:s.equipment[i][0]*5)+bonus(i,'power')
 const initialStats=[[21,24,9,10,16,10],[18,10,24,7,10,21],[17,13,16,17,12,15],[7,9,12,26,22,14],[13,14,11,21,20,11]]
 // ATK, VIT, AGI, MATK, MDEF, LCK. Power applies once to either kind of offense.
 function attribute(i,j,id=s.ally[i],rage=currentRage(),rank=shieldRank()){
@@ -2288,13 +2410,13 @@ if(mode==='field'){
 capText=demo<5?names[demo]:foes[demo-5]
 h='<div class=row><label>Animation preview</label>'+btn('Close',"fx=null;go('home')",'mini')+'</div><div class=grid style="grid-template-columns:repeat(3,1fr)">'+names.concat(foes).map((n,i)=>btn(n,'demo='+i+';'+(i<5?'tryCmd(0)':'preview(0)'),demo===i?'on':'')).join('')+'</div>'+(demo<5?'<div class=showcase>'+['Attack','Defend','Use Items'].map((name,num)=>btn(name,'tryCmd('+num+')',choice===-num-1?'on':'')).join('')+'</div>':'')+'<div class=gallery>'+ (demo<5?skills[demo].map(a=>a[0]):['Hammerfall','Undertow']).map((n,k)=>btn('▷ '+n,'preview('+k+')',k===choice?'on':'')).join('')+'</div>'
 }else if(mode==='home'){
-h='<div class=row><label>Chapter I • Bellwater</label><small>Lv '+level()+' · '+s.xp%100+'/100 XP</small></div><h1>The Time Bandit</h1><p>' +['An empty ferry drifts into port at the thirteenth chime. Follow the sound of voices trapped in a brass shell.','Break the Hushwing’s spell and recover the missing minutes.','Stop the tower guardian before the next chime takes the entire town.','The ferry is coming home.'][ch]+'</p>'+btn(s.won?'Replay the ending':ch===3?'Meet the ferry  ›':'Enter '+places[ch]+'  ›','start()','wide gold')+'<div class=box><label>Side quest • A diver’s promise</label>'+(s.cache?'✓ Tavi recovered the lost wedding rings. +1 SP each.':s.ally.includes(5)?btn('Dive for the rings  ·  +1 SP each','cache()','wide'):'Equip Tavi in Support to search beneath the bridge.')+'</div>'+ (ch?btn('Rematch  ·  Earn XP & SP',"go('rematch')",'wide'):'')+'<div class=line>'+(saveOK?'Autosaves between battles on this browser.':'Storage unavailable. Keep this tab open.')+'</div>' +btn('▷  Animation preview','demo=0;preview(1)','wide')+btn('◇  Battlefield preview','fieldPreview(0)','wide')+btn('New journey' ,"go('reset')",'mini')
+h='<div class=row><label>Chapter I • Bellwater</label><small>Lv '+level()+' · '+s.xp+' XP</small></div><h1>The Time Bandit</h1><p>' +['An empty ferry drifts into port at the thirteenth chime. Follow the sound of voices trapped in a brass shell.','Break the Hushwing’s spell and recover the missing minutes.','Stop the tower guardian before the next chime takes the entire town.','The ferry is coming home.'][ch]+'</p>'+btn(s.won?'Replay the ending':ch===3?'Meet the ferry  ›':'Enter '+places[ch]+'  ›','start()','wide gold')+'<div class=box><label>Side quest • A diver’s promise</label>'+(s.cache?'✓ Tavi recovered the lost wedding rings. +1 SP each.':s.ally.includes(5)?btn('Dive for the rings  ·  +1 SP each','cache()','wide'):'Equip Tavi in Support to search beneath the bridge.')+'</div>'+ (ch?btn('Rematch  ·  Earn XP & SP',"go('rematch')",'wide'):'')+'<div class=line>'+(saveOK?'Autosaves between battles on this browser.':'Storage unavailable. Keep this tab open.')+'</div>' +btn('▷  Animation preview','demo=0;preview(1)','wide')+btn('◇  Battlefield preview','fieldPreview(0)','wide')+btn('New journey' ,"go('reset')",'mini')
 }else if(mode==='reset')h='Erase this journey?'+btn('Keep playing',"go('home')",'wide gold')+btn('Erase save','s=fresh();save();go(\'home\')','wide')
 else if(mode==='rematch')h='<h2>Echo battles</h2>'+foes.slice(0,ch).map((n,j)=>btn(n,'battle('+j+')','wide')).join('')+btn('Back',"go('home')",'wide')
 else if(mode==='talk'){let [who,t]=talks[ch][line];h='<label>The Time Bandit • '+(line+1)+' / '+talks[ch].length+'</label><div id=dialog>'+pic(who)+'<div><h2>'+names[who]+'</h2><small>'+jobs[who]+'</small><p>'+t+'</p></div></div>'+btn(line+1<talks[ch].length?'Continue  ›':ch===3?'Complete chapter':'To battle  ›','next()','wide gold')}
 else if(menu){
 h=cards()+'<h2>'+names[i]+' · '+jobs[i]+'</h2><small>'+cap(i)+' HP　 '+(i===0?gearName(0,0):'+'+power(i)+' power')+'　 '+sup[s.ally[i]][0]+' equipped</small>'
-if(mode==='tree')h+='<div class=box>'+skills[i].filter((_,j)=>j!==2).map(a=>'<b>'+a[0]+'</b> · '+a[1]).join('<br>')+'</div><label>'+s.sp[i]+' skill points • 1 per node</label><div class=grid>'+['Force|+6 power','Vigor|+32 HP',skills[i][2].join('|'),'Second wind|Recover 12 HP per round'].map((a,j)=>btn((has(i,j)?'✓ ':'')+a.replace('|','<small>')+'</small>','learn('+j+')',has(i,j)?'on':'',has(i,j)||!s.sp[i]||j>1&&!has(i,j-2))).join('')+'</div><p class=line>Unlock the upper skill in each column first. Power adds to damage, healing and shields.</p>'
+if(mode==='tree')h+='<p>Level up for SP. All core abilities are permanent.</p>'+btn('Skill trees','enterWorld();skillsPage()','wide')
 else h+='<p class=line>Select a guardian to preview bonuses or a swap.</p><div class=grid>'+sup.map(([n,d],j)=>btn('<span class="guardian"><img alt="" src="'+spiritIcons[j]+'">'+n+'</span>'+'<small>'+d+'<br>◆ '+(names[s.ally.indexOf(j)]||'Available')+'</small>','inspectSupport('+i+','+j+')',j===s.ally[i]?'on':'')).join('')+'</div>'
 }else if(mode==='fight'){capText='Lv '+(b.ids[b.index]+1)+' · '+currentEnemy()[0]+' · '+b.life+' HP'+bar(b.life,currentEnemy()[2])+groveStatus();h=(b.cmd==='main'&&!b.picking?targets():'')+combat()}
 else if(mode==='win'||mode==='loss')h=outcome(mode==='win')
@@ -2303,8 +2425,7 @@ $('panel').dataset.scene=mode
 $('log').textContent=mode==='fight'?(b.picking?(b.i===2?'Field Lunch · Select another living ally':'Spring Howl · Select a living party member'):b.msg):''
 $('panel').innerHTML=h;$('caption').innerHTML='<span>'+capText+'</span>'
 }
-function cache(){s.cache=true;s.sp=s.sp.map(x=>x+1);save();render()}
-function learn(k){s.sp[sel]--;s.nodes[sel]|=1<<k;save();tone(800);render()}
+function cache(){if(s.cache||!s.ally.includes(5))return;s.cache=true;s.gold+=50;save();toast('Recovered the rings · +50 gold')}
 function equip(j){let old=s.ally.indexOf(j);if(old>=0)s.ally[old]=s.ally[sel];s.ally[sel]=j;save();render()}
 function battle(j){startWild([[2],[4],[8]][j],'story')}
 const aoe=()=>b.r%2===0,enemyD=()=>aoe()?Math.round(currentEnemy()[4]*(b.sanctuary?.5:b.ward?.6:1)):Math.round(currentEnemy()[3]*(b.units[b.index].weaken?.8:1)),target=()=>defendingParty()?0:((b.r+1+b.index)%5)
@@ -2437,7 +2558,7 @@ function inspectGauge(i){
  const title=['Wolf · Resolve','Lily · Rage','Keanu · Hunger','Ermagerd · Arcane Instability','Suspense · Natural Harmony'][i]
  const info=i===4?harmonyMeter()+harmonyGuide():i===3?arcMeter()+arcGuide():i===0?oathInfo()+'<p>Oath Unbroken unlocks Last Bastion and Judgment of the Pack.</p>':
   i===1?rageMeter(b.rage)+'<p>Each point adds 2.5% Attack, up to +50%. Only missed attacks and abilities build Rage. It resets after battle.</p>'+
-   (b.rage===rageLimit?'<p>Maximum Rage reached.</p>':'<p>Next miss · Attack +'+rageGain(-1,b.rage)+skills[1].map(([name],k)=>k===2&&!has(1,2)?'':' · '+name+' +'+rageGain(k,b.rage)).join('')+'</p>'):
+   (b.rage===rageLimit?'<p>Maximum Rage reached.</p>':'<p>Next miss · Attack +'+rageGain(-1,b.rage)+skills[1].map(([name],k)=>' · '+name+' +'+rageGain(k,b.rage)).join('')+'</p>'):
   hungerMeter(b.hunger)+'<p>At 20 Hunger, Keanu sleeps through his next turn. He wakes at zero Hunger with +20% to all six stats for two turns.</p>'+
    (b.nap?'<p>Asleep until the end of round '+b.nap+'.</p>':'<p>Attack +2 · Defend −2 · Field Lunch −6. Check each move for its projected Hunger.</p>')
  box.innerHTML='<div class=spiritPanel><div class=spiritBody tabindex="0"><h2 id=spiritName>'+title+'</h2>'+info+'</div><div class=spiritActions>'+btn('Close','dismissSupport()')+'</div></div>'
@@ -2493,7 +2614,7 @@ function combat(){
  let note=['Barrier '+b.sh[0]+'/'+barrierCap(0)+' · Taunt draws strikes. Finishers at 20.','Misses build Rage. Each point adds 2.5% ATK.','At 20, sleep one turn. Wake with +20% stats for two turns.','Burn and blight tick at round end. Recast to refresh.','Use different apes to build Harmony. Tap the meter under HP for details.'][i]
  return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+awaken+'<div class=line>'+note+'</div><div class=actionList>'+skills[i].map(([n,d],k)=>{
  const a=abilityValues(i,k)
- const text=a.locked?'Locked · 2 SP':i===2?(k===1?'Heal '+a.v+' / '+a.selfHeal:a.d+' dmg')+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit':i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?' · Taunt':''):a.v?'Heal all '+a.v:a.protection?'Shield all '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−40% magic · '+a.rounds+' rounds'
+ const text=i===2?(k===1?'Heal '+a.v+' / '+a.selfHeal:a.d+' dmg')+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit':i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?' · Taunt':''):a.v?'Heal all '+a.v:a.protection?'Shield all '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−40% magic · '+a.rounds+' rounds'
  return moveButton(k,'<span>'+moveInfo(i,k)[0]+cooldownBadge(i,k)+'</span><small>'+text+(i===0&&!a.locked?' · '+oathHint(k):i===3&&!a.locked?' · '+arcHint(k):i===4&&!a.locked?' · '+harmonyHint(k):'')+'</small>','act('+k+')',a.locked)
  }).join('')+oathButtons()+'</div><small class=baseNote>Hourglass counts your turns. Hold to inspect.</small>'
  }
@@ -2659,14 +2780,14 @@ function abilityValues(i,k,live=mode==='fight',primal=false){
   }
  }
  return {d,v,protection,hit,rage,hunger,burn,rounds,regen,partyShield,selfHeal,partyHeal,
-  locked:k===2&&!has(i,2),willSleep:i===2&&hungerPreview(k,hunger).coma}
+  locked:false,willSleep:i===2&&hungerPreview(k,hunger).coma}
 }
 
 async function act(k,ally,primal=false){
 if(mustRelease())return
 if(supportPreview||statusUI.active()||busy||mode!=='fight'||b.i===2&&b.nap)return
 if(primal&&(b.i!==4||b.harmony!==20||b.cmd!=='primal'||b.picking))return
-if(!Number.isInteger(k)||!skills[b.i]?.[k]||!b.hp[b.i]||(!primal&&cooldownLeft(b.i,k))||k===2&&!has(b.i,2))return
+if(!Number.isInteger(k)||!skills[b.i]?.[k]||!b.hp[b.i]||(!primal&&cooldownLeft(b.i,k)))return
 if(b.i===2&&k===1){
  const solo=b.hp.every((v,j)=>j===2||!v)
  if(ally===undefined&&solo)ally=2
@@ -3398,7 +3519,7 @@ function moveDetails(i,k,combatInspect=false){
   if(live){add('Sanctuary',b.sanctuary+' rounds');add('Ward left',b.ward+' rounds');const active=b.regen.map((n,j)=>n?names[j]+' '+n:'').filter(Boolean);if(active.length)add('Howl left',active.join(' · '))}
   notes.push('Animal forms last for the action. Healing stops at max HP and cannot revive allies.')
  }
- const lock=a.locked?'<div class=unlock>Locked · Learn '+name+' for 2 SP in '+names[i]+'’s skill tree. You have '+s.sp[i]+' SP.'+(live?' Available outside battle.':btn('View skill tree','statusUI.tree()'))+'</div>':''
+ const lock=''
  return '<h2 style="color:'+moveTypes[type]+'">'+name+' <small>'+type+(i===0&&k>=0?' · Taunt':'')+'</small></h2>'+(combatInspect&&live?combatResourceMeter(i):'')+lock+'<p>'+notes[0]+'</p><dl>'+rows.join('')+'</dl><p class=mechanic>'+notes.slice(1).join(' ')+'</p><small>'+sup[s.ally[i]][0]+' · '+spiritsData[s.ally[i]].passive+' · '+(live?'Round '+b.r:'Opening values')+'</small>'
 }
 
@@ -3479,7 +3600,7 @@ const guideEntries=[
  ['The Affliction Scholar','Layer Burn and Blight on a boss, then trigger both again with Arcane Discharge.',3,2],
  ['The Battle Wizard','Use Attack or Defend to regulate power. Choose Meditation when a heavy spell is coming.',3,1]],
  supports:[[3,'Boost direct spell damage and lingering effects.'],[0,'Protect the party’s lowest starting Vitality.'],[4,'Improve spell power and recover HP over time.']],
- tip:'Cinder Ink → Slow Eclipse → Dark Star. If Eclipse is locked, alternate Cinder Ink and Dark Star. Against Vesper, keep Burn active on rewind rounds. If overloaded, Cataclysm can restore Burn before the rewind.',
+ tip:'Cinder Ink → Slow Eclipse → Dark Star. Against Vesper, keep Burn active on rewind rounds. If overloaded, Cataclysm can restore Burn before the rewind.',
  pairs:[[2,'Field Lunch can heal Ermagerd after Cataclysm.'],[1,'Lily can cover damage while Ermagerd stabilizes.'],[0,'Wolf can draw strikes while Ermagerd sets up both effects.'],[4,'Silverback Roar helps Ermagerd survive party-wide magic while his spells work.']]},
  {color:'#8eefbd',icon:[108,108,387,403,56,124,254,238,0],theme:'Natural Harmony',
  quote:'Sometimes medicine is the answer. Sometimes it’s a very large gorilla.',
@@ -3497,7 +3618,7 @@ function guideTable(head,rows){
 }
 function mechanicGuide(i){
  const live=mode==='fight',moves=skills[i].map((_,k)=>abilityValues(i,k)),[a,b1,c,d]=moves
- const title=k=>moveInfo(i,k)[0]+(moves[k]?.locked?' <small>Locked · 2 SP</small>':'')
+ const title=k=>moveInfo(i,k)[0]
  const table=guideTable
  if(i===0)return oathGuide()+'<p>Shield Bash and Iron Oath scale with 70% Attack and 30% Vitality. Gate Crash uses 60% Attack and 40% Vitality. Night Wall and the Gate Crash barrier use 30% Attack and 70% Vitality.</p><p>All three skills draw single strikes to Wolf until round end. Taunt cannot redirect party-wide magic. Shields absorb damage before HP and stack to individual limits.</p>'+
  table(['Skill','Damage','Shield'],moves.map((m,k)=>[title(k),m.d||'—',m.protection?'+'+m.protection+(k===1?' each':' self'):'—']))+
@@ -3644,7 +3765,7 @@ box(825,537,327,1,'#405a81')
 txt(supportBonus(s.ally[i]),825,570,19,'#89efac',700,'left','sans-serif',330)
 txt(spiritsData[s.ally[i]].passive,825,600,19,gold,600);txt('Details ›',1152,600,18,aqua,600,'right')
 box(24,640,1152,1,'#496080');jewel(39,666,5,gold)
-txt(sel<0?'Tap a stat for details. SP is unspent skill points.':tips[sel],59,673,20,white,500,'left','sans-serif',764)
+txt(sel<0?'Tap a stat for details. Level up for SP. Refund passives for free.':tips[sel],59,673,20,white,500,'left','sans-serif',764)
 txt('Hit '+accuracy(i)+'%   Crit '+criticalRate(i)+'%   Loot '+dropRate(i)+'%',1170,673,17,gold,600,'right')
 g.restore()
 }
@@ -3692,7 +3813,7 @@ function book(k=-1,combatInspect=false){
  page.hidden=false
  const menu=actions().map(n=>{
   const [name,type]=moveInfo(hero,n),v=abilityValues(hero,n)
-  return '<button data-move="'+n+'" style="color:'+(v.locked?'#afbdd1':moveTypes[type])+'" aria-pressed="'+(n===chosen)+'" onclick="statusUI.choose('+n+')">'+moveIcon(hero,n)+'<span>'+name+'<small>'+(!hero&&n>=3?(n===5?'Passive':resolveNow()===20?'Ready':'20 Resolve'):v.locked?'Locked · 2 SP':v.willSleep?'💤 Sleep':type)+'</small></span></button>'
+  return '<button data-move="'+n+'" style="color:'+(v.locked?'#afbdd1':moveTypes[type])+'" aria-pressed="'+(n===chosen)+'" onclick="statusUI.choose('+n+')">'+moveIcon(hero,n)+'<span>'+name+'<small>'+(!hero&&n>=3?(n===5?'Passive':resolveNow()===20?'Ready':'20 Resolve'):v.willSleep?'💤 Sleep':type)+'</small></span></button>'
  }).join('')
  page.innerHTML=statusNav('skills')+'<div class=bookBody><div class=bookHero><img alt="" src="'+faces[hero]+'"><h2>'+names[hero]+'</h2><small>'+jobs[hero]+' · Lv '+level()+'</small></div><div class=bookMoves>'+menu+'</div><div class=bookDetail tabindex="0" aria-live=polite>'+moveDetails(hero,chosen,combatInspect)+'</div></div>'
  $('heroStatus').scrollTop=0
@@ -3711,7 +3832,7 @@ function tree(){
 }
 
 function draw(){
- const party=names.map((name,i)=>({name,job:jobs[i],sp:s.sp[i],portrait:statusFaces[i],guardian:statusGuardians[s.ally[i]],crystal:statusGem,sprite:walkers[i][1],support:sup[s.ally[i]],gear:gear.map((_,j)=>gearName(i,j))}))
+ const party=names.map((name,i)=>({name,job:jobs[i],sp:availableSP(i),portrait:statusFaces[i],guardian:statusGuardians[s.ally[i]],crystal:statusGem,sprite:walkers[i][1],support:sup[s.ally[i]],gear:gear.map((_,j)=>gearName(i,j))}))
  const canvas=$('statusCanvas')
  render(canvas,party,hero,row)
  const tall=$('statusTall'),g=tall.getContext('2d')
@@ -3727,11 +3848,11 @@ function draw(){
  g.fillStyle='#ffda87';g.font='bold 22px sans-serif'
  ;['Hit '+accuracy(hero)+'%','Crit '+criticalRate(hero)+'%','Loot '+dropRate(hero)+'%'].forEach((str,j)=>g.fillText(str,485,1270+42*j))
  g.fillStyle='#fff5df';g.font='22px sans-serif'
- const tip=row<0?'Tap a stat for details. SP is unspent skill points.':tips[row]
+ const tip=row<0?'Tap a stat for details. Level up for SP. Refund passives for free.':tips[row]
  let line='',y=1101
  for(const word of tip.split(' ')){if(g.measureText(line+word).width>596){g.fillText(line,20,y);line='';y+=28}line+=word+' '}
  g.fillText(line,20,y)
- for(const surface of [canvas,tall])surface.setAttribute('aria-label',names[hero]+' · Level '+level()+' · HP '+(mode==='fight'?b.hp[hero]:cap(hero))+' / '+cap(hero)+' · XP '+s.xp+' · SP '+s.sp[hero]+' · '+party[hero].gear.join(', ')+' · '+party[hero].support[0]+' · '+labels.map((n,j)=>n+' '+attribute(hero,j)).join(', ')+(row>=0?' · '+tips[row]:''))
+ for(const surface of [canvas,tall])surface.setAttribute('aria-label',names[hero]+' · Level '+level()+' · HP '+(mode==='fight'?b.hp[hero]:cap(hero))+' / '+cap(hero)+' · XP '+s.xp+' · SP '+availableSP(hero)+' · '+party[hero].gear.join(', ')+' · '+party[hero].support[0]+' · '+labels.map((n,j)=>n+' '+attribute(hero,j)).join(', ')+(row>=0?' · '+tips[row]:''))
 }
 function show(i){
  {
