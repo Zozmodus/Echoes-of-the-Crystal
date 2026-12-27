@@ -572,7 +572,7 @@ function offlineNote(msg){
 async function prepareGame(){
  if(!('serviceWorker' in navigator))return offlineNote('Online play only in this browser.')
  try{
-  const reg=await navigator.serviceWorker.register('./motion-worker.js?release=guard-1',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./motion-worker.js?release=precision-1',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1330,7 +1330,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 4C.5C · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 4C.5D · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn('Return to normal game',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -2100,6 +2100,12 @@ function skillPlan(k){
  return {free,gaps,extra,need,base,other,total:spentSP(row)+need}
 }
 const meterTitles=['Resolve','Rage','Hunger','Instability','Natural Harmony']
+// Preview a single target. Apply the cast before evaluating the first enemy phase.
+function tickForecast(k,combined=false){
+ const n=arcClamp(arcNow()+arcDelta(k))
+ const amount=a=>tickBase(a,n)
+ return spellDamage(3,combined?amount(0)+amount(1):amount(k/2))
+}
 function forecastValues(i,rows,lv,r){
  const saved={mode,b,simulated,previewTalents}
  try{
@@ -2123,7 +2129,7 @@ function forecastValues(i,rows,lv,r){
    flags['Grand Caado · below 10']=r<10&&t(18)
    flags['Food Coma · 20']=r===20
    groups['Food Coma and recovery']={'Entry barrier':t(15)?20:0,'Wake healing %':t(17)?15:0,'Well Rested %':restedPercent()}
-   if(r===20){b.rest=2;b.hunger=0;groups['On waking · 2 turns']=attrs();b.rest=0;b.hunger=r}
+   if(r===20){b.rest=2;b.hunger=0;groups['On waking · 2 turns']={...attrs(),'Max HP':cap(2),'Wake heal limit':t(17)?Math.round(cap(2)*.15):0};b.rest=0;b.hunger=r}
   }
   if(i===3){
    flags['Spell damage bonus · 15+']=r>=15&&t(16)
@@ -2145,15 +2151,24 @@ function forecastValues(i,rows,lv,r){
    const a=abilityValues(i,k,true,primal),v={}
    groups[primal?primalNames[k]:k<0?(i?'Basic attack':'Shield Bash'):moveInfo(i,k)[0]]=v
    if(a.d){v.Damage=a.d;v['Hit %']=a.hit;if(!primal){v['Crit %']=moveCrit(i,k);v['Critical damage']=criticalDamage(i,a.d)}}
+   if(!primal&&k>=0){
+    const turns=skillCooldowns[i][k]
+    v['Cooldown in turns']=turns
+    if(i===1&&turns)v['Cooldown on miss']=Math.max(0,turns-1)
+   }
    if(a.v)v.Healing=a.v
    if(a.protection)v.Barrier=a.protection
-   if(a.rounds)v.Rounds=a.rounds
+   if(a.rounds){if(primal&&k===2)v['Healing ticks']=a.rounds;else v.Rounds=a.rounds}
    if(a.regen){v['HP per tick']=a.regen;v['Total HP per ally']=a.regen*a.rounds}
    if(i===0){
+    if(a.protection){
+     v['Wolf from empty']=Math.min(barrierCap(0),a.protection)
+     if(k===1)v['Each ally from empty']=Math.min(barrierCap(1),a.protection)
+    }
     if(k===-1)v['Self barrier']=t(2)?5:0
     v['Resolve after']=Math.min(20,r+oathPoints(k))
    }
-   if(i===1)v['Rage after miss']=r+rageGain(k,r)
+   if(i===1){v['Rage after miss']=r+rageGain(k,r);v['Rage after hit']=r}
    if(i===2){
     v['Hunger after']=hungerPreview(k,r).after
     if(k===-1)v['Self heal']=t(9)?6:0
@@ -2161,7 +2176,7 @@ function forecastValues(i,rows,lv,r){
    }
    if(i===3){
     v['Instability after']=Math.max(0,Math.min(20,r+arcDelta(k)))
-    if(k===0||k===2){v['Damage per tick']=spellDamage(3,tickBase(k/2));v['Total damage from ticks']=v['Damage per tick']*a.rounds}
+    if(k===0||k===2){v['First tick after cast']=tickForecast(k);v['Instability after first tick']=arcClamp(v['Instability after']+1)}
     if(k===1){b.dot[0]=1;v['Against Burn']=abilityValues(i,k,true).d;b.dot[0]=0}
    }
    if(i===4){
@@ -2169,10 +2184,18 @@ function forecastValues(i,rows,lv,r){
     if(k===0||k===3)v['Barrier each']=a.partyShield
     if(k===0&&!primal)v['Heal below 30% HP']=t(16)?emergencyHeal(a.v):a.v
     if(k===1&&!primal)v['Self heal']=a.selfHeal
+    if(k===1&&primal){v['Drain % of HP dealt']=20;v['Drain limit']=Math.round(a.d*.2);v['Physical weakening %']=20}
     if(k===3){v['Magic reduction %']=primal?50:roarPercent();v['Physical reduction %']=primal?sanctuaryPhysical():0}
    }
   }
-  if(r!==20||i!==2&&i!==3)for(const k of [-1,...visibleMoves(i)])move(k)
+  if(r!==20||i!==2&&i!==3){
+   for(const k of [-1,...visibleMoves(i)])move(k)
+   groups.Defend={'Damage reduction %':50,...[
+    {'Resolve after':Math.min(20,r+oathPoints(-2)),'Barrier each':t(6)?5:0},
+    {'Rage after':r},{'Hunger after':hungerPreview(-2,r).after},
+    {'Instability after':arcClamp(r+arcDelta(-2))},{'Harmony after':harmonyStep(-2).value}
+   ][i]}
+  }
   if(i===4&&r===20)for(let k=0;k<primalNames.length;k++)if(available('form',4,k))move(k,true)
   return {groups,flags}
  }finally{mode=saved.mode;b=saved.b;simulated=saved.simulated;previewTalents=saved.previewTalents}
@@ -2184,9 +2207,15 @@ function forecastHTML(k,r=0){
  const from=forecastValues(i,rows,lv,r),to=forecastValues(i,after,lv,r)
  const note=!a?'After changes':a.yes?'After refund including dependent skills':a.reason?'Hypothetical · this skill alone at current level':'After learning'
  let h='<strong>'+meterTitles[i]+' · '+r+'/20</strong><div class=meters>'+[0,10,20].map(n=>'<button aria-pressed="'+(r===n)+'" onclick="changeForecast('+k+','+n+')">'+n+'/20</button>').join('')+'</div><small>Current → '+note+'</small>'
- if(i===2&&r===20)h+='<p>Skip the next turn. Wake at 0 Hunger with Well Rested.</p>'
- if(i===3&&r===20)h+='<p>Release required. Normal spells are unavailable.</p>'
- if(i===4)h+='<small>Harmony gains assume a fresh chain.</small>'
+ if(i===2&&r===20)h+='<p>Skip the next turn. Wake at 0 Hunger with Well Rested for two active turns.</p>'
+ if(i===3&&r===20)h+='<p>Release required. Recoil leaves at least 1 HP. Remaining effects can build Instability again.</p>'
+ if(r!==20||i!==2&&i!==3)h+='<p class="baseNote">'+[
+  'Barrier shows the amount offered. Wolf can hold '+barrierCap(0,lv)+' and each ally '+barrierCap(1,lv)+'. Counters require a hit and trigger once per round.',
+  'Damage assumes a hit. A miss builds Rage and shortens dance cooldowns by one turn. Crit after dance requires a successful dance.',
+  'Hunger is shown immediately after the action. At 20, Food Coma starts. Healing stops at maximum HP.'+(s.ally[2]===2?' Oro removes 2 at the end of even rounds while awake.':''),
+  'First tick assumes one enemy and one effect. Later damage scales with Instability. Each active effect adds 1 per round across the battlefield.',
+  'Harmony assumes a fresh chain. Healing is limited by missing HP. Awakening spends all 20 points. Howl of Renewal heals once immediately and twice later.'
+ ][i]+'</p>'
  for(const [key,on] of Object.entries(to.flags)){
   const label=x=>x?'Active':'Inactive'
   h+='<div class=warn>'+key+' · '+(from.flags[key]!==on?label(from.flags[key])+' → ':'')+label(on)+'</div>'
@@ -2196,8 +2225,8 @@ function forecastHTML(k,r=0){
   let lines='',changed=false
   for(const [key,y] of Object.entries(vals)){
    const x=from.groups[group][key],delta=y-x
-   const neutral=/after|Recoil/.test(key),better=/penalty|Hunger after/.test(key)?delta<0:delta>0
-   const row='<div class=metric><span>'+key+'</span><b class="'+(!delta?'':neutral?'warn':better?'gain':'loss')+'">'+x+(delta?' → '+y+' ('+(delta>0?'+':'')+Number(delta.toFixed(2))+')':'')+'</b></div>'
+   const neutral=/^(Resolve|Instability|Harmony|Rage|Hunger) after/.test(key),better=/penalty|Cooldown|Recoil/.test(key)?delta<0:delta>0
+   const row='<div class=metric><span>'+(key==='Barrier'?'Barrier before cap':key)+'</span><b class="'+(!delta?'':neutral?'warn':better?'gain':'loss')+'">'+x+(delta?' → '+y+' ('+(delta>0?'+':'')+Number(delta.toFixed(2))+')':'')+'</b></div>'
    lines+=row
    if(delta){if(!changed)changes+='<strong>'+group+'</strong>';changes+=row;changed=true}
   }
@@ -2348,7 +2377,7 @@ function confirmRefund(){
  editRow(keep,label)
 }
 function buildValues(i,rows,lv){
- const old=simulated
+ const old=simulated,previousRows=previewTalents
  try{
   simulated=lv;previewTalents=rows
   const stats={'Max HP':cap(i),'Attack':attribute(i,0),'Magic Attack':attribute(i,3),'Basic damage':attackValue(i),'Damage reduction':bonus(i,'def'),'HP per round':bonus(i,'regen')}
@@ -2360,7 +2389,7 @@ function buildValues(i,rows,lv){
   })
   if(i===3)Object.assign(stats,{
    Vitality:attribute(3,1),Agility:attribute(3,2),'Magic Defense':attribute(3,4),Luck:attribute(3,5),
-   'Burn per tick':spellDamage(3,tickBase(0)),'Blight per tick':spellDamage(3,tickBase(1)),
+   'First Burn tick after cast':tickForecast(0),'First Blight tick after cast':tickForecast(2),
    'Spell crit at 15 %':Math.min(50,criticalRate(3)+(talent(3,14)?8:0)),
    'Spell bonus at 15 %':talent(3,16)?10:0,'MDEF penalty at 20 %':arcPenalty(20),
    'Cataclysm %':blastPercent(),'Discharge bonus tick %':dischargePercent(),'Meditation heal %':meditationPercent()
@@ -2373,7 +2402,7 @@ function buildValues(i,rows,lv){
    for(const [field,label] of Object.entries({d:'damage',v:'heal',regen:'HP per tick',protection:'barrier',rounds:'rounds',partyHeal:'party heal',partyShield:'party shield',selfHeal:'self heal'}))stats[name+' · '+label]=a[field]
   })
   return stats
- }finally{previewTalents=null;simulated=old}
+ }finally{previewTalents=previousRows;simulated=old}
 }
 function previewSkills(){
  if(!editingSkills())return
@@ -2452,7 +2481,7 @@ function backFromBattle(){
 }
 const resolveLimit=20
 const resolveNow=()=>mode==='fight'&&b?b.resolve||0:0
-const barrierCap=i=>i===0?65+5*(level()-1):65
+const barrierCap=(i,lv=level())=>i===0?65+5*(lv-1):65
 const oathState=r=>['Steadfast','Determined','Defiant','Unyielding','Oath Unbroken'][Math.floor(r/5)]
 const reprisalRate=r=>(r===20?100:r>=15?75:r>=10?50:0)*(talent(0,9)?1.2:1)+(r===20&&talent(0,19)?50:0)
 const reprisalDamage=(r=resolveNow(),n=shieldRank(),id=s.ally[0])=>Math.round(wolfTechnique(-1,n,id).d*reprisalRate(r)/100)
@@ -2973,7 +3002,7 @@ function tone(f,d=0){if(!ac)return;let o=ac.createOscillator(),g=ac.createGain()
 const level=()=>simulated||thresholds.filter(v=>v<=s.xp).length,has=(i,k)=>k===2||!!(s.nodes[i]&(1<<k))
 const initialStats=[[21,24,9,10,16,10],[18,10,24,7,10,21],[17,13,16,17,12,15],[7,9,12,26,22,14],[13,14,11,21,20,11]]
 // ATK, VIT, AGI, MATK, MDEF, LCK.
-function attribute(i,j,id=s.ally[i],rage=currentRage(),rank=shieldRank()){
+function attribute(i,j,id=s.ally[i],rage=currentRage(),rank=shieldRank(),arc=arcNow()){
  const offense=j===0?'attack':j===3?'magicAttack':null
  const growth=offense?3*(level()-1)+offenseBonus(i,offense):level()-1
  const passives=i===0?wolfStats:i===1?lilyStats:i===2?keanuStats:i===3?ermagerdStats:suspenseStats
@@ -2981,7 +3010,7 @@ function attribute(i,j,id=s.ally[i],rage=currentRage(),rank=shieldRank()){
  const value=initialStats[i][j]+(i===0?wolfShields[rank].stats[j]:0)+bonusStat+(spiritsData[id]?.stats[j]||0)+growth
  if(i===4&&j===0)return Math.round(value*(100+harmonyNow())/100)
  if(i===3&&mode==='fight'&&b){
-  if(j===3)return Math.round(value*(40+arcNow())/40)
+  if(j===3)return Math.round(value*(40+arc)/40)
   if(j===4)return Math.round(value*(100-arcPenalty(arcNow())+(b.meditation?20:0))/100)
  }
  if(i===2&&mode==='fight'&&b?.rest)return Math.round(value*(100+restedPercent())/100)
@@ -3459,8 +3488,8 @@ function paintRageGain(g,t){
 
 // Releases share Dark Star's flat upgrade, without its Burn or high-meter spell multipliers.
 function darkStarBase(){return spellDamage(3,skillPower(3,1)+34+(talent(3,6)?18:0))}
-function tickBase(k){
- return Math.floor(attribute(3,3)/10)+(k?28+(talent(3,5)?8:0):17+(talent(3,3)?6:0))
+function tickBase(k,n=arcNow()){
+ return Math.floor(attribute(3,3,s.ally[3],0,shieldRank(),n)/10)+(k?28+(talent(3,5)?8:0):17+(talent(3,3)?6:0))
 }
 function abilityValues(i,k,live=mode==='fight',primal=false){
  const rage=live?b.rage:0,burn=live&&b.dot[0]>0,hunger=live?b.hunger:0
@@ -4250,15 +4279,15 @@ function moveDetails(i,k,combatInspect=false){
   add('Instability',live?(arcNow()===20?'Release first':arcHint(k)):(arcDelta(k)>0?'+':'')+arcDelta(k))
   notes.push('Each point adds 2.5% Magic Attack. Burn and Blight each add 1 per round across all enemies. At 20 your next action must be a release.')
   if(k>=0&&arcNow()>=15&&(t(14)||t(16)))notes.push('Included at 15+ Instability · '+[t(14)?'+8 points of spell crit (50% cap)':'',t(16)?'+10% spell damage':''].filter(Boolean).join(' · '))
-  if(k===0||k===2)add(k?'Blight':'Burn',spellDamage(i,tickBase(k/2))+' / round')
+  if(k===0||k===2)add(k?'First Blight tick':'First Burn tick',tickForecast(k)+' after cast')
   if(live){
    add('Enemy',currentEnemy()[0]);add('Burn / Blight',b.dot.join(' / ')+' rounds')
    if(k===0||k===2){
     const other=1-k/2
-    if(b.dot[other])add('Combined next tick',spellDamage(3,tickBase(0)+tickBase(1)))
+    if(b.dot[other])add('Combined after cast',tickForecast(k,true))
    }
   }
-  notes.push('Burn and Blight tick before the foe acts. Recasting refreshes the effect.'+(a.burn?' This target is burning.':''))
+  notes.push('Ticks use Instability when the foe acts. Earlier enemies can raise it. Recasting refreshes the effect.'+(a.burn?' This target is burning.':''))
  }
  if(i===4){
   if(k===0&&t(16))add('Below 30% HP',emergencyHeal(a.v)+' HP per injured ally')
@@ -4391,8 +4420,8 @@ function mechanicGuide(i){
   [9,11,15,16,17,18,19].filter(k=>talent(2,k)).map(k=>'<p>'+ways[2][k]+' · '+keanuEffects[k]+'</p>').join('')
  }
  if(i===3)return arcGuide()+'<p>Burn and Blight can affect the same enemy. Each ticks before that enemy acts. Recasting refreshes its duration. Dark Star gets extra damage against a burning foe without consuming Burn.</p>'+
- table(['Effect','Source','Base','Your damage'],[0,1].map(k=>[k?'Blight':'Burn',title(2*k),(k?28:17)+' × 3',spellDamage(3,tickBase(k))+' × '+moves[2*k].rounds]))+
- '<p>Damage per round × rounds. Together they deal '+spellDamage(3,tickBase(0)+tickBase(1))+' per tick. Dark Star deals '+b1.d+' damage '+(b1.burn?'against this burning target.':'before the Burn bonus.')+'</p>'+
+ table(['Effect','Source','Base','First tick after cast'],[0,1].map(k=>[k?'Blight':'Burn',title(2*k),(k?28:17)+' × 3',tickForecast(2*k)+' · '+moves[2*k].rounds+' rounds']))+
+ '<p>Later ticks scale with Instability. At current Instability both effects together deal '+spellDamage(3,tickBase(0)+tickBase(1))+' per tick. Dark Star deals '+b1.d+' damage '+(b1.burn?'against this burning target.':'before the Burn bonus.')+'</p>'+
  (live?'<p>'+currentEnemy()[0]+' · Burn '+b.dot[0]+' / Blight '+b.dot[1]+' rounds remaining.</p>':'')
  return harmonyGuide()+'<p>Each form lasts one action. Regeneration and magical protection persist. Healing cannot revive fallen allies. Recasting refreshes the duration.</p>'+
  table(['Form','Ability','Current effect'],[['Chimpanzee',title(0),'Heal all · '+a.v+' HP'],['Orangutan',title(1),b1.d+' physical damage'],['Gibbon',title(2),c.regen+' HP × '+c.rounds+' rounds'],['Silverback',title(3),'−'+roarPercent()+'% magic damage · '+d.rounds+' rounds']])+

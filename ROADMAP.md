@@ -34,8 +34,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4C.5A | Implemented | One release with hidden Developer Tools, isolated Battle Lab and optional local preference. |
 | 4C.5B | Implemented | Show full current skills, hint at the next tier and conceal distant skills and undiscovered capstones. Keep respecs free. |
 | 4C.5C | Implemented | Preserve the complete character guides, permanent abilities, free respecs and 0/10/20 forecasts. Hide future moves and forms until unlocked. Restrict animation and formation viewers to the Battle Lab. |
-| 4C.5D | Review | Audit resource forecasts against actual combat at 0, 10, 20 and around thresholds. Keep all three previews accessible. |
-| 4C.5E | Planned | Check save compatibility, old journeys, SP, inventory, passive discovery, practice isolation and imports. |
+| 4C.5D | Implemented | Keep 0/10/20 accessible. Compare combat against forecasts across thresholds. Show capped barriers, cooldowns, Defend outcomes, wake HP, first ticks after casting and drain limits. |
+| 4C.5E | Review | Check save compatibility, old journeys, SP, inventory, passive discovery, practice isolation and imports. |
 | 4C.6 | Planned | Finish 100 distinct pixel icons, touch targets, reduced motion and phone layout checks in both orientations. |
 | 4C.7 | Planned | Regression test all five trees and measure menu responsiveness on phones. |
 | 4D | Planned | Integrate passive effects with each hero’s combat mechanic. |
