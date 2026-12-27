@@ -201,6 +201,10 @@ html.explore #c{width:100%;height:100%;margin:0;touch-action:none;image-renderin
 #worldUI .skillNode svg,#worldUI .skillInfo svg{width:21px;height:21px;flex:none;color:var(--ink);vertical-align:middle}
 #worldUI .skillNode small{font-size:12px;line-height:1.32;margin:0;color:#c3d5e9}
 #worldUI .skillNode .nodeState{display:flex;flex-wrap:wrap;gap:2px 5px;justify-content:space-between;font-size:12px;color:var(--ink);margin-top:auto;padding-top:3px}
+#worldUI .skillBoard .strip .newSkill{display:block;font-size:9px}#worldUI .skillBoard .newSkill{color:#ffda83;font-size:10px;letter-spacing:.08em;font-weight:800}
+#worldUI .skillTier .upcoming .skillName{color:#edd39a}
+#worldUI .skillTier .upcoming svg{opacity:.62}
+#worldUI .skillTier .master.revealed{box-shadow:inset 0 0 14px #ffcb6044,inset 0 0 0 2px #efc774}
 #worldUI .skillTier .blocked{background:#0c192e;border-color:#43536d;color:#bcc9df}
 #worldUI .blocked .nodeState{color:#c3cce0}
 #worldUI .skillTier .master{box-shadow:inset 0 0 0 3px #09162c,inset 0 0 0 4px #bf985b;padding:13px}
@@ -568,7 +572,7 @@ function offlineNote(msg){
 async function prepareGame(){
  if(!('serviceWorker' in navigator))return offlineNote('Online play only in this browser.')
  try{
-  const reg=await navigator.serviceWorker.register('./motion-worker.js?release=discovery-1',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./motion-worker.js?release=reveal-1',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1314,7 +1318,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 4C.5A · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 4C.5B · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn('Return to normal game',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -1701,7 +1705,7 @@ function importJourney(){
  try{
  let raw=$('journey').value.replace(/\s/g,'')
  if(raw.length>25000||!raw.startsWith('AST1.'))throw Error()
- let q=JSON.parse(atob(raw.slice(5))),model={...fresh(),stamp:0,bread:false,delivered:false,paid:false,honey:false,homeTown:0,owned:names.map(()=>[[],[]])}
+ let q=JSON.parse(atob(raw.slice(5))),model={...fresh(),unread:[],stamp:0,bread:false,delivered:false,paid:false,honey:false,homeTown:0,owned:names.map(()=>[[],[]])}
  let n=(v,max=1000000000)=>Number.isInteger(v)&&v>=0&&v<=max
  if(q&&q.started)upgradeTown(q)
  if(!q||!q.started||Object.keys(fresh()).some(k=>!Object.hasOwn(q,k)))throw Error()
@@ -1712,6 +1716,7 @@ function importJourney(){
  }
  const fixed=(a,l,max)=>a.length===l&&a.every(v=>n(v,max))
  if(!n(q.zone,7)||!n(q.chapter,3)||!n(q.homeTown||0,3)||!n(q.leader,4)||!n(q.track,3)||!fixed(q.bag,3)||!fixed(q.sp,5)||!fixed(q.quests,2,2)||!fixed(q.nodes,5,4)||!fixed(q.ally,5,5)||!fixed(q.counts,10)||!q.equipment.every(v=>fixed(v,2,3))||q.equipment.length!==5||q.talent.length!==5||!q.talent.every(a=>fixed(a,a.length,19))||!['opened','visits','badges','found'].every(k=>fixed(q[k],q[k].length,20)))throw Error()
+ if(q.unread&&!fixed(q.unread,5,1048575))throw Error()
  if(q.owned&&(q.owned.length!==5||!q.owned.every(v=>v.length===2&&v.every(a=>fixed(a,a.length,3)))))throw Error()
  let map=makeLand(q.zone),k=map.tiles[q.y]?.[q.x];if(!k||['water','wall','tree','pine','rock','peak'].includes(k))throw Error()
  resumeJourney(q,true)
@@ -1812,6 +1817,104 @@ const tierOpen=(row,k)=>k<2||row.includes(2*Math.floor(k/2)-2)||row.includes(2*M
 function validBuild(row,lv){
  return Array.isArray(row)&&new Set(row).size===row.length&&row.every(k=>Number.isInteger(k)&&k>=0&&k<2*lv&&tierOpen(row,k))&&spentSP(row)<=spBudget[lv]
 }
+const skillHints=[
+[
+"Plant your feet to withstand heavier blows.","Put the weight of your shield behind your strikes.",
+"Raise a personal barrier when you strike with the shield.","Drive the shield forward for a heavier blow.",
+"Runes on your armor soften hostile magic.","Watch for an opening to land a critical hit.",
+"Extend the safety of your guard to the party.","Strike harder when you swear your oath.",
+"Strengthen the barriers woven into your techniques.","Make attackers pay more dearly for each counter.",
+"Stand firm against steel and sorcery alike.","Break through enemy lines with a heavier crash.",
+"Endure prolonged assaults from blades and spells.","Build Resolve sooner when enemies focus on you.",
+"Recover when a companion’s barrier takes a hit.","Strike with greater force and a sharper eye for openings.",
+"Renew the party’s defenses as each round ends.","At high Resolve, counters shelter you from the next blow.",
+"Protect the party from the opening moment and restore allies in a crisis.","Turn full Resolve into a devastating counterattack."
+],[
+"Move more nimbly into position.","Add force to each step of your attack.",
+"Land basic strikes with greater precision.","A missed basic strike stokes your Rage.",
+"Find more chances to land a critical hit.","Toughen up against incoming blows.",
+"Give your opening leap a stronger impact.","Channel the frustration of your first miss into Rage.",
+"Keep your dances on target.","Missing a waltz builds extra Rage.",
+"Recover when a dance lands a critical hit.","Put more force behind the turns of your waltz.",
+"Combine quicker footwork with better fortune.","Temper stronger attacks with a keen eye for openings.",
+"A successful dance sets up a critical follow-up.","Catch yourself behind a barrier when you miss.",
+"Finish your pirouette with a harder strike.","At high Rage, successful hits restore your strength.",
+"Make every critical performance more powerful.","Draw more attack strength from every point of Rage."
+],[
+"Bring more magic to the table.","Build the stamina to stay in the fight.",
+"Sharpen the physical edge of your blade.","Serve a more nourishing meal to an ally.",
+"Make your ruby spell hit harder.","Recover more strength from your own cooking.",
+"React faster when the cards turn.","Brace yourself against hostile spells.",
+"Improve your odds of a critical hit.","Recover a little strength with every basic attack.",
+"Pour more magic into your flare.","Protect both diners with a barrier.",
+"Practice blade work and spellcraft together.","Improve stamina and magical power with a hearty diet.",
+"Cast your ruby spell with less Hunger.","Gain a barrier when a full stomach sends you to sleep.",
+"Find more chances for a critical flare.","Wake from a nap with renewed health.",
+"Cast stronger offensive spells while Hunger is low.","Wake up with a stronger boost to all six attributes."
+],[
+"Strengthen your spellcasting.","Train your mind to resist magic.",
+"Strike harder on the first impact of your fire spell.","Make lingering flames burn hotter.",
+"Find more openings for critical spells.","Deepen the damage of lingering blight.",
+"Put more weight behind your falling star.","Reinforce your robes to withstand physical blows.",
+"Act sooner with quicker movements.","Keep enemies burning longer.",
+"Increase the initial impact of your eclipse.","Keep blight on a foe longer.",
+"Combine spell power with improved critical potential.","Strengthen your spells and your magical defenses together.",
+"Risk high Instability for a better chance of critical spells.","Retain more magical protection as Instability rises.",
+"At high Instability, direct spells hit harder.","Recover more health when you quiet your magic.",
+"Channel an overload into a stronger attack against every foe.","Draw more burst damage from lingering effects during a release."
+],[
+"Deepen the magic behind your healing.","Grow tougher against physical blows.",
+"Restore more health with each banana shared.","Tighten your grip for a harder strike.",
+"Move through the fight with greater agility.","Build the strength behind physical attacks.",
+"Restore more health with each pulse of your song.","Add a barrier to your protective roar.",
+"Quiet your spirit to resist magic.","Thicken your coat against hostile spells.",
+"Shield companions as you share a healing meal.","Recover health when your briars take hold.",
+"Blend quicker movement with stronger healing magic.","Stand taller with greater strength and stamina.",
+"Let the healing song linger longer.","Turn aside more magic with a powerful roar.",
+"Give extra healing to allies in critical condition.","At high Harmony, your briars strike harder.",
+"Empower your greatest healing feast.","Strengthen your sanctuary against physical threats."
+]]
+const tierMask=lv=>(1<<(2*lv))-1
+function revealTiers(old,lv){
+ const bits=tierMask(lv)&~tierMask(old)
+ s.unread=names.map((_,i)=>(s.unread?.[i]||0)|bits)
+ return (lv-old)*names.length*2
+}
+function skillVisibility(k){
+ const {lv,labMode}=buildEdit,tier=1+(k>>1)
+ return labMode||tier<=lv?'full':tier===lv+1?'upcoming':'hidden'
+}
+function isNew(i,k){
+ return !buildEdit.labMode&&!!(s.unread?.[i]&(1<<k))
+}
+function unseenTier(i){
+ const bits=buildEdit.labMode?0:s.unread?.[i]||0
+ return ways[i].findIndex((_,n)=>bits&(1<<n))
+}
+function jumpNew(){
+ if(!editingSkills()||buildEdit.labMode)return
+ const d=buildEdit,k=unseenTier(d.hero)
+ if(k<0)return
+ d.filters[d.hero]=0
+ drawSkills()
+ const list=ui().querySelector('.skillList'),card=list.querySelector?.('[data-tier="'+(1+(k>>1))+'"]')
+ if(card)list.scrollTop+=card.getBoundingClientRect().top-list.getBoundingClientRect().top
+}
+function reviewNew(){
+ if(training||testOrigin||mode!=='win'||!b?.revealed)return
+ backFromBattle()
+ sel=names.findIndex((_,i)=>s.unread[i]) 
+ if(sel<0)sel=s.leader
+ skillsPage();jumpNew()
+}
+function futureSkill(i,k){
+ const tier=1+(k>>1),cap=k>=18,next=skillVisibility(k)==='upcoming'
+ const branch=skillPaths[i][k%2][0]
+ return {name:next?ways[i][k]:cap?branch.endsWith('Mastery')?branch:branch+' Mastery':'???',
+ hint:next?skillHints[i][k]:cap?['A final lesson awaits the shield bearer.','A final dance awaits the performer.','A final recipe awaits the spellblade.','A final mystery awaits the scholar.','A final gift awaits the guardian of the forest.'][i]:'Undiscovered skill',
+ status:(next?'Upcoming':'Locked')+' · Level '+tier,
+ icon:next||cap?pathIcon(i,k):pixelGlyph([16,40,68,130,257,130,68,40,16])}
+}
 function reconcileSkills(q){
  const lv=journeyLevel(q),reset=[],legacy=[q.wolfTree!==1,q.lilyTree!==1,q.keanuTree!==1,q.ermagerdTree!==1,q.suspenseTree!==1]
  q.wolfTree=q.lilyTree=q.keanuTree=q.ermagerdTree=q.suspenseTree=1
@@ -1820,6 +1923,7 @@ function reconcileSkills(q){
   if(!(legacy[i]&&row.length)&&validBuild(row,lv))return row
   reset.push(name);return []
  })
+ q.unread=names.map((_,i)=>Number.isInteger(q.unread?.[i])?q.unread[i]&tierMask(lv):0)
  q.nodes=names.map(()=>4)
  q.sp=q.talent.map(row=>spBudget[lv]-spentSP(row))
  return reset
@@ -2061,6 +2165,7 @@ function forecastValues(i,rows,lv,r){
  }finally{mode=saved.mode;b=saved.b;simulated=saved.simulated;previewTalents=saved.previewTalents}
 }
 function forecastHTML(k,r=0){
+ if(k>=0&&skillVisibility(k)!=='full')return ''
  const {hero:i,rows,lv}=buildEdit,after=rows.slice(),a=k===-1?null:skillState(k)
  after[i]=!a?buildEdit.refund.keep:a.yes?afterRefund(rows[i],k):[...rows[i],k]
  const from=forecastValues(i,rows,lv,r),to=forecastValues(i,after,lv,r)
@@ -2099,9 +2204,15 @@ function inspectSkill(k,trail=[]){
  const {hero:i,rows,lv}=buildEdit,[branch,ink]=skillPaths[i][k%2]
  const a=skillState(k),p=skillPlan(k),limit=spBudget[10]
  const back=trail.length?'inspectSkill('+trail.at(-1)+','+JSON.stringify(trail.slice(0,-1))+')':'drawSkills(buildEdit.scroll)'
+ if(skillVisibility(k)!=='full'){
+  const f=futureSkill(i,k)
+  sheet(f.name,'<div class=skillInfo style="--ink:'+ink+'"><h3>'+f.icon+' '+branch+'</h3><p>'+f.hint+'</p><small>'+f.status+'</small><p>Reach level '+a.tier+' to reveal the full skill.</p></div>',back,'center')
+  panel='Skill details';return
+ }
+ if(isNew(i,k)){s.unread[i]&=~(1<<k);save()}
  const action=a.yes?'refundSkills('+k+')':'study('+k+')'
  const label=a.yes?(a.was?'Refund skill':'Undo purchase'):a.was?'Restore skill':'Learn skill'
- let h='<div class=skillInfo style="--ink:'+ink+'"><h3>'+pathIcon(i,k)+' '+branch+'</h3><small>'+names[i]+' · Level '+a.tier+(k>=18?' · Capstone':'')+'</small><p>'+explanation(i,k)+'</p>'+
+ let h='<div class=skillInfo style="--ink:'+ink+'"><h3>'+pathIcon(i,k)+' '+branch+'</h3><small>'+names[i]+' · Level '+a.tier+(k>=18?' · Capstone':'')+'</small><p>'+skillHints[i][k]+'</p><p>'+explanation(i,k)+'</p>'+
  '<div class=lineup><b>'+a.cost+' SP</b><span>'+p.free+' SP free</span></div>'
  const mark=(ok,msg)=>'<div class="'+(ok?'success':'warn')+'">'+(ok?'✓ ':'× ')+msg+'</div>'
  if(a.yes)h+=mark(true,a.was?'Learned':'Pending purchase')+'<div>After refund · '+(spBudget[lv]-spentSP(afterRefund(rows[i],k)))+' SP free including dependent refunds.</div>'
@@ -2157,18 +2268,24 @@ function drawSkills(scroll=0){
  const d=buildEdit,{lv,rows,hero:i,labMode}=d,row=rows[i],spent=spentSP(row),bank=spBudget[lv],filter=d.filters[i]
  const paths=skillPaths[i]
  const changes=rows.reduce((n,r,j)=>n+ways[j].filter((_,k)=>r.includes(k)!==d.original[j].includes(k)).length,0)
- const nav='<div class=strip role=group aria-label="Party">'+names.map((name,j)=>'<button aria-pressed="'+(i===j)+'" class="'+(i===j?'selected':'')+'" onclick="pickSkills('+j+')"><img alt="" src="'+faces[j]+'">'+name+'</button>').join('')+'</div>'
+ const nav='<div class=strip role=group aria-label="Party">'+names.map((name,j)=>'<button aria-pressed="'+(i===j)+'" class="'+(i===j?'selected':'')+'" onclick="pickSkills('+j+')"><img alt="" src="'+faces[j]+'">'+name+(unseenTier(j)>=0?'<span class=newSkill> NEW</span>':'')+'</button>').join('')+'</div>'
  let h=nav+'<div class=skillBar><div><strong>'+names[i]+'</strong> · Lv '+lv+'<small>'+jobs[i]+' · '+(labMode?'Practice':'Story')+'</small></div><b aria-live="polite">'+(bank-spent)+' / '+bank+' SP free<small>'+row.length+'/20 learned · '+changes+' pending overall</small></b></div>'
  h+='<div class=branchNav role=group aria-label="Filter skills">'+[['All skills','#ffe5a6'],...paths].map(([title,color],j)=>'<button style="--ink:'+color+'" aria-pressed="'+(filter===j)+'" onclick="filterSkills('+j+')">'+title+'</button>').join('')+'</div>'
- h+='<div class=skillList tabindex="0" aria-label="Skill tiers">'+buildSummary(d,i)+'<small>Tap to inspect · Either branch opens the next tier</small>'
+ h+='<div class=skillList tabindex="0" aria-label="Skill tiers">'+buildSummary(d,i)+(unseenTier(i)>=0?btn('Jump to new skills','jumpNew()','wide'):'')+'<small>Tap to inspect · Either branch opens the next tier</small>'
  for(let t=0;t<10;t++){
   const open=t<lv&&tierOpen(row,t*2)
-  h+='<div class="skillTier'+(filter?' single':'')+(open?' open':'')+'"><h3>'+(t===9?'LEVEL 10 · CAPSTONES':'LEVEL '+(t+1))+'</h3>'
+  h+='<div data-tier="'+(t+1)+'" class="skillTier'+(filter?' single':'')+(open?' open':'')+'"><h3>'+(t===9?'LEVEL 10 · CAPSTONES':'LEVEL '+(t+1))+'</h3>'
   for(const k of [2*t,2*t+1]){
    if(filter&&filter!==1+k%2)continue
    const a=skillState(k),[title,color]=paths[k%2]
-   h+='<button class="skillNode '+a.state+' '+a.signal+(k>=18?' master':'')+'" style="--ink:'+color+'" aria-label="'+title+' · '+ways[i][k]+' · '+a.cost+' SP · '+a.label+'" onclick="inspectSkill('+k+')">'+
-    '<span class=skillName>'+pathIcon(i,k)+ways[i][k]+'</span><small>'+explanation(i,k)+'</small><span class=nodeState><span>'+a.label+'</span><b>'+a.cost+' SP</b></span></button>'
+   if(skillVisibility(k)!=='full'){
+    const f=futureSkill(i,k)
+    h+='<button class="skillNode blocked '+(skillVisibility(k)==='hidden'?'mystery':'upcoming')+(k>=18?' master':'')+'" style="--ink:'+color+'" aria-label="'+title+' · '+f.name+' · '+f.status+' · '+f.hint+'" onclick="inspectSkill('+k+')"><span class=skillName>'+f.icon+f.name+'</span><small>'+f.hint+'</small><span class=nodeState>'+f.status+'</span></button>'
+    continue
+   }
+   const freshMark=isNew(i,k)
+   h+='<button class="skillNode '+a.state+' '+a.signal+(k>=18?' master revealed':'')+'" style="--ink:'+color+'" aria-label="'+title+(freshMark?' · NEW':'')+' · '+ways[i][k]+' · '+a.cost+' SP · '+a.label+'" onclick="inspectSkill('+k+')">'+
+    '<span class=skillName>'+pathIcon(i,k)+ways[i][k]+'</span>'+(freshMark?'<span class=newSkill>NEW</span>':'')+'<small>'+explanation(i,k)+'</small><span class=nodeState><span>'+a.label+'</span><b>'+a.cost+' SP</b></span></button>'
   }
   h+='</div>'
  }
@@ -2548,8 +2665,8 @@ function targets(){
 }
 function outcome(win){
  let h='<label>'+b.ids.map(id=>bestiary[id][0]).join(' · ')+'</label><h1>'+(win?'Victory':'Party fallen')+'</h1>'
- h+=training?'<p>Practice complete · no changes to your journey.</p>':win?'<p>+'+b.reward+' XP'+(b.earned?' · +'+b.earned+' SP each':'')+' · '+b.coin+' gold</p>'+(b.loot?'<p>Loot · '+b.loot+'</p>':'')+(b.up?'<h2>Level '+level()+'!</h2>':'')+'<p>'+questLine(s.track)+'</p>':'<p>Your party regroups outside the fight. No supplies lost.</p>'
- return h+btn(training?'Battle lab':'Return to map','backFromBattle()','wide gold')+(!training&&win?btn('Skill trees','backFromBattle();skillsPage()','wide'):!win?btn('Retry','startWild(b.ids,b.kind)','wide'):'')
+ h+=training?'<p>Practice complete · no changes to your journey.</p>':win?'<p>+'+b.reward+' XP'+(b.earned?' · +'+b.earned+' SP each':'')+' · '+b.coin+' gold</p>'+(b.loot?'<p>Loot · '+b.loot+'</p>':'')+(b.up?'<h2>Level '+level()+'!</h2><p>✦ '+b.revealed+' new passive skills revealed</p>':'')+'<p>'+questLine(s.track)+'</p>':'<p>Your party regroups outside the fight. No supplies lost.</p>'
+ return h+btn(training?'Battle lab':'Return to map','backFromBattle()','wide gold')+(!training&&win?b.revealed?btn('Review new skills','reviewNew()','wide'):btn('Skill trees','backFromBattle();skillsPage()','wide'):!win?btn('Retry','startWild(b.ids,b.kind)','wide'):'')
 }
 function finish(win){
  if(b.finished)return
@@ -2566,7 +2683,7 @@ function finish(win){
   drops[slot]++;b.stock[slot]++
  }
  b.loot=drops.map((n,j)=>n?bag[j][0]+' × '+n:'').filter(Boolean).join(' · ')
- s.gold+=b.coin;s.xp+=b.reward;s.bag=b.stock.slice();b.up=level()>old;b.earned=spBudget[level()]-spBudget[old];reconcileSkills(s)
+ s.gold+=b.coin;s.xp+=b.reward;s.bag=b.stock.slice();b.up=level()>old;if(b.up)b.revealed=revealTiers(old,level());b.earned=spBudget[level()]-spBudget[old];reconcileSkills(s)
  if(b.kind==='story')s.chapter=Math.min(3,s.chapter+1)
  b.ids.forEach(id=>{s.counts[id]++;if(id===0&&s.quests[1]===1)s.kills=Math.min(3,s.kills+1)})
  save();tone(523);tone(659,.15);tone(784,.3)

@@ -32,8 +32,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4C.3 | Implemented | Show immediate stat and ability changes with 0, 10 and 20 resource comparisons for all five heroes. |
 | 4C.4 | Implemented | Add undo, redo, branch resets and unsaved change warnings. Explain dependent refunds before applying. |
 | 4C.5A | Implemented | One release with hidden Developer Tools, isolated Battle Lab and optional local preference. |
-| 4C.5B | Review | Show full current skills, hint at the next tier and conceal distant skills and undiscovered capstones. Keep respecs free. |
-| 4C.5C | Planned | Protect undiscovered abilities, animations, transformations and enemy information across menus. |
+| 4C.5B | Implemented | Show full current skills, hint at the next tier and conceal distant skills and undiscovered capstones. Keep respecs free. |
+| 4C.5C | Review | Protect undiscovered abilities, animations, transformations and enemy information across menus. |
 | 4C.5D | Planned | Limit player previews to discovered resource states. Keep full simulations in Developer Tools. |
 | 4C.5E | Planned | Track unknown, learned and witnessed states in story saves. Migrate existing saves and exclude practice. |
 | 4C.6 | Planned | Finish 100 distinct pixel icons, touch targets, reduced motion and phone layout checks in both orientations. |
@@ -66,6 +66,8 @@ Maintain one installation. Developer Tools are hidden by default to avoid casual
 Future adventures can reward discovery through bounties, an in-world arena, a bestiary, rematches after victory, a postgame gallery of witnessed animations, New Game Plus and challenge mode. Reserve optimized party templates and automatic suggestions for playtesting.
 
 ### Skill menu and Battle Lab
+
+4C.5B reveals ten passives per party level. The next tier shows individual hints. At levels 1–8 the final tier shows a crown and branch theme, at 9 its name and hint, and at 10 full comparisons. Story victories mark newly revealed skills until inspected. Older saves start with their earned tiers visible and no backlog. Refunds preserve discovery, and practice keeps all tiers available without clearing story badges.
 
 Keep the Chapter I budget and flexible prerequisites. One selection in either branch opens the next tier at the required level. A direct route to a capstone costs 22 SP. Both capstones would require at least 26 SP.
 
