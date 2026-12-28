@@ -72,8 +72,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4F.2 | Implemented | [Skill learning and free redistribution](tests/REDISTRIBUTION.md). Party review, dependent refunds, validation and SP persistence. |
 | 4F.3 | Implemented | [Equipment and support integration](tests/EQUIPMENT.md). Weapon and armor previews, purchase confirmation, companion swaps and saved ownership. |
 | 4F.4 | Implemented | [Combat timing](tests/TURNS.md), cooldown inspection, defensive stacking, input guards and cleanup. |
-| 4F.5 | Review | Battle Lab isolation from story progress and storage. |
-| 4F.6 | Planned | Final readiness, mobile layouts, offline updates and regression checks. |
+| 4F.5 | Implemented | [Battle Lab isolation](tests/LAB.md), practice levels, save protection, direct return and session cleanup. |
+| 4F.6 | Review | Final readiness, mobile layouts, offline updates and regression checks. |
 | 4 overall | In progress | Review all 100 passive nodes for cost, accuracy, prerequisites, scaling, redundancy and tooltip accuracy. Test a specialist, hybrid and defensive path for each hero. |
 | 5 | Planned | Design one Level 5 advanced move for each hero. Expand each role and test its interaction with cooldowns and unique mechanics. |
 | 6 | Planned | Add five optional personal quests and their signature techniques, journal entries and character scenes. |
@@ -524,3 +524,13 @@ Keep these proposals separate from the current shop rules. Review each against s
 - Consider merchant reputation, discounts and additional merchants. Compare against the existing Meridian Provisioner.
 - Find optional uses for surplus gold after essential upgrades are affordable.
 - Review Lily’s Treasure Hunter specialization alongside enemy drops, stealing, Luck and repeatable reward limits.
+
+## Battle Lab expansion backlog after 4F.5
+
+Keep one installable game with optional Developer Tools. Test future experiments in temporary sessions with no story rewards or journey writes.
+
+- **Encounter setup** — Build custom enemy formations, adjust party levels and equipment tiers, and select boss behavior patterns. Validate levels, ownership and target limits before starting.
+- **Training** — Add a training dummy and an optional unlimited enemy HP setting. Provide a clear way to stop long sessions.
+- **Results** — Break down attacks, abilities, counters, lingering damage, effective healing, overhealing, protection and resource use by hero. Keep detailed statistics in the lab initially.
+- **Reproduction** — Explore turn history, repeatable battle replays and automatic simulations with consistent random draws across builds.
+- **Future combat rules** — Test environmental effects and custom status effects as those systems arrive. Clear all overrides on exit.

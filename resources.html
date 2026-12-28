@@ -525,6 +525,12 @@ html:not(.isWide) .cards img{height:clamp(34px,12vw,63px);object-fit:contain} .s
  html.isWide #panel[data-scene=fight] .row:has(+.oathMeter){flex-wrap:wrap;line-height:1.2;gap:2px}
  html.isWide #panel[data-scene=fight] .commands:has(.inspectMove){margin-top:3px;gap:4px}
 }
+#worldUI .battleLab button{min-height:48px;min-width:0;overflow-wrap:anywhere}
+#worldUI .battleLab .three{grid-template-columns:repeat(3,minmax(0,1fr))}
+#worldUI .battleLab .three button{text-align:center;padding:6px 3px}
+#worldUI .labConfig{border-left:3px solid #ffda87;background:#10223a}
+#worldUI .labConfig strong{color:#ffda87}
+#worldUI .labConfig small{display:block;line-height:1.45;margin:5px 0}
 #panel .actionList button.cooling{background:#101a2c;color:#a1b2cc;border-color:#435678}
 #panel .actionList .refreshed .skillReady{color:#a5ffca}
 #panel .actionList .cooling>small{color:#99abc3}
@@ -652,7 +658,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./turns-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./lab-review-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1346,6 +1352,7 @@ function readRecord(key){
 }
 function readSlot(k){return readRecord(records[k])?.q||null}
 function putRecord(key,value){
+ if(testOrigin||training)throw Error('Practice cannot write journey records')
  const previous=localStorage.getItem(key)
  localStorage.setItem(key,value)
  try{
@@ -1460,33 +1467,46 @@ window.addEventListener('keydown',e=>{
  }
 })
 function developerMenu(home=labHome){
- if(!toolsOn||mode!=='world'||pendingFight||training)return
+ if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 4F.4 · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
- btn('Battle Lab','openLab()','go')+btn('Return to normal game',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
+ sheet('Developer Tools','<p>Build 4F.5 · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
- if(testOrigin||panel!=='Developer Tools')return
+ if(testOrigin||training||panel!=='Developer Tools')return
+ resetLabState()
  const ok=rememberTools(false)
  if(labHome)showTitleScreen();else openMenu()
  toast(ok?'Developer mode disabled':'Disabled now. Could not clear all storage.')
 }
 function openLab(){
- if(!toolsOn||testOrigin||panel!=='Developer Tools'||mode!=='world')return
+ if(!toolsOn||testOrigin||training||pendingFight||buildEdit||panel!=='Developer Tools'||mode!=='world')return
  const sandbox=JSON.parse(JSON.stringify(labHome?(readSlot(0)||s):s))
- testOrigin={s,sel,b,land}
- s=sandbox;labPlan=null;labScroll=0
+ testOrigin={s,sel,b,land,trail,cam,stepStart,faceDir,stepNum}
+ resetLabState();s=sandbox;b=null;land=null
  lab()
 }
-function leaveLab(){
- if(!testOrigin||training||panel!=='Battle lab')return
- ;({s,sel,b,land}=testOrigin)
- testOrigin=null;labPlan=null;practiceBuild=null;buildEdit=null;simulated=0
- fx=null;$('panel').textContent=''
- developerMenu()
+function resetLabState(){
+ labPlan=null;practiceBuild=null;buildEdit=null;simulated=0;labScroll=0
+ demo=choice=layoutIndex=0;fx=null;cancelMoveHold()
+}
+function leaveLab(direct=false){
+ if(!testOrigin||training||mode!=='world'||panel!=='Battle lab')return
+ ;({s,sel,b,land,trail,cam,stepStart,faceDir,stepNum}=testOrigin)
+ testOrigin=null;resetLabState();$('panel').textContent=''
+ if(direct){if(labHome)showTitleScreen();else openMenu()}
+ else developerMenu()
+}
+function clearLabPlan(){
+ if(!atLabMenu())return
+ labPlan=null;labScroll=0;lab()
+}
+function atLabMenu(){
+ return canPreview()&&!training&&mode==='world'&&panel==='Battle lab'&&!supportPreview&&!statusUI.active()
 }
 function showTitleScreen(){
+ if(testOrigin||training)return
  land=null;s=fresh();pendingJourney=null;enterWorld();panel='title'
  const record=readRecord(records[0]),prev=record?.q
  ui().innerHTML=(installed()?'':'<div class=hudright><button id=installGame onclick=installGameNow()>Install game</button></div>')+'<div class=title><div class=kicker>Chapter I　 /　 The Time Bandit</div><h1>Sections of the Crystal</h1><div class=stack>'+(prev?btn('Continue · '+titles[prev.zone],'loadSlot(0)','go'):'')+btn('New journey',record?'newConfirm()':'begin()',prev?'':'go')+'<div class=stack style="grid-template-columns:'+(toolsOn?'1fr 1fr':'1fr')+';margin:0">'+btn('Load game','slots()')+(toolsOn?btn('⚙ Developer Tools','developerMenu(true)'):'')+'</div></div></div><div class=foot>'+btn('⛶ Fullscreen','toggleWide()')+'</div>'
@@ -1891,7 +1911,7 @@ function supportKey(e){
  }
 }
 function openMenu(){
- if(pendingFight)return
+ if(pendingFight||testOrigin||training)return
  let list=[['Status','openStatus()'],['Equipment','gearMenu()'],['Items','items()'],['Skill trees','skillsPage()'],['Support','support()'],['Quests','quests()'],['Map','openMap()'],...(toolsOn?[['⚙ Developer Tools','developerMenu(false)']]:[]),['Save & load','slots()'],['Options','prefs()'],['Exit game','exitAsk()']]
  sheet('Party  ·  Lv '+level(),'<p>'+titles[s.zone]+'  ·  '+s.gold+' gold  ·  '+s.xp+' XP</p>'+strip('s.leader=sel;save();openMenu()')+'<small>Tap a portrait to lead. Current leader · '+names[s.leader]+'</small><div class="stack two">'+list.map(([n,f])=>btn(n,f)).join('')+'</div>','roam()')
 }
@@ -1961,6 +1981,7 @@ function importJourney(){
  }catch{toast('Invalid or unsupported journey code. Check the entire code.')}
 }
 function previewJourney(entry,recovery){
+ if(testOrigin||training)return
  const {q,moved,reset}=entry,home=panel==='Load game'||!land||!s.started
  pendingJourney={entry,recovery,home}
  const detail='<p>Chapter I · The Time Bandit<br>'+titles[q.zone]+' · Party Lv '+journeyLevel(q)+'<br>'+q.gold+' gold · '+q.quests.filter(v=>v===2).length+' of 2 side quests complete</p>'
@@ -2259,8 +2280,8 @@ function resumeJourney({q,changed,reset,moved,migrate},replace=false,success='')
 }
 let buildEdit=null,labPlan=null,previewTalents=null
 function skillRows(){return previewTalents||(training&&practiceBuild||s.talent)}
-function practiceRows(lv){
- if(lv===10&&labPlan)return labPlan
+function practiceRows(lv,custom=true){
+ if(custom&&lv===10&&labPlan)return labPlan.map(row=>row.slice())
  // A lower-level enemy preview cannot borrow higher-level passives.
  return s.talent.map(row=>{
   const keep=[]
@@ -2270,7 +2291,7 @@ function practiceRows(lv){
 }
 function availableSP(i){return simulated?spBudget[level()]-spentSP(skillRows()[i]):s.sp[i]}
 function skillsPage(labMode=false){
- if(labMode&&(!canPreview()))return
+ if(labMode ? !atLabMenu() : !!testOrigin)return
  if(mode!=='world'||panel==='intro'||pendingFight)return
  if(editingSkills()&&buildEdit.labMode===labMode){
   if(ui().querySelector('.skillList'))pickSkills(sel)
@@ -2852,22 +2873,36 @@ function monsterIcon(id){
  return icons[id]??=(row<0?frames[4-row][0]:beast[row][0]).toDataURL()
 }
 function lab(){
- if(!canPreview())return
+ if(!canPreview()||training)return
  enterWorld()
  if(!land)spawn()
- let h='<p>Test any enemy or its formation with your current party. Practice uses free supplies and grants no loot.</p><div class="stack two">'+btn('Hero animations',"fx=null;demo=0;preview(1)")+btn('Battlefield preview','fieldPreview(0)')+'</div>'
- h+='<div class=shelf>'+btn('Lv 10 practice builds · 24 SP each','skillsPage(true)','wide')+(labPlan?btn('Clear practice builds','labPlan=null;lab()','wide')+'<small>Tests use Lv 10 builds. Move previews use the enemy level.</small>':'<small>Builds stay in the lab. Story battles award SP only on level-up.</small>')+'</div>'
- h+=bestiary.map(([n,row,hp,atk,magic,xp,sp,gold,move,where],id)=>'<div class=shelf><img style="float:right;height:64px;max-width:28%;object-fit:contain;image-rendering:pixelated" src="'+monsterIcon(id)+'"><h3>Lv '+(id+1)+' · '+n+'</h3><small>'+where+' · '+move+'<br>'+hp+' HP · '+atk+' strike · '+magic+' magic<br>'+xp+' XP · '+gold+' gold</small><div class="stack three">'+btn('Watch move','watchMove('+id+')')+btn('Test solo','practice(['+id+'])')+btn(teams[id].length>1?'Test group':'Test at level','practice(['+teams[id]+'],'+(teams[id].length===1?id+1:0)+')')+'</div></div>').join('')
+ const lv=labPlan?10:journeyLevel(s)
+ let h='<div class="shelf labConfig"><strong>Practice · Lv '+lv+' · '+(labPlan?'Custom build':'Journey skills')+'</strong><small>Current gear and companions · Free supplies<br>No rewards or journey saves</small>'+
+ btn(labHome?'Return to title':'Return to journey','leaveLab(true)','wide')+'</div><div class="stack two">'+btn('Hero animations',"fx=null;demo=0;preview(1)")+btn('Battlefield preview','fieldPreview(0)')+'</div>'
+ h+='<div class=shelf>'+btn('Lv 10 practice builds · 24 SP each','skillsPage(true)','wide')+(labPlan?btn('Clear practice builds','clearLabPlan()','wide'):'')+'<small>Watch move and Test at level use journey skills up to the enemy’s level.</small></div>'
+ h+=bestiary.map(([n,row,hp,atk,magic,xp,sp,gold,move,where],id)=>'<div class=shelf><img style="float:right;height:64px;max-width:28%;object-fit:contain;image-rendering:pixelated" src="'+monsterIcon(id)+'"><h3>Lv '+(id+1)+' · '+n+'</h3><small>'+where+' · '+move+'<br>'+hp+' HP · '+atk+' strike · '+magic+' magic<br>Story rewards · '+xp+' XP · '+gold+' gold</small><div class="stack three">'+btn('Watch move','watchMove('+id+')')+btn('Test solo','practice(['+id+'])')+btn(teams[id].length>1?'Test group':'Test at level '+(id+1),'practice(['+teams[id]+'],'+(teams[id].length===1?id+1:0)+')')+'</div></div>').join('')
  h+='<div class=stack>'+btn('Vesperling + Kilnfox','practice([3,1])')+btn('Brasshorn + Kilnfox','practice([5,1])')+btn('Coalheart + Kilnfox','practice([7,1])')+btn('Four enemies · Mixed patrol','practice([0,1,0,1])')+'</div>'
- sheet('Battle lab',h,'leaveLab()','broad');ui().querySelector('.sheet').scrollTop=labScroll
+ sheet('Battle lab',h,'leaveLab()','broad battleLab');ui().querySelector('.sheet').scrollTop=labScroll
 }
 let simulated=0
-function practice(ids,l=0,watch=false){if(!canPreview()||!Array.isArray(ids)||!ids.length||ids.length>4||ids.some(id=>!Number.isInteger(id)||!bestiary[id]))return;labScroll=ui().querySelector('.sheet').scrollTop;simulated=labPlan&&!watch?10:l;startWild(ids,'test')}
-async function watchMove(id){if(!canPreview()||!Number.isInteger(id)||!bestiary[id])return;
- practice([id],id+1,true);busy=true
+function practice(ids,l=0,watch=false){
+ if(!atLabMenu()||!Number.isInteger(l)||l<0||l>10||!Array.isArray(ids)||!ids.length||ids.length>4||
+    ids.includes(undefined)||ids.some(id=>!Number.isInteger(id)||!bestiary[id]))return false
+ labScroll=ui().querySelector('.sheet').scrollTop
+ const custom=!!labPlan&&!l&&!watch
+ simulated=custom?10:l
+ startWild(ids.slice(),'test',custom)
+ return true
+}
+async function watchMove(id){
+ if(!Number.isInteger(id)||!bestiary[id]||!practice([id],id+1,true))return
+ const fight=b
+ busy=true
  let i=target(),ms=mobTime()
  b.msg=currentEnemy()[8]+' · Preview';fx={i:5,a:i,t:performance.now(),msg:'Preview'};render()
- await sleep(ms);fx=null;busy=false;b.msg='Practice · choose an action';render()
+ await sleep(ms)
+ if(!training||b!==fight||mode!=='fight'||b.finished)return
+ fx=null;busy=false;b.msg='Practice · choose an action';render()
 }
 function randomPack(){
  let roll=Math.random(),x=s.x,y=s.y
@@ -2904,9 +2939,10 @@ function clearEncounter(){
  Object.assign(b,{lilyMissed:false,picking:false,item:null,cmd:'main',ticking:null,bloom:null,index:0,j:bestiary[b.ids[0]][10]})
 }
 function backFromBattle(){
+ if(testOrigin&&(!training||busy||statusUI.active()||supportPreview))return
  if(b){clearEncounter();clearAppetite()}
  const test=b?.kind==='test';simulated=0;training=false
- if(test){practiceBuild=null;return lab()}
+ if(test){practiceBuild=null;b=null;return lab()}
  s.grace=8;save();roam()
 }
 const resolveLimit=20
@@ -3183,11 +3219,11 @@ function cooldownBadge(i,k){
  if(!n)return b.recovered[i].includes(k)?'<small class="skillReady">Ready</small>':''
  return '<small class="skillWait">'+pixelGlyph([511,130,198,108,56,68,186,254,511])+turnCount(n)+' left</small>'
 }
-function startWild(ids,kind='wild'){
- if(kind==='test'?(!canPreview()):!!testOrigin)return
+function startWild(ids,kind='wild',custom=false){
+ if(kind==='test' ? !atLabMenu() : !!testOrigin)return
  toast('');pendingFight=false;route=[];goal=null;hold=''
  if(kind!=='test')simulated=0
- training=kind==='test';practiceBuild=training&&simulated?practiceRows(simulated):null
+ training=kind==='test';practiceBuild=training&&simulated?practiceRows(simulated,custom):null
  let j=bestiary[ids[0]][10]
  b={j,kind,ids,cmd:'main',stock:training?[5,3,2]:s.bag.slice(),block:names.map(()=>false),hp:names.map((_,i)=>cap(i)),sh:names.map((_,i)=>Math.min(barrierCap(i),(talent(0,18)?10+level():0))),r:1,i:0,rage:0,prima:false,lilyMissed:false,hunger:0,nap:0,rest:0,restUsed:false,napStart:null,wakeStart:null,mealReport:'',napSkipped:false,regen:names.map(()=>0),picking:false,ward:0,guard:false,msg:training?'Practice · no rewards':'Choose an action.',index:0}
  resetCooldowns();resetOath();resetArc();resetHarmony();b.regenPower=names.map(()=>0);b.ailments=names.map(()=>[]);b.sanctuary=0;b.units=ids.map((id,index)=>({id,index,hp:bestiary[id][2],dot:[0,0]}))
@@ -3548,7 +3584,7 @@ function skillPower(i,k,rage=currentRage()){
  if(i===2&&k===0)return Math.round((attribute(i,0)+attribute(i,3))/2)-15
  return attribute(i,i<2||i===4&&k===1?0:3,s.ally[i],rage)-15
 }
-const btn=(t,fn,cl='',off=false)=>'<button class="'+cl+'" onclick="'+(mode==='fight'?'if(!this.isConnected)return;':'')+fn+'" '+(off?'disabled':'')+'>'+t+'</button>',bar=(n,m)=>'<div class=bar><div style="width:'+100*n/m+'%"></div></div>',pic=i=>'<img class=portrait src="'+faces[i]+'">',go=m=>{if((m==='studio'||m==='field')&&!canPreview())return;if(m==='home'){lab();return}root.classList.remove('explore');mode=m;render()},start=()=>{line=0;go('talk')},next=()=>{if(++line<talks[s.chapter].length)render();else if(s.chapter===3){s.won=true;save();roam();toast('Chapter complete · All forty aboard')}else battle(s.chapter)}
+const btn=(t,fn,cl='',off=false)=>'<button class="'+cl+'" onclick="'+(mode==='fight'||testOrigin?'if(!this.isConnected)return;':'')+fn+'" '+(off?'disabled':'')+'>'+t+'</button>',bar=(n,m)=>'<div class=bar><div style="width:'+100*n/m+'%"></div></div>',pic=i=>'<img class=portrait src="'+faces[i]+'">',go=m=>{if((m==='studio'||m==='field')&&!canPreview())return;if(m==='home'){lab();return}root.classList.remove('explore');mode=m;render()},start=()=>{line=0;go('talk')},next=()=>{if(++line<talks[s.chapter].length)render();else if(s.chapter===3){s.won=true;save();roam();toast('Chapter complete · All forty aboard')}else battle(s.chapter)}
 // Instability belongs to this battle, while Burn and Blight belong to individual foes.
 const arcNames=['Stable','Charged','Unstable','Critical','Overloaded']
 const arcColors=['#91baff','#bc87ff','#df68ff','#ff8655','#ff385f']
@@ -3691,7 +3727,7 @@ else if(mode==='win'||mode==='loss')h=outcome(mode==='win')
 if($('panel').dataset.scene!==mode)$('panel').scrollTop=0
 $('panel').dataset.scene=mode
 $('log').textContent=mode==='fight'?(b.picking?(b.i===2?'Field Lunch · Select another living ally':'Spring Howl · Select a living party member'):b.msg):''
-$('panel').innerHTML=h;$('caption').innerHTML='<span>'+(testOrigin?'TEST MODE · ':'')+capText+'</span>'
+$('panel').innerHTML=h;$('caption').innerHTML='<span>'+(training?'Practice · Party Lv '+level()+' · ':testOrigin?'Preview · ':'')+capText+'</span>'
 }
 function cache(){if(s.cache||!s.ally.includes(5))return;s.cache=true;s.gold+=50;save();toast('Recovered the rings · +50 gold')}
 function equip(j){
@@ -4430,7 +4466,7 @@ function showMarks(g,x,y,t,dots){
 
 const cmdTime=(i,m)=>[[1420,1510,1560,1540,1440],[1190,1280,1410,1430,1370],[1580,1680,1730,1780,1700]][m][i]
 const cmdBeat=(i,m)=>m===0?[.495,.476,.46,.509,.487][i]:m===1?.46:.764
-function tryCmd(m){if(!canPreview()||!Number.isInteger(demo)||!skills[demo]||![0,1,2].includes(m))return;
+function tryCmd(m){if(training||!canPreview()||!(mode==='studio'||atLabMenu())||!Number.isInteger(demo)||!skills[demo]||![0,1,2].includes(m))return;
  let i=demo,a=m===2?[1,2,0,4,3][i]:i,d=m===0?attackValue(i):0
  choice=-m-1;fx={basic:true,i,a,type:m,item:0,k:0,d,msg:['−'+d,'Defend','+60 HP'][m],t:performance.now()}
  commandSound(i,m);go('studio')
@@ -4688,8 +4724,8 @@ const encounters=[
  ['Giant boss','An oversized Vesper at the center of the enemy side.',[[2,176,393,1.62]]],
  ['Three enemies','Two ground positions and a flying enemy.',[[1,166,245,.72],[0,84,385,.88],[0,264,413,.88]]]
 ]
-function fieldPreview(j){if(!canPreview()||!Number.isInteger(j)||!encounters[j])return;layoutIndex=j;fx=null;go('field')}
-function preview(k){if(!canPreview()||!Number.isInteger(demo)||demo<0||demo>=5+foes.length||!Number.isInteger(k)||(demo<5?!skills[demo][k]:![0,1].includes(k)))return;
+function fieldPreview(j){if(training||!canPreview()||!(mode==='field'||atLabMenu())||!Number.isInteger(j)||!encounters[j])return;layoutIndex=j;fx=null;go('field')}
+function preview(k){if(training||!canPreview()||!(mode==='studio'||atLabMenu())||!Number.isInteger(demo)||demo<0||demo>=5+foes.length||!Number.isInteger(k)||(demo<5?!skills[demo][k]:![0,1].includes(k)))return;
  choice=k
  const i=Math.min(5,demo),enemy=i===5?bestiary[[2,4,8][demo-5]]:null
  const a=enemy?null:abilityValues(i,k,false),d=enemy?enemy[3+k]:a.d
@@ -5124,7 +5160,7 @@ txt('LEVEL',49,593,16,dim,700);txt(String(level()).padStart(2,'0'),160,596,30,wh
 box(178,566,1,36,'#496080');txt('SP',202,593,17,dim);txt(String(a.sp),316,596,30,aqua,700,'right')
 icon(6,395,115,2.5,'#fc807f');txt('HP',435,136,22,white)
 const bonusHP=attribute(i,1)*2,maxHP=cap(i),hp=mode==='fight'?b.hp[i]:maxHP
-const xp=s.xp,next=thresholds[level()],lab=mode==='fight'&&training&&simulated
+const xp=s.xp,next=thresholds[level()],lab=mode==='fight'&&training
 txt(hp+' / '+maxHP,762,136,25,aqua,700,'right')
 bar(396,145,365,14,hp/maxHP,'#4ad9ac')
 txt((maxHP-bonusHP-guardianHP(i))+' base & gear   +'+bonusHP+' Vitality'+(guardianHP(i)?'   +'+guardianHP(i)+' '+a.support[0]:''),396,182,17,dim,500,'left','sans-serif',365)

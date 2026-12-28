@@ -23,7 +23,7 @@ td,th{padding:7px;border-bottom:1px solid #31506b}p{max-width:72ch}small{color:#
 <script>
 const $=id=>document.getElementById(id)
 const sizes=[[320,568],[568,320],[360,640],[640,360],[390,844],[844,390],[430,932],[932,430],[820,360],[768,1024],[1024,768]]
-const limits={Open:200,Hero:100,Filter:100,Inspect:150,Forecast:150,Undo:100,Redo:100}
+const limits={'Battle Lab':200,Open:200,Hero:100,Filter:100,Inspect:150,Forecast:150,Undo:100,Redo:100}
 function row(id,values){
  const tr=$(id).insertRow()
  values.forEach(v=>tr.insertCell().textContent=v)
@@ -70,6 +70,20 @@ function exercise(){
    slots();manual(1);check(readSlot(1)?.gold===s.gold,'manual save')
    manual(1);check(panel==='Overwrite slot 1?','overwrite prompt')
    slots();loadSlot(1);check(readSlot(0)?.gold===s.gold,'resume manual')
+   const story=JSON.stringify(s)
+   bestiary.forEach((_,id)=>icons[id]=portraitPaths[id%5])
+   toolsOn=true;developerMenu(false)
+   bench('Battle Lab',()=>openLab())
+   check(atLabMenu()&&ui().querySelector('.labConfig')?.textContent.includes('Journey skills'),'practice setup')
+   inspectLayout()
+   labPlan=names.map(()=>[0]);lab();inspectLayout()
+   check(ui().querySelector('.labConfig').textContent.includes('Custom build'),'practice build')
+   practice([0,1,0,1])
+   check(training&&b.units.length===4&&level()===10,'practice formation')
+   for(const el of document.querySelectorAll('#panel .enemyline button'))check(el.scrollWidth<=el.clientWidth+1,'lab enemy target overflow')
+   openCmd('escape');escapeBattle();leaveLab(true)
+   check(!testOrigin&&!training&&JSON.stringify(s)===story,'return from lab')
+   toolsOn=false
    const zone=s.zone
    s.zone=3;sel=1
    for(const k of [0,1,2,3]){
@@ -197,7 +211,7 @@ $('start').onclick=async()=>{
  peakHeap=peakNodes=0;$('start').disabled=true;errors=0;$('sizes').replaceChildren();$('times').replaceChildren()
  $('result').textContent='Loading menu'
  try{
-  const url=new URL('../turns.html',location.href)
+  const url=new URL('../lab-review.html',location.href)
   const res=await fetch(url,{cache:'no-store'})
   if(!res.ok)throw Error('Game page unavailable')
   let text=await res.text()
