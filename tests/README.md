@@ -1,5 +1,9 @@
 # Skill menu regression checks
 
+## Build 4E.4E · Equipment and supplies
+
+Run `node tests/balance.cjs --economy` to replay [the economic comparisons](ECONOMY.md) against [economy-balance.csv](economy-balance.csv). The regression suite includes shop prices, gear ownership, item targets and invalid purchases. The mobile test covers purchase quotes and effective healing previews.
+
 ## Build 4E.4D · Regular encounters
 
 Run `node tests/balance.cjs --roads` to replay the [encounter comparisons](ROADS.md) against [roads-balance.csv](roads-balance.csv). Run `node tests/regression.cjs` to check the actual map selection thresholds. Fixed journey formations and boss settings retain their previous references.

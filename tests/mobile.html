@@ -10,7 +10,7 @@ output{display:block;padding:14px 0;color:#90ebcf}table{width:100%;font-size:14p
 td,th{padding:7px;border-bottom:1px solid #31506b}p{max-width:72ch}small{color:#bacce4}
 </style>
 <main><h1>Skill and awakening checks</h1>
-<p>Run the skill and awakening menus in an isolated frame with a temporary level 10 party. No saves, downloads of battle art or changes to your game settings.</p>
+<p>Run the shop, item targeting, skill and awakening menus in an isolated frame with a temporary level 10 party. No saves, downloads of battle art or changes to your game settings.</p>
 <button id="start">Run checks</button>
 <output id="result" aria-live="polite">Ready</output>
 <div id="window"></div>
@@ -66,7 +66,21 @@ function exercise(){
     inspectLayout();closeInspection()
    }
    buildEdit=null;sel=0;roam();s.unread=names.map(()=>3)
+   const zone=s.zone
+   s.zone=3;sel=1
+   for(const k of [0,1,2,3]){
+    shop(k)
+    check(ui().textContent.includes('gold left'),'missing purchase preview')
+    for(const button of ui().querySelectorAll('button'))check(button.scrollWidth<=button.clientWidth+1,'shop overflow')
+   }
+   s.zone=zone;sel=0;roam()
    startWild([8])
+   b.cmd='target';b.item=0;b.hp[3]-=7;render()
+   check(document.querySelector('#choose')?.textContent.includes('+7 HP'),'item preview')
+   for(const button of document.querySelectorAll('#choose button')){
+    check(button.scrollWidth<=button.clientWidth+1&&button.scrollHeight<=button.clientHeight+1,'item target overflow')
+   }
+   b.hp[3]+=7
    b.i=4;b.harmony=20;b.chain=[2,3,0,1];b.cmd='primal'
    b.hp[4]-=45;b.sh[1]=63;render()
    const choices=document.querySelectorAll('#panel .awakenChoices button')
@@ -135,7 +149,7 @@ $('start').onclick=async()=>{
  $('start').disabled=true;errors=0;$('sizes').replaceChildren();$('times').replaceChildren()
  $('result').textContent='Loading menu'
  try{
-  const url=new URL('../roads.html',location.href)
+  const url=new URL('../economy.html',location.href)
   const res=await fetch(url,{cache:'no-store'})
   if(!res.ok)throw Error('Game page unavailable')
   let text=await res.text()

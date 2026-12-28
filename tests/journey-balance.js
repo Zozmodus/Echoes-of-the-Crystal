@@ -144,6 +144,8 @@
  }
  function buy(plan,z){
   s.zone=z
+  if(plan==='save'&&z!==3)return
+  if(plan==='starter')return
   const store=z===3?3:2
   if(plan==='prepared')for(const [j,goal] of [[2,2],[1,2],[0,5]])while(s.bag[j]<goal&&s.gold>=price(store,j)){
    const before=s.gold
@@ -152,18 +154,20 @@
   }
   const slots=Array.from({length:10},(_,j)=>j).filter(j=>z===1?j%2:z===2?!(j%2):true)
   const rank=j=>s.equipment[j>>1][j%2]
+  const quote=(j,n)=>meter.quote?.(rank(j),n)??costs[n]
   for(;;){
-   const choices=slots.filter(j=>rank(j)<shopRank()&&costs[rank(j)+1]<=s.gold)
+   const choices=slots.filter(j=>rank(j)<shopRank()&&quote(j,rank(j)+1)<=s.gold)
    if(!choices.length)return
-   const weight=j=>plan==='aggressive'?j%2*10+rank(j):plan==='defensive'?(1-j%2)*10+rank(j):rank(j)
+   const weight=j=>plan==='focus'?j:plan==='aggressive'?j%2*10+rank(j):plan==='defensive'?(1-j%2)*10+rank(j):rank(j)
    choices.sort((a,b)=>weight(a)-weight(b)||a-b)
    const j=choices[0],old=s.gold
    let n=shopRank()
    if(plan==='economical'){if(rank(j)>0)return;n=1}
    if(['balanced','prepared','explorer'].includes(plan))n=rank(j)+1
-   while(costs[n]>s.gold)n--
+   while(quote(j,n)>s.gold)n--
+   const expected=quote(j,n)
    sel=j>>1;buyGear(j%2,n)
-   check(rank(j)===n&&s.gold===old-costs[n],'Equipment quote')
+   check(rank(j)===n&&s.gold===old-expected,'Equipment quote')
    ledger.spentGear+=old-s.gold
    if(plan==='casual')return
   }
@@ -200,6 +204,7 @@
     const r=list[j],ids=code(encounters[j])
     c={test,plan,build,play,state}
     ledger={goldIn:journey.gold,xpIn:journey.xp,extra:0,spentGear:0,spentItems:0}
+    meter.stage?.(j)
     if(test==='economy')visit(j,plan)
     kindName=test==='road'?(['2','4','8'].includes(encounters[j])?'story':['53','9'].includes(encounters[j])?'seal':'wild'):['economy','series','behavior'].includes(test)?[2,4,8].includes(j)?'story':[5,9].includes(j)?'seal':'wild':'wild'
     const l=journeyLevel(journey)

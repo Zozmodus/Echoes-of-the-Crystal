@@ -65,8 +65,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4E.4B | Implemented | [Gauge timing](tests/RESOURCES.md) measures readiness, opportunities and realized effects. Silk Veil grants 5 extra Rage once per encounter. Keep the other four gauges unchanged. |
 | 4E.4C | Implemented | [Specialization comparison](tests/PATHS.md) covers all heroes, Growing Appetite, Five-Star Feast and Last Dance. |
 | 4E.4D | Implemented | [Road groups and accessibility](tests/ROADS.md) adds mixed Glassroot and Stormglass formations plus Battle Lab practice. |
-| 4E.4E | Review | Review equipment, rewards and consumable demand across routes. |
-| 4E.4F | Proposed | Compare final results with archived and current benchmarks. Verify regression, mobile and save behavior before 4F. |
+| 4E.4E | Implemented | [Economy review](tests/ECONOMY.md) covers gear, upgrade credit, rewards and emergency items. Added purchase and HP previews. |
+| 4E.4F | Review | Compare final results with archived and current benchmarks. Verify regression, mobile and save behavior before 4F. |
 | 4F | Planned | Check saves, imports, free refunds, supports, gear, cooldowns, Battle Lab and mobile layouts. |
 | 4 overall | In progress | Review all 100 passive nodes for cost, accuracy, prerequisites, scaling, redundancy and tooltip accuracy. Test a specialist, hybrid and defensive path for each hero. |
 | 5 | Planned | Design one Level 5 advanced move for each hero. Expand each role and test its interaction with cooldowns and unique mechanics. |
@@ -503,3 +503,16 @@ Always leave one signature skill usable without a cooldown. Attack, Defend and i
 ### Balance checks for future releases
 
 Track situations where both party healing options are unavailable, recovery in three-round encounters, and continuous Silverback Roar coverage. Check staggering Banana Toss with Field Lunch before raising enemy damage. Review Ermagerd’s cooldowns after release playtesting and review Suspense’s after Natural Harmony playtests. Avoid layering unnecessary restrictions and keep standard durations at two turns or less.
+
+
+## Economy expansion backlog after 4E
+
+Keep these proposals separate from the current shop rules. Review each against starter, saving and exploration routes before implementation.
+
+- Test partial trade-in discounts, including whether the old gear is surrendered and how to prevent duplicate credit after changing equipment.
+- Consider rare optional-boss equipment and character-specific weapons. Keep the story viable without rare drops.
+- Explore accessories with specialized passives and the cost of an additional equipment slot.
+- Evaluate crafting, enhancement and any new currencies together with material availability and mobile inventory space.
+- Consider merchant reputation, discounts and additional merchants. Compare against the existing Meridian Provisioner.
+- Find optional uses for surplus gold after essential upgrades are affordable.
+- Review Lily’s Treasure Hunter specialization alongside enemy drops, stealing, Luck and repeatable reward limits.

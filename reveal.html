@@ -648,7 +648,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./roads-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./economy-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1448,7 +1448,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 4E.4D · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 4E.4E · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn('Return to normal game',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -1691,7 +1691,7 @@ function grantGear(i,k,n){
 }
 function shieldChoice(n,store){
  const own=ownedRanks(0,0).includes(n),now=n===shieldRank()
- const info=now?'Equipped':own?'Owned':costs[n]+' gold'
+ const info=now?'Equipped':own?'Owned':shieldRank()>n?'Lower tier':costs[n]+' gold · '+shopBalance(costs[n])
  return btn(shieldIcon(n)+'<span>'+gearName(0,0,n)+'<small>'+shieldLine(n)+'</small><small>'+info+' · Details ›</small></span>','inspectShield('+n+','+(store?1:0)+')','shieldChoice'+(now?' selected':''))
 }
 function shieldStats(n){
@@ -1727,6 +1727,10 @@ const shopRank=()=>[1,2,2,3][s.zone]||0
 const gear=[['Shield','Twin stilettos','Ledger saber','Inkstaff','Briar crook'],['Bastion plate','Silk coat','Duelist coat','Star robes','Canopy mantle']]
 const tiers=['Plain','Brass','Moonsteel','Starforged'],costs=[0,55,155,320]
 function strip(fn){return '<div class=strip>'+names.map((n,i)=>btn('<img src="'+faces[i]+'">'+n,'sel='+i+';'+fn,sel===i?'selected':'')).join('')+'</div>'}
+function shopBalance(cost){
+ const left=s.gold-cost
+ return left<0?'Need '+(-left)+' more gold':left+' gold left'
+}
 function shop(k){
  const rank=shopRank(),heading=['Forge','Armory','Apothecary','Provisioner'][k]
  let body='<p>'+s.gold+' gold</p>'
@@ -1734,15 +1738,20 @@ function shop(k){
  body+=strip('shop('+k+')')+'<h3>'+names[sel]+' · '+gear[k][sel]+'</h3><div class=stack>'+tiers.slice(1,rank+1).map((t,j)=>{
  if(sel===0&&k===0)return shieldChoice(j+1,true)
  let n=j+1,now=s.equipment[sel][k],owned=ownedRanks(sel,k).includes(n)
- return btn(t+' · '+costs[n]+' gold<small>'+(k?'+'+22*n+' HP · −'+n*2+' damage':offenseLabel(weaponStats[n],true))+' · '+(now===n?'Equipped':owned?'Owned':'Buy & equip')+'</small>','buyGear('+k+','+n+')','',owned||now>=n||s.gold<costs[n])
+ return btn(t+' · '+costs[n]+' gold<small>'+(k?'+'+22*n+' HP · −'+n*2+' damage':offenseLabel(weaponStats[n],true))+' · '+(now===n?'Equipped':owned?'Owned':now>n?'Lower tier':(s.gold>=costs[n]?'Buy & equip · ':'')+shopBalance(costs[n]))+'</small>','buyGear('+k+','+n+')','',owned||now>=n||s.gold<costs[n])
  }).join('')+'</div>'
- }else body+='<div class=stack>'+bag.map(([n,d],j)=>btn(n+' · '+price(k,j)+' gold<small>'+d+' · Owned '+s.bag[j]+'</small>','buyItem('+k+','+j+')','',s.gold<price(k,j))).join('')+'</div>'
+ }else body+='<div class=stack>'+bag.map(([n,d],j)=>btn(n+' · '+price(k,j)+' gold<small>'+d+' · Owned '+s.bag[j]+' · '+shopBalance(price(k,j))+'</small>','buyItem('+k+','+j+')','',s.gold<price(k,j))).join('')+'</div>'
  sheet(sel===0&&k===0?'Forge · Shields':heading,body,'roam()')
 }
 function price(k,j){return [15,35,55][j]-(k===3?5:0)}
-function buyItem(k,j){if(s.gold<price(k,j))return;s.gold-=price(k,j);s.bag[j]++;tone(660);save();shop(k)}
+function buyItem(k,j){
+ if(mode!=='world'||!shopRank()||!(k===2||k===3&&s.zone===3)||!Number.isInteger(j)||j<0||j>=bag.length)return
+ const cost=price(k,j)
+ if(s.gold<cost)return
+ s.gold-=cost;s.bag[j]++;tone(660);save();shop(k)
+}
 function buyGear(k,n){
- if(mode!=='world'||![0,1].includes(k)||!Number.isInteger(n)||n<1||n>shopRank()||s.gold<costs[n]||s.equipment[sel][k]>=n||ownedRanks(sel,k).includes(n))return
+ if(mode!=='world'||!Number.isInteger(sel)||!s.equipment[sel]||![0,1].includes(k)||s.zone===1&&k===0||s.zone===2&&k===1||!Number.isInteger(n)||n<1||n>shopRank()||s.gold<costs[n]||s.equipment[sel][k]>=n||ownedRanks(sel,k).includes(n))return
  grantGear(sel,k,n);s.gold-=costs[n];s.equipment[sel][k]=n;tone(660);save();shop(k)
 }
 function gearMenu(){
@@ -3683,7 +3692,18 @@ function partyDamageRange(){
 }
 function openCmd(cmd){if(mustRelease()||supportPreview||busy||mode!=='fight')return;b.cmd=cmd;b.picking=false;$('panel').scrollTop=0;render()}
 function chooseItem(n){if(!mustRelease()&&!busy&&b.stock[n]){b.item=n;openCmd('target')}}
-function itemOK(n,j){return n===2?b.hp[j]===0:b.hp[j]>0&&b.hp[j]<cap(j)}
+function itemGain(n,j){
+ if(!Number.isInteger(n)||!bag[n]||!Number.isInteger(j)||j<0||j>=b.hp.length)return 0
+ const hp=b.hp[j]
+ if(n===2?hp!==0:hp<=0)return 0
+ return Math.max(0,Math.min(bag[n][2],cap(j)-hp))
+}
+function itemOK(n,j){return itemGain(n,j)>0}
+function itemPreview(n,j){
+ const gain=itemGain(n,j)
+ const status=b.hp[j]?b.hp[j]+' / '+cap(j)+' HP':'Fallen'
+ return status+(gain?' · +'+gain+' HP':'')
+}
 const oathGlyph=[257,387,455,511,511,254,108,56,16]
 const oathColor=r=>['#4686ca','#3882f8','#71cdff','#72ceff','#ffca55'][Math.floor(r/5)]
 function plates(r,fill=oathColor(r)){
@@ -3756,7 +3776,7 @@ function combat(){
  if(cmd==='escape')return '<label>Round '+b.r+'</label><h2>Escape this battle?</h2><p>Leave without rewards. Used items are spent.</p>'+btn('Keep fighting',"openCmd('main')",'wide gold')+btn('Escape',"if(!training)s.bag=b.stock.slice();backFromBattle()",'wide')
  if(cmd==='target'){
   let n=b.item
-  return '<label>Use Items · Choose a target</label><h2>'+bag[n][0]+'</h2>'+bag[n][1]+'<div id=choose>'+names.map((a,j)=>btn('<img src="'+faces[j]+'"><span>'+a+'<small>'+(b.hp[j]?b.hp[j]+' / '+cap(j)+' HP':'Fallen')+'</small></span>','common(2,'+j+')','',!itemOK(n,j))).join('')+btn('Cancel',"openCmd('items')")+'</div>'
+  return '<label>Use Items · Choose a target</label><h2>'+bag[n][0]+'</h2>'+bag[n][1]+'<div id=choose>'+names.map((a,j)=>btn('<img src="'+faces[j]+'"><span>'+a+'<small>'+itemPreview(n,j)+'</small></span>','common(2,'+j+')','',!itemOK(n,j))).join('')+btn('Cancel',"openCmd('items')")+'</div>'
  }
  if(cmd==='items')return title('Use Items')+'<div class=line>Shared party supplies. Restock in town.</div><div class=actionList>'+bag.map(([name,desc],n)=>{
   let ok=b.hp.some((x,j)=>itemOK(n,j))
@@ -3788,7 +3808,7 @@ async function common(type,ally){
  if(type===2){
   if(b.cmd!=='target'||!b.stock[n]||!Number.isInteger(ally)||ally<0||ally>=b.hp.length||!itemOK(n,ally))return
   let before=b.hp[ally];b.stock[n]--
-  vitality=Math.min(cap(ally),n===2?50:before+bag[n][2])
+  vitality=before+itemGain(n,ally)
   msg='+'+(vitality-before)+' HP'
  }else if(b.cmd!=='main')return
  else if(type===0){
