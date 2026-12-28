@@ -49,8 +49,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4D.3 | Implemented | Keanu · [Combat checks](tests/keanu.js) cover effective Hunger, Field Lunch, sleep, wake, rested stats, turn order, support bonuses and cooldowns. |
 | 4D.4 | Implemented | Ermagerd · [Combat checks](tests/ermagerd.js) cover direct spells, ordered effect damage, Instability, Overload releases, enemy groups and Vesper’s rewind. |
 | 4D.5 | Implemented | Suspense · [Combat checks](tests/suspense.js) cover all 24 form orders, four awakenings, regeneration, healing, barriers, ward overlap and party interactions. |
-| 4E.1 | Review | Establish encounter baselines at levels 1, 3, 5, 7 and 10. Compare unspent, specialist and mixed builds with identical equipment, supports and encounter inputs. |
-| 4E.2 | Proposed | Compare each hero’s resource choices and passive value over short fights and boss cycles. |
+| 4E.1 | Implemented | [Combat baseline results](tests/BASELINE.md) cover encounter baselines at levels 1, 3, 5, 7 and 10. Compare unspent, specialist and mixed builds with identical equipment, supports and encounter inputs. |
+| 4E.2 | Review | Compare each hero’s resource choices and passive value over short fights and boss cycles. |
 | 4E.3 | Proposed | Test party combinations, ward overlap, incoming damage, healing and survival against groups and bosses. |
 | 4E.4 | Proposed | Tune only demonstrated outliers, rerun the comparisons and check saves and mobile layouts before 4F. |
 | 4F | Planned | Check saves, imports, free refunds, supports, gear, cooldowns, Battle Lab and mobile layouts. |

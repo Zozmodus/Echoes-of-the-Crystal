@@ -35,3 +35,13 @@ ermagerd.js checks spell and release values independently at multiple levels and
 ## Suspense combat integration
 
 suspense.js exercises all 24 transformation orders, repeated and interrupted chains, personal cooldowns, healing thresholds, all four awakenings and party interactions. Synthetic removable and permanent ailments check the cleanse rule. The mobile page also checks the four awakening choices for target size, clipping and horizontal overflow at each viewport.
+
+## Combat measurements
+
+Run with Node 22+ from the repository root. The regression and measurement runners share the isolated browser stubs in engine.cjs.
+
+- `node tests/balance.cjs --smoke` checks two levels and a small encounter sample without changing files.
+- `node tests/balance.cjs` runs the full matrix and fails on any difference from [baseline.csv](baseline.csv).
+- `node tests/balance.cjs --write` intentionally replaces the reference after a reviewed combat change. Review the diff, refresh [the report](BASELINE.md) and rerun both suites before publishing.
+
+The runner instruments a temporary copy of the game script. If an observation point moves or becomes ambiguous, check the combat logic and update the observer before accepting new measurements.

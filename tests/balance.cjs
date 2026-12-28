@@ -1,0 +1,39 @@
+// Offline only. Add observers inside a fresh VM copy, never edit the player script.
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
+const {environment}=require('./engine.cjs')
+const file=name=>path.join(__dirname,name)
+const read=name=>fs.readFileSync(file(name),'utf8')
+const html=read('../index.html')
+require('node:assert/strict').equal(html,read('../time-bandit.html'))
+let source=html.split('<script>')[1].split('</script>')[0]
+function before(anchor,observe){
+ if(source.split(anchor).length!==2)throw Error('Review instrumentation: '+anchor)
+ source=source.replace(anchor,()=>observe+';'+anchor)
+}
+// Record HP actually removed, excluding overkill, without duplicating combat formulas.
+before('unit.hp=Math.max(0,unit.hp-amount)','meter.hit(i,unit,amount,false)')
+before('unit.hp=Math.max(0,unit.hp-damage)','meter.hit(action.i,unit,damage,meter.critical)')
+before('b.sh[j]-=z;b.hp[j]=Math.max','meter.incoming(j,dmg,z,magic,source)')
+before('b.life+=restored','meter.t.rewind+=restored')
+before('b.finished=true;','meter.end(win)')
+before('b.hp[i]=Math.min(cap(i),before+v)','meter.heal(i,v)')
+before('b.sh[j]=Math.min(barrierCap(j),before+x)','meter.shield(j,x)')
+// These effects clamp before calling heal or shield. Count the discarded part once.
+before('recipients.push({j,gain,shieldGain,wasted,remove})','meter.t.excessHeal+=amount-gain;meter.t.excessShield+=wasted')
+before('return {j,gain:heal(j,gain),barrier:shield(j,barrier)}','meter.t.excessHeal+=(j===2?meal.selfHeal:meal.v)-gain;meter.t.excessShield+=meal.partyShield-barrier')
+before('heal(3,v.heal);b.meditation=2','meter.t.excessHeal+=Math.round(cap(3)*meditationPercent()/100)-v.heal')
+before('b.hp[ally]=vitality','meter.item(n,ally,vitality)')
+before('b.hp[3]-=v.recoil','meter.t.recoil+=v.recoil')
+before('if(crit)d=criticalDamage(i,d)\n   msg','meter.critical=crit')
+before('if(crit)d=criticalDamage(i,d)\nif(d)msg','meter.critical=crit')
+const quick=process.argv.includes('--smoke'),write=process.argv.includes('--write')
+if(quick&&write)throw Error('Only full runs can update the baseline')
+const run=vm.runInNewContext(source+'\n;let meter;('+read('balance.js')+')',environment(),{filename:'balance-vm.js'})
+const watchdog=setTimeout(()=>{throw Error('Balance run stalled')},600000)
+run(quick).then(({rows,trainingCount,checks})=>{
+ const cols=Object.keys(rows[0])
+ const csv=[cols,...rows.map(r=>cols.map(k=>r[k]))].map(row=>row.join(',')).join('\n')+'\n'
+ if(write)fs.writeFileSync(file('baseline.csv'),csv)
+ else if(!quick&&read('baseline.csv')!==csv)throw Error('Baseline drift. Inspect combat changes before refreshing.')
+ console.log({trainingCount,checks,rows:rows.length,battles:rows.reduce((n,r)=>n+r.trials,0)})
+}).catch(e=>{console.error(e);process.exitCode=1}).finally(()=>clearTimeout(watchdog))
