@@ -97,6 +97,20 @@ function exercise(){
    }
    s.zone=zone;sel=0;roam()
    startWild([8])
+   for(let actor=0;actor<5;actor++){
+    b.i=actor;b.cooldowns[actor]=skillCooldowns[actor].slice()
+    openCmd('ability')
+    const buttons=document.querySelectorAll('#panel .actionList .inspectMove')
+    check(buttons.length===skillCooldowns[actor].length,'ability count')
+    buttons.forEach((el,j)=>{
+     check(el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1,'cooldown overflow '+actor+'/'+j)
+     if(cooldownLeft(actor,j))check(el.textContent.includes('left'),'timer missing')
+    })
+    const detached=buttons[0]
+    openCmd('main');detached.click()
+    check(!busy&&!b.picking&&b.cmd==='main','stale move')
+   }
+   resetCooldowns()
    b.hp[3]-=7;openCmd('items')
    const items=document.querySelectorAll('#panel .actionList button')
    check(items.length===3,'supply count')
@@ -183,7 +197,7 @@ $('start').onclick=async()=>{
  peakHeap=peakNodes=0;$('start').disabled=true;errors=0;$('sizes').replaceChildren();$('times').replaceChildren()
  $('result').textContent='Loading menu'
  try{
-  const url=new URL('../gear-review.html',location.href)
+  const url=new URL('../turns.html',location.href)
   const res=await fetch(url,{cache:'no-store'})
   if(!res.ok)throw Error('Game page unavailable')
   let text=await res.text()

@@ -93,12 +93,32 @@ const extension=finalStudy?'('+read('final-balance.js')+')('+read('journey-balan
 const quick=process.argv.includes('--smoke'),write=process.argv.includes('--write')
 console.log(finalStudy?'Live acceptance benchmark':economy?'Equipment and supplies':roads?'Road encounters':paths?'Specializations':resource?'Resource timing':historical?'4D.5 historical HP':pacing?'Boss HP sweep':'Live journey')
 if(quick&&write)throw Error('Only full runs can update the baseline')
-const run=vm.runInNewContext(source+'\n;let meter;const heroStudy=('+extension+');('+read('balance.js')+')',environment(),{filename:'balance-vm.js'})
+// Sample once per enemy phase, before any enemy acts or damage over time ticks.
+const timing={phases:0,healersAlive:0,bothCooling:0,bothUnavailable:0,roar:0,longestRoar:0}
+const context=environment()
+if(finalStudy){
+ let previous,streak=0
+ context.observePhase=state=>{
+  if(previous!==state){previous=state;streak=0}
+  timing.phases++
+  const lunch=state.cooldowns[2][1],banana=state.cooldowns[4][0]
+  if(state.hp[2]&&state.hp[4]){
+   timing.healersAlive++
+   if(lunch&&banana)timing.bothCooling++
+  }
+  if((!state.hp[2]||state.nap||lunch)&&(!state.hp[4]||banana))timing.bothUnavailable++
+  if(state.ward){timing.roar++;timing.longestRoar=Math.max(timing.longestRoar,++streak)}
+  else streak=0
+ }
+ before('let chosen=b.index,chargedTypes=new Set()', 'observePhase(b)')
+}
+const run=vm.runInNewContext(source+'\n;let meter;const heroStudy=('+extension+');('+read('balance.js')+')',context,{filename:'balance-vm.js'})
 const watchdog=setTimeout(()=>{throw Error('Balance run stalled')},600000)
 run(quick).then(({rows,trainingCount,checks})=>{
  const cols=Object.keys(rows[0])
  const csv=[cols,...rows.map(r=>cols.map(k=>r[k]))].map(row=>row.join(',')).join('\n')+'\n'
  if(write)fs.writeFileSync(file(report),csv)
  else if(!quick&&read(report)!==csv)throw Error('Baseline drift. Inspect combat changes before refreshing.')
+ if(finalStudy)console.log('Enemy phase timing',timing)
  console.log({trainingCount,checks,rows:rows.length,battles:rows.reduce((n,r)=>n+r.trials,0)})
 }).catch(e=>{console.error(e);process.exitCode=1}).finally(()=>clearTimeout(watchdog))

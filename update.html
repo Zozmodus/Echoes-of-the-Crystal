@@ -526,6 +526,7 @@ html:not(.isWide) .cards img{height:clamp(34px,12vw,63px);object-fit:contain} .s
  html.isWide #panel[data-scene=fight] .commands:has(.inspectMove){margin-top:3px;gap:4px}
 }
 #panel .actionList button.cooling{background:#101a2c;color:#a1b2cc;border-color:#435678}
+#panel .actionList .refreshed .skillReady{color:#a5ffca}
 #panel .actionList .cooling>small{color:#99abc3}
 #panel .actionList .skillWait,#panel .actionList .skillReady{display:flex;align-items:center;gap:4px;color:#ffda87;font-weight:700;font-size:12px;line-height:1.15;margin-top:2px}
 .skillWait svg{width:13px;height:13px;flex:none;shape-rendering:crispEdges}
@@ -651,7 +652,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./gear-review-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./turns-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1462,7 +1463,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 4F.3 · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 4F.4 · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn('Return to normal game',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -2893,8 +2894,17 @@ function escapeBattle(){
  if(!training&&b.kind!=='test')s.bag=b.stock.slice()
  backFromBattle()
 }
+// Clear encounter-only state. Keep rewards, inventory and enemy IDs for the result and retry.
+function clearEncounter(){
+ cancelMoveHold()
+ resetCooldowns();resetOath();resetArc();clearForms();resetRage()
+ b.sh.fill(0);b.block.fill(false)
+ b.ailments.forEach(row=>row.length=0)
+ for(const unit of b.units)unit.dot.fill(0)
+ Object.assign(b,{lilyMissed:false,picking:false,item:null,cmd:'main',ticking:null,bloom:null,index:0,j:bestiary[b.ids[0]][10]})
+}
 function backFromBattle(){
- if(b){resetCooldowns();clearAppetite();b.sh.fill(0);resetOath();resetArc();clearForms();resetRage();b.lilyMissed=false}
+ if(b){clearEncounter();clearAppetite()}
  const test=b?.kind==='test';simulated=0;training=false
  if(test){practiceBuild=null;return lab()}
  s.grace=8;save();roam()
@@ -3171,7 +3181,7 @@ function completeCooldownTurn(i,used,missed){
 function cooldownBadge(i,k){
  const n=cooldownLeft(i,k)
  if(!n)return b.recovered[i].includes(k)?'<small class="skillReady">Ready</small>':''
- return '<small class="skillWait">'+pixelGlyph([511,130,198,108,56,68,186,254,511])+turnCount(n)+'</small>'
+ return '<small class="skillWait">'+pixelGlyph([511,130,198,108,56,68,186,254,511])+turnCount(n)+' left</small>'
 }
 function startWild(ids,kind='wild'){
  if(kind==='test'?(!canPreview()):!!testOrigin)return
@@ -3186,7 +3196,11 @@ function startWild(ids,kind='wild'){
 }
 function currentEnemy(){return bestiary[b.ids[b.index]]}
 function aim(i){if(!b.units[i]?.hp)return;b.index=i;b.j=currentEnemy()[10]}
-function selectEnemy(i){if(supportPreview||busy)return;aim(i);render()}
+function selectEnemy(i){
+ if(mode!=='fight'||busy||b.finished||b.picking||b.cmd!=='main'||supportPreview||statusUI.active())return
+ if(!Number.isInteger(i)||!b.units[i]?.hp||b.index===i)return
+ aim(i);render()
+}
 function targets(){
  if(b.units.length===1)return ''
  return '<div class=enemyline>'+b.units.map(({hp,id},i)=>btn(String.fromCharCode(65+i)+' '+bestiary[id][0]+' · '+hp,'selectEnemy('+i+')',i===b.index?'on':'',busy||!hp)).join('')+'</div>'
@@ -3198,7 +3212,7 @@ function outcome(win){
 }
 function finish(win){
  if(b.finished)return
- b.finished=true;b.sh.fill(0);resetCooldowns();resetOath();resetArc();clearForms();resetRage();b.lilyMissed=false
+ b.finished=true;clearEncounter()
  busy=false;fx=null
  if(win&&!training&&!testOrigin&&b.kind!=='test'){
  let old=level(),sum=k=>b.ids.reduce((n,id)=>n+bestiary[id][k],0)
@@ -3534,7 +3548,7 @@ function skillPower(i,k,rage=currentRage()){
  if(i===2&&k===0)return Math.round((attribute(i,0)+attribute(i,3))/2)-15
  return attribute(i,i<2||i===4&&k===1?0:3,s.ally[i],rage)-15
 }
-const btn=(t,fn,cl='',off=false)=>'<button class="'+cl+'" onclick="'+fn+'" '+(off?'disabled':'')+'>'+t+'</button>',bar=(n,m)=>'<div class=bar><div style="width:'+100*n/m+'%"></div></div>',pic=i=>'<img class=portrait src="'+faces[i]+'">',go=m=>{if((m==='studio'||m==='field')&&!canPreview())return;if(m==='home'){lab();return}root.classList.remove('explore');mode=m;render()},start=()=>{line=0;go('talk')},next=()=>{if(++line<talks[s.chapter].length)render();else if(s.chapter===3){s.won=true;save();roam();toast('Chapter complete · All forty aboard')}else battle(s.chapter)}
+const btn=(t,fn,cl='',off=false)=>'<button class="'+cl+'" onclick="'+(mode==='fight'?'if(!this.isConnected)return;':'')+fn+'" '+(off?'disabled':'')+'>'+t+'</button>',bar=(n,m)=>'<div class=bar><div style="width:'+100*n/m+'%"></div></div>',pic=i=>'<img class=portrait src="'+faces[i]+'">',go=m=>{if((m==='studio'||m==='field')&&!canPreview())return;if(m==='home'){lab();return}root.classList.remove('explore');mode=m;render()},start=()=>{line=0;go('talk')},next=()=>{if(++line<talks[s.chapter].length)render();else if(s.chapter===3){s.won=true;save();roam();toast('Chapter complete · All forty aboard')}else battle(s.chapter)}
 // Instability belongs to this battle, while Burn and Blight belong to individual foes.
 const arcNames=['Stable','Charged','Unstable','Critical','Overloaded']
 const arcColors=['#91baff','#bc87ff','#df68ff','#ff8655','#ff385f']
@@ -3692,7 +3706,7 @@ function battle(j){startWild([[2],[4],[8]][j],'story')}
 const aoe=()=>b.r%2===0,enemyD=()=>aoe()?Math.round(currentEnemy()[4]*(b.sanctuary?.5:b.ward?(100-roarPercent())/100:1)):Math.round(currentEnemy()[3]*(b.units[b.index].weaken?.8:1)),target=()=>defendingParty()?0:((b.r+1+b.index)%5)
 const chance=(id=s.ally[1])=>Math.min(100,lilyHit(id)+(id===1?15:0)+(talent(1,8)?5:0))
 function pickAlly(){
- return '<label>Spring Howl · Choose an ally</label><h2>+'+(abilityValues(4,2).regen)+' HP per round</h2><div class=line>Heals after each of '+abilityValues(4,2).rounds+' rounds. Recasting replaces the old heal and duration.</div><div id=choose>'+names.map((n,i)=>btn('<img src="'+faces[i]+'"><span>'+n+'<small>'+(b.hp[i]?b.hp[i]+' / '+cap(i)+' HP':'Fallen')+(b.regen[i]?'<br>Replace +'+b.regenPower[i]+' × '+b.regen[i]:'')+'</small></span>','act(2,'+i+')','',!b.hp[i])).join('')+btn('Cancel','b.picking=false;render()')+'</div>'
+ return '<label>Spring Howl · Choose an ally</label><h2>+'+(abilityValues(4,2).regen)+' HP per round</h2><div class=line>Heals after each of '+abilityValues(4,2).rounds+' rounds. Recasting replaces the old heal and duration.</div><div id=choose>'+names.map((n,i)=>btn('<img src="'+faces[i]+'"><span>'+n+'<small>'+(b.hp[i]?b.hp[i]+' / '+cap(i)+' HP':'Fallen')+(b.regen[i]?'<br>Replace +'+b.regenPower[i]+' × '+b.regen[i]:'')+'</small></span>','act(2,'+i+')','',!b.hp[i])).join('')+btn('Cancel',"openCmd('ability')")+'</div>'
 }
 const bag=[['Potion','Restore 60 HP',60],['High Potion','Restore 120 HP',120],['Dawn Feather','Revive with 50 HP',50]]
 // Command keys: -3 item, -2 defend, -1 basic, 0 Flash, 1 Lunch, 2 Flare.
@@ -3822,7 +3836,15 @@ function partyDamageRange(){
  const low=Math.min(...hits),high=Math.max(...hits)
  return low===high?String(low):low+'–'+high
 }
-function openCmd(cmd){if(mustRelease()||supportPreview||busy||mode!=='fight')return;b.cmd=cmd;b.picking=false;$('panel').scrollTop=0;render()}
+function openCmd(cmd){
+ if(mode!=='fight'||busy||b.finished||supportPreview||statusUI.active()||mustRelease()||!b.hp[b.i]||b.i===2&&b.nap)return
+ if(!['main','ability','items','escape','target','primal'].includes(cmd))return
+ if(cmd==='primal'&&(b.i!==4||harmonyNow()!==20))return
+ if(cmd==='target'){
+  if(b.cmd!=='items'||!Number.isInteger(b.item)||!b.stock[b.item])return
+ }else b.item=null
+ b.cmd=cmd;b.picking=false;$('panel').scrollTop=0;render()
+}
 function chooseItem(n){
  if(mode!=='fight'||busy||b.finished||b.cmd!=='items'||supportPreview||statusUI.active()||mustRelease())return
  if(!Number.isInteger(n)||!b.stock[n]||!b.hp.some((_,j)=>itemOK(n,j)))return
@@ -3927,7 +3949,7 @@ function combat(){
  const a=abilityValues(i,k)
  const text=i===2?(k===1?'Heal up to '+a.v+' / '+a.selfHeal:a.d+' dmg'+(talent(2,18)&&b.hunger<10?' · Grand Caado':talent(2,13)&&b.hunger>=10?' · Growing Appetite':''))+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit'+(b.rage<20?' · +'+rageGain(k,b.rage)+' Rage on miss':''):i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?' · Taunt':''):a.v?'Heal up to '+a.v+(i===4&&talent(4,16)?' · '+emergencyHeal(a.v)+' below 30%':''):a.protection?'Shield all up to '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−'+roarPercent()+'% magic · '+a.rounds+' rounds'
  return moveButton(k,'<span>'+moveInfo(i,k)[0]+cooldownBadge(i,k)+'</span><small>'+text+(i===0&&!a.locked?' · '+oathHint(k):i===3&&!a.locked?' · '+arcHint(k):i===4&&!a.locked?' · '+harmonyHint(k):'')+'</small>','act('+k+')',a.locked)
- }).join('')+oathButtons()+'</div><small class=baseNote>Hourglass counts your turns. Hold to inspect.</small>'
+ }).join('')+oathButtons()+'</div><small class=baseNote>Tap a cooling skill for details. Hold any skill to inspect.</small>'
  }
  let a=target();if(b.hp.some(Boolean))while(!b.hp[a])a=(a+1)%5
  const warning=b.ids[b.index]===8&&b.r%3===0?' · '+(b.dot[0]?'Rewind blocked':'Burn stops rewind'):''
@@ -3938,7 +3960,7 @@ function combat(){
 }
 async function common(type,ally){
  if(mustRelease())return
- if(supportPreview||statusUI.active()||busy||mode!=='fight'||b.i===2&&b.nap||b.picking)return
+ if(supportPreview||statusUI.active()||busy||mode!=='fight'||b.finished||!b.hp[b.i]||b.i===2&&b.nap||b.picking)return
  if(![0,1,2].includes(type))return
  let i=b.i,d=0,msg='',n=b.item,vitality,crit=false
  if(type===2){
@@ -3957,7 +3979,7 @@ async function common(type,ally){
  }
  else{b.block[i]=true;msg='Defend'}
 
- busy=true;b.cmd='main'
+ busy=true;b.cmd='main';b.item=null
  b.msg=names[i]+' · '+(type===2?bag[n][0]+' → '+names[ally]:type?'Defend':'Attack')+' · '+(type===1?'50% less damage':msg)
  fx={basic:true,type,i,item:n,a:ally??i,k:0,d,msg,t:performance.now()}
  commandSound(i,type)
@@ -4127,7 +4149,8 @@ function abilityValues(i,k,live=mode==='fight',primal=false){
 
 async function act(k,ally,primal=false){
 if(mustRelease())return
-if(supportPreview||statusUI.active()||busy||mode!=='fight'||b.i===2&&b.nap)return
+if(supportPreview||statusUI.active()||busy||mode!=='fight'||b.finished||!b.hp[b.i]||b.i===2&&b.nap)return
+if(!primal&&!['main','ability'].includes(b.cmd))return
 if(primal&&(b.i!==4||b.harmony!==20||b.cmd!=='primal'||b.picking))return
 if(!available(primal?'form':'move',b.i,k)||(primal&&b.i!==4)||!b.hp[b.i]||(!primal&&cooldownLeft(b.i,k)))return
 if(b.i===2&&k===1){
@@ -4798,7 +4821,7 @@ function moveDetails(i,k,combatInspect=false){
  if(k>=0){
   const turns=skillCooldowns[i][k],remaining=cooldownLeft(i,k)
   add('Cooldown',turns?turnCount(turns):'None')
-  if(remaining)add('Available after',turnCount(remaining)+' · '+names[i])
+  if(remaining)add('Ready after',names[i]+' takes '+turnCount(remaining))
   if(turns&&i===1)notes.push('A miss shortens this dance’s cooldown by one turn. You can use it again next turn.')
  }
  if(k===-2)add('Reduction','50%')
@@ -4941,7 +4964,7 @@ function moveButton(k,label,action,unavailable=false){
  const waiting=cooldownLeft(b.i,k)>0
  unavailable=unavailable||waiting
  const style=waiting?' cooling':b.recovered[b.i].includes(k)?' refreshed':''
- return '<button class="inspectMove'+style+(b.i===2&&!unavailable&&hungerPreview(k,b.hunger).coma?' sleepRisk':'')+'" aria-disabled="'+unavailable+'" onpointerdown="startMoveHold(event,'+k+')" onpointermove="trackMoveHold(event)" onpointerup="cancelMoveHold()" onpointercancel="cancelMoveHold()" onlostpointercapture="cancelMoveHold()" oncontextmenu="event.preventDefault()" onclick="if(!statusUI.active()&&!busy&&(!event.detail||!this.dataset.inspected)){'+(unavailable?'statusUI.show(b.i);statusUI.book('+k+',true)':action)+'}">'+label+'</button>'
+ return '<button class="inspectMove'+style+(b.i===2&&!unavailable&&hungerPreview(k,b.hunger).coma?' sleepRisk':'')+'" aria-disabled="false" title="'+(waiting?'Inspect cooldown · '+turnCount(cooldownLeft(b.i,k))+' left':unavailable?'Inspect ability':'Hold to inspect')+'" onpointerdown="startMoveHold(event,'+k+')" onpointermove="trackMoveHold(event)" onpointerup="cancelMoveHold()" onpointercancel="cancelMoveHold()" onlostpointercapture="cancelMoveHold()" oncontextmenu="event.preventDefault()" onclick="if(this.isConnected&&!statusUI.active()&&!busy&&(!event.detail||!this.dataset.inspected)){'+(unavailable?'statusUI.show(b.i);statusUI.book('+k+',true)':action)+'}">'+label+'</button>'
 }
 
 const guideEntries=[

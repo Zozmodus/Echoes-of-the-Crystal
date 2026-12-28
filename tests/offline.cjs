@@ -1,13 +1,13 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=name=>fs.readFileSync(__dirname+'/../'+name,'utf8')
-const html=read('time-bandit.html'),src=read('gear-review-worker.js')
+const html=read('time-bandit.html'),src=read('turns-worker.js')
 const scope='https://example.test/game/',prefix='echoes-'+scope+'-'
 const files=JSON.parse(src.match(/const files=(.+)/)[1])
-const old=prefix+'skill-review-4f2-1',partial=prefix+'branch-4c6-1'
+const old=prefix+'gear-review-4f3-1',partial=prefix+'branch-4c6-1'
 const db=new Map()
 assert.equal(read('sw.js'),src)
-assert.ok(src.includes("prefix+'gear-review-4f3-1'"))
-assert.ok(read('update-gear-review.html').includes('./gear-review-worker.js'))
+assert.ok(src.includes("prefix+'turns-4f4-1'"))
+assert.ok(read('update-turns.html').includes('./turns-worker.js'))
 let writes=0,fetches=0,limit=Infinity,stale=false
 const caches={
  keys:async()=>[...db.keys()],delete:async k=>db.delete(k),
@@ -28,7 +28,7 @@ function start(){
  async function fetch(url){
   fetches++
   if(url.pathname.endsWith('inn.html'))return new Response('"Ermagerd"')
-  if(url.pathname.endsWith('.html'))return new Response(stale?html.replace('Build 4F.3','Build 4E.4F'):html)
+  if(url.pathname.endsWith('.html'))return new Response(stale?html.replace('Build 4F.4','Build 4E.4F'):html)
   if(url.pathname.endsWith('.webmanifest'))return new Response(JSON.stringify({name:'Sections of the Crystal',short_name:'Sections'}))
   return new Response(url.pathname)
  }
@@ -62,7 +62,7 @@ async function run(){
   worker.fetch({request:new Request(scope+path,{headers}),respondWith:p=>reply=p})
   return reply
  }
- for(const f of [...files,'','time-bandit.html','gear-review.html','skill-review.html','journey-saves.html','verified.html','economy.html','roads.html','paths.html','resources.html','pacing.html','awakening.html','overload.html','hunger.html','rage.html','resolve.html','regression.html','specializations.html']){
+ for(const f of [...files,'','time-bandit.html','turns.html','gear-review.html','skill-review.html','journey-saves.html','verified.html','economy.html','roads.html','paths.html','resources.html','pacing.html','awakening.html','overload.html','hunger.html','rage.html','resolve.html','regression.html','specializations.html']){
   const response=await cached(f)
   assert.equal(await response.text(),!f||!files.includes(f)||f==='index.html'?html:f)
  }

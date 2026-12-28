@@ -71,8 +71,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4F.1 | Implemented | [Save integrity](tests/SAVE-INTEGRITY.md), old skill refunds, interrupted writes and one-time rewards. |
 | 4F.2 | Implemented | [Skill learning and free redistribution](tests/REDISTRIBUTION.md). Party review, dependent refunds, validation and SP persistence. |
 | 4F.3 | Implemented | [Equipment and support integration](tests/EQUIPMENT.md). Weapon and armor previews, purchase confirmation, companion swaps and saved ownership. |
-| 4F.4 | Review | Combat interactions, cooldowns and turn timing. |
-| 4F.5 | Planned | Battle Lab isolation from story progress and storage. |
+| 4F.4 | Implemented | [Combat timing](tests/TURNS.md), cooldown inspection, defensive stacking, input guards and cleanup. |
+| 4F.5 | Review | Battle Lab isolation from story progress and storage. |
 | 4F.6 | Planned | Final readiness, mobile layouts, offline updates and regression checks. |
 | 4 overall | In progress | Review all 100 passive nodes for cost, accuracy, prerequisites, scaling, redundancy and tooltip accuracy. Test a specialist, hybrid and defensive path for each hero. |
 | 5 | Planned | Design one Level 5 advanced move for each hero. Expand each role and test its interaction with cooldowns and unique mechanics. |
