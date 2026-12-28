@@ -11,9 +11,10 @@ assert.equal(assets.length,43)
 assert.equal(new Set(assets).size,43)
 assert(!assets.some(x=>x.startsWith('tests/')))
 assert(!shell.includes('balance.cjs')&&!shell.includes('heroStudy'))
-assert.equal(shell,read('lab-review.html'))
-assert.equal(worker,read('lab-review-worker.js'))
+assert.equal(shell,read('phase4.html'))
+assert.equal(worker,read('phase4-worker.js'))
 console.log('Shell bytes',Buffer.byteLength(shell),'Offline entries',assets.length)
+run('release')
 run('regression')
 if(!args.includes('--checks-only')){
  const list=['final','journey','roads','economy','paths','resource','pacing']

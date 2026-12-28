@@ -1,5 +1,7 @@
 # Sections of the Crystal regression checks
 
+See [Phase 4 Stable](PHASE4.md) for the release baseline and chapter checks.
+
 See [practice isolation](LAB.md), [combat timing](TURNS.md), [equipment](EQUIPMENT.md) and [skill redistribution](REDISTRIBUTION.md).
 
 ## Build 4F.1 · Journey saves

@@ -67,15 +67,15 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4E.4D | Implemented | [Road groups and accessibility](tests/ROADS.md) adds mixed Glassroot and Stormglass formations plus Battle Lab practice. |
 | 4E.4E | Implemented | [Economy review](tests/ECONOMY.md) covers gear, upgrade credit, rewards and emergency items. Added purchase and HP previews. |
 | 4E.4F | Implemented | [Live acceptance benchmark](tests/FINAL.md), historical comparisons, item tap guards, escape and retry checks. |
-| 4F | In progress | Check progression and release stability across the single mobile build. |
+| 4F | Implemented | Check progression and release stability across the single mobile build. |
 | 4F.1 | Implemented | [Save integrity](tests/SAVE-INTEGRITY.md), old skill refunds, interrupted writes and one-time rewards. |
 | 4F.2 | Implemented | [Skill learning and free redistribution](tests/REDISTRIBUTION.md). Party review, dependent refunds, validation and SP persistence. |
 | 4F.3 | Implemented | [Equipment and support integration](tests/EQUIPMENT.md). Weapon and armor previews, purchase confirmation, companion swaps and saved ownership. |
 | 4F.4 | Implemented | [Combat timing](tests/TURNS.md), cooldown inspection, defensive stacking, input guards and cleanup. |
 | 4F.5 | Implemented | [Battle Lab isolation](tests/LAB.md), practice levels, save protection, direct return and session cleanup. |
-| 4F.6 | Review | Final readiness, mobile layouts, offline updates and regression checks. |
-| 4 overall | In progress | Review all 100 passive nodes for cost, accuracy, prerequisites, scaling, redundancy and tooltip accuracy. Test a specialist, hybrid and defensive path for each hero. |
-| 5 | Planned | Design one Level 5 advanced move for each hero. Expand each role and test its interaction with cooldowns and unique mechanics. |
+| 4F.6 | Implemented | [Phase 4 Stable](tests/PHASE4.md), final readiness, mobile layouts, offline updates and regression checks. |
+| 4 overall | Stable | Review all 100 passive nodes for cost, accuracy, prerequisites, scaling, redundancy and tooltip accuracy. Test a specialist, hybrid and defensive path for each hero. |
+| 5 | Review | Design one Level 5 advanced move for each hero. Expand each role and test its interaction with cooldowns and unique mechanics. |
 | 6 | Planned | Add five optional personal quests and their signature techniques, journal entries and character scenes. |
 | 7 | Planned | Design one Level 10 chapter mastery ability for each hero. Reward mastery of the character mechanic without replacing existing finishers. |
 | 8 | Planned | Balance XP pacing, loot, enemy groups and bosses using both quest-free and completionist parties. Test mobile menu size, healing gaps, burst damage and endgame difficulty. |
@@ -534,3 +534,7 @@ Keep one installable game with optional Developer Tools. Test future experiments
 - **Results** — Break down attacks, abilities, counters, lingering damage, effective healing, overhealing, protection and resource use by hero. Keep detailed statistics in the lab initially.
 - **Reproduction** — Explore turn history, repeatable battle replays and automatic simulations with consistent random draws across builds.
 - **Future combat rules** — Test environmental effects and custom status effects as those systems arrive. Clear all overrides on exit.
+
+## Future quality-of-life work after Phase 4
+
+Evaluate adjustable text size, combat speed, independent music controls, named saves, local profiles, controller navigation, in-game release history and localization. Cloud sync needs a separate plan for accounts, storage and conflicting saves. Keep the single game build and offline saves usable independently.

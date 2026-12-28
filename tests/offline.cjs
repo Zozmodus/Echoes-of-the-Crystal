@@ -1,13 +1,13 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=name=>fs.readFileSync(__dirname+'/../'+name,'utf8')
-const html=read('time-bandit.html'),src=read('lab-review-worker.js')
+const html=read('time-bandit.html'),src=read('phase4-worker.js')
 const scope='https://example.test/game/',prefix='echoes-'+scope+'-'
 const files=JSON.parse(src.match(/const files=(.+)/)[1])
-const old=prefix+'turns-4f4-1',partial=prefix+'branch-4c6-1'
+const old=prefix+'lab-review-4f5-1',partial=prefix+'branch-4c6-1'
 const db=new Map()
 assert.equal(read('sw.js'),src)
-assert.ok(src.includes("prefix+'lab-review-4f5-1'"))
-assert.ok(read('update-lab-review.html').includes('./lab-review-worker.js'))
+assert.ok(src.includes("prefix+'phase4-4f6-1'"))
+assert.ok(read('update-phase4.html').includes('./phase4-worker.js'))
 let writes=0,fetches=0,limit=Infinity,stale=false
 const caches={
  keys:async()=>[...db.keys()],delete:async k=>db.delete(k),
@@ -28,7 +28,7 @@ function start(){
  async function fetch(url){
   fetches++
   if(url.pathname.endsWith('inn.html'))return new Response('"Ermagerd"')
-  if(url.pathname.endsWith('.html'))return new Response(stale?html.replace('Build 4F.5','Build 4E.4F'):html)
+  if(url.pathname.endsWith('.html'))return new Response(stale?html.replace('Build 4F.6','Build 4E.4F'):html)
   if(url.pathname.endsWith('.webmanifest'))return new Response(JSON.stringify({name:'Sections of the Crystal',short_name:'Sections'}))
   return new Response(url.pathname)
  }
@@ -48,6 +48,9 @@ async function run(){
  await assert.rejects(start().install(wait),/Stale game/)
  assert.equal(db.get(old).size,files.length)
  stale=false
+ limit=0
+ await assert.rejects(start().install(wait))
+ assert.equal(await db.get(old).get(scope+'index.html').clone().text(),'index.html')
  writes=fetches=0;limit=2
  let worker=start()
  await worker.install(wait)
@@ -62,7 +65,8 @@ async function run(){
   worker.fetch({request:new Request(scope+path,{headers}),respondWith:p=>reply=p})
   return reply
  }
- for(const f of [...files,'','time-bandit.html','lab-review.html','turns.html','gear-review.html','skill-review.html','journey-saves.html','verified.html','economy.html','roads.html','paths.html','resources.html','pacing.html','awakening.html','overload.html','hunger.html','rage.html','resolve.html','regression.html','specializations.html']){
+ const aliases=fs.readdirSync(__dirname+'/..').filter(n=>n.endsWith('.html')&&read(n)===html)
+ for(const f of [...files,'',...aliases]){
   const response=await cached(f)
   assert.equal(await response.text(),!f||!files.includes(f)||f==='index.html'?html:f)
  }

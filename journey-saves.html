@@ -525,6 +525,13 @@ html:not(.isWide) .cards img{height:clamp(34px,12vw,63px);object-fit:contain} .s
  html.isWide #panel[data-scene=fight] .row:has(+.oathMeter){flex-wrap:wrap;line-height:1.2;gap:2px}
  html.isWide #panel[data-scene=fight] .commands:has(.inspectMove){margin-top:3px;gap:4px}
 }
+#worldUI .sheet:not(.skillBoard) button{min-height:48px;min-width:0;overflow-wrap:anywhere}
+#worldUI .sheet .lineup>button{flex-shrink:0}
+#worldUI .sheet .lineup h2{overflow-wrap:anywhere}
+@container (max-width:390px){
+ #heroStatus #abilityPage .bookNav>div{display:grid;grid-template-columns:1fr .9fr 1.18fr 1.55fr 1.5fr;gap:3px}
+ #heroStatus #abilityPage .bookNav>div button{padding-inline:1px;overflow-wrap:anywhere}
+}
 #worldUI .battleLab button{min-height:48px;min-width:0;overflow-wrap:anywhere}
 #worldUI .battleLab .three{grid-template-columns:repeat(3,minmax(0,1fr))}
 #worldUI .battleLab .three button{text-align:center;padding:6px 3px}
@@ -658,7 +665,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./lab-review-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./phase4-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1470,7 +1477,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 4F.5 · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 4F.6 · Phase 4 Stable</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -1553,7 +1560,9 @@ function playCutscene(url,done){
  window.addEventListener('message',receive)
  frame.src=url;document.body.appendChild(frame)
 }
-function leaveInn(){s.started=true;s.intro=true;spawn(0,12,14);save();roam();if(!saveOK)return saveWarning();toast('Tap to walk. Tap a person or sign to interact.')}
+function leaveInn(){
+ if(mode!=='world'||s.started||!['intro','The Time Bandit'].includes(panel)||training||testOrigin)return
+ s.started=true;s.intro=true;spawn(0,12,14);save();roam();if(!saveOK)return saveWarning();toast('Tap to walk. Tap a person or sign to interact.')}
 function sheet(name,body,back='openMenu()',kind=''){
  toast('');panel=name;hold='';goal=null;route=[]
  ui().innerHTML='<section class="sheet '+kind+'"><div class=lineup><h2>'+name+'</h2>'+btn('‹ Back',back)+'</div>'+body+'</section>'
@@ -1660,7 +1669,7 @@ function sellReport(){
  if(s.paid||!s.badges.includes(5)||!s.badges.includes(9))return
  s.paid=true;s.gold+=150;save();roam()
 }
-function challenge(i){startWild(i===5?[5,3]:[i],'seal')}
+function challenge(i){if(mode!=='world'||pendingFight||testOrigin||![5,9].includes(i))return;startWild(i===5?[5,3]:[i],'seal')}
 function birthdayHint(){toast(s.won?'Tess is at Bellwater ferry.':'Visit Bellwater ferry after the rescue.')}
 function rest(){s.bag[0]=Math.max(s.bag[0],2);save();roam();toast('Rested · Battle HP refills at every encounter.')}
 function questNPC(i){
@@ -3584,7 +3593,7 @@ function skillPower(i,k,rage=currentRage()){
  if(i===2&&k===0)return Math.round((attribute(i,0)+attribute(i,3))/2)-15
  return attribute(i,i<2||i===4&&k===1?0:3,s.ally[i],rage)-15
 }
-const btn=(t,fn,cl='',off=false)=>'<button class="'+cl+'" onclick="'+(mode==='fight'||testOrigin?'if(!this.isConnected)return;':'')+fn+'" '+(off?'disabled':'')+'>'+t+'</button>',bar=(n,m)=>'<div class=bar><div style="width:'+100*n/m+'%"></div></div>',pic=i=>'<img class=portrait src="'+faces[i]+'">',go=m=>{if((m==='studio'||m==='field')&&!canPreview())return;if(m==='home'){lab();return}root.classList.remove('explore');mode=m;render()},start=()=>{line=0;go('talk')},next=()=>{if(++line<talks[s.chapter].length)render();else if(s.chapter===3){s.won=true;save();roam();toast('Chapter complete · All forty aboard')}else battle(s.chapter)}
+const btn=(t,fn,cl='',off=false)=>'<button class="'+cl+'" onclick="if(!this.isConnected)return;'+fn+'" '+(off?'disabled':'')+'>'+t+'</button>',bar=(n,m)=>'<div class=bar><div style="width:'+100*n/m+'%"></div></div>',pic=i=>'<img class=portrait src="'+faces[i]+'">',go=m=>{if((m==='studio'||m==='field')&&!canPreview())return;if(m==='home'){lab();return}root.classList.remove('explore');mode=m;render()},start=()=>{line=0;go('talk')},next=()=>{if(mode!=='talk'||training||testOrigin)return;if(++line<talks[s.chapter].length)render();else if(s.chapter===3){s.won=true;save();roam();toast('Chapter complete · All forty aboard')}else battle(s.chapter)}
 // Instability belongs to this battle, while Burn and Blight belong to individual foes.
 const arcNames=['Stable','Charged','Unstable','Critical','Overloaded']
 const arcColors=['#91baff','#bc87ff','#df68ff','#ff8655','#ff385f']
