@@ -1,8 +1,12 @@
 # Skill menu regression checks
 
+## Build 4E.4C · Specializations
+
+Run `node tests/balance.cjs --paths` to replay [branch comparisons](PATHS.md) against [paths-balance.csv](paths-balance.csv). Run `node tests/balance.cjs --journey` for [live journeys](journey-4e4c.csv). The resource study and historical comparisons restore the previous three talent formulas inside their VM.
+
 ## Build 4E.4B · Gauge timing
 
-Run `node tests/balance.cjs --resource` to replay [the five gauge comparisons](RESOURCES.md) against [resource-balance.csv](resource-balance.csv). The frustration plan uses the shipped Silk Veil rule. The prior plan models 4E.4A. Run `node tests/balance.cjs --journey` for [current journeys](journey-4e4b.csv). The boss HP sweep still matches its original reference.
+Run `node tests/balance.cjs --resource` to replay [the five gauge comparisons](RESOURCES.md) against [resource-balance.csv](resource-balance.csv). The frustration plan uses the shipped Silk Veil rule. The prior plan models 4E.4A. See [archived 4E.4B journeys](journey-4e4b.csv). The boss HP sweep still matches its original reference.
 
 ## Build 4E.4A · Boss pacing
 

@@ -31,7 +31,20 @@ const keanu=process.argv.includes('--keanu'),ermagerd=process.argv.includes('--e
 const suspense=process.argv.includes('--suspense'),defense=process.argv.includes('--defense')
 const pacing=process.argv.includes('--pacing'),journey=process.argv.includes('--journey')
 const resource=process.argv.includes('--resource')
-const historical=!resource&&!pacing&&(!journey||process.argv.includes('--historical'))
+const paths=process.argv.includes('--paths')
+const historical=!paths&&!resource&&!pacing&&(!journey||process.argv.includes('--historical'))
+if(paths||historical||resource){
+ const rules=[
+  ['talent(1,19)?4:2.5',"talent(1,19)?(pathPlan==='rage'?4:3.25):2.5",'talent(1,19)?3.25:2.5'],
+  ['talent(2,19)?30:20',"talent(2,19)?(['wake','both'].includes(pathPlan)?30:25):20",'talent(2,19)?25:20'],
+  ['if(t(13)&&hunger>=10)d=Math.round(d*1.15)',"if(['high','both'].includes(pathPlan)&&t(13)&&hunger>=10)d=Math.round(d*1.15)",'']
+ ]
+ for(const [live,study,prior] of rules){
+  if(source.split(live).length!==2)throw Error('Review paths hook '+live)
+  source=source.replace(live,paths?study:prior)
+ }
+ if(paths)source+='\n;let pathPlan;'
+}
 const builds=process.argv.includes('--builds')
 const vulnerability=process.argv.includes('--vulnerability')
 const offense=process.argv.includes('--offense')
@@ -56,7 +69,7 @@ if(defense){
  source=source.replace(pattern,'const aoe=()=>meter.magic(b.r),enemyD=')
 }
 if(suspense)before('if(--b.regen[j]===0)','meter.regrowth(j,gain)')
-if([wolf,lily,keanu,ermagerd,suspense,defense,recovery,offense,vulnerability,builds,journey,pacing,resource].filter(Boolean).length>1)throw Error('Choose one study')
+if([wolf,lily,keanu,ermagerd,suspense,defense,recovery,offense,vulnerability,builds,journey,pacing,resource,paths].filter(Boolean).length>1)throw Error('Choose one study')
 if(wolf)before('const prior=b.resolve\n b.absorbedPoints+=earned','meter.t.phaseLimit+=gains-earned')
 const studyName=wolf?'wolf':lily?'lily':keanu?'keanu':ermagerd?'ermagerd':suspense?'suspense':defense?'defense':recovery?'recovery':offense?'offense':vulnerability?'vulnerability':builds?'builds':journey?'journey':''
 if(ermagerd){
@@ -72,10 +85,10 @@ if(historical){
  source=source.replace(silk,'if(first&&talent(1,7))gain+=3')
 }
 if(historical)source+='[490,785,1360,1690].forEach((hp,i)=>bestiary[[2,4,8,9][i]][2]=hp);'
-const report=resource?'resource-balance.csv':pacing?'pacing-balance.csv':journey&&!historical?'journey-4e4b.csv':studyName?studyName+'-balance.csv':'baseline.csv'
-const extension=resource?'('+read('resource-balance.js')+')('+read('journey-balance.js')+')':pacing?read('journey-balance.js'):studyName?read(studyName+'-balance.js'):'null'
+const report=paths?'paths-balance.csv':resource?'resource-balance.csv':pacing?'pacing-balance.csv':journey&&!historical?'journey-4e4c.csv':studyName?studyName+'-balance.csv':'baseline.csv'
+const extension=paths?'('+read('paths-balance.js')+')('+read('journey-balance.js')+')':resource?'('+read('resource-balance.js')+')('+read('journey-balance.js')+')':pacing?read('journey-balance.js'):studyName?read(studyName+'-balance.js'):'null'
 const quick=process.argv.includes('--smoke'),write=process.argv.includes('--write')
-console.log(resource?'Resource timing':historical?'4D.5 historical HP':pacing?'Boss HP sweep':'Live journey')
+console.log(paths?'Specializations':resource?'Resource timing':historical?'4D.5 historical HP':pacing?'Boss HP sweep':'Live journey')
 if(quick&&write)throw Error('Only full runs can update the baseline')
 const run=vm.runInNewContext(source+'\n;let meter;const heroStudy=('+extension+');('+read('balance.js')+')',environment(),{filename:'balance-vm.js'})
 const watchdog=setTimeout(()=>{throw Error('Balance run stalled')},600000)

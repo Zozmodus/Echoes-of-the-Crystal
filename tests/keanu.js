@@ -10,7 +10,7 @@ async()=>{
  }
  const mastery=Array.from({length:10},(_,j)=>2*j)
  const appetite=mastery.map(n=>n+1)
- const mixed=[0,3,5,6,9,11,12,15,17,18]
+ const mixed=[0,3,5,6,9,11,12,15,17,18],hybrid=[0,3,5,6,9,11,13,15,17,18]
  function setup(row=appetite,h=0,id=2,lv=10){
   s={...fresh(),started:true,xp:thresholds[lv-1]}
   s.talent[2]=row.slice();s.equipment[2][0]=id%4
@@ -31,7 +31,7 @@ async()=>{
    if(b.picking)await act(k,0)
   }
  }
- for(const lv of [1,5,10])for(const path of [[],mastery,appetite,mixed]){
+ for(const lv of [1,5,7,10])for(const path of [[],mastery,appetite,mixed,hybrid]){
   const row=path.slice(0,lv),t=k=>Number(row.includes(k))
   for(let id=0;id<6;id++)for(const h of [0,1,5,9,10,12,15,16,18,19]){
    setup(row,h,id,lv)
@@ -40,7 +40,7 @@ async()=>{
    const stats=initialStats[2].map((v,j)=>v+passive[j]+spiritsData[id].stats[j]+((j===0||j===3)?3*(lv-1)+5*(id%4):lv-1))
    stats.forEach((v,j)=>eq(attribute(2,j),v,'passive stat '+j))
    const wake=restPreview()
-   eq(wake.boosted.join(),stats.map(v=>Math.round(v*(t(19)?125:120)/100)).join(),'rested stats')
+   eq(wake.boosted.join(),stats.map(v=>Math.round(v*(t(19)?130:120)/100)).join(),'rested stats')
    eq(wake.limit,forecastValues(2,s.talent,lv,20).groups['On waking · 2 turns']['Max HP'],'wake cap')
    for(const k of [-3,-2,-1,0,1,2]){
     setup(row,h,id,lv)
@@ -64,6 +64,7 @@ async()=>{
     else if(k===0||k===2){
      const raw=k?stats[3]+52+25*t(10):Math.round((stats[0]+stats[3])/2)+23+15*t(4)
      let damage=id===3?Math.round(raw*1.1):raw
+     if(h>=10&&t(13))damage=Math.round(damage*1.15)
      if(h<10&&t(18))damage=Math.round(damage*1.2)
      eq(10000-b.life,damage,'damage before Hunger cost')
      eq(move.Damage,damage,'spell forecast')
@@ -106,7 +107,7 @@ async()=>{
  eq(b.life,10000,'miss')
  eq(b.hunger,11,'miss cost')
  Math.random=()=>.5
- for(const row of [mastery,appetite,mixed]){
+ for(const row of [mastery,appetite,mixed,hybrid]){
   setup(row,19,0)
   const prediction=restPreview()
   b.sh[2]=62

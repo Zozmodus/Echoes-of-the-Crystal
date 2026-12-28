@@ -1,13 +1,13 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=name=>fs.readFileSync(__dirname+'/../'+name,'utf8')
-const html=read('time-bandit.html'),src=read('resources-worker.js')
+const html=read('time-bandit.html'),src=read('paths-worker.js')
 const scope='https://example.test/game/',prefix='echoes-'+scope+'-'
 const files=JSON.parse(src.match(/const files=(.+)/)[1])
-const old=prefix+'pacing-4e4a-1',partial=prefix+'branch-4c6-1'
+const old=prefix+'resources-4e4b-1',partial=prefix+'branch-4c6-1'
 const db=new Map()
 assert.equal(read('sw.js'),src)
-assert.ok(src.includes("prefix+'resources-4e4b-1'"))
-assert.ok(read('update-resources.html').includes('./resources-worker.js'))
+assert.ok(src.includes("prefix+'paths-4e4c-1'"))
+assert.ok(read('update-paths.html').includes('./paths-worker.js'))
 let writes=0,fetches=0,limit=Infinity,stale=false
 const caches={
  keys:async()=>[...db.keys()],delete:async k=>db.delete(k),
@@ -28,7 +28,7 @@ function start(){
  async function fetch(url){
   fetches++
   if(url.pathname.endsWith('inn.html'))return new Response('"Ermagerd"')
-  if(url.pathname.endsWith('.html'))return new Response(stale?html.replace('Build 4E.4B','Build 4D.5'):html)
+  if(url.pathname.endsWith('.html'))return new Response(stale?html.replace('Build 4E.4C','Build 4D.5'):html)
   if(url.pathname.endsWith('.webmanifest'))return new Response(JSON.stringify({name:'Sections of the Crystal',short_name:'Sections'}))
   return new Response(url.pathname)
  }
@@ -62,7 +62,7 @@ async function run(){
   worker.fetch({request:new Request(scope+path,{headers}),respondWith:p=>reply=p})
   return reply
  }
- for(const f of [...files,'','time-bandit.html','resources.html','pacing.html','awakening.html','overload.html','hunger.html','rage.html','resolve.html','regression.html','specializations.html']){
+ for(const f of [...files,'','time-bandit.html','paths.html','resources.html','pacing.html','awakening.html','overload.html','hunger.html','rage.html','resolve.html','regression.html','specializations.html']){
   const response=await cached(f)
   assert.equal(await response.text(),!f||!files.includes(f)||f==='index.html'?html:f)
  }

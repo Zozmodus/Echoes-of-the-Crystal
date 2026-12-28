@@ -45,7 +45,7 @@ async()=>{
    const f=forecastValues(1,s.talent,lv,r).groups
    const agi=lv-1+spiritsData[id].stats[2]+3*t(0)+4*t(12)
    const luck=21+lv-1+spiritsData[id].stats[5]+3*(t(4)+t(12)+t(13))
-   const atk=Math.round((18+3*(lv-1)+weaponStats[weapon].attack+spiritsData[id].stats[0]+4*t(1)+6*t(13))*(100+r*(t(19)?3.25:2.5))/100)
+   const atk=Math.round((18+3*(lv-1)+weaponStats[weapon].attack+spiritsData[id].stats[0]+4*t(1)+6*t(13))*(100+r*(t(19)?4:2.5))/100)
    eq(f.Stats.Attack,atk,'Rage scaling')
    eq(f.Stats.Vitality,10+lv-1+spiritsData[id].stats[1]+3*t(5),'Vitality')
    for(let k=-1;k<3;k++){

@@ -648,7 +648,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./resources-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./paths-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1448,7 +1448,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 4E.4B · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 4E.4C · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn('Return to normal game',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -1950,20 +1950,20 @@ const lilyEffects=[
  'Landing a dance adds 5 percentage points to the next attack or dance’s critical chance. Does not stack.',
  'Miss an attack or dance to gain 8 barrier, even at full Rage','Silk Pirouette damage +20',
  'At 15+ Rage, each successful attack or dance heals Lily for 8 HP',
- 'Critical hits deal 180% damage instead of 150%','Each Rage grants +3.25% Attack, up to +65%'
+ 'Critical hits deal 180% damage instead of 150%','Each Rage grants +4% Attack, up to +80%'
 ]
 const keanuStats={0:{3:4},1:{1:4},2:{0:4},6:{2:3},7:{4:4},8:{5:4},12:{0:4,3:4},13:{1:4,3:4}}
 const keanuEffects=[
  'Magic Attack +4','Vitality +4','Attack +4','Field Lunch heals the chosen ally for 12 more HP',
  'Ruby Flash damage +15','Field Lunch heals Keanu for 10 more HP','Agility +3','Magic Defense +4',
  'Luck +4','Basic attacks restore 6 HP, even on a miss','Caado Flare damage +25',
- 'Field Lunch grants each diner 12 barrier','Attack +4 · Magic Attack +4','Vitality +4 · Magic Attack +4',
+ 'Field Lunch grants each diner 12 barrier','Attack +4 · Magic Attack +4','Vitality +4 · Magic Attack +4 · Ruby Flash and Caado Flare deal 15% more damage when cast at 10+ Hunger',
  'Ruby Flash adds 4 Hunger instead of 5','Gain 20 barrier on entering Food Coma',
  'Caado Flare critical chance +10 percentage points (50% cap)','Recover 15% of maximum HP on waking',
  'Ruby Flash and Caado Flare deal 20% more damage when cast below 10 Hunger',
- 'Well Rested boosts all six stats by 25% instead of 20% for two active turns'
+ 'Well Rested boosts all six stats by 30% instead of 20% for two active turns'
 ]
-function restedPercent(){return talent(2,19)?25:20}
+function restedPercent(){return talent(2,19)?30:20}
 function moveCrit(i,k){return Math.min(50,criticalRate(i)+(i===2&&k===2&&talent(2,16)?10:i===3&&k>=0&&k<=2&&arcNow()>=15&&talent(3,14)?8:0))}
 const ermagerdStats={0:{3:4},1:{4:4},4:{5:4},7:{1:4},8:{2:3},12:{3:5,5:3},13:{3:4,4:4}}
 const ermagerdEffects=[
@@ -2356,6 +2356,7 @@ function forecastValues(i,rows,lv,r){
    Object.assign(base,{'Attack bonus %':ragePercent(r),'Critical damage %':criticalDamage(i,100),'Miss barrier':t(15)?8:0,'Critical dance heal':t(10)?10:0,'Heal on hit':r>=15&&t(17)?8:0,'Crit after dance %':Math.min(50,criticalRate(i)+(t(14)?5:0))})
   }
   if(i===2){
+   flags['Growing Appetite · 10+']=r>=10&&t(13)
    flags['Grand Caado · below 10']=r<10&&t(18)
    flags['Food Coma · 20']=r===20
    groups['Food Coma and recovery']={'Entry barrier':t(15)?20:0,'Wake healing %':t(17)?15:0,'Well Rested %':restedPercent()}
@@ -3575,6 +3576,7 @@ function appetiteInfo(){
  const state=b.nap?'Asleep until the end of round '+b.nap+'.':b.rest?'Well Rested · '+turnCount(b.rest)+' remaining.':'At 20 Hunger, skip one turn and wake at zero.'
  return hungerMeter(b.hunger)+'<p>'+state+' Well Rested grants +'+restedPercent()+'% for two active turns.</p>'+
   (b.mealReport?'<p>'+b.mealReport+'</p>':'')+
+  (talent(2,13)?'<p>Growing Appetite · '+(b.hunger>=10?'Active · +15% Flash and Flare damage':'Requires 10+ Hunger before casting')+'</p>':'')+
   (talent(2,18)?'<p>Grand Caado · '+(b.hunger<10?'Active · +20% Flash and Flare damage':'Requires less than 10 Hunger before casting')+'</p>':'')+
   '<p>Attack +2 · Defend −2 · Field Lunch −6.'+(s.ally[2]===2?' Oro removes up to 2 at the end of even rounds while awake.':'')+'</p>'+
   guideTable(['Stat','Normal','Rested'],rows)+'<p>Rested maximum '+limit+' HP'+(heal?' · Wake heal up to '+heal+' HP':'')+'</p>'
@@ -3763,7 +3765,7 @@ function combat(){
  let note=['Barrier '+b.sh[0]+'/'+barrierCap(0)+' · Taunt draws strikes. Finishers at 20.','Misses build Rage. Each point adds '+ragePercent(1)+'% ATK.','At 20, sleep one turn. Wake with +'+restedPercent()+'% stats for two turns.','Burn and Blight tick before each foe acts. Recast to refresh.','Use different apes to build Harmony. Tap the meter under HP for details.'][i]
  return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+awaken+'<div class=line>'+note+'</div><div class=actionList>'+visibleMoves(i).map(k=>{
  const a=abilityValues(i,k)
- const text=i===2?(k===1?'Heal up to '+a.v+' / '+a.selfHeal:a.d+' dmg'+(talent(2,18)&&b.hunger<10?' · Grand Caado':''))+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit'+(b.rage<20?' · +'+rageGain(k,b.rage)+' Rage on miss':''):i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?' · Taunt':''):a.v?'Heal up to '+a.v+(i===4&&talent(4,16)?' · '+emergencyHeal(a.v)+' below 30%':''):a.protection?'Shield all up to '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−'+roarPercent()+'% magic · '+a.rounds+' rounds'
+ const text=i===2?(k===1?'Heal up to '+a.v+' / '+a.selfHeal:a.d+' dmg'+(talent(2,18)&&b.hunger<10?' · Grand Caado':talent(2,13)&&b.hunger>=10?' · Growing Appetite':''))+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit'+(b.rage<20?' · +'+rageGain(k,b.rage)+' Rage on miss':''):i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?' · Taunt':''):a.v?'Heal up to '+a.v+(i===4&&talent(4,16)?' · '+emergencyHeal(a.v)+' below 30%':''):a.protection?'Shield all up to '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−'+roarPercent()+'% magic · '+a.rounds+' rounds'
  return moveButton(k,'<span>'+moveInfo(i,k)[0]+cooldownBadge(i,k)+'</span><small>'+text+(i===0&&!a.locked?' · '+oathHint(k):i===3&&!a.locked?' · '+arcHint(k):i===4&&!a.locked?' · '+harmonyHint(k):'')+'</small>','act('+k+')',a.locked)
  }).join('')+oathButtons()+'</div><small class=baseNote>Hourglass counts your turns. Hold to inspect.</small>'
  }
@@ -3839,7 +3841,7 @@ async function resolveAction(ms,beat,damage,apply){
 const rageLimit=20
 const ragePerMiss=[4,5,8,6] // Basic, Jeté, Waltz, Pirouette
 const currentRage=()=>mode==='fight'&&b?b.rage:0
-const ragePercent=r=>r*(talent(1,19)?3.25:2.5)
+const ragePercent=r=>r*(talent(1,19)?4:2.5)
 const primaReady=()=>mode==='fight'&&b?.prima&&talent(1,14)
 function resetRage(){
  b.rage=0;b.prima=false;b.rageFlash=null;b.lilyReport=''
@@ -3927,6 +3929,7 @@ function abilityValues(i,k,live=mode==='fight',primal=false){
     partyShield=t(11)?12:0
    }else{
     d=spellDamage(i,p+(k?67+(t(10)?25:0):38+(t(4)?15:0)))
+    if(t(13)&&hunger>=10)d=Math.round(d*1.15)
     if(t(18)&&hunger<10)d=Math.round(d*1.2)
    }
   }
@@ -4011,6 +4014,7 @@ fx={i,k,primal,a:ally,t:performance.now(),msg,d};if(i===0)wolfAudio(k);else cast
  if(i===3){if(k!==1)b.dot[k/2]=rounds;changeArc(arcDelta(k))}
 })
 if(i===2){
+ if(k!==1&&talent(2,13)&&values.hunger>=10)b.msg+=' · Growing Appetite'
  if(k!==1&&talent(2,18)&&values.hunger<10)b.msg+=' · Grand Caado'
  await keanuTurn(k)
 }
@@ -4695,6 +4699,7 @@ function moveDetails(i,k,combatInspect=false){
  }
  if(i===2){
   const forecast=hungerPreview(k,a.hunger)
+  if((k===0||k===2)&&t(13))add('Growing Appetite',a.hunger>=10?'+15% included':'Requires 10+ Hunger')
   if((k===0||k===2)&&t(18))add('Grand Caado',a.hunger<10?'+20% included':'Requires <10 Hunger')
   if(forecast.coma&&!(live&&b.nap)&&t(15))add('Sleep barrier','+'+(live?Math.min(20,barrierCap(2)-b.sh[2]):20))
   if(forecast.coma&&t(17))add('Wake heal','Up to '+restPreview().heal+' HP')
