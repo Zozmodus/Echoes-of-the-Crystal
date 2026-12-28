@@ -69,3 +69,7 @@ Run `node tests/balance.cjs --suspense` to compare [Suspense’s study](SUSPENSE
 ### Party defense and barrier timing
 
 Run `node tests/balance.cjs --defense` to reproduce the [party defense report](DEFENSE.md) data and compare it with [defense-balance.csv](defense-balance.csv). Add `--smoke` for reduced sampling or `--write` to replace just this reference after review. The defense VM exercises controlled three-phase sequences and full battles with a 90-round limit. It checks the strongest ward, Defend, weakening, barrier caps, per-hit losses and where each barrier point went. Rerun the original and five individual studies separately after changes to the shared scripts.
+
+### Party recovery, regeneration and inventory
+
+Run `node tests/balance.cjs --recovery` to compare the [recovery study](RECOVERY.md) with [recovery-balance.csv](recovery-balance.csv). Add `--smoke` for a short check or `--write` to replace this reference after a reviewed change. The runner checks recipient and source totals, HP changes, remaining regeneration and each item type. Series trials carry remaining stock between simulated fights without writing to journey storage. Other studies run separately.

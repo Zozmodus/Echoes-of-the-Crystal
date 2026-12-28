@@ -29,15 +29,24 @@ before('if(crit)d=criticalDamage(i,d)\nif(d)msg','meter.critical=crit')
 const wolf=process.argv.includes('--wolf'),lily=process.argv.includes('--lily')
 const keanu=process.argv.includes('--keanu'),ermagerd=process.argv.includes('--ermagerd')
 const suspense=process.argv.includes('--suspense'),defense=process.argv.includes('--defense')
+const recovery=process.argv.includes('--recovery')
+if(recovery){
+ before('recovered=heal(0,amount)',"meter.note('protectors',0,amount,Math.min(amount,cap(0)-b.hp[0]))")
+ before('recipients.push({j,gain,shieldGain,wasted,remove})','meter.portion(k,primal,j,amount,gain)')
+ before('return {j,gain:heal(j,gain),barrier:shield(j,barrier)}',"meter.note('lunch',j,j===2?meal.selfHeal:meal.v,gain)")
+ before('heal(3,v.heal);b.meditation=2',"meter.note('meditation',3,Math.round(cap(3)*meditationPercent()/100),v.heal)")
+ before('const gain=heal(j,b.regenPower[j])','meter.tick(j)')
+ before("heal(j,bonus(j,'regen')","meter.support(j)")
+}
 if(defense){
  const pattern='const aoe=()=>b.r%2===0,enemyD='
  if(source.split(pattern).length!==2)throw Error('Review attack pattern hook')
  source=source.replace(pattern,'const aoe=()=>meter.magic(b.r),enemyD=')
 }
 if(suspense)before('if(--b.regen[j]===0)','meter.regrowth(j,gain)')
-if([wolf,lily,keanu,ermagerd,suspense,defense].filter(Boolean).length>1)throw Error('Choose one study')
+if([wolf,lily,keanu,ermagerd,suspense,defense,recovery].filter(Boolean).length>1)throw Error('Choose one study')
 if(wolf)before('const prior=b.resolve\n b.absorbedPoints+=earned','meter.t.phaseLimit+=gains-earned')
-const studyName=wolf?'wolf':lily?'lily':keanu?'keanu':ermagerd?'ermagerd':suspense?'suspense':defense?'defense':''
+const studyName=wolf?'wolf':lily?'lily':keanu?'keanu':ermagerd?'ermagerd':suspense?'suspense':defense?'defense':recovery?'recovery':''
 if(ermagerd){
  before('b.instability=0;b.arcFlash=null','meter.releaseCheck(k)')
  before('b.life+=restored','meter.rewindCheck()')

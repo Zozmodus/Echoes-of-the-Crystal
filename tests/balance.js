@@ -108,6 +108,7 @@ async quick=>{
    b.cmd='ability'
    return target===undefined?act(k):act(k).then(()=>b.picking?act(k,target):undefined)
   }
+  if(study?.recover)return study.recover(move,ready,hp,weak,live)
   if(study?.prior&&t.actions===1&&i!==4&&study.pair())return study.prior(move)
   if(i===3&&study?.arc){
    study.arc()
