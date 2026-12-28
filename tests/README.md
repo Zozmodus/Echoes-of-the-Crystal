@@ -85,3 +85,7 @@ Run `node tests/balance.cjs --vulnerability` to reproduce the [vulnerability stu
 ### Party builds, equipment and support combinations
 
 Run `node tests/balance.cjs --builds` to compare the [customization study](BUILDS.md) with [builds-balance.csv](builds-balance.csv). Use `--smoke` for one seed per configuration. The finalist count can differ with the sample. Only `--write` on a full run replaces this reference. The offline VM checks equal SP investment, unique supports, equipment scaling, price limits, stock and damage attribution. Screening and finalist validation use separate seed ranges. Run earlier studies individually after any shared harness change.
+
+### Full encounter and journey stress tests
+
+Run `node tests/balance.cjs --journey` to compare the [encounter review and priorities](JOURNEY.md) with [journey-balance.csv](journey-balance.csv). Use `--smoke` for one seed per scenario. Later rows disappear when an opening seed loses. Only use `--write` to replace the reference after review. The study runs the game's reward, inventory and purchase functions inside the test VM with saving and presentation disabled. Other balance studies retain their isolated practice rewards. Run all earlier balance references and regression checks after changing the shared runner.

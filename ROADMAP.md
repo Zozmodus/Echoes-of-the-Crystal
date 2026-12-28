@@ -60,8 +60,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4E.3C | Implemented | [Party offense study](tests/OFFENSE.md) compares all 32 specialist combinations, kill order, lingering damage, burst timing, overkill and recovery trade-offs. |
 | 4E.3D | Implemented | [Shared vulnerabilities](tests/VULNERABILITY.md) covers concurrent restrictions, sleep and wake timing, forced releases, cooldowns, KO recovery and player mistakes. |
 | 4E.3E | Implemented | [Customization study](tests/BUILDS.md) compares 243 skill paths, 720 support assignments, gear scaling, recovery, shopping budgets and finalists on fresh seeds. |
-| 4E.3F | Review | Stress-test full encounters and prioritize measured outliers for 4E.4. |
-| 4E.4 | Proposed | Tune only demonstrated outliers, rerun the comparisons and check saves and mobile layouts before 4F. |
+| 4E.3F | Implemented | [Encounter and journey review](tests/JOURNEY.md) covers the roster, progression, shop routes, boss timing, player decisions, stress cases and priorities for 4E.4. |
+| 4E.4 | Review | Tune only demonstrated outliers, rerun the comparisons and check saves and mobile layouts before 4F. |
 | 4F | Planned | Check saves, imports, free refunds, supports, gear, cooldowns, Battle Lab and mobile layouts. |
 | 4 overall | In progress | Review all 100 passive nodes for cost, accuracy, prerequisites, scaling, redundancy and tooltip accuracy. Test a specialist, hybrid and defensive path for each hero. |
 | 5 | Planned | Design one Level 5 advanced move for each hero. Expand each role and test its interaction with cooldowns and unique mechanics. |

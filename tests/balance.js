@@ -157,8 +157,9 @@ async quick=>{
   s.ally[focus]=support
   study?.configure?.()
   check(!reconcileSkills(s).length&&new Set(s.ally).size===5,'Invalid loadout')
-  startWild(ids)
-  training=true // Keep fresh starting stock, suppress XP, saves and loot.
+  startWild(ids,study?.kind?.()??'wild')
+  // Only the in-memory journey study opts into actual XP, loot and stock updates.
+  training=!study?.settle
   const t=blank()
   seed=Math.imul(trial+1,0x85ebca6b)^ids.reduce((a,x)=>a*13+x+1,0)
   Object.assign(meter,{focus,t,record:true})
@@ -174,7 +175,8 @@ async quick=>{
   if(!b.finished){meter.end(false);t.losses=0;t.timeouts=1}
   check(startHP+t.rewind-t.damage===sum(b.units.map(u=>u.hp)),'Enemy HP ledger')
   check(t.absorbed<=t.shield&&t.crits<=t.attempts-t.misses,'Bad ledger')
-  check(sum(s.bag)-sum(b.stock)===t.items,'Item ledger')
+  if(study?.settle)study.settle(t)
+  else check(sum(s.bag)-sum(b.stock)===t.items,'Item ledger')
   check(Object.values(t).every(x=>Number.isFinite(x)&&x>=0),'Invalid metric')
   return t
  }
