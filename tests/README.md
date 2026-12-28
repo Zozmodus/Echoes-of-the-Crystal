@@ -77,3 +77,7 @@ Run `node tests/balance.cjs --recovery` to compare the [recovery study](RECOVERY
 ### Party offense and targeting
 
 Run `node tests/balance.cjs --offense` to compare the [offense study](OFFENSE.md) with [offense-balance.csv](offense-balance.csv). Use `--smoke` for two seeds per row or `--write` to replace the reference after review. The offline runner checks raw and effective damage, per-hero overkill, resource changes and enemy HP. Compare wins before command counts. Charged openings are separate from natural starts. Run the regression suite and each earlier reference separately after shared changes.
+
+### Shared vulnerabilities and recovery
+
+Run `node tests/balance.cjs --vulnerability` to reproduce the [vulnerability study](VULNERABILITY.md) and compare with [vulnerability-balance.csv](vulnerability-balance.csv). Use `--smoke` for two seeds per row. Use `--write` only to replace a reviewed reference. Tests run in memory with no journey saves. Natural battles, imposed cooldowns, pre-existing KOs, forced final actions and the isolated Well Rested comparison are labeled separately. The runner checks cooldowns, moves, sleep, wake-up, KOs, revivals, item use and damage. Rerun all earlier references after changing shared code.
