@@ -1,5 +1,11 @@
 # Skill menu regression checks
 
+## Build 4E.4A · Boss pacing
+
+Run `node tests/balance.cjs --pacing` to replay [21 HP settings](PACING.md) against [pacing-balance.csv](pacing-balance.csv). Use `node tests/balance.cjs --journey` for the current [journey results](journey-4e4a.csv). The sweep changes each boss’s maximum HP only in the VM, including Vesper’s rewind ceiling. The live journey uses the actual game values.
+
+For reproducibility, `--journey --historical` and the older individual, party and baseline studies restore the four original 4D.5 HP values inside their test VM. Their reports and CSVs remain historical controls. Use `--smoke` for a short check. Only use `--write` when deliberately replacing the selected reference after review.
+
 Run `node tests/regression.cjs` from the repository root using Node 22 or newer. No dependencies, network access or credentials are needed. A failed assertion returns a nonzero exit code. The suite reads the game script directly from the player entry point. Update the release filenames in the tests when publishing a new release.
 
 - **saves.js** uses temporary storage for migration, recovery, quota errors, import cancellation and Battle Lab isolation.
@@ -88,4 +94,4 @@ Run `node tests/balance.cjs --builds` to compare the [customization study](BUILD
 
 ### Full encounter and journey stress tests
 
-Run `node tests/balance.cjs --journey` to compare the [encounter review and priorities](JOURNEY.md) with [journey-balance.csv](journey-balance.csv). Use `--smoke` for one seed per scenario. Later rows disappear when an opening seed loses. Only use `--write` to replace the reference after review. The study runs the game's reward, inventory and purchase functions inside the test VM with saving and presentation disabled. Other balance studies retain their isolated practice rewards. Run all earlier balance references and regression checks after changing the shared runner.
+Run `node tests/balance.cjs --journey --historical` to compare the [encounter review and priorities](JOURNEY.md) with [journey-balance.csv](journey-balance.csv). Use `--smoke` for one seed per scenario. Later rows disappear when an opening seed loses. Only use `--write` to replace the reference after review. The study runs the game's reward, inventory and purchase functions inside the test VM with saving and presentation disabled. Other balance studies retain their isolated practice rewards. Run all earlier balance references and regression checks after changing the shared runner.

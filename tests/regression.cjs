@@ -27,3 +27,7 @@ for(const name of ['wolf','lily','keanu','ermagerd','suspense']){
   .catch(error=>{console.error(error);process.exitCode=1})
   .finally(()=>clearTimeout(watchdog))
 }
+assert.equal(html,read('../pacing.html'),'Pacing release link differs')
+assert.ok(html.includes('Build 4E.4A')&&html.includes('./pacing-worker.js'))
+const hp=vm.runInNewContext(source+'\n;bestiary.map(row=>row[2]).join(",")',environment())
+assert.equal(hp,'83,162,540,221,1020,449,568,720,1900,3050','Encounter HP drift')

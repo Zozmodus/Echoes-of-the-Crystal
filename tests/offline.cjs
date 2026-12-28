@@ -1,10 +1,13 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=name=>fs.readFileSync(__dirname+'/../'+name,'utf8')
-const html=read('time-bandit.html'),src=read('awakening-worker.js')
+const html=read('time-bandit.html'),src=read('pacing-worker.js')
 const scope='https://example.test/game/',prefix='echoes-'+scope+'-'
 const files=JSON.parse(src.match(/const files=(.+)/)[1])
-const old=prefix+'overload-4d4-1',partial=prefix+'branch-4c6-1'
+const old=prefix+'awakening-4d5-1',partial=prefix+'branch-4c6-1'
 const db=new Map()
+assert.equal(read('sw.js'),src)
+assert.ok(src.includes("prefix+'pacing-4e4a-1'"))
+assert.ok(read('update-pacing.html').includes('./pacing-worker.js'))
 let writes=0,fetches=0,limit=Infinity,stale=false
 const caches={
  keys:async()=>[...db.keys()],delete:async k=>db.delete(k),
@@ -25,7 +28,7 @@ function start(){
  async function fetch(url){
   fetches++
   if(url.pathname.endsWith('inn.html'))return new Response('"Ermagerd"')
-  if(url.pathname.endsWith('.html'))return new Response(stale?'old game':html)
+  if(url.pathname.endsWith('.html'))return new Response(stale?html.replace('Build 4E.4A','Build 4D.5'):html)
   if(url.pathname.endsWith('.webmanifest'))return new Response(JSON.stringify({name:'Sections of the Crystal',short_name:'Sections'}))
   return new Response(url.pathname)
  }
@@ -50,6 +53,7 @@ async function run(){
  await worker.install(wait)
  assert.equal(db.get(partial).size,0)
  assert.equal(writes,2)
+ assert.equal(await db.get(old).get(scope+'index.html').clone().text(),'index.html','active HTML changed before activation')
  assert.equal(fetches,1)
  await worker.activate(wait)
  worker=start()
@@ -58,7 +62,7 @@ async function run(){
   worker.fetch({request:new Request(scope+path,{headers}),respondWith:p=>reply=p})
   return reply
  }
- for(const f of [...files,'','time-bandit.html','awakening.html','overload.html','hunger.html','rage.html','resolve.html','regression.html','specializations.html']){
+ for(const f of [...files,'','time-bandit.html','pacing.html','awakening.html','overload.html','hunger.html','rage.html','resolve.html','regression.html','specializations.html']){
   const response=await cached(f)
   assert.equal(await response.text(),!f||!files.includes(f)||f==='index.html'?html:f)
  }

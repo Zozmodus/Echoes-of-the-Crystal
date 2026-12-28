@@ -91,6 +91,7 @@
    return releaseArc(k)
   }
   if(p==='basic')return common(0)
+  if(p==='casual')return i===3&&!b.dot[0]?ability(0):common(0)
   const alive=hp.map((_,j)=>j).filter(j=>hp[j]),down=hp.indexOf(0)
   const use=(k,j)=>{check(b.stock[k]&&itemOK(k,j),'Unavailable item');b.cmd='target';b.item=k;return common(2,j)}
   const awaken=k=>{t.primal++;b.cmd='primal';return act(k,undefined,true)}
@@ -211,7 +212,28 @@
   }
   rows.push(...list.filter(x=>x.trials))
  }
+ async function pace(){
+  const candidates={2:[490,540,590,640],4:[785,940,1020,1100,1180],8:[1360,1770,1900,2040,2200],9:[1690,2250,2450,2600,2750,2900,3050]}
+  for(const e of bosses){
+   const saved=bestiary[e][2],lv=Number(e)+1
+   check(candidates[e].includes(saved),'Missing live candidate')
+   for(const hp of candidates[e]){
+    bestiary[e][2]=hp // Also makes Vesper rewind against the correct ceiling.
+    for(const l of new Set([Math.max(1,lv-2),lv,Math.min(lv+2,10)]))
+     for(const play of ['team','power','random','basic','chain','early','noWall','noBurn'])
+      await batch('pace','hp'+hp,[e],{lv:l,play,n:48})
+    // The modeled no-shop route reaches these fights below their displayed levels.
+    for(const play of ['basic','casual','team'])
+     await batch('entry','hp'+hp,[e],{lv:({2:2,4:3,8:6,9:7})[e],play,n:48})
+    for(const rank of [1,2,3])for(const play of ['team','power','random'])
+     await batch('kit','hp'+hp,[e],{lv,rank,play,n:32})
+   }
+   bestiary[e][2]=saved
+  }
+  return rows
+ }
  async function run(){
+  if(pacingStudy)return pace()
   // Include singles, Battle Lab formations and all additional ordered road packs.
   const roster=[...new Set([...bestiary.map((_,j)=>String(j)),...teams.map(a=>a.join('')),'00','01','31'])]
   for(const e of roster)for(let lv=1;lv<=10;lv++){

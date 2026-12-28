@@ -648,7 +648,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./awakening-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./pacing-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1448,7 +1448,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 4D.5 · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 4E.4A · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn('Return to normal game',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -2709,14 +2709,14 @@ function applySkills(){
 const bestiary=[
  ['Dewdrop',0,83,21,8,18,0,8,'Bank splash','West meadows',0,'#7ae6ff'],
  ['Kilnfox',1,162,34,12,30,0,14,'Cinder pounce','Mill road',0,'#ff843d'],
- ['Tollpincher',-1,490,57,23,78,0,42,'Hammerfall','Lantern Span',0,'#ffb755'],
+ ['Tollpincher',-1,540,57,23,78,0,42,'Hammerfall','Lantern Span',0,'#ffb755'],
  ['Vesperling',2,221,46,19,44,0,21,'Echo fang','Glassroot',1,'#df96ff'],
- ['The Hushwing',-2,785,84,37,130,0,71,'Gale talon','Frostpine aviary',1,'#deb5ff'],
+ ['The Hushwing',-2,1020,84,37,130,0,71,'Gale talon','Frostpine aviary',1,'#deb5ff'],
  ['Brasshorn',3,449,72,29,76,0,38,'Ratchet charge','Glassroot heart',0,'#ffcd5a'],
  ['Rimefang',4,568,88,36,85,0,42,'Hoarfrost rake','High pass',0,'#8ce8ff'],
  ['Coalheart',5,720,97,39,122,0,60,'Caldera fist','Stormglass',0,'#ff834e'],
- ['Vesper',-3,1360,116,48,202,0,120,'Pendulum crash','Hour Gate',2,'#ffcf59'],
- ['Voltara',6,1690,137,55,325,0,210,'Thunder breath','Summit',2,'#a6dfff']
+ ['Vesper',-3,1900,116,48,202,0,120,'Pendulum crash','Hour Gate',2,'#ffcf59'],
+ ['Voltara',6,3050,137,55,325,0,210,'Thunder breath','Summit',2,'#a6dfff']
 ]
 const teams=[[0,0,0],[1,0],[2],[3,3],[4],[5,3],[6,1],[7,3],[8],[9]]
 let practiceBuild=null,training=false,labHome=false,labScroll=0
