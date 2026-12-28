@@ -324,7 +324,9 @@ html:not(.isWide) .cards img{height:clamp(34px,12vw,63px);object-fit:contain} .s
 #supportDialog .boost,#worldUI .boost{color:#89efac}
 #supportDialog .decrease{color:#ff988c}
 .spiritActions{flex:none;border-top:1px solid #506684;padding:7px;background:#0a1830}
-#supportDialog button{min-width:100px;min-height:42px;font-size:15px;margin:0}
+#supportDialog summary{cursor:pointer;padding:12px 0;color:#ffda87;min-height:48px}
+#supportDialog .spiritBody{overflow-wrap:anywhere}
+#supportDialog button{min-width:100px;min-height:48px;font-size:15px;margin:0}
 #worldUI .guardian{flex-wrap:wrap;text-align:center}
 @container (max-width:420px){#worldUI .guardian{flex-direction:column;font-size:14px}#worldUI .guardian img{width:40px;height:40px}}
 #heroStatus [hidden]{display:none!important}
@@ -649,7 +651,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./skill-review-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./gear-review-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1460,7 +1462,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 4F.2 · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 4F.3 · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn('Return to normal game',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -1723,7 +1725,7 @@ function shieldStats(n){
  return [val(0),val(1),val(4),cap(0,s.ally[0],n),move(-1).d,move(0).d,Math.min(barrierCap(0),move(1).protection),move(2).d,Math.min(barrierCap(0),move(2).protection)]
 }
 function inspectShield(n,store=0){
- if(supportPreview||!wolfShields[n])return
+ if(supportPreview||!Number.isInteger(n)||!wolfShields[n])return
  const readOnly=statusUI.active(),from=shieldRank(),same=n===from,own=ownedRanks(0,0).includes(n),item=wolfShields[n]
  if(readOnly?!same:mode!=='world'||sel!==0||(!own&&(!store||n>shopRank())))return
  const compareRank=x=>[...shieldStats(x),reprisalDamage(10,x),reprisalDamage(15,x),reprisalDamage(20,x),judgment(x)]
@@ -1734,15 +1736,15 @@ function inspectShield(n,store=0){
  }).join('')
  const action=readOnly||same?'':own?btn('Equip','confirmShield()','gold'):btn('Buy & equip · '+costs[n]+' gold','confirmShield()','gold',s.gold<costs[n]||from>=n)
  const box=$('supportDialog')
- supportPreview={readOnly:true,shield:true,n,from,store,own,focus:document.activeElement}
+ supportPreview={readOnly:true,shield:true,n,from,store,own,zone:s.zone,focus:document.activeElement}
  box.innerHTML='<div class=spiritPanel><div class=spiritBody tabindex="0"><div class=spiritHead>'+shieldIcon(n)+'<div><h2 id=spiritName>'+item.name+'</h2><small>'+item.tier+' shield · Wolf only'+(same?' · Equipped':'')+'</small></div></div><p><strong class=boost>'+shieldLine(n)+'</strong>'+(n?' · +'+2*item.stats[1]+' HP from Vitality':' · No attribute bonuses')+'</p><i>'+item.lore+'</i><div class=compareGrid><div class=compare><h3>'+(same?'Equipped effects':gearName(0,0)+' → '+item.name)+'</h3><table><thead><tr><th>Stat</th><th>'+(same?'Base':'Now')+'</th><th>'+(same?'Equipped':'Preview')+'</th><th>Change</th></tr></thead><tbody>'+rows+'</tbody></table></div></div><small>'+(same?'Base uses Oathkeeper with your current build. ':'')+'From empty · Wolf cap '+barrierCap(0)+' · allies 65 · Resolve '+resolveNow()+'/20. Judgment includes current barrier.'+(!own&&from>=n?' The forge only sells upgrades.':!own&&s.gold<costs[n]?' You need '+(costs[n]-s.gold)+' more gold.':'')+'</small></div><div class=spiritActions>'+btn(action?'Cancel':'Close','dismissSupport()')+action+'</div></div>'
  box.hidden=false;box.querySelector('button').focus?.()
 }
 function confirmShield(){
  if(!supportPreview?.shield||statusUI.active())return
- const {n,from,store,own}=supportPreview
+ const {n,from,store,own,zone}=supportPreview
  dismissSupport()
- if(mode!=='world'||sel!==0||shieldRank()!==from||from===n)return
+ if(mode!=='world'||sel!==0||zone!==s.zone||own!==ownedRanks(0,0).includes(n)||shieldRank()!==from||from===n)return
  if(own)wear(0,n,store)
  else if(store)buyGear(0,n)
 }
@@ -1762,7 +1764,7 @@ function shop(k){
  body+=strip('shop('+k+')')+'<h3>'+names[sel]+' · '+gear[k][sel]+'</h3><div class=stack>'+tiers.slice(1,rank+1).map((t,j)=>{
  if(sel===0&&k===0)return shieldChoice(j+1,true)
  let n=j+1,now=s.equipment[sel][k],owned=ownedRanks(sel,k).includes(n)
- return btn(t+' · '+costs[n]+' gold<small>'+(k?'+'+22*n+' HP · −'+n*2+' damage':offenseLabel(weaponStats[n],true))+' · '+(now===n?'Equipped':owned?'Owned':now>n?'Lower tier':(s.gold>=costs[n]?'Buy & equip · ':'')+shopBalance(costs[n]))+'</small>','buyGear('+k+','+n+')','',owned||now>=n||s.gold<costs[n])
+ return btn(t+' · '+costs[n]+' gold<small>'+(k?'+'+22*n+' HP · −'+n*2+' damage':offenseLabel(weaponStats[n],true))+' · '+(now===n?'Equipped':owned?'Owned':now>n?'Lower tier':shopBalance(costs[n]))+' · Details ›</small>','inspectGear('+k+','+n+',true)')
  }).join('')+'</div>'
  }else body+='<div class=stack>'+bag.map(([n,d],j)=>btn(n+' · '+price(k,j)+' gold<small>'+d+' · Owned '+s.bag[j]+' · '+shopBalance(price(k,j))+'</small>','buyItem('+k+','+j+')','',s.gold<price(k,j))).join('')+'</div>'
  sheet(sel===0&&k===0?'Forge · Shields':heading,body,'roam()')
@@ -1775,15 +1777,65 @@ function buyItem(k,j){
  s.gold-=cost;s.bag[j]++;tone(660);save();shop(k)
 }
 function buyGear(k,n){
- if(mode!=='world'||!Number.isInteger(sel)||!s.equipment[sel]||![0,1].includes(k)||s.zone===1&&k===0||s.zone===2&&k===1||!Number.isInteger(n)||n<1||n>shopRank()||s.gold<costs[n]||s.equipment[sel][k]>=n||ownedRanks(sel,k).includes(n))return
+ if(mode!=='world'||supportPreview||!Number.isInteger(sel)||!s.equipment[sel]||![0,1].includes(k)||s.zone===1&&k===0||s.zone===2&&k===1||!Number.isInteger(n)||n<1||n>shopRank()||s.gold<costs[n]||s.equipment[sel][k]>=n||ownedRanks(sel,k).includes(n))return
  grantGear(sel,k,n);s.gold-=costs[n];s.equipment[sel][k]=n;tone(660);save();shop(k)
+}
+// Evaluate one candidate synchronously against the same rules used in combat.
+// Only a temporary party copy sees the candidate, even if a formula throws.
+function gearValues(i,k,n){
+ const journey=s,equipment=s.equipment.slice()
+ equipment[i]=equipment[i].slice();equipment[i][k]=n
+ try{
+  s={...journey,equipment}
+  if(k===1)return {'Max HP':cap(i),'Armor reduction':2*n}
+  const stats={'Attack':attribute(i,0),'Magic Attack':attribute(i,3),'Basic damage':attackValue(i)}
+  for(const j of visibleMoves(i)){
+   const a=abilityValues(i,j,false),name=moveInfo(i,j)[0]
+   for(const [field,label] of Object.entries({d:'damage',v:'heal',regen:'heal per tick',selfHeal:'self heal'})){
+    if(a[field])stats[name+' · '+label]=a[field]
+   }
+   if(i===3&&j!==1)stats[name+' · first tick']=tickForecast(j)
+  }
+  return stats
+ }finally{s=journey}
+}
+function gearComparison(a,b,keys){
+ const rows=keys.map(key=>{
+  const d=b[key]-a[key]
+  return '<tr><th scope=row>'+key+'</th><td>'+a[key]+'</td><td>'+b[key]+'</td><td class="'+(d>0?'boost':d<0?'decrease':'')+'">'+(d>0?'+':'')+(d||'—')+'</td></tr>'
+ }).join('')
+ return '<div class=compare><table><thead><tr><th>Stat</th><th>Now</th><th>Preview</th><th>Change</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+}
+function inspectGear(k,n,store=false){
+ const i=sel
+ if(mode!=='world'||supportPreview||statusUI.active()||!Number.isInteger(i)||!names[i]||![0,1].includes(k)||!Number.isInteger(n)||!tiers[n]||!i&&!k)return
+ const from=s.equipment[i][k],own=ownedRanks(i,k).includes(n),same=n===from
+ if(!own&&(!store||n>shopRank()||s.zone===1&&!k||s.zone===2&&k))return
+ const a=gearValues(i,k,from),b=gearValues(i,k,n),keys=Object.keys(a),box=$('supportDialog')
+ const cost=costs[n],purchase=!own&&n>from
+ const info=same?'Equipped':own?'Owned · Free to equip':purchase?cost+' gold · '+shopBalance(cost):'Only upgrades are sold here.'
+ const action=same?'':own?btn('Equip','confirmGear()','gold'):purchase?btn('Buy & equip','confirmGear()','gold',s.gold<cost):''
+ supportPreview={gear:true,readOnly:true,i,k,n,from,own,store,zone:s.zone,focus:document.activeElement}
+ box.innerHTML='<div class=spiritPanel><div class=spiritBody tabindex="0"><h2 id=spiritName>'+names[i]+' · '+gear[k][i]+'</h2><p>'+tiers[from]+' → '+tiers[n]+'</p>'+
+ gearComparison(a,b,keys.slice(0,3))+(k?'<small>Armor subtracts damage before guarding and other reductions. Hits still deal at least 1 damage.</small>':
+ '<details><summary>Ability effects</summary>'+gearComparison(a,b,keys.slice(3))+'<small>Starting resources, no enemy effects. Damage assumes a normal hit. Healing is limited by missing HP.</small></details>')+
+ '<p class=swapNotice>'+info+'</p></div><div class=spiritActions>'+btn(action?'Cancel':'Close','dismissSupport()')+action+'</div></div>'
+ box.hidden=false;box.querySelector('button').focus?.()
+}
+function confirmGear(){
+ if(!supportPreview?.gear||statusUI.active())return
+ const {i,k,n,from,own,store,zone}=supportPreview
+ dismissSupport()
+ if(mode!=='world'||i!==sel||s.zone!==zone||s.equipment[i][k]!==from||from===n||own!==ownedRanks(i,k).includes(n))return
+ if(own)wear(k,n,store)
+ else if(store)buyGear(k,n)
 }
 function gearMenu(){
  let head=strip('gearMenu()')+'<p>'+cap(sel)+' HP · '+(sel===0?'ATK '+attribute(0,0)+' · VIT '+attribute(0,1)+' · MDEF '+attribute(0,4):offenseTotals(sel))+'</p>'
- sheet('Equipment',head+[0,1].map(k=>sel===0&&k===0?'<h3>Shield · '+gearName(0,0)+'</h3><div class="stack shieldList">'+ownedRanks(0,0).map(n=>shieldChoice(n,false)).join('')+'</div>':'<h3>'+gear[k][sel]+'</h3><div class="stack two">'+ownedRanks(sel,k).map(n=>btn(tiers[n]+'<small>'+(k?'+'+22*n+' HP · −'+n*2+' damage':offenseLabel(weaponStats[n],true))+'</small>','wear('+k+','+n+')',s.equipment[sel][k]===n?'selected':'')).join('')+'</div>').join('')+'<small>Buy gear in shops. Each hero keeps their own gear.</small>')
+ sheet('Equipment',head+[0,1].map(k=>sel===0&&k===0?'<h3>Shield · '+gearName(0,0)+'</h3><div class="stack shieldList">'+ownedRanks(0,0).map(n=>shieldChoice(n,false)).join('')+'</div>':'<h3>'+gear[k][sel]+'</h3><div class="stack two">'+ownedRanks(sel,k).map(n=>btn(tiers[n]+'<small>'+(k?'+'+22*n+' HP · −'+n*2+' damage':offenseLabel(weaponStats[n],true))+' · Details ›</small>','inspectGear('+k+','+n+')',s.equipment[sel][k]===n?'selected':'')).join('')+'</div>').join('')+'<small>Buy gear in shops. Each hero keeps their own gear.</small>')
 }
 function wear(k,n,store=false){
- if(mode!=='world'||![0,1].includes(k)||!ownedRanks(sel,k).includes(n))return
+ if(mode!=='world'||supportPreview||!Number.isInteger(sel)||!names[sel]||![0,1].includes(k)||!Number.isInteger(n)||!tiers[n]||!ownedRanks(sel,k).includes(n))return
  grantGear(sel,k,n);s.equipment[sel][k]=n;save();if(store)shop(k);else gearMenu()
 }
 function items(){sheet('Items','<p>Use these supplies in battle. HP returns to full between encounters.</p>'+bag.map(([n,d],j)=>'<div class=shelf><b>'+n+' × '+s.bag[j]+'</b><small>'+d+'</small></div>').join('')+'<p>Moonmint × '+(s.quests[0]===2?0:s.found.length)+(s.bread&&!s.delivered?' · Birthday loaf for Tess at the ferry':'')+' · Seals '+s.badges.length+'/2</p>')}
@@ -1804,7 +1856,7 @@ function supportTable(i,from,to){
 }
 let supportPreview=null
 function inspectSupport(i,id,readOnly=false){
- if(supportPreview||!spiritsData[id]||!names[i])return
+ if(supportPreview||!Number.isInteger(id)||!Number.isInteger(i)||!spiritsData[id]||!names[i])return
  const current=s.ally[i],other=s.ally.indexOf(id),g=spiritsData[id],same=current===id,swap=!readOnly&&!same&&other>=0
  if(!same&&!readOnly&&(statusUI.active()||!['world','allies'].includes(mode)))return
  supportPreview={i,id,current,other,readOnly,focus:document.activeElement}
@@ -3628,7 +3680,14 @@ $('log').textContent=mode==='fight'?(b.picking?(b.i===2?'Field Lunch · Select a
 $('panel').innerHTML=h;$('caption').innerHTML='<span>'+(testOrigin?'TEST MODE · ':'')+capText+'</span>'
 }
 function cache(){if(s.cache||!s.ally.includes(5))return;s.cache=true;s.gold+=50;save();toast('Recovered the rings · +50 gold')}
-function equip(j){let old=s.ally.indexOf(j);if(old>=0)s.ally[old]=s.ally[sel];s.ally[sel]=j;save();render()}
+function equip(j){
+ if(!['world','allies'].includes(mode)||supportPreview||statusUI.active()||!Number.isInteger(sel)||!names[sel]||!Number.isInteger(j)||!spiritsData[j]||s.ally[sel]===j)return
+ const next=s.ally.slice(),old=next.indexOf(j)
+ if(old>=0)next[old]=next[sel]
+ next[sel]=j
+ if(next.length!==names.length||new Set(next).size!==names.length||!next.every(id=>Number.isInteger(id)&&spiritsData[id]))return
+ s.ally=next;save();render()
+}
 function battle(j){startWild([[2],[4],[8]][j],'story')}
 const aoe=()=>b.r%2===0,enemyD=()=>aoe()?Math.round(currentEnemy()[4]*(b.sanctuary?.5:b.ward?(100-roarPercent())/100:1)):Math.round(currentEnemy()[3]*(b.units[b.index].weaken?.8:1)),target=()=>defendingParty()?0:((b.r+1+b.index)%5)
 const chance=(id=s.ally[1])=>Math.min(100,lilyHit(id)+(id===1?15:0)+(talent(1,8)?5:0))
