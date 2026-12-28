@@ -67,7 +67,13 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4E.4D | Implemented | [Road groups and accessibility](tests/ROADS.md) adds mixed Glassroot and Stormglass formations plus Battle Lab practice. |
 | 4E.4E | Implemented | [Economy review](tests/ECONOMY.md) covers gear, upgrade credit, rewards and emergency items. Added purchase and HP previews. |
 | 4E.4F | Implemented | [Live acceptance benchmark](tests/FINAL.md), historical comparisons, item tap guards, escape and retry checks. |
-| 4F | Review | Check saves, imports, free refunds, supports, gear, cooldowns, Battle Lab and mobile layouts. |
+| 4F | In progress | Check progression and release stability across the single mobile build. |
+| 4F.1 | Implemented | [Save integrity](tests/SAVE-INTEGRITY.md), old skill refunds, interrupted writes and one-time rewards. |
+| 4F.2 | Review | Skill learning and free redistribution. Verify previews, prerequisites, undo, cancellation and committed SP. |
+| 4F.3 | Planned | Equipment and support integration across gear changes and swaps. |
+| 4F.4 | Planned | Combat interactions, cooldowns and turn timing. |
+| 4F.5 | Planned | Battle Lab isolation from story progress and storage. |
+| 4F.6 | Planned | Final readiness, mobile layouts, offline updates and regression checks. |
 | 4 overall | In progress | Review all 100 passive nodes for cost, accuracy, prerequisites, scaling, redundancy and tooltip accuracy. Test a specialist, hybrid and defensive path for each hero. |
 | 5 | Planned | Design one Level 5 advanced move for each hero. Expand each role and test its interaction with cooldowns and unique mechanics. |
 | 6 | Planned | Add five optional personal quests and their signature techniques, journal entries and character scenes. |

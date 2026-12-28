@@ -10,7 +10,7 @@ assert.equal(html,read('../index.html'),'entry points differ')
 assert.equal(html,read('../regression.html'),'release link differs')
 
 const {environment}=require('./engine.cjs')
-for(const name of ['saves','skills','builds','economy','matrix','roads']){
+for(const name of ['saves','integrity','skills','builds','economy','matrix','roads']){
  const result=vm.runInNewContext(source+'\n;('+read(name+'.js')+')()',environment(),{filename:name+'.js',timeout:120000})
  console.log('PASS',name,result)
 }
@@ -28,7 +28,7 @@ for(const name of ['wolf','lily','keanu','ermagerd','suspense','edges']){
   .finally(()=>clearTimeout(watchdog))
 }
 assert.equal(html,read('../pacing.html'),'Pacing release link differs')
-assert.ok(html.includes('Build 4E.4F')&&html.includes('./verified-worker.js'))
+assert.ok(html.includes('Build 4F.1')&&html.includes('./journey-saves-worker.js'))
 const hp=vm.runInNewContext(source+'\n;bestiary.map(row=>row[2]).join(",")',environment())
 assert.equal(hp,'83,162,540,221,1020,449,568,720,1900,3050','Encounter HP drift')
 assert.equal(html,read('../resources.html'),'Resource release link differs')
@@ -36,3 +36,4 @@ assert.equal(html,read('../paths.html'),'Paths release link differs')
 assert.equal(html,read('../roads.html'),'Roads release link differs')
 assert.equal(html,read('../economy.html'),'Economy release link differs')
 assert.equal(html,read('../verified.html'),'Verification release link differs')
+assert.equal(html,read('../journey-saves.html'),'Save release link differs')

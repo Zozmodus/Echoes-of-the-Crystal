@@ -1,5 +1,9 @@
 # Skill menu regression checks
 
+## Build 4F.1 · Journey saves
+
+Run `node tests/verify.cjs --checks-only` for the [save checks](SAVE-INTEGRITY.md), gameplay regressions and offline checks. The mobile harness exercises slot creation, overwrite prompts and resuming in isolated storage.
+
 ## Build 4E.4F · Acceptance benchmark
 
 See [live results and interpretation](FINAL.md). Run `node tests/verify.cjs` from the repository root, or add `--archive` to include all historical comparisons. Run `node tests/balance.cjs --final` for just the live benchmark.

@@ -66,6 +66,10 @@ function exercise(){
     inspectLayout();closeInspection()
    }
    buildEdit=null;sel=0;roam();s.unread=names.map(()=>3)
+   localStorage.removeItem(records[1])
+   slots();manual(1);check(readSlot(1)?.gold===s.gold,'manual save')
+   manual(1);check(panel==='Overwrite slot 1?','overwrite prompt')
+   slots();loadSlot(1);check(readSlot(0)?.gold===s.gold,'resume manual')
    const zone=s.zone
    s.zone=3;sel=1
    for(const k of [0,1,2,3]){
@@ -155,7 +159,7 @@ $('start').onclick=async()=>{
  peakHeap=peakNodes=0;$('start').disabled=true;errors=0;$('sizes').replaceChildren();$('times').replaceChildren()
  $('result').textContent='Loading menu'
  try{
-  const url=new URL('../verified.html',location.href)
+  const url=new URL('../journey-saves.html',location.href)
   const res=await fetch(url,{cache:'no-store'})
   if(!res.ok)throw Error('Game page unavailable')
   let text=await res.text()
@@ -163,7 +167,7 @@ $('start').onclick=async()=>{
   const start=text.indexOf('\nprepareGame()\n'),end=text.indexOf('requestAnimationFrame(draw)})',start)
   if(!version||start<0||end<0)throw Error('Game bootstrap changed')
   text=text.slice(0,start)+text.slice(end+'requestAnimationFrame(draw)})'.length)
-  const stub="const localStorage={getItem:()=>null,setItem(){},removeItem(){}},sessionStorage=localStorage;"
+  const stub="const localStorage={getItem(k){return this[k]??null},setItem(k,v){this[k]=String(v)},removeItem(k){delete this[k]}},sessionStorage=localStorage;"
   frame=document.createElement('iframe');frame.title='Isolated skill tree'
   frame.setAttribute('sandbox','allow-scripts')
   frame.width=sizes[0][0];frame.height=sizes[0][1]
