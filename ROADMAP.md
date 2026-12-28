@@ -50,7 +50,11 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4D.4 | Implemented | Ermagerd · [Combat checks](tests/ermagerd.js) cover direct spells, ordered effect damage, Instability, Overload releases, enemy groups and Vesper’s rewind. |
 | 4D.5 | Implemented | Suspense · [Combat checks](tests/suspense.js) cover all 24 form orders, four awakenings, regeneration, healing, barriers, ward overlap and party interactions. |
 | 4E.1 | Implemented | [Combat baseline results](tests/BASELINE.md) cover encounter baselines at levels 1, 3, 5, 7 and 10. Compare unspent, specialist and mixed builds with identical equipment, supports and encounter inputs. |
-| 4E.2 | Review | Compare each hero’s resource choices and passive value over short fights and boss cycles. |
+| 4E.2A | Implemented | [Wolf measurements](tests/WOLF.md) cover all 20 passives, Resolve income, counters, barriers, hold and both finishers at full and reduced HP. |
+| 4E.2B | Review | Lily · Compare Precision, Frustration and mixed paths. Measure time to 15 and 20 Rage, misses, critical damage and turns available after activation. |
+| 4E.2C | Proposed | Keanu · Measure Hunger over complete sleep and wake cycles and compare Field Lunch with and without Oro. |
+| 4E.2D | Proposed | Ermagerd · Compare effect duration, Instability and releases over multiple boss cycles. |
+| 4E.2E | Proposed | Suspense · Compare Harmony chains, emergency healing, hold and four awakenings. |
 | 4E.3 | Proposed | Test party combinations, ward overlap, incoming damage, healing and survival against groups and bosses. |
 | 4E.4 | Proposed | Tune only demonstrated outliers, rerun the comparisons and check saves and mobile layouts before 4F. |
 | 4F | Planned | Check saves, imports, free refunds, supports, gear, cooldowns, Battle Lab and mobile layouts. |

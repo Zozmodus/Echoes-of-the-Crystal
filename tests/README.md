@@ -45,3 +45,7 @@ Run with Node 22+ from the repository root. The regression and measurement runne
 - `node tests/balance.cjs --write` intentionally replaces the reference after a reviewed combat change. Review the diff, refresh [the report](BASELINE.md) and rerun both suites before publishing.
 
 The runner instruments a temporary copy of the game script. If an observation point moves or becomes ambiguous, check the combat logic and update the observer before accepting new measurements.
+
+### Wolf strategy and passive comparisons
+
+Run `node tests/balance.cjs --wolf` to reproduce the [Wolf study](WOLF.md) against [wolf-balance.csv](wolf-balance.csv). Add `--smoke` for a reduced sample or `--write` to replace only the Wolf reference after review. Run the original baseline and regression suite separately. The Wolf extension operates inside the temporary VM and adds checks for Resolve sources, barrier consumption, counters, thresholds and turn progress.

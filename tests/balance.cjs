@@ -26,14 +26,18 @@ before('b.hp[ally]=vitality','meter.item(n,ally,vitality)')
 before('b.hp[3]-=v.recoil','meter.t.recoil+=v.recoil')
 before('if(crit)d=criticalDamage(i,d)\n   msg','meter.critical=crit')
 before('if(crit)d=criticalDamage(i,d)\nif(d)msg','meter.critical=crit')
+const wolf=process.argv.includes('--wolf')
+if(wolf)before('const prior=b.resolve\n b.absorbedPoints+=earned','meter.t.phaseLimit+=gains-earned')
+const report=wolf?'wolf-balance.csv':'baseline.csv'
+const extension=wolf?read('wolf-balance.js'):'null'
 const quick=process.argv.includes('--smoke'),write=process.argv.includes('--write')
 if(quick&&write)throw Error('Only full runs can update the baseline')
-const run=vm.runInNewContext(source+'\n;let meter;('+read('balance.js')+')',environment(),{filename:'balance-vm.js'})
+const run=vm.runInNewContext(source+'\n;let meter;const wolfStudy=('+extension+');('+read('balance.js')+')',environment(),{filename:'balance-vm.js'})
 const watchdog=setTimeout(()=>{throw Error('Balance run stalled')},600000)
 run(quick).then(({rows,trainingCount,checks})=>{
  const cols=Object.keys(rows[0])
  const csv=[cols,...rows.map(r=>cols.map(k=>r[k]))].map(row=>row.join(',')).join('\n')+'\n'
- if(write)fs.writeFileSync(file('baseline.csv'),csv)
- else if(!quick&&read('baseline.csv')!==csv)throw Error('Baseline drift. Inspect combat changes before refreshing.')
+ if(write)fs.writeFileSync(file(report),csv)
+ else if(!quick&&read(report)!==csv)throw Error('Baseline drift. Inspect combat changes before refreshing.')
  console.log({trainingCount,checks,rows:rows.length,battles:rows.reduce((n,r)=>n+r.trials,0)})
 }).catch(e=>{console.error(e);process.exitCode=1}).finally(()=>clearTimeout(watchdog))
