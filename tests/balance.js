@@ -154,6 +154,7 @@ async quick=>{
   const old=s.ally.indexOf(support)
   if(old>=0)s.ally[old]=s.ally[focus]
   s.ally[focus]=support
+  study?.configure?.()
   check(!reconcileSkills(s).length&&new Set(s.ally).size===5,'Invalid loadout')
   startWild(ids)
   training=true // Keep fresh starting stock, suppress XP, saves and loot.
@@ -176,7 +177,7 @@ async quick=>{
   check(Object.values(t).every(x=>Number.isFinite(x)&&x>=0),'Invalid metric')
   return t
  }
- const study=heroStudy?.({fight,check,sum,meter,quick})
+ const study=heroStudy?.({fight,check,sum,meter,quick,blank})
  if(study)return {rows:await study.run(),trainingCount,checks}
  const rows=[],trials=quick?2:24
  const encounters=quick?[[0],[8],[7,7,7]]:[[0],...teams,[7,7,7]]

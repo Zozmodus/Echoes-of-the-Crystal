@@ -55,7 +55,12 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4E.2C | Implemented | [Keanu measurements](tests/KEANU.md) cover Hunger, skipped and rested turns, Field Lunch, support swaps and 20 passives. Recheck the level 7–10 damage gap against survival gains in 4E.3 and 4E.4. |
 | 4E.2D | Implemented | [Ermagerd measurements](tests/ERMAGERD.md) cover all 20 passives, repeated Overload, effect duration, Vesper’s rewind and emergency Meditation. |
 | 4E.2E | Implemented | [Suspense measurements](tests/SUSPENSE.md) cover all 24 chain orders, holding Harmony, four awakenings, emergency healing, protection overlap and all 20 passives. |
-| 4E.3 | Review | Test party combinations, ward overlap, incoming damage, healing and survival against groups and bosses. |
+| 4E.3A | Implemented | [Party defense study](tests/DEFENSE.md) compares protection timing, individual barriers, incapacitated allies, cooldowns and the cost of defensive actions. |
+| 4E.3B | Review | Compare effective healing, overhealing, regeneration, emergency timing and recovery by Suspense, Keanu, Wolf and Ermagerd. Track saved actions and revival items. |
+| 4E.3C | Proposed | Test offensive combinations, persistent damage, kill order and high-damage turns. |
+| 4E.3D | Proposed | Measure shared vulnerability windows during sleep, forced releases, cooldowns and resource recovery. |
+| 4E.3E | Proposed | Compare party builds, equipment and support swaps under matched conditions. |
+| 4E.3F | Proposed | Stress-test full encounters and prioritize measured outliers for 4E.4. |
 | 4E.4 | Proposed | Tune only demonstrated outliers, rerun the comparisons and check saves and mobile layouts before 4F. |
 | 4F | Planned | Check saves, imports, free refunds, supports, gear, cooldowns, Battle Lab and mobile layouts. |
 | 4 overall | In progress | Review all 100 passive nodes for cost, accuracy, prerequisites, scaling, redundancy and tooltip accuracy. Test a specialist, hybrid and defensive path for each hero. |
