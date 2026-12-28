@@ -33,3 +33,17 @@ The reference party averaged 30.15 commands, 115.50 effective healing and 494.58
 The shell is 393,012 bytes versus 392,564 before this release. No media added. Run the hosted mobile checks and retain the viewport summary and timing table with each release. The page checks 11 dimensions and reports a sampled heap value where available. This may cover unrelated browser allocations. It excludes full asset loading and cannot certify native memory use. The test includes rapid successive item selections, rotation, shop previews, Awakening and all five skill trees. Physical touch, resume and disconnected startup remain device checks.
 
 The edge suite covers duplicate actions, escape, retry, inventory, counter and lingering victories, multi-target defeat, recoil, max Hunger and Harmony at victory and revival with cooldowns. Individual suites cover the remaining hero mechanics. Leave player stats, rewards, costs and art unchanged until a reproducible defect or play evidence warrants adjustment.
+
+### Hosted Chrome reference · 4E.4F
+
+[Release b86de72](https://github.com/Zozmodus/Echoes-of-the-Crystal/commit/b86de72332a176fcd7bf2f898237aa39e349821f) passed all 11 viewports with no layout failures or missed timing targets. The smallest measured skill or Awakening button dimension was 48 CSS pixels. The isolated test sampled up to 364 DOM elements and 3.2 MiB of JavaScript heap. Compare repeat runs on the same browser class. Timing includes synchronous layout and excludes painting, input delay and initial loading.
+
+| Operation | Median ms | 95th percentile ms | Target ms |
+| --- | ---: | ---: | ---: |
+| Open | 11.3 | 58.7 | 200 |
+| Hero | 6.6 | 28.6 | 100 |
+| Filter | 5.5 | 13.8 | 100 |
+| Inspect | 4.8 | 16.0 | 150 |
+| Forecast | 1.7 | 8.7 | 150 |
+| Undo | 8.7 | 22.9 | 100 |
+| Redo | 7.2 | 18.3 | 100 |
