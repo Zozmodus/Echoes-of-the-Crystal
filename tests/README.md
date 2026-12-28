@@ -53,3 +53,7 @@ Run `node tests/balance.cjs --wolf` to reproduce the [Wolf study](WOLF.md) again
 ### Lily accuracy, Rage and passive comparisons
 
 Run `node tests/balance.cjs --lily` to reproduce [Lily's study](LILY.md) and compare it with [lily-balance.csv](lily-balance.csv). Add `--smoke` for a small sample or `--write` to replace only the Lily reference after review. Use one hero flag at a time. Forced misses, extended enemy health and observers exist only in the measurement VM. Run the general baseline, Wolf study and regression suite separately after changing the shared harness.
+
+### Keanu Hunger, sleep and meal comparisons
+
+Run `node tests/balance.cjs --keanu` to reproduce [Keanu’s study](KEANU.md) against [keanu-balance.csv](keanu-balance.csv). Use `--smoke` for a reduced run. Only use `--write` to replace this reference after a reviewed change. The runner checks Hunger sources and resets, the wake and rested turn counts, meal targeting and barrier absorption. The general, Wolf and Lily references each run separately.

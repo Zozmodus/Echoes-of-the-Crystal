@@ -109,6 +109,7 @@ async quick=>{
    return target===undefined?act(k):act(k).then(()=>b.picking?act(k,target):undefined)
   }
   if(mustRelease())return releaseArc(hp[3]<.24?2:live.length>1?0:1)
+  if(i===2)study?.active?.()
   const fallen=hp.indexOf(0)
   if(fallen>=0&&b.stock[2]){
    b.cmd='target';b.item=2;return common(2,fallen)
@@ -124,6 +125,7 @@ async quick=>{
   if(i===1)return move(ready(2)?2:0)
   if(i===2){
    const ally=hp.reduce((a,v,j)=>j!==2&&v&&(a<0||v<hp[a])?j:a,-1)
+   if(study?.meal)return study.meal(move,ready,ally,hp)
    if(ready(1)&&(hp[2]<.55||ally>=0&&hp[ally]<.55))return move(1,ally)
    return move(b.hunger>=15&&b.hunger<19?0:2)
   }
