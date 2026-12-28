@@ -73,3 +73,7 @@ Run `node tests/balance.cjs --defense` to reproduce the [party defense report](D
 ### Party recovery, regeneration and inventory
 
 Run `node tests/balance.cjs --recovery` to compare the [recovery study](RECOVERY.md) with [recovery-balance.csv](recovery-balance.csv). Add `--smoke` for a short check or `--write` to replace this reference after a reviewed change. The runner checks recipient and source totals, HP changes, remaining regeneration and each item type. Series trials carry remaining stock between simulated fights without writing to journey storage. Other studies run separately.
+
+### Party offense and targeting
+
+Run `node tests/balance.cjs --offense` to compare the [offense study](OFFENSE.md) with [offense-balance.csv](offense-balance.csv). Use `--smoke` for two seeds per row or `--write` to replace the reference after review. The offline runner checks raw and effective damage, per-hero overkill, resource changes and enemy HP. Compare wins before command counts. Charged openings are separate from natural starts. Run the regression suite and each earlier reference separately after shared changes.

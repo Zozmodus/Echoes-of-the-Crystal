@@ -29,6 +29,7 @@ before('if(crit)d=criticalDamage(i,d)\nif(d)msg','meter.critical=crit')
 const wolf=process.argv.includes('--wolf'),lily=process.argv.includes('--lily')
 const keanu=process.argv.includes('--keanu'),ermagerd=process.argv.includes('--ermagerd')
 const suspense=process.argv.includes('--suspense'),defense=process.argv.includes('--defense')
+const offense=process.argv.includes('--offense')
 const recovery=process.argv.includes('--recovery')
 if(recovery){
  before('recovered=heal(0,amount)',"meter.note('protectors',0,amount,Math.min(amount,cap(0)-b.hp[0]))")
@@ -44,9 +45,9 @@ if(defense){
  source=source.replace(pattern,'const aoe=()=>meter.magic(b.r),enemyD=')
 }
 if(suspense)before('if(--b.regen[j]===0)','meter.regrowth(j,gain)')
-if([wolf,lily,keanu,ermagerd,suspense,defense,recovery].filter(Boolean).length>1)throw Error('Choose one study')
+if([wolf,lily,keanu,ermagerd,suspense,defense,recovery,offense].filter(Boolean).length>1)throw Error('Choose one study')
 if(wolf)before('const prior=b.resolve\n b.absorbedPoints+=earned','meter.t.phaseLimit+=gains-earned')
-const studyName=wolf?'wolf':lily?'lily':keanu?'keanu':ermagerd?'ermagerd':suspense?'suspense':defense?'defense':recovery?'recovery':''
+const studyName=wolf?'wolf':lily?'lily':keanu?'keanu':ermagerd?'ermagerd':suspense?'suspense':defense?'defense':recovery?'recovery':offense?'offense':''
 if(ermagerd){
  before('b.instability=0;b.arcFlash=null','meter.releaseCheck(k)')
  before('b.life+=restored','meter.rewindCheck()')

@@ -57,8 +57,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4E.2E | Implemented | [Suspense measurements](tests/SUSPENSE.md) cover all 24 chain orders, holding Harmony, four awakenings, emergency healing, protection overlap and all 20 passives. |
 | 4E.3A | Implemented | [Party defense study](tests/DEFENSE.md) compares protection timing, individual barriers, incapacitated allies, cooldowns and the cost of defensive actions. |
 | 4E.3B | Implemented | [Recovery study](tests/RECOVERY.md) covers recovery sources, healer pairs, intervention thresholds, emergency coverage, regeneration and item use across consecutive battles. |
-| 4E.3C | Review | Test offensive combinations, persistent damage, kill order and high-damage turns. |
-| 4E.3D | Proposed | Measure shared vulnerability windows during sleep, forced releases, cooldowns and resource recovery. |
+| 4E.3C | Implemented | [Party offense study](tests/OFFENSE.md) compares all 32 specialist combinations, kill order, lingering damage, burst timing, overkill and recovery trade-offs. |
+| 4E.3D | Review | Measure shared vulnerability windows during sleep, forced releases, cooldowns and resource recovery. |
 | 4E.3E | Proposed | Compare party builds, equipment and support swaps under matched conditions. |
 | 4E.3F | Proposed | Stress-test full encounters and prioritize measured outliers for 4E.4. |
 | 4E.4 | Proposed | Tune only demonstrated outliers, rerun the comparisons and check saves and mobile layouts before 4F. |
