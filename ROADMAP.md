@@ -75,7 +75,16 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4F.5 | Implemented | [Battle Lab isolation](tests/LAB.md), practice levels, save protection, direct return and session cleanup. |
 | 4F.6 | Implemented | [Phase 4 Stable](tests/PHASE4.md), final readiness, mobile layouts, offline updates and regression checks. |
 | 4 overall | Stable | Review all 100 passive nodes for cost, accuracy, prerequisites, scaling, redundancy and tooltip accuracy. Test a specialist, hybrid and defensive path for each hero. |
-| 5 | Review | Design one Level 5 advanced move for each hero. Expand each role and test its interaction with cooldowns and unique mechanics. |
+| 5 | In progress | One advanced ability per hero at party Level 5. |
+| 5A | Implemented | [Permanent eligibility](tests/ADVANCED.md), guide milestones and Battle Lab level checks. |
+| 5B | Review | Wolf · Bastion Breaker. Start with 140% physical damage, spend 5 Resolve and add 25% of current barrier without consuming it. Cap the bonus and compare with saving for 20 Resolve. |
+| 5C | Planned | Lily · Crimson Roulette. Three 75% strikes with independent 50% base accuracy, 2 Rage per miss and a bonus strike if all hit. Limit repeated passive triggers. |
+| 5D | Planned | Keanu · Sizzling Caado. Combine 80% physical and 80% magical scaling, gain 6 Hunger and test the 10 Hunger threshold before casting. |
+| 5E | Planned | Ermagerd · Volatile Concoction. 120% magical damage and 5 Instability. Trigger one extra tick of each existing affliction without shortening it. Respect forced Overload. |
+| 5F | Planned | Suspense · Canopy Rescue. White-handed gibbon heals the living ally with the lowest HP percentage for 20% max HP and grants 15 barrier. Gain 3 Harmony and keep the four-form chain cap. |
+| 5G | Planned | Review guides, animations and forecasts across all five additions. |
+| 5H | Planned | Test passive interactions, equipment and party synergies. |
+| 5I | Planned | Compare with the frozen Phase 4 benchmarks and perform mobile release checks. |
 | 6 | Planned | Add five optional personal quests and their signature techniques, journal entries and character scenes. |
 | 7 | Planned | Design one Level 10 chapter mastery ability for each hero. Reward mastery of the character mechanic without replacing existing finishers. |
 | 8 | Planned | Balance XP pacing, loot, enemy groups and bosses using both quest-free and completionist parties. Test mobile menu size, healing gaps, burst damage and endgame difficulty. |

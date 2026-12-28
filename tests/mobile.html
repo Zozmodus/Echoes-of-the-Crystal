@@ -211,11 +211,11 @@ $('start').onclick=async()=>{
  peakHeap=peakNodes=0;$('start').disabled=true;errors=0;$('sizes').replaceChildren();$('times').replaceChildren()
  $('result').textContent='Loading menu'
  try{
-  const url=new URL('../phase4.html',location.href)
+  const url=new URL('../advanced.html',location.href)
   const res=await fetch(url,{cache:'no-store'})
   if(!res.ok)throw Error('Game page unavailable')
   let text=await res.text()
-  version=text.match(/Build 4[^ ·<]*/)?.[0]
+  version=text.match(/Build [0-9][^ ·<]*/)?.[0]
   const start=text.indexOf('\nprepareGame()\n'),end=text.indexOf('requestAnimationFrame(draw)})',start)
   if(!version||start<0||end<0)throw Error('Game bootstrap changed')
   text=text.slice(0,start)+text.slice(end+'requestAnimationFrame(draw)})'.length)

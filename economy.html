@@ -665,7 +665,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./phase4-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./advanced-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -766,8 +766,31 @@ function canPreview(){return !!(toolsOn&&testOrigin)}
 // New slots stay hidden until their story requirement is supplied.
 // Wolf slots 3–5 are reserved for Resolve and Reprisal in the book.
 const storyRules={move:{},form:{},release:{}}
+// A level entitlement is independent of SP and save format. Publish a command
+// only after its combat handler, cooldown, forecasts and animation are ready.
+const advancedLevel=5
+const advancedMoves=[
+ {id:'bastion',name:'Bastion Breaker',slot:6,role:'Shield strike',resource:'Resolve'},
+ {id:'roulette',name:'Crimson Roulette',slot:3,role:'Multi-hit dance',resource:'Rage'},
+ {id:'caado',name:'Sizzling Caado',slot:3,role:'Sword and magic',resource:'Hunger'},
+ {id:'concoction',name:'Volatile Concoction',slot:3,role:'Affliction burst',resource:'Instability'},
+ {id:'canopy',name:'Canopy Rescue',slot:4,role:'Emergency healing',resource:'Harmony'}
+]
+function advancedState(i,lv=level()){
+ const move=advancedMoves[i]
+ if(!Number.isInteger(i)||!move)return null
+ const earned=lv>=advancedLevel
+ const published=skills[i][move.slot]?.[2]===move.id&&moveCards[i][move.slot]?.[0]===move.name&&Number.isInteger(skillCooldowns[i][move.slot])
+ return {...move,earned,published,usable:earned&&published}
+}
+function advancedGuide(i,lv=level()){
+ const a=advancedState(i,lv)
+ if(!a.earned)return '<p>Advanced ability · Level '+advancedLevel+' ('+thresholds[advancedLevel-1]+' XP) · No SP required</p>'
+ return '<p><strong>'+a.name+'</strong> · '+a.role+' · '+a.resource+'</p><p>'+(a.usable?'Learned · Permanent':'Level 5 reached · Technique in development')+'</p>'
+}
 function available(kind,i,k){
  if(!Number.isInteger(k)||k<0)return false
+ if(kind==='move'&&advancedMoves[i]?.slot===k)return advancedState(i)?.usable===true
  const list=kind==='form'?primalNames:kind==='release'?arcReleases:skills[i]
  if(!list?.[k])return false
  const initial=kind==='form'?4:kind==='release'?3:[3,3,3,3,4][i]
@@ -1477,7 +1500,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 4F.6 · Phase 4 Stable</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 5A · Advanced abilities</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -3252,7 +3275,7 @@ function targets(){
 }
 function outcome(win){
  let h='<label>'+b.ids.map(id=>bestiary[id][0]).join(' · ')+'</label><h1>'+(win?'Victory':'Party fallen')+'</h1>'
- h+=training?'<p>Practice complete · no changes to your journey.</p>':win?'<p>+'+b.reward+' XP'+(b.earned?' · +'+b.earned+' SP each':'')+' · '+b.coin+' gold</p>'+(b.loot?'<p>Loot · '+b.loot+'</p>':'')+(b.up?'<h2>Level '+level()+'!</h2><p>✦ '+b.revealed+' new passive skills revealed</p>':'')+'<p>'+questLine(s.track)+'</p>':'<p>Your party regroups outside the fight. No supplies lost.</p>'
+ h+=training?'<p>Practice complete · no changes to your journey.</p>':win?'<p>+'+b.reward+' XP'+(b.earned?' · +'+b.earned+' SP each':'')+' · '+b.coin+' gold</p>'+(b.loot?'<p>Loot · '+b.loot+'</p>':'')+(b.up?'<h2>Level '+level()+'!</h2><p>✦ '+b.revealed+' new passive skills revealed</p>'+(b.advanced?'<p>Advanced ability milestone reached · See Character Guide</p>':''):'')+'<p>'+questLine(s.track)+'</p>':'<p>Your party regroups outside the fight. No supplies lost.</p>'
  return h+btn(training?'Battle lab':'Return to map','backFromBattle()','wide gold')+(!training&&win?b.revealed?btn('Review new skills','reviewNew()','wide'):btn('Skill trees','backFromBattle();skillsPage()','wide'):!win?btn('Retry','retryBattle()','wide'):'')
 }
 function finish(win){
@@ -3270,7 +3293,7 @@ function finish(win){
   drops[slot]++;b.stock[slot]++
  }
  b.loot=drops.map((n,j)=>n?bag[j][0]+' × '+n:'').filter(Boolean).join(' · ')
- s.gold+=b.coin;s.xp+=b.reward;s.bag=b.stock.slice();b.up=level()>old;if(b.up)b.revealed=revealTiers(old,level());b.earned=spBudget[level()]-spBudget[old];reconcileSkills(s)
+ s.gold+=b.coin;s.xp+=b.reward;s.bag=b.stock.slice();b.advanced=old<advancedLevel&&level()>=advancedLevel;b.up=level()>old;if(b.up)b.revealed=revealTiers(old,level());b.earned=spBudget[level()]-spBudget[old];reconcileSkills(s)
  if(b.kind==='story')s.chapter=Math.min(3,s.chapter+1)
  b.ids.forEach(id=>{s.counts[id]++;if(id===0&&s.quests[1]===1)s.kills=Math.min(3,s.kills+1)})
  save();tone(523);tone(659,.15);tone(784,.3)
@@ -4829,7 +4852,7 @@ const moveCards=[
  [['Cinder Ink','Magic',18,'Ignite the target. Burn prevents Vesper’s rewind.'],['Dark Star','Magic',34,'Deal extra damage to a burning target without consuming Burn.'],['Slow Eclipse','Magic',34,'Inflict Blight. It stacks with Burn.']],
  [['Banana Toss','Healing',27,'Take chimp form and restore HP to all living allies.'],['Briar Grip','Physical',30,'Take orangutan form and crush one foe.'],['Spring Howl','Healing',22,'Take white-handed gibbon form and restore HP after each enemy phase. Recasting refreshes the duration.'],['Silverback Roar','Utility',40,'Take silverback form to reduce incoming party magic damage for three rounds.']]
 ]
-const moveInfo=(i,k)=>i===0&&k>=3?[k===5?'Shield Reprisal':oathNames[k-1],k===3?'Protection':'Physical']:k===-1&&i===0?['Shield Bash','Physical',24,'Drive the reinforced edge of the shield into one enemy.']:k===-1?['Attack','Physical',initialStats[i][0]+3,'Make a basic physical attack.']:k===-2?['Defend','Protection',50,'Halve incoming damage for the rest of this round.']:moveCards[i][k]
+const moveInfo=(i,k)=>i===0&&[3,4,5].includes(k)?[k===5?'Shield Reprisal':oathNames[k-1],k===3?'Protection':'Physical']:k===-1&&i===0?['Shield Bash','Physical',24,'Drive the reinforced edge of the shield into one enemy.']:k===-1?['Attack','Physical',initialStats[i][0]+3,'Make a basic physical attack.']:k===-2?['Defend','Protection',50,'Halve incoming damage for the rest of this round.']:moveCards[i][k]
 // Nine pixels per row. Each silhouette has a bright upper edge.
 const moveArt=[
  [3,7,14,28,184,112,56,72,128],[56,254,254,238,238,108,124,56,16],
@@ -4840,8 +4863,9 @@ const moveArt=[
  [4,12,12,28,60,248,240,96,0],[0,68,170,170,16,56,124,238,68],[130,198,254,124,214,124,56,40,16],[16,56,84,146,146,84,56,16,146]
 ]
 function moveIcon(i,k){
- if(!i&&k>=3)return pixelGlyph(k===4?oathGlyph:k===3?[341,511,511,186,186,511,495,455,455]:[257,130,68,40,16,170,198,170,257])
+ if(!i&&[3,4,5].includes(k))return pixelGlyph(k===4?oathGlyph:k===3?[341,511,511,186,186,511,495,455,455]:[257,130,68,40,16,170,198,170,257])
  if(i===0&&k===-1)return shieldIcon(shieldRank())
+ if(advancedMoves[i]?.slot===k)return pixelGlyph([16,56,124,254,511,254,124,56,16])
  const rows=moveArt[k===-1?0:k===-2?1:2+3*i+k]
  return pixelGlyph(rows)
 }
@@ -4856,7 +4880,7 @@ function pixelGlyph(rows){
 // Only an inspection launched from battle may include a live resource meter.
 function moveDetails(i,k,combatInspect=false){
  if(![-1,-2].includes(k)&&!(i===0&&[3,4,5].includes(k))&&!available('move',i,k))return ''
- if(!i&&k>=3)return oathDetail(k)
+ if(!i&&[3,4,5].includes(k))return oathDetail(k)
  const live=mode==='fight',a=abilityValues(i,k),[name,type,base,desc]=moveInfo(i,k),t=n=>talent(i,n)
  const group=i===0&&k===1||i===4&&(k===0||k===3)
  const target=i===2&&k===1?'Keanu + one ally':k===-2?'Self':group?'All allies':i===4&&k===2?'One living ally':'One enemy'
@@ -5245,7 +5269,7 @@ function guide(){
  const cooldowns='<p>A one-turn cooldown means you must take one other turn before using the skill again. Attack, Defend and items all count. Sleep counts, while a knockout pauses recovery. New battles reset every cooldown.</p>'+
   guideTable(['Ability','Cooldown'],visibleMoves(i).map(k=>[moveInfo(i,k)[0],skillCooldowns[i][k]?turnCount(skillCooldowns[i][k]):'None']))+
   (i===1?'<p>A missed dance shortens its cooldown by one turn. After a miss you can retry Silk Pirouette next turn and keep the Rage you gained.</p>':'')
- const contents=summary+section('Unique mechanics',mechanicGuide(i)+gearLine,true)+section('Ability cooldowns',cooldowns)+section('Playstyles & recommended attributes',styles)+section('Support synergies','<p>Tap a companion for a read-only comparison.</p>'+companions)+section('Combat tips & combinations','<p>'+g.tip+'</p>')+section('Party synergies',pairs)
+ const contents=summary+section('Advanced ability · Lv '+advancedLevel+(level()>=advancedLevel?' ✓':''),advancedGuide(i))+section('Unique mechanics',mechanicGuide(i)+gearLine,true)+section('Ability cooldowns',cooldowns)+section('Playstyles & recommended attributes',styles)+section('Support synergies','<p>Tap a companion for a read-only comparison.</p>'+companions)+section('Combat tips & combinations','<p>'+g.tip+'</p>')+section('Party synergies',pairs)
  const shortcuts='<div class=guideLinks>'+btn('View abilities','statusUI.book()')+(mode==='world'?btn('Skill tree · '+s.sp[i]+' SP','statusUI.tree()'):'')+'</div>'
  page.innerHTML=statusNav('guide')+'<div class=guideScroll tabindex="0" style="--accent:'+g.color+'">'+portrait+'<div class=guideContent>'+contents+shortcuts+'</div></div>'
  $('heroStatus').scrollTop=0
@@ -5265,7 +5289,7 @@ function book(k=-1,combatInspect=false){
  page.hidden=false
  const menu=actions().map(n=>{
   const [name,type]=moveInfo(hero,n),v=abilityValues(hero,n)
-  return '<button data-move="'+n+'" style="color:'+(v.locked?'#afbdd1':moveTypes[type])+'" aria-pressed="'+(n===chosen)+'" onclick="statusUI.choose('+n+')">'+moveIcon(hero,n)+'<span>'+name+'<small>'+(!hero&&n>=3?(n===5?'Passive':resolveNow()===20?'Ready':'20 Resolve'):v.willSleep?'💤 Sleep':type)+'</small></span></button>'
+  return '<button data-move="'+n+'" style="color:'+(v.locked?'#afbdd1':moveTypes[type])+'" aria-pressed="'+(n===chosen)+'" onclick="statusUI.choose('+n+')">'+moveIcon(hero,n)+'<span>'+name+'<small>'+(!hero&&[3,4,5].includes(n)?(n===5?'Passive':resolveNow()===20?'Ready':'20 Resolve'):v.willSleep?'💤 Sleep':type)+'</small></span></button>'
  }).join('')
  page.innerHTML=statusNav('skills')+'<div class=bookBody><div class=bookHero><img alt="" src="'+faces[hero]+'"><h2>'+names[hero]+'</h2><small>'+jobs[hero]+' · Lv '+level()+'</small></div><div class=bookMoves>'+menu+'</div><div class=bookDetail tabindex="0" aria-live=polite>'+moveDetails(hero,chosen,combatInspect)+'</div></div>'
  $('heroStatus').scrollTop=0

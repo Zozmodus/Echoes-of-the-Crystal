@@ -54,6 +54,7 @@ async()=>{
    const state=JSON.stringify(s)
    ok(practice(ids,atLevel)&&training&&b.kind==='test','enter fight')
    ok(level()===(atLevel||10)&&same(b.stock,[5,3,2]),'level or inventory')
+   ok(names.every((_,i)=>advancedState(i).earned===((atLevel||10)>=5)),'practice ability level')
    ok(atLevel?skillRows().every((row,i)=>validBuild(row,level())&&row.every(k=>s.talent[i].includes(k))):same(skillRows(),labPlan),'level override')
    ok(new Set(b.units.map(u=>u.dot)).size===ids.length,'shared enemy effects')
    const fight=b
@@ -70,6 +71,7 @@ async()=>{
     backFromBattle()
    }
    ok(!b&&!busy&&!fx&&!training&&!practiceBuild&&!simulated&&atLabMenu(),'retained battle')
+   ok(names.every((_,i)=>advancedState(i).earned===(s.xp>=440)),'journey ability level')
    ok(JSON.stringify(s)===state&&JSON.stringify(labPlan)===plan,'reward or skill mutation')
    fights++
   }
