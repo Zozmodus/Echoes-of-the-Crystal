@@ -81,3 +81,7 @@ Run `node tests/balance.cjs --offense` to compare the [offense study](OFFENSE.md
 ### Shared vulnerabilities and recovery
 
 Run `node tests/balance.cjs --vulnerability` to reproduce the [vulnerability study](VULNERABILITY.md) and compare with [vulnerability-balance.csv](vulnerability-balance.csv). Use `--smoke` for two seeds per row. Use `--write` only to replace a reviewed reference. Tests run in memory with no journey saves. Natural battles, imposed cooldowns, pre-existing KOs, forced final actions and the isolated Well Rested comparison are labeled separately. The runner checks cooldowns, moves, sleep, wake-up, KOs, revivals, item use and damage. Rerun all earlier references after changing shared code.
+
+### Party builds, equipment and support combinations
+
+Run `node tests/balance.cjs --builds` to compare the [customization study](BUILDS.md) with [builds-balance.csv](builds-balance.csv). Use `--smoke` for one seed per configuration. The finalist count can differ with the sample. Only `--write` on a full run replaces this reference. The offline VM checks equal SP investment, unique supports, equipment scaling, price limits, stock and damage attribution. Screening and finalist validation use separate seed ranges. Run earlier studies individually after any shared harness change.
