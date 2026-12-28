@@ -49,3 +49,7 @@ The runner instruments a temporary copy of the game script. If an observation po
 ### Wolf strategy and passive comparisons
 
 Run `node tests/balance.cjs --wolf` to reproduce the [Wolf study](WOLF.md) against [wolf-balance.csv](wolf-balance.csv). Add `--smoke` for a reduced sample or `--write` to replace only the Wolf reference after review. Run the original baseline and regression suite separately. The Wolf extension operates inside the temporary VM and adds checks for Resolve sources, barrier consumption, counters, thresholds and turn progress.
+
+### Lily accuracy, Rage and passive comparisons
+
+Run `node tests/balance.cjs --lily` to reproduce [Lily's study](LILY.md) and compare it with [lily-balance.csv](lily-balance.csv). Add `--smoke` for a small sample or `--write` to replace only the Lily reference after review. Use one hero flag at a time. Forced misses, extended enemy health and observers exist only in the measurement VM. Run the general baseline, Wolf study and regression suite separately after changing the shared harness.

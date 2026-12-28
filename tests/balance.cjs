@@ -26,13 +26,15 @@ before('b.hp[ally]=vitality','meter.item(n,ally,vitality)')
 before('b.hp[3]-=v.recoil','meter.t.recoil+=v.recoil')
 before('if(crit)d=criticalDamage(i,d)\n   msg','meter.critical=crit')
 before('if(crit)d=criticalDamage(i,d)\nif(d)msg','meter.critical=crit')
-const wolf=process.argv.includes('--wolf')
+const wolf=process.argv.includes('--wolf'),lily=process.argv.includes('--lily')
+if(wolf&&lily)throw Error('Choose one hero study')
 if(wolf)before('const prior=b.resolve\n b.absorbedPoints+=earned','meter.t.phaseLimit+=gains-earned')
-const report=wolf?'wolf-balance.csv':'baseline.csv'
-const extension=wolf?read('wolf-balance.js'):'null'
+const studyName=wolf?'wolf':lily?'lily':''
+const report=studyName?studyName+'-balance.csv':'baseline.csv'
+const extension=studyName?read(studyName+'-balance.js'):'null'
 const quick=process.argv.includes('--smoke'),write=process.argv.includes('--write')
 if(quick&&write)throw Error('Only full runs can update the baseline')
-const run=vm.runInNewContext(source+'\n;let meter;const wolfStudy=('+extension+');('+read('balance.js')+')',environment(),{filename:'balance-vm.js'})
+const run=vm.runInNewContext(source+'\n;let meter;const heroStudy=('+extension+');('+read('balance.js')+')',environment(),{filename:'balance-vm.js'})
 const watchdog=setTimeout(()=>{throw Error('Balance run stalled')},600000)
 run(quick).then(({rows,trainingCount,checks})=>{
  const cols=Object.keys(rows[0])

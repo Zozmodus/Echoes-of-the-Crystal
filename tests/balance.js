@@ -114,12 +114,13 @@ async quick=>{
    b.cmd='target';b.item=2;return common(2,fallen)
   }
   if(i===0){
-   if(study)return study.command(move,ready,live)
+   if(study?.command)return study.command(move,ready,live)
    b.cmd='ability'
    if(b.resolve===20)return unleash(hurt>=2?3:4)
    if(ready(1)&&sum(b.sh)<65&&(live.length>1||b.r%2===0))return move(1)
    return move(ready(2)?2:0)
   }
+  if(i===1&&study?.dance)return study.dance(move,ready)
   if(i===1)return move(ready(2)?2:0)
   if(i===2){
    const ally=hp.reduce((a,v,j)=>j!==2&&v&&(a<0||v<hp[a])?j:a,-1)
@@ -166,7 +167,7 @@ async quick=>{
   check(Object.values(t).every(x=>Number.isFinite(x)&&x>=0),'Invalid metric')
   return t
  }
- const study=wolfStudy?.({fight,check,sum,meter,quick})
+ const study=heroStudy?.({fight,check,sum,meter,quick})
  if(study)return {rows:await study.run(),trainingCount,checks}
  const rows=[],trials=quick?2:24
  const encounters=quick?[[0],[8],[7,7,7]]:[[0],...teams,[7,7,7]]
