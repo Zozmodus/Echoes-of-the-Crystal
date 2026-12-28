@@ -69,8 +69,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4E.4F | Implemented | [Live acceptance benchmark](tests/FINAL.md), historical comparisons, item tap guards, escape and retry checks. |
 | 4F | In progress | Check progression and release stability across the single mobile build. |
 | 4F.1 | Implemented | [Save integrity](tests/SAVE-INTEGRITY.md), old skill refunds, interrupted writes and one-time rewards. |
-| 4F.2 | Review | Skill learning and free redistribution. Verify previews, prerequisites, undo, cancellation and committed SP. |
-| 4F.3 | Planned | Equipment and support integration across gear changes and swaps. |
+| 4F.2 | Implemented | [Skill learning and free redistribution](tests/REDISTRIBUTION.md). Party review, dependent refunds, validation and SP persistence. |
+| 4F.3 | Review | Equipment and support integration across gear changes and swaps. |
 | 4F.4 | Planned | Combat interactions, cooldowns and turn timing. |
 | 4F.5 | Planned | Battle Lab isolation from story progress and storage. |
 | 4F.6 | Planned | Final readiness, mobile layouts, offline updates and regression checks. |
@@ -195,6 +195,8 @@ These are playtest proposals. Start with three-turn cooldowns and tune alongside
 ### Future build and loadout options
 
 Explore three player-created loadouts per character in midgame, freely switchable outside combat. Validate costs and dependencies after every balance change.
+
+Consider custom names, favorite skills, side-by-side comparisons, shareable build codes, guide presets and usage statistics. Test optional gear links separately. Keep character tutorials and discovery for future introductory scenes. Keep free redistribution and the 24 SP chapter limit during the current stability pass.
 
 | Hero | Preset 1 | Preset 2 | Preset 3 |
 | --- | --- | --- | --- |

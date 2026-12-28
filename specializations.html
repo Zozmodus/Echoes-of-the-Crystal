@@ -649,7 +649,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./journey-saves-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./skill-review-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1006,7 +1006,7 @@ function drawBellwater(g,t,queue,movers){
 }
 
 function bellRise(x,y){
- if(y===15&&x>=42)return Math.round(13*Math.sin((x-42)*Math.PI/8)) 
+ if(y===15&&x>=42)return Math.round(13*Math.sin((x-42)*Math.PI/8))
  if(y===28&&x>=13&&x<22)return Math.round(18-2*(x-13))
  return 0
 }
@@ -1058,7 +1058,7 @@ function makeLand(z){
  road(2,7,W-3,7,2);road(11,3,11,H-2,2)
  for(let x of [4,9,15,20])road(x,5,x,8)
  road(4,12,20,12);road(4,7,4,12);road(20,7,20,12)
- 
+
  if(z===1){area(2,2,19,2,'water');area(2,4,1,3,'water');area(13,9,1,3,'water')}
  if(z===2){for(let i=6;i<19;i++)if(i!==11&&i!==12)put(i,10,i%3?'pine':'peak')}
  if(z===3){area(21,2,1,5,'water');area(21,9,1,5,'water');area(2,14,8,3,'water')}
@@ -1072,7 +1072,7 @@ function makeLand(z){
  person(7,8,0,talkTown[z][0][0],'chat',5);person(16,8,1,talkTown[z][1][0],'chat',7)
  person(8,11,3,talkTown[z][3][0],'chat',6)
  person(18,12,2,talkTown[z][2][0],'chat',6)
- 
+
  if(big){
  area(22,3,8,14,'stone');road(12,14,28,14,2);road(25,3,25,16,2)
  for(let i=0;i<4;i++)house(24+4*(i%2),6+6*Math.floor(i/2),8+i,['Blades','Plate','Elixirs','Produce'][i],'shop',i,3.6)
@@ -1460,7 +1460,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 4F.1 · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 4F.2 · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn('Return to normal game',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -2062,7 +2062,7 @@ const journeyLevel=q=>thresholds.filter(x=>x<=q.xp).length
 const spentSP=row=>row.reduce((total,k)=>total+priceNode(k),0)
 const tierOpen=(row,k)=>k<2||row.includes(2*Math.floor(k/2)-2)||row.includes(2*Math.floor(k/2)-1)
 function validBuild(row,lv){
- return Array.isArray(row)&&!(row.includes(18)&&row.includes(19))&&new Set(row).size===row.length&&row.every(k=>Number.isInteger(k)&&k>=0&&k<2*lv&&tierOpen(row,k))&&spentSP(row)<=spBudget[lv]
+ return Number.isInteger(lv)&&lv>=1&&lv<=10&&Array.isArray(row)&&row.length<=20&&!row.includes(undefined)&&!(row.includes(18)&&row.includes(19))&&new Set(row).size===row.length&&row.every(k=>Number.isInteger(k)&&k>=0&&k<2*lv&&tierOpen(row,k))&&spentSP(row)<=spBudget[lv]
 }
 const skillHints=[
 [
@@ -2165,7 +2165,7 @@ function jumpSkill(unread=false){
 function reviewNew(){
  if(training||testOrigin||mode!=='win'||!b?.revealed)return
  backFromBattle()
- sel=names.findIndex((_,i)=>s.unread[i]) 
+ sel=names.findIndex((_,i)=>s.unread[i])
  if(sel<0)sel=s.leader
  skillsPage();jumpNew()
 }
@@ -2326,7 +2326,7 @@ function rememberTree(){
  d.positions[d.hero][d.filters[d.hero]]=d.scroll
 }
 function pickSkills(i){
- if(!editingSkills()||!names[i]||i===buildEdit.hero&&panel!=='Skill details')return
+ if(!editingSkills()||!Number.isInteger(i)||!names[i]||i===buildEdit.hero&&panel!=='Skill details')return
  rememberTree()
  const d=buildEdit
  d.hero=i;drawSkills(d.positions[i][d.filters[i]])
@@ -2625,7 +2625,7 @@ function previewSwap(k,confirm=false){
  const refunded=p.free+priceNode(p.other)
  let h='<div class=skillInfo><b>'+names[i]+' · '+(d.labMode?'Practice':'Story')+'</b><p>− '+ways[i][p.other]+' · '+explanation(i,p.other)+'</p><p>+ '+ways[i][k]+' · '+explanation(i,k)+'</p>'+
  '<div class=shelf>Free SP · '+p.free+' → '+refunded+' after refund → '+(refunded-priceNode(k))+' after purchase</div>'+
- Object.keys(before).filter(key=>before[key]!==after[key]).map(key=>'<div>'+key+' · '+before[key]+' → '+after[key]+'</div>').join('')+
+ Object.keys(before).filter(key=>before[key]!==after[key]).map(key=>'<div>'+key+' · '+skillDelta(before[key],after[key])+'</div>').join('')+
  '<p>Lower tiers stay unchanged. Confirm to add this swap to pending changes.</p>'+btn('Confirm swap','previewSwap('+k+',true)','wide go')+btn('Cancel','inspectSkill('+k+')','wide')+'</div>'
  sheet('Capstone swap',h,'inspectSkill('+k+')','center')
  panel='Skill details'
@@ -2685,6 +2685,7 @@ function pruneTiers(keep){
 function refundSkills(k){
  if(!editingSkills()||!Number.isInteger(k)||k< -4||k>19)return
  const d=buildEdit,i=d.hero,row=d.rows[i],branch=-2-k
+ if(k<0&&panel!=='Reset options')return
  if(k>=0&&(panel!=='Skill details'||d.inspect!==k||!row.includes(k)))return
  const direct=row.filter(n=>k===-1||n===k||n%2===branch)
  const keep=k===-4?d.original[i].slice():pruneTiers(row.filter(n=>!direct.includes(n)))
@@ -2694,7 +2695,10 @@ function refundSkills(k){
  const label=k===-4?'Revert edits':k===-1?'Reset character':k<0?'Reset '+skillPaths[i][branch][0]:'Refund '+ways[i][k]
  if(k>=0&&removed.length===1&&!restored.length)return editRow(keep,label)
  d.refund={i,keep,label}
- let h='<b>'+names[i]+' · '+label+'</b><p>Free SP · '+(spBudget[d.lv]-spentSP(row))+' → '+(spBudget[d.lv]-spentSP(keep))+'</p>'
+ const dependent=removed.filter(n=>!direct.includes(n)).length
+ let h='<b>'+names[i]+' · '+label+'</b>'
+ if(k!==-4&&dependent)h+='<p class=warn>Also removes '+dependent+' dependent skill'+(dependent===1?'':'s')+'. Undo restores the whole change.</p>'
+ h+='<p>Free SP · '+(spBudget[d.lv]-spentSP(row))+' → '+(spBudget[d.lv]-spentSP(keep))+'</p>'
  h+=removed.map(n=>'<div>− '+ways[i][n]+' · +'+priceNode(n)+' SP'+(k!==-4&&!direct.includes(n)?' <span class=warn>Dependent · missing earlier tier</span>':'')+'</div>').join('')
  h+=restored.map(n=>'<div>+ '+ways[i][n]+' · −'+priceNode(n)+' SP</div>').join('')
  h+='<p>'+spentSP(removed)+' SP refunded'+(restored.length?' · '+spentSP(restored)+' SP restored to skills':'')+'</p>'
@@ -2735,6 +2739,10 @@ function buildValues(i,rows,lv){
   return stats
  }finally{previewTalents=previousRows;simulated=old}
 }
+function skillDelta(a,b){
+ const diff=Number((b-a).toFixed(2))
+ return a+' → '+b+' ('+(diff>0?'+':'')+diff+')'
+}
 function previewSkills(){
  if(!editingSkills())return
  const d=buildEdit,original=d.original
@@ -2744,16 +2752,31 @@ function previewSkills(){
   const changes=ways[i].flatMap((name,k)=>row.includes(k)===original[i].includes(k)?[]:['<p>'+(row.includes(k)?'+ ':'− ')+name+' · '+explanation(i,k)+'</p>'])
   if(!changes.length)return
   const a=buildValues(i,original,d.lv),b=buildValues(i,d.rows,d.lv)
-  html+=buildSummary(d,i)+'<div class=shelf><b>'+names[i]+' · '+(spBudget[d.lv]-spentSP(original[i]))+' → '+(spBudget[d.lv]-spentSP(row))+' free SP</b>'+changes.join('')+Object.keys(a).filter(k=>a[k]!==b[k]).map(k=>'<div>'+k+' · '+a[k]+' → '+b[k]+'</div>').join('')+'</div>'
+  html+=buildSummary(d,i)+'<div class=shelf><b>'+names[i]+' · '+(spBudget[d.lv]-spentSP(original[i]))+' → '+(spBudget[d.lv]-spentSP(row))+' free SP</b>'+changes.join('')+Object.keys(a).filter(k=>a[k]!==b[k]).map(k=>'<div>'+k+' · '+skillDelta(a[k],b[k])+'</div>').join('')+'</div>'
  })
- sheet('Preview changes',(html||'<p>No pending changes.</p>')+btn(d.labMode?'Use in lab':'Apply changes','applySkills()','wide go'),'drawSkills(buildEdit.scroll)')
+ const summary=names.map((name,i)=>{
+  const row=d.rows[i],prev=original[i]
+  if(!changedRow(row,prev))return ''
+  const added=row.filter(k=>!prev.includes(k)),removed=prev.filter(k=>!row.includes(k))
+  const mastery=added.some(k=>k>=18)&&removed.some(k=>k>=18)
+  return '<div><b>'+name+'</b> · '+added.length+' learned · '+removed.length+' refunded'+(mastery?' · Mastery changed':'')+'<br>Free SP '+(spBudget[d.lv]-spentSP(prev))+' → '+(spBudget[d.lv]-spentSP(row))+'</div>'
+ }).join('')
+ const overview=summary?'<div class=shelf>'+summary+'</div>':'<p>No pending changes.</p>'
+ sheet('Preview changes',overview+html+btn(d.labMode?'Use in lab':'Apply changes','applySkills()','wide go')+
+ btn('Continue editing','drawSkills(buildEdit.scroll)','wide')+
+ (summary?btn('Discard…','endSkills()','wide'):''),'drawSkills(buildEdit.scroll)')
 }
 function applySkills(){
  if(!editingSkills()||!['Preview changes','Unsaved changes'].includes(panel))return
  const d=buildEdit
- if((!d.labMode&&d.lv!==journeyLevel(s))||!d.rows.every(row=>validBuild(row,d.lv)))return
- if(d.labMode){labPlan=d.rows;closeBuild();toast('Practice builds ready · Lv 10');return}
- s.talent=d.rows;sel=d.hero;reconcileSkills(s);save();closeBuild();toast(saveOK?'Skills applied':'Skills applied for this session. Save unavailable.')
+ const current=d.labMode?(labPlan||s.talent):s.talent
+ if(d.lv!==(d.labMode?10:journeyLevel(s))||!Array.isArray(d.rows)||d.rows.length!==names.length||
+    !names.every((_,i)=>validBuild(d.rows[i],d.lv)&&!changedRow(d.original[i],current[i]))){
+  toast('Build changed or invalid. Discard edits and reopen skills.');return
+ }
+ const committed=d.rows.map(row=>row.slice())
+ if(d.labMode){labPlan=committed;closeBuild();toast('Practice builds ready · Lv 10');return}
+ s.talent=committed;sel=d.hero;reconcileSkills(s);save();closeBuild();toast(saveOK?'Skills applied':'Skills applied for this session. Save unavailable.')
 }
 
 const bestiary=[
@@ -5903,7 +5926,7 @@ if(e===0){
    }
   })
   if(u>.49&&u<.866){
-   
+
    ;[[85,117],[141,88],[213,76],[284,88],[343,117]].forEach(([X,Y],i)=>{
     let idx=[0,2,1,4,3][i],dest=pos[idx]
     if(F&&!b.hp[idx])return
@@ -6087,7 +6110,7 @@ if(e===3){
  if(k===1){
   let q=phase(.508,impact),x=sx-19+(tx-sx+19)*q,y=sy-10+(ty-sy+10)*q-30*S(pi*q)
   layer(pulse(.15,.35,.584,.69),()=>{
-   
+
    let X=sx-14,Y=Math.max(96,sy-22*phase(.205,.375))
    for(let j=0;j<55;j++){let a=j*2.4+u*4.3,r=((j*.137-u*1.8+2)%1)*84+15
     path([[X+C(a)*r,Y+S(a)*r*.66],[X+C(a-.08)*(r+8),Y+S(a-.08)*(r+8)*.66]],j%2?lilac:white,1.6)}

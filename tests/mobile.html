@@ -115,6 +115,12 @@ function exercise(){
     check(buildEdit.rows[i].includes(0),'history');stepBuild()
     inspectSkill(19);inspectLayout();closeInspection()
    }
+   for(let i=0;i<5;i++){pickSkills(i);inspectSkill(0);study(0);study(0)}
+   previewSkills();inspectLayout()
+   check(names.every(name=>ui().textContent.includes(name+' · 1 learned')),'party review')
+   drawSkills();endSkills();discardBuild()
+   check(s.talent.every(row=>!row.length),'discard all')
+   skillsPage()
    check(min>=47.99,'small target')
    pickSkills(2);filterSkills(2);inspectSkill(1)
    emit({index,min,issues:[...issues],times,build:document.title,
@@ -159,7 +165,7 @@ $('start').onclick=async()=>{
  peakHeap=peakNodes=0;$('start').disabled=true;errors=0;$('sizes').replaceChildren();$('times').replaceChildren()
  $('result').textContent='Loading menu'
  try{
-  const url=new URL('../journey-saves.html',location.href)
+  const url=new URL('../skill-review.html',location.href)
   const res=await fetch(url,{cache:'no-store'})
   if(!res.ok)throw Error('Game page unavailable')
   let text=await res.text()
