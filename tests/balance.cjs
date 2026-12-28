@@ -27,10 +27,14 @@ before('b.hp[3]-=v.recoil','meter.t.recoil+=v.recoil')
 before('if(crit)d=criticalDamage(i,d)\n   msg','meter.critical=crit')
 before('if(crit)d=criticalDamage(i,d)\nif(d)msg','meter.critical=crit')
 const wolf=process.argv.includes('--wolf'),lily=process.argv.includes('--lily')
-const keanu=process.argv.includes('--keanu')
-if([wolf,lily,keanu].filter(Boolean).length>1)throw Error('Choose one hero study')
+const keanu=process.argv.includes('--keanu'),ermagerd=process.argv.includes('--ermagerd')
+if([wolf,lily,keanu,ermagerd].filter(Boolean).length>1)throw Error('Choose one hero study')
 if(wolf)before('const prior=b.resolve\n b.absorbedPoints+=earned','meter.t.phaseLimit+=gains-earned')
-const studyName=wolf?'wolf':lily?'lily':keanu?'keanu':''
+const studyName=wolf?'wolf':lily?'lily':keanu?'keanu':ermagerd?'ermagerd':''
+if(ermagerd){
+ before('b.instability=0;b.arcFlash=null','meter.releaseCheck(k)')
+ before('b.life+=restored','meter.rewindCheck()')
+}
 const report=studyName?studyName+'-balance.csv':'baseline.csv'
 const extension=studyName?read(studyName+'-balance.js'):'null'
 const quick=process.argv.includes('--smoke'),write=process.argv.includes('--write')

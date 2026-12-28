@@ -108,6 +108,10 @@ async quick=>{
    b.cmd='ability'
    return target===undefined?act(k):act(k).then(()=>b.picking?act(k,target):undefined)
   }
+  if(i===3&&study?.arc){
+   study.arc()
+   if(mustRelease())return study.release(live)
+  }
   if(mustRelease())return releaseArc(hp[3]<.24?2:live.length>1?0:1)
   if(i===2)study?.active?.()
   const fallen=hp.indexOf(0)
@@ -129,6 +133,7 @@ async quick=>{
    if(ready(1)&&(hp[2]<.55||ally>=0&&hp[ally]<.55))return move(1,ally)
    return move(b.hunger>=15&&b.hunger<19?0:2)
   }
+  if(i===3&&study?.spell)return study.spell(move,ready)
   if(i===3)return move(!b.dot[0]?0:!b.dot[1]&&ready(2)?2:ready(1)?1:0)
   if(b.harmony===20){
    b.cmd='primal'

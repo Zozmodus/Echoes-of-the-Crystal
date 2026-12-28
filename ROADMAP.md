@@ -53,8 +53,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4E.2A | Implemented | [Wolf measurements](tests/WOLF.md) cover all 20 passives, Resolve income, counters, barriers, hold and both finishers at full and reduced HP. |
 | 4E.2B | Implemented | [Lily measurements](tests/LILY.md) · Compare Precision, Frustration and mixed paths. Measure time to 15 and 20 Rage, misses, critical damage and turns available after activation. |
 | 4E.2C | Implemented | [Keanu measurements](tests/KEANU.md) cover Hunger, skipped and rested turns, Field Lunch, support swaps and 20 passives. Recheck the level 7–10 damage gap against survival gains in 4E.3 and 4E.4. |
-| 4E.2D | Review | Ermagerd · Compare effect duration, Instability and releases over multiple boss cycles. |
-| 4E.2E | Proposed | Suspense · Compare Harmony chains, emergency healing, hold and four awakenings. |
+| 4E.2D | Implemented | [Ermagerd measurements](tests/ERMAGERD.md) cover all 20 passives, repeated Overload, effect duration, Vesper’s rewind and emergency Meditation. |
+| 4E.2E | Review | Suspense · Compare Harmony chains, emergency healing, hold and four awakenings. |
 | 4E.3 | Proposed | Test party combinations, ward overlap, incoming damage, healing and survival against groups and bosses. |
 | 4E.4 | Proposed | Tune only demonstrated outliers, rerun the comparisons and check saves and mobile layouts before 4F. |
 | 4F | Planned | Check saves, imports, free refunds, supports, gear, cooldowns, Battle Lab and mobile layouts. |
@@ -331,7 +331,7 @@ All five heroes have miniature party meters and larger active meters. Lily’s l
 
 4D.4 adds selected enemy durations, ordered tick forecasts and release breakdowns. Forecasts assume no intervening changes or knockouts. The first enemy to trigger each effect type charges Instability after damage. Later enemies can take stronger ticks. Vey applies once to the combined damage. Release damage is calculated at full Instability and surviving effects can charge the next cycle.
 
-For 4E, compare Cataclysm across different enemy counts, Discharge with zero to two effects against bosses, and Meditation before heavy magic. Track the cost of the Magic Defense penalty and how often extended Burn or Blight changes the best release. Compare results over several cycles before adjusting any numbers.
+Phase 4E.2D verified that Discharge preserves Burn and Blight, including the last round of Burn before Vesper’s rewind. In 4E.3 check short-pack initiative and last hits, then compare Meditation against Wolf’s barriers and Suspense’s magic protection. No numerical changes in this study.
 
 **Implemented.** The Kind Wizard uses Inkstaff and Star Robes. Choose Vey for spell damage and magic resistance, Nell for survival or Una for sustain. Reward maintaining Burn and Blight, timing Dark Star against Burn and managing overload.
 

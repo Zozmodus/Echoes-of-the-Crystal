@@ -57,3 +57,7 @@ Run `node tests/balance.cjs --lily` to reproduce [Lily's study](LILY.md) and com
 ### Keanu Hunger, sleep and meal comparisons
 
 Run `node tests/balance.cjs --keanu` to reproduce [Keanu’s study](KEANU.md) against [keanu-balance.csv](keanu-balance.csv). Use `--smoke` for a reduced run. Only use `--write` to replace this reference after a reviewed change. The runner checks Hunger sources and resets, the wake and rested turn counts, meal targeting and barrier absorption. The general, Wolf and Lily references each run separately.
+
+### Ermagerd Instability, releases and effect timing
+
+Run `node tests/balance.cjs --ermagerd` to reproduce [Ermagerd’s study](ERMAGERD.md) against [ermagerd-balance.csv](ermagerd-balance.csv). Add `--smoke` for reduced coverage or `--write` to replace just this reference after review. Run the general, Wolf, Lily and Keanu suites separately. The measurement VM checks stage counts, release effects, damage and Instability accounting, Vesper’s rewind and nonlethal recoil.
