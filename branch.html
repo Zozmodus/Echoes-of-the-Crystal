@@ -649,7 +649,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./economy-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./verified-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1449,7 +1449,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 4E.4E.1 · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 4E.4F · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn('Return to normal game',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -2769,6 +2769,16 @@ function randomPack(){
  return roll<.55?[1]:roll<.8?[0,1]:[0,0,0]
 }
 function storyStart(){line=0;fx=null;go('talk')}
+function retryBattle(){
+ if(mode!=='loss'||!b?.finished||training||b.kind==='test')return
+ startWild(b.ids,b.kind)
+}
+function escapeBattle(){
+ if(mode!=='fight'||busy||b.finished||b.cmd!=='escape'||supportPreview||statusUI.active()||mustRelease())return
+ b.finished=true
+ if(!training&&b.kind!=='test')s.bag=b.stock.slice()
+ backFromBattle()
+}
 function backFromBattle(){
  if(b){resetCooldowns();clearAppetite();b.sh.fill(0);resetOath();resetArc();clearForms();resetRage();b.lilyMissed=false}
  const test=b?.kind==='test';simulated=0;training=false
@@ -3070,7 +3080,7 @@ function targets(){
 function outcome(win){
  let h='<label>'+b.ids.map(id=>bestiary[id][0]).join(' · ')+'</label><h1>'+(win?'Victory':'Party fallen')+'</h1>'
  h+=training?'<p>Practice complete · no changes to your journey.</p>':win?'<p>+'+b.reward+' XP'+(b.earned?' · +'+b.earned+' SP each':'')+' · '+b.coin+' gold</p>'+(b.loot?'<p>Loot · '+b.loot+'</p>':'')+(b.up?'<h2>Level '+level()+'!</h2><p>✦ '+b.revealed+' new passive skills revealed</p>':'')+'<p>'+questLine(s.track)+'</p>':'<p>Your party regroups outside the fight. No supplies lost.</p>'
- return h+btn(training?'Battle lab':'Return to map','backFromBattle()','wide gold')+(!training&&win?b.revealed?btn('Review new skills','reviewNew()','wide'):btn('Skill trees','backFromBattle();skillsPage()','wide'):!win?btn('Retry','startWild(b.ids,b.kind)','wide'):'')
+ return h+btn(training?'Battle lab':'Return to map','backFromBattle()','wide gold')+(!training&&win?b.revealed?btn('Review new skills','reviewNew()','wide'):btn('Skill trees','backFromBattle();skillsPage()','wide'):!win?btn('Retry','retryBattle()','wide'):'')
 }
 function finish(win){
  if(b.finished)return
@@ -3692,7 +3702,11 @@ function partyDamageRange(){
  return low===high?String(low):low+'–'+high
 }
 function openCmd(cmd){if(mustRelease()||supportPreview||busy||mode!=='fight')return;b.cmd=cmd;b.picking=false;$('panel').scrollTop=0;render()}
-function chooseItem(n){if(!mustRelease()&&!busy&&b.stock[n]){b.item=n;openCmd('target')}}
+function chooseItem(n){
+ if(mode!=='fight'||busy||b.finished||b.cmd!=='items'||supportPreview||statusUI.active()||mustRelease())return
+ if(!Number.isInteger(n)||!b.stock[n]||!b.hp.some((_,j)=>itemOK(n,j)))return
+ b.item=n;openCmd('target')
+}
 function itemGain(n,j){
  if(!Number.isInteger(n)||!bag[n]||!Number.isInteger(j)||j<0||j>=b.hp.length)return 0
  const hp=b.hp[j]
@@ -3774,7 +3788,7 @@ function combat(){
  if(b.picking)return b.i===2?lunchOptions():pickAlly()
  let i=b.i,cmd=b.cmd,back=btn('‹ Back',"openCmd('main')",'mini')
  const title=(t)=>'<div class=row><label>'+names[i]+'　/　'+t+'</label>'+back+'</div>'
- if(cmd==='escape')return '<label>Round '+b.r+'</label><h2>Escape this battle?</h2><p>Leave without rewards. Used items are spent.</p>'+btn('Keep fighting',"openCmd('main')",'wide gold')+btn('Escape',"if(!training)s.bag=b.stock.slice();backFromBattle()",'wide')
+ if(cmd==='escape')return '<label>Round '+b.r+'</label><h2>Escape this battle?</h2><p>Leave without rewards. Used items are spent.</p>'+btn('Keep fighting',"openCmd('main')",'wide gold')+btn('Escape',"escapeBattle()",'wide')
  if(cmd==='target'){
   let n=b.item
   return '<label>Use Items · Choose a target</label><h2>'+bag[n][0]+'</h2>'+bag[n][1]+'<div id=choose>'+names.map((a,j)=>btn('<img src="'+faces[j]+'"><span>'+a+'<small>'+itemPreview(n,j)+'</small></span>','common(2,'+j+')','',!itemOK(n,j))).join('')+btn('Cancel',"openCmd('items')")+'</div>'

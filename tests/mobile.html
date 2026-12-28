@@ -75,7 +75,11 @@ function exercise(){
    }
    s.zone=zone;sel=0;roam()
    startWild([8])
-   b.cmd='target';b.item=0;b.hp[3]-=7;render()
+   b.hp[3]-=7;openCmd('items')
+   const items=document.querySelectorAll('#panel .actionList button')
+   check(items.length===3,'supply count')
+   items[0].click();items[1].click()
+   check(b.cmd==='target'&&b.item===0,'second tap replaced item')
    check(document.querySelector('#choose')?.textContent.includes('+7 HP'),'item preview')
    for(const button of document.querySelectorAll('#choose button')){
     check(button.scrollWidth<=button.clientWidth+1&&button.scrollHeight<=button.clientHeight+1,'item target overflow')
@@ -109,7 +113,8 @@ function exercise(){
    }
    check(min>=47.99,'small target')
    pickSkills(2);filterSkills(2);inspectSkill(1)
-   emit({index,min,issues:[...issues],times,build:document.title})
+   emit({index,min,issues:[...issues],times,build:document.title,
+    heap:performance.memory?.usedJSHeapSize||0,nodes:document.getElementsByTagName('*').length})
   }catch(e){emit({error:e.message})}
  })
  emit({ready:true})
@@ -126,13 +131,14 @@ function run(index){
  clearTimeout(timeout);timeout=setTimeout(()=>finish('Timeout at '+w+' × '+h),30000)
  frame.contentWindow.postMessage({action:'check',index,w,h},'*')
 }
-let version
+let version,peakHeap,peakNodes
 addEventListener('message',event=>{
  if(!frame||event.source!==frame.contentWindow)return
  const {ready,error,index,min,issues,times}=event.data||{}
  if(error)return finish('Failed · '+error)
  if(ready)return run(0)
  if(!sizes[index])return
+ peakHeap=Math.max(peakHeap,event.data.heap);peakNodes=Math.max(peakNodes,event.data.nodes)
  errors+=issues.length
  row('sizes',[sizes[index].join(' × '),issues.join(', ')||'Passed',Math.round(min)+' px'])
  if(index+1<sizes.length)return run(index+1)
@@ -143,13 +149,13 @@ addEventListener('message',event=>{
   if(pct(.95)>limit)slow++
   row('times',[key,pct(.5).toFixed(1),pct(.95).toFixed(1),limit+' ms'])
  }
- finish(version+' · '+sizes.length+' viewports · '+errors+' layout issues · '+slow+' timing targets exceeded')
+ finish(version+' · '+sizes.length+' viewports · '+errors+' layout issues · '+slow+' timing targets exceeded · '+peakNodes+' max DOM elements · '+(peakHeap?(peakHeap/1048576).toFixed(1)+' MiB sampled JS heap':'heap unavailable'))
 })
 $('start').onclick=async()=>{
- $('start').disabled=true;errors=0;$('sizes').replaceChildren();$('times').replaceChildren()
+ peakHeap=peakNodes=0;$('start').disabled=true;errors=0;$('sizes').replaceChildren();$('times').replaceChildren()
  $('result').textContent='Loading menu'
  try{
-  const url=new URL('../economy.html',location.href)
+  const url=new URL('../verified.html',location.href)
   const res=await fetch(url,{cache:'no-store'})
   if(!res.ok)throw Error('Game page unavailable')
   let text=await res.text()

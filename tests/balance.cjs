@@ -34,7 +34,8 @@ const resource=process.argv.includes('--resource')
 const paths=process.argv.includes('--paths')
 const roads=process.argv.includes('--roads')
 const economy=process.argv.includes('--economy')
-const historical=!economy&&!roads&&!paths&&!resource&&!pacing&&(!journey||process.argv.includes('--historical'))
+const finalStudy=process.argv.includes('--final')
+const historical=!finalStudy&&!economy&&!roads&&!paths&&!resource&&!pacing&&(!journey||process.argv.includes('--historical'))
 if(paths||historical||resource){
  const rules=[
   ['talent(1,19)?4:2.5',"talent(1,19)?(pathPlan==='rage'?4:3.25):2.5",'talent(1,19)?3.25:2.5'],
@@ -71,7 +72,7 @@ if(defense){
  source=source.replace(pattern,'const aoe=()=>meter.magic(b.r),enemyD=')
 }
 if(suspense)before('if(--b.regen[j]===0)','meter.regrowth(j,gain)')
-if([wolf,lily,keanu,ermagerd,suspense,defense,recovery,offense,vulnerability,builds,journey,pacing,resource,paths,roads,economy].filter(Boolean).length>1)throw Error('Choose one study')
+if([wolf,lily,keanu,ermagerd,suspense,defense,recovery,offense,vulnerability,builds,journey,pacing,resource,paths,roads,economy,finalStudy].filter(Boolean).length>1)throw Error('Choose one study')
 if(wolf)before('const prior=b.resolve\n b.absorbedPoints+=earned','meter.t.phaseLimit+=gains-earned')
 const studyName=wolf?'wolf':lily?'lily':keanu?'keanu':ermagerd?'ermagerd':suspense?'suspense':defense?'defense':recovery?'recovery':offense?'offense':vulnerability?'vulnerability':builds?'builds':journey?'journey':''
 if(ermagerd){
@@ -87,10 +88,10 @@ if(historical){
  source=source.replace(silk,'if(first&&talent(1,7))gain+=3')
 }
 if(historical)source+='[490,785,1360,1690].forEach((hp,i)=>bestiary[[2,4,8,9][i]][2]=hp);'
-const report=economy?'economy-balance.csv':roads?'roads-balance.csv':paths?'paths-balance.csv':resource?'resource-balance.csv':pacing?'pacing-balance.csv':journey&&!historical?'journey-4e4c.csv':studyName?studyName+'-balance.csv':'baseline.csv'
-const extension=economy?'('+read('economy-balance.js')+')('+read('journey-balance.js')+')':roads?'('+read('roads-balance.js')+')('+read('journey-balance.js')+')':paths?'('+read('paths-balance.js')+')('+read('journey-balance.js')+')':resource?'('+read('resource-balance.js')+')('+read('journey-balance.js')+')':pacing?read('journey-balance.js'):studyName?read(studyName+'-balance.js'):'null'
+const report=finalStudy?'final-4e4f.csv':economy?'economy-balance.csv':roads?'roads-balance.csv':paths?'paths-balance.csv':resource?'resource-balance.csv':pacing?'pacing-balance.csv':journey&&!historical?'journey-4e4c.csv':studyName?studyName+'-balance.csv':'baseline.csv'
+const extension=finalStudy?'('+read('final-balance.js')+')('+read('journey-balance.js')+')':economy?'('+read('economy-balance.js')+')('+read('journey-balance.js')+')':roads?'('+read('roads-balance.js')+')('+read('journey-balance.js')+')':paths?'('+read('paths-balance.js')+')('+read('journey-balance.js')+')':resource?'('+read('resource-balance.js')+')('+read('journey-balance.js')+')':pacing?read('journey-balance.js'):studyName?read(studyName+'-balance.js'):'null'
 const quick=process.argv.includes('--smoke'),write=process.argv.includes('--write')
-console.log(economy?'Equipment and supplies':roads?'Road encounters':paths?'Specializations':resource?'Resource timing':historical?'4D.5 historical HP':pacing?'Boss HP sweep':'Live journey')
+console.log(finalStudy?'Live acceptance benchmark':economy?'Equipment and supplies':roads?'Road encounters':paths?'Specializations':resource?'Resource timing':historical?'4D.5 historical HP':pacing?'Boss HP sweep':'Live journey')
 if(quick&&write)throw Error('Only full runs can update the baseline')
 const run=vm.runInNewContext(source+'\n;let meter;const heroStudy=('+extension+');('+read('balance.js')+')',environment(),{filename:'balance-vm.js'})
 const watchdog=setTimeout(()=>{throw Error('Balance run stalled')},600000)

@@ -66,8 +66,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4E.4C | Implemented | [Specialization comparison](tests/PATHS.md) covers all heroes, Growing Appetite, Five-Star Feast and Last Dance. |
 | 4E.4D | Implemented | [Road groups and accessibility](tests/ROADS.md) adds mixed Glassroot and Stormglass formations plus Battle Lab practice. |
 | 4E.4E | Implemented | [Economy review](tests/ECONOMY.md) covers gear, upgrade credit, rewards and emergency items. Added purchase and HP previews. |
-| 4E.4F | Review | Compare final results with archived and current benchmarks. Verify regression, mobile and save behavior before 4F. |
-| 4F | Planned | Check saves, imports, free refunds, supports, gear, cooldowns, Battle Lab and mobile layouts. |
+| 4E.4F | Implemented | [Live acceptance benchmark](tests/FINAL.md), historical comparisons, item tap guards, escape and retry checks. |
+| 4F | Review | Check saves, imports, free refunds, supports, gear, cooldowns, Battle Lab and mobile layouts. |
 | 4 overall | In progress | Review all 100 passive nodes for cost, accuracy, prerequisites, scaling, redundancy and tooltip accuracy. Test a specialist, hybrid and defensive path for each hero. |
 | 5 | Planned | Design one Level 5 advanced move for each hero. Expand each role and test its interaction with cooldowns and unique mechanics. |
 | 6 | Planned | Add five optional personal quests and their signature techniques, journal entries and character scenes. |

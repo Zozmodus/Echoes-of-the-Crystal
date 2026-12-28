@@ -1,5 +1,9 @@
 # Skill menu regression checks
 
+## Build 4E.4F · Acceptance benchmark
+
+See [live results and interpretation](FINAL.md). Run `node tests/verify.cjs` from the repository root, or add `--archive` to include all historical comparisons. Run `node tests/balance.cjs --final` for just the live benchmark.
+
 ## Build 4E.4E · Equipment and supplies
 
 Run `node tests/balance.cjs --economy` to replay [the economic comparisons](ECONOMY.md) against [economy-balance.csv](economy-balance.csv). The regression suite includes shop prices, gear ownership, item targets and invalid purchases. The mobile test covers purchase quotes and effective healing previews.
