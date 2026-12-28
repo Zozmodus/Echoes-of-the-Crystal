@@ -64,8 +64,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4E.4A | Implemented | [Boss pacing](tests/PACING.md) adjusts Tollpincher, Hushwing, Vesper and Voltara HP. Keep the 4D.5 comparisons as historical controls. |
 | 4E.4B | Implemented | [Gauge timing](tests/RESOURCES.md) measures readiness, opportunities and realized effects. Silk Veil grants 5 extra Rage once per encounter. Keep the other four gauges unchanged. |
 | 4E.4C | Implemented | [Specialization comparison](tests/PATHS.md) covers all heroes, Growing Appetite, Five-Star Feast and Last Dance. |
-| 4E.4D | Review | Review regular group progression and accessibility without forced grinding. |
-| 4E.4E | Proposed | Review equipment, rewards and consumable demand across routes. |
+| 4E.4D | Implemented | [Road groups and accessibility](tests/ROADS.md) adds mixed Glassroot and Stormglass formations plus Battle Lab practice. |
+| 4E.4E | Review | Review equipment, rewards and consumable demand across routes. |
 | 4E.4F | Proposed | Compare final results with archived and current benchmarks. Verify regression, mobile and save behavior before 4F. |
 | 4F | Planned | Check saves, imports, free refunds, supports, gear, cooldowns, Battle Lab and mobile layouts. |
 | 4 overall | In progress | Review all 100 passive nodes for cost, accuracy, prerequisites, scaling, redundancy and tooltip accuracy. Test a specialist, hybrid and defensive path for each hero. |

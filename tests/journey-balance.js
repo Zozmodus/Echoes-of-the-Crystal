@@ -201,7 +201,7 @@
     c={test,plan,build,play,state}
     ledger={goldIn:journey.gold,xpIn:journey.xp,extra:0,spentGear:0,spentItems:0}
     if(test==='economy')visit(j,plan)
-    kindName=['economy','series','behavior'].includes(test)?[2,4,8].includes(j)?'story':[5,9].includes(j)?'seal':'wild':'wild'
+    kindName=test==='road'?(['2','4','8'].includes(encounters[j])?'story':['53','9'].includes(encounters[j])?'seal':'wild'):['economy','series','behavior'].includes(test)?[2,4,8].includes(j)?'story':[5,9].includes(j)?'seal':'wild':'wild'
     const l=journeyLevel(journey)
     choice=(trial+47)*73291+133*j
     const v=await fight(l,1,[],0,1,ids,(plan==='armor'?7100:8200)+trial+100*j)

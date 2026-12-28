@@ -1,5 +1,9 @@
 # Skill menu regression checks
 
+## Build 4E.4D · Regular encounters
+
+Run `node tests/balance.cjs --roads` to replay the [encounter comparisons](ROADS.md) against [roads-balance.csv](roads-balance.csv). Run `node tests/regression.cjs` to check the actual map selection thresholds. Fixed journey formations and boss settings retain their previous references.
+
 ## Build 4E.4C · Specializations
 
 Run `node tests/balance.cjs --paths` to replay [branch comparisons](PATHS.md) against [paths-balance.csv](paths-balance.csv). Run `node tests/balance.cjs --journey` for [live journeys](journey-4e4c.csv). The resource study and historical comparisons restore the previous three talent formulas inside their VM.
