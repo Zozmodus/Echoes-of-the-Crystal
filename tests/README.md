@@ -61,3 +61,7 @@ Run `node tests/balance.cjs --keanu` to reproduce [Keanu’s study](KEANU.md) ag
 ### Ermagerd Instability, releases and effect timing
 
 Run `node tests/balance.cjs --ermagerd` to reproduce [Ermagerd’s study](ERMAGERD.md) against [ermagerd-balance.csv](ermagerd-balance.csv). Add `--smoke` for reduced coverage or `--write` to replace just this reference after review. Run the general, Wolf, Lily and Keanu suites separately. The measurement VM checks stage counts, release effects, damage and Instability accounting, Vesper’s rewind and nonlethal recoil.
+
+### Suspense Harmony and healing comparisons
+
+Run `node tests/balance.cjs --suspense` to compare [Suspense’s study](SUSPENSE.md) with [suspense-balance.csv](suspense-balance.csv). Add `--smoke` for a small sample or `--write` to replace this reference after review. The long healing simulations allow 90 rounds. Other studies retain their original 30-round limit. Rerun each earlier reference and the regression suite after changing the common harness.

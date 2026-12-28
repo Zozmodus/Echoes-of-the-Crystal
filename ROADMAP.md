@@ -54,8 +54,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4E.2B | Implemented | [Lily measurements](tests/LILY.md) · Compare Precision, Frustration and mixed paths. Measure time to 15 and 20 Rage, misses, critical damage and turns available after activation. |
 | 4E.2C | Implemented | [Keanu measurements](tests/KEANU.md) cover Hunger, skipped and rested turns, Field Lunch, support swaps and 20 passives. Recheck the level 7–10 damage gap against survival gains in 4E.3 and 4E.4. |
 | 4E.2D | Implemented | [Ermagerd measurements](tests/ERMAGERD.md) cover all 20 passives, repeated Overload, effect duration, Vesper’s rewind and emergency Meditation. |
-| 4E.2E | Review | Suspense · Compare Harmony chains, emergency healing, hold and four awakenings. |
-| 4E.3 | Proposed | Test party combinations, ward overlap, incoming damage, healing and survival against groups and bosses. |
+| 4E.2E | Implemented | [Suspense measurements](tests/SUSPENSE.md) cover all 24 chain orders, holding Harmony, four awakenings, emergency healing, protection overlap and all 20 passives. |
+| 4E.3 | Review | Test party combinations, ward overlap, incoming damage, healing and survival against groups and bosses. |
 | 4E.4 | Proposed | Tune only demonstrated outliers, rerun the comparisons and check saves and mobile layouts before 4F. |
 | 4F | Planned | Check saves, imports, free refunds, supports, gear, cooldowns, Battle Lab and mobile layouts. |
 | 4 overall | In progress | Review all 100 passive nodes for cost, accuracy, prerequisites, scaling, redundancy and tooltip accuracy. Test a specialist, hybrid and defensive path for each hero. |
@@ -368,7 +368,7 @@ Explore Scholar's Quill for slower buildup, Volatile Inkstaff for power and fast
 
 4D.5 shows immediate party totals in Primal Awakening. Inspect Harmony for per-hero gains, unused protection, the active chain, stored healing and the last regeneration results. Jungle Judgment previews drain from HP the target can actually lose, capped by missing HP. Miracle Banquet resolves immediately.
 
-For 4E, compare holding 20 with each awakening. Measure effective healing over three activations versus immediate Banquet, Roar coverage versus Sanctuary, and Judgment’s damage and drain against bosses. Track preventable damage in Wolf and Suspense pairings. Compare a repeated emergency heal with continuing the chain, including the turns to regain 20.
+Phase 4E.2E confirmed all 24 opening orders can reach 20 in four forms. Against standard Voltara at level 10, reaching 20 often left no further action to awaken. Repeated forms restart the chain and retain points. Both branches kept comparable party outcomes in the all-win review screen. In 4E.3 compare staggered and simultaneous Wolf and Suspense protection across consecutive physical and magical phases, then test how Keanu’s meals and Ermagerd’s Meditation change emergency healing needs.
 
 The Healorilla uses Briar Crook and Canopy Mantle. Una favors healing, Nell favors survival and Oro strengthens physical forms. Use four ape portraits to track distinct consecutive forms. Keep the chain length at four as new animals arrive.
 

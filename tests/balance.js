@@ -108,6 +108,7 @@ async quick=>{
    b.cmd='ability'
    return target===undefined?act(k):act(k).then(()=>b.picking?act(k,target):undefined)
   }
+  if(study?.prior&&t.actions===1&&i!==4&&study.pair())return study.prior(move)
   if(i===3&&study?.arc){
    study.arc()
    if(mustRelease())return study.release(live)
@@ -135,6 +136,7 @@ async quick=>{
   }
   if(i===3&&study?.spell)return study.spell(move,ready)
   if(i===3)return move(!b.dot[0]?0:!b.dot[1]&&ready(2)?2:ready(1)?1:0)
+  if(study?.form)return study.form(move,ready,hp,weak)
   if(b.harmony===20){
    b.cmd='primal'
    return act(hurt>=2?0:live.length>1?3:1,undefined,true)
@@ -162,7 +164,7 @@ async quick=>{
   t.shield=sum(b.sh)
   if(study)study.start(t)
   const startHP=sum(b.units.map(u=>u.hp))
-  while(!b.finished&&b.r<=30){
+  while(!b.finished&&b.r<=(study?.roundLimit??30)){
    const previous=b.r*10+b.i
    await turn()
    check(!busy&&!b.picking&&(b.finished||b.r*10+b.i!==previous),'Stalled action '+previous)
