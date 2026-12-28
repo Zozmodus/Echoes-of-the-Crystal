@@ -648,7 +648,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./pacing-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./resources-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1448,7 +1448,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 4E.4A · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 4E.4B · DEV.1–2</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn('Return to normal game',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -1944,7 +1944,7 @@ const wolfEffects=[
 const lilyStats={0:{2:3},1:{0:4},4:{5:3},5:{1:3},12:{2:4,5:3},13:{0:6,5:3}}
 const lilyEffects=[
  'Agility +3','Attack +4','Basic Attack hit chance +5 percentage points','Basic Attack miss grants 2 extra Rage',
- 'Luck +3','Vitality +3','Rose Jeté damage +15','First miss of the encounter grants 3 extra Rage',
+ 'Luck +3','Vitality +3','Rose Jeté damage +15','First miss of the encounter grants 5 extra Rage',
  'Dance hit chance +5 percentage points','Ribbon Waltz miss grants 3 extra Rage',
  'Any critical dance heals Lily for 10 HP','Ribbon Waltz damage +22','Agility +4 · Luck +3','Attack +6 · Luck +3',
  'Landing a dance adds 5 percentage points to the next attack or dance’s critical chance. Does not stack.',
@@ -3863,7 +3863,7 @@ const rageColors=['#ffc0d4','#ff819e','#ff426c','#f02839','#ffcc54']
 function rageGain(k,r,first=!r&&(mode!=='fight'||!b?.lilyMissed)){
  if(k < -1||k>2||r>=rageLimit)return 0
  let gain=ragePerMiss[k+1]
- if(first&&talent(1,7))gain+=3
+ if(first&&talent(1,7))gain+=5
  if(k===-1&&talent(1,3))gain+=2
  if(k===1&&talent(1,9))gain+=3
  return Math.min(rageLimit-r,gain)

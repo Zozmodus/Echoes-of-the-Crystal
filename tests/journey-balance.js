@@ -273,5 +273,5 @@
    await batch('gearRoute',plan,route,{rank:['starter','brass','moonsteel','starforged'].indexOf(plan),n:48})
   return rows
  }
- return {configure,start,settle,recover,kind:()=>kindName,run,roundLimit:90}
+ return {configure,start,settle,recover,kind:()=>kindName,run,roundLimit:90,batch,rows}
 }

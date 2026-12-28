@@ -53,7 +53,7 @@ async()=>{
     const hit=Math.min(100,50+agi+(k<0?5*t(2):5*t(8)+(id===1?15:0)))
     const base=atk+[3,69+15*t(6),1+22*t(11),100+20*t(16)][k+1]
     const critical=Math.round(base*(t(18)?180:150)/100)
-    const after=Math.min(20,r+[4+2*t(3),5,8+3*t(9),6][k+1]+(r?0:3*t(7)))
+    const after=Math.min(20,r+[4+2*t(3),5,8+3*t(9),6][k+1]+(r?0:5*t(7)))
     eq(move['Hit %'],hit,'hit forecast')
     eq(move.Damage,base,'damage preview')
     eq(move['Critical damage'],critical,'critical preview')
@@ -105,7 +105,7 @@ async()=>{
  eq(b.msg.includes('Rage MAX · +2 barrier'),true,'max Rage report')
  setup(mixed)
  await play(1,0)
- eq(b.rage,14,'first Waltz')
+ eq(b.rage,16,'first Waltz')
  await play(2,1)
  await receiveStrike(b.units[0],[[1,999]],true)
  eq(b.rage,0,'KO clears Rage');eq(b.prima,false,'KO clears Prima')
@@ -120,6 +120,6 @@ async()=>{
  eq(b.rage,0,'battle reset')
  setup(mixed)
  await play(1,0)
- eq(b.rage,14,'fresh bonus')
+ eq(b.rage,16,'fresh bonus')
  return {actions,checks}
 }

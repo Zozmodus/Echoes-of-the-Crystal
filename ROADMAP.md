@@ -62,8 +62,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4E.3E | Implemented | [Customization study](tests/BUILDS.md) compares 243 skill paths, 720 support assignments, gear scaling, recovery, shopping budgets and finalists on fresh seeds. |
 | 4E.3F | Implemented | [Encounter and journey review](tests/JOURNEY.md) covers the roster, progression, shop routes, boss timing, player decisions, stress cases and priorities for 4E.4. |
 | 4E.4A | Implemented | [Boss pacing](tests/PACING.md) adjusts Tollpincher, Hushwing, Vesper and Voltara HP. Keep the 4D.5 comparisons as historical controls. |
-| 4E.4B | Review | Compare Resolve, Rage, Hunger, Instability and Harmony timing against the new boss lengths. Check full gauges at victory and missed action opportunities. |
-| 4E.4C | Proposed | Recheck specialization gaps, especially Precision and Caado Mastery, against defensive and recovery benefits. |
+| 4E.4B | Implemented | [Gauge timing](tests/RESOURCES.md) measures readiness, opportunities and realized effects. Silk Veil grants 5 extra Rage once per encounter. Keep the other four gauges unchanged. |
+| 4E.4C | Review | Recheck specialization gaps, especially Precision and Caado Mastery, against defensive and recovery benefits. |
 | 4E.4D | Proposed | Review regular group progression and accessibility without forced grinding. |
 | 4E.4E | Proposed | Review equipment, rewards and consumable demand across routes. |
 | 4E.4F | Proposed | Compare final results with archived and current benchmarks. Verify regression, mobile and save behavior before 4F. |
