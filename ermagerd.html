@@ -665,7 +665,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./caado-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./concoction-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -786,7 +786,7 @@ function advancedState(i,lv=level()){
 function advancedGuide(i,lv=level()){
  const a=advancedState(i,lv)
  if(!a.earned)return '<p>Advanced ability · Level '+advancedLevel+' ('+thresholds[advancedLevel-1]+' XP) · No SP required</p>'
- return '<p><strong>'+a.name+'</strong> · '+a.role+' · '+a.resource+'</p><p>'+(a.usable&&i===0?'Permanent · Spend 5 Resolve for 140% of Shield Bash plus a quarter of your barrier (up to 25 extra damage). Keep your barrier. No Taunt. Allow three other turns before reuse. Watch your counter at 10 Resolve.':a.usable&&i===1?'Permanent · Three dagger strikes at 75% of basic attack damage each. Land all three for Crimson Finale. Gain 2 Rage per miss after the dance. Three turns to recharge, or two if all three miss.':a.usable&&i===2?'Permanent · Sword and magic share a critical roll. Start at 10–13 Hunger for +15% damage without falling asleep. At 14 or more the strike triggers Food Coma. Adds 6 Hunger. Three turns to recharge.':'Level 5 reached · Technique in development')+'</p>'
+ return '<p><strong>'+a.name+'</strong> · '+a.role+' · '+a.resource+'</p><p>'+(a.usable&&i===0?'Permanent · Spend 5 Resolve for 140% of Shield Bash plus a quarter of your barrier (up to 25 extra damage). Keep your barrier. No Taunt. Allow three other turns before reuse. Watch your counter at 10 Resolve.':a.usable&&i===1?'Permanent · Three dagger strikes at 75% of basic attack damage each. Land all three for Crimson Finale. Gain 2 Rage per miss after the dance. Three turns to recharge, or two if all three miss.':a.usable&&i===2?'Permanent · Sword and magic share a critical roll. Start at 10–13 Hunger for +15% damage without falling asleep. At 14 or more the strike triggers Food Coma. Adds 6 Hunger. Three turns to recharge.':a.usable&&i===3?'Permanent · Deal 120% Magic Attack to one enemy. Trigger Burn and Blight already on that enemy once each without using up rounds. Gain 5 Instability. Allow three other turns before reuse. At 20, release first.':'Level 5 reached · Technique in development')+'</p>'
 }
 function available(kind,i,k){
  if(!Number.isInteger(k)||k<0)return false
@@ -806,6 +806,7 @@ const skills=[
 ]
 skills[0][6]=['Bastion Breaker','5 Resolve · Retain barrier','bastion']
 skills[1][3]=['Crimson Roulette','Three strikes · Crimson Finale','roulette']
+skills[3][3]=['Volatile Concoction','Trigger active effects · +5 Instability','concoction']
 skills[2][3]=['Sizzling Caado','Hybrid strike · +6 Hunger','caado']
 const talks=[
 [[0,'The clock just struck thirteen. Where did the ferry go?'],[1,'Still tied to the dock. I checked the cabins. Every passenger is missing, even the fellow I locked in a closet.'],[2,'My soup’s gone cold and my cards have expired. I think we lost an hour.'],[3,'Listen to that little bell on the bridge. Someone inside it is asking for help.'],[4,'Then let’s crack it open. Gently, boys.']],
@@ -1503,7 +1504,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 5D · Sizzling Caado</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 5E · Volatile Concoction</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -1854,7 +1855,7 @@ function gearValues(i,k,n){
    for(const [field,label] of Object.entries({d:'damage',v:'heal',regen:'heal per tick',selfHeal:'self heal'})){
     if(a[field])stats[name+' · '+label]=a[field]
    }
-   if(i===3&&j!==1)stats[name+' · first tick']=tickForecast(j)
+   if(i===3&&(j===0||j===2))stats[name+' · first tick']=tickForecast(j)
   }
   return stats
  }finally{s=journey}
@@ -2126,7 +2127,7 @@ const keanuEffects=[
  'Well Rested boosts all six stats by 30% instead of 20% for two active turns'
 ]
 function restedPercent(){return talent(2,19)?30:20}
-function moveCrit(i,k){return Math.min(50,criticalRate(i)+(i===2&&k===2&&talent(2,16)?10:i===3&&k>=0&&k<=2&&arcNow()>=15&&talent(3,14)?8:0))}
+function moveCrit(i,k){return Math.min(50,criticalRate(i)+(i===2&&k===2&&talent(2,16)?10:i===3&&k>=0&&k<=3&&arcNow()>=15&&talent(3,14)?8:0))}
 const ermagerdStats={0:{3:4},1:{4:4},4:{5:4},7:{1:4},8:{2:3},12:{3:5,5:3},13:{3:4,4:4}}
 const ermagerdEffects=[
  'Magic Attack +4','Magic Defense +4','Cinder Ink direct damage +12','Burn damage +6 per tick',
@@ -3129,6 +3130,7 @@ const skillCooldowns=[
 skillCooldowns[0][6]=3
 skillCooldowns[1][3]=3
 skillCooldowns[2][3]=3
+skillCooldowns[3][3]=3
 function resetCooldowns(){
  b.cooldowns=skills.map(row=>row.map(()=>0))
  b.recovered=skills.map(()=>[])
@@ -3650,7 +3652,7 @@ const arcPenalty=n=>Math.max(0,[0,0,5,15,20][arcStage(n)]-(talent(3,15)?5:0))
 const blastPercent=()=>talent(3,18)?165:140
 const dischargePercent=()=>talent(3,19)?150:100
 const meditationPercent=()=>talent(3,17)?20:15
-const arcDelta=k=>[0,-5,-3,4,6,7][k+3]??0
+const arcDelta=k=>[0,-5,-3,4,6,7,5][k+3]??0
 const arcClamp=n=>Math.max(0,Math.min(20,n))
 const mustRelease=()=>arcNow()===20&&b.i===3&&b.hp[3]>0
 function resetArc(){Object.assign(b,{instability:0,meditation:0,arcFx:null,arcFlash:null,arcReport:''})}
@@ -3767,7 +3769,7 @@ if(mode==='field'){
  h='<div class=row><label>Battlefield preview</label>'+btn('Close',"go('home')",'mini')+'</div><p>'+desc+'</p>'+encounters.map(([title,desc,units],j)=>btn(title,'fieldPreview('+j+')',j===layoutIndex?'wide on':'wide')).join('')+'<p><small>Formation preview only. Your journey and equipment stay unchanged.</small></p>'
 }else if(mode==='studio'){
 capText=demo<5?names[demo]:foes[demo-5]
-h='<div class=row><label>Animation preview</label>'+btn('Close',"fx=null;go('home')",'mini')+'</div><div class=grid style="grid-template-columns:repeat(3,1fr)">'+names.concat(foes).map((n,i)=>btn(n,'demo='+i+';'+(i<5?'tryCmd(0)':'preview(0)'),demo===i?'on':'')).join('')+'</div>'+(demo<5?'<div class=showcase>'+['Attack','Defend','Use Items'].map((name,num)=>btn(name,'tryCmd('+num+')',choice===-num-1?'on':'')).join('')+'</div>':'')+'<div class=gallery>'+ (demo<5?skills[demo].map(a=>a[0]):[bestiary[[2,4,8][demo-5]][8],'Party-wide magic']).map((n,k)=>btn('▷ '+n,'preview('+k+')',k===choice?'on':'')).join('')+'</div>'+(demo===1?'<div class=grid>'+[0,1,2,3].map(n=>btn(n===3?'Crimson Finale':n+' / 3 hits','preview(3,'+n+')')).join('')+'</div>':'')
+h='<div class=row><label>Animation preview</label>'+btn('Close',"fx=null;go('home')",'mini')+'</div><div class=grid style="grid-template-columns:repeat(3,1fr)">'+names.concat(foes).map((n,i)=>btn(n,'demo='+i+';'+(i<5?'tryCmd(0)':'preview(0)'),demo===i?'on':'')).join('')+'</div>'+(demo<5?'<div class=showcase>'+['Attack','Defend','Use Items'].map((name,num)=>btn(name,'tryCmd('+num+')',choice===-num-1?'on':'')).join('')+'</div>':'')+'<div class=gallery>'+ (demo<5?skills[demo].map(a=>a[0]):[bestiary[[2,4,8][demo-5]][8],'Party-wide magic']).map((n,k)=>btn('▷ '+n,'preview('+k+')',k===choice?'on':'')).join('')+'</div>'+(demo===3?'<div class=grid>'+['Base impact','Burn','Blight','Both effects'].map((n,m)=>btn(n,'preview(3,'+m+')')).join('')+'</div>':'')+(demo===1?'<div class=grid>'+[0,1,2,3].map(n=>btn(n===3?'Crimson Finale':n+' / 3 hits','preview(3,'+n+')')).join('')+'</div>':'')
 }else if(mode==='home'){
 h='<div class=row><label>Chapter I • Bellwater</label><small>Lv '+level()+' · '+s.xp+' XP</small></div><h1>The Time Bandit</h1><p>' +['An empty ferry drifts into port at the thirteenth chime. Follow the sound of voices trapped in a brass shell.','Break the Hushwing’s spell and recover the missing minutes.','Stop the tower guardian before the next chime takes the entire town.','The ferry is coming home.'][ch]+'</p>'+btn(s.won?'Replay the ending':ch===3?'Meet the ferry  ›':'Enter '+places[ch]+'  ›','start()','wide gold')+'<div class=box><label>Side quest • A diver’s promise</label>'+(s.cache?'✓ Tavi recovered the lost wedding rings. +1 SP each.':s.ally.includes(5)?btn('Dive for the rings  ·  +1 SP each','cache()','wide'):'Equip Tavi in Support to search beneath the bridge.')+'</div>'+ (ch?btn('Rematch  ·  Earn XP & SP',"go('rematch')",'wide'):'')+'<div class=line>'+(saveOK?'Autosaves between battles on this browser.':'Storage unavailable. Keep this tab open.')+'</div>' +btn('New journey' ,"go('reset')",'mini')
 }else if(mode==='reset')h='Erase this journey?'+btn('Keep playing',"go('home')",'wide gold')+btn('Erase save','s=fresh();save();go(\'home\')','wide')
@@ -4039,7 +4041,7 @@ function combat(){
  let note=['Barrier '+b.sh[0]+'/'+barrierCap(0)+' · Taunt draws strikes. Finishers at 20.','Misses build Rage. Each point adds '+ragePercent(1)+'% ATK.','At 20, sleep one turn. Wake with +'+restedPercent()+'% stats for two turns.','Burn and Blight tick before each foe acts. Recast to refresh.','Use different apes to build Harmony. Tap the meter under HP for details.'][i]
  return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+awaken+'<div class=line>'+note+'</div><div class=actionList>'+visibleMoves(i).map(k=>{
  const a=abilityValues(i,k)
- const text=i===1&&k===3?'3 × '+a.d+' · '+a.hit+'% each · +2 Rage per miss':i===2?(k===3?a.d+' dmg'+(b.hunger>=10?' · +15%':''):k===1?'Heal up to '+a.v+' / '+a.selfHeal:a.d+' dmg'+(talent(2,18)&&b.hunger<10?' · Grand Caado':talent(2,13)&&b.hunger>=10?' · Growing Appetite':''))+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit'+(b.rage<20?' · +'+rageGain(k,b.rage)+' Rage on miss':''):i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?k===6?' · '+oathHint(k):' · Taunt':''):a.v?'Heal up to '+a.v+(i===4&&talent(4,16)?' · '+emergencyHeal(a.v)+' below 30%':''):a.protection?'Shield all up to '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−'+roarPercent()+'% magic · '+a.rounds+' rounds'
+ const text=i===1&&k===3?'3 × '+a.d+' · '+a.hit+'% each · +2 Rage per miss':i===2?(k===3?a.d+' dmg'+(b.hunger>=10?' · +15%':''):k===1?'Heal up to '+a.v+' / '+a.selfHeal:a.d+' dmg'+(talent(2,18)&&b.hunger<10?' · Grand Caado':talent(2,13)&&b.hunger>=10?' · Growing Appetite':''))+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit'+(b.rage<20?' · +'+rageGain(k,b.rage)+' Rage on miss':''):i===3&&k===3?' + '+lingeringDamage(b.dot)+' bonus':i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?k===6?' · '+oathHint(k):' · Taunt':''):a.v?'Heal up to '+a.v+(i===4&&talent(4,16)?' · '+emergencyHeal(a.v)+' below 30%':''):a.protection?'Shield all up to '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−'+roarPercent()+'% magic · '+a.rounds+' rounds'
  return moveButton(k,'<span>'+moveInfo(i,k)[0]+cooldownBadge(i,k)+'</span><small>'+text+(i===0&&k!==6&&!a.locked?' · '+oathHint(k):i===3&&!a.locked?' · '+arcHint(k):i===4&&!a.locked?' · '+harmonyHint(k):'')+'</small>','act('+k+')',a.locked)
  }).join('')+oathButtons()+'</div><small class=baseNote>Tap a cooling skill for details. Hold any skill to inspect.</small>'
  }
@@ -4310,9 +4312,9 @@ function abilityValues(i,k,live=mode==='fight',primal=false){
    }
   }
   if(i===3){
-   d=p+[18,34,34][k]+(t([2,6,10][k])?(k?18:12):0)
+   d=k===3?Math.round(attribute(3,3)*1.2):p+[18,34,34][k]+(t([2,6,10][k])?(k?18:12):0)
    if(k===1&&burn)d+=16
-   if(k!==1)rounds=3+(t(k?11:9)?1:0)
+   if(k===0||k===2)rounds=3+(t(k?11:9)?1:0)
    d=spellDamage(i,d)
    if(arcNow()>=15&&t(16))d=Math.round(d*1.1)
   }
@@ -4342,6 +4344,42 @@ function abilityValues(i,k,live=mode==='fight',primal=false){
   locked:live&&i===0&&k===6&&resolveNow()<5,willSleep:i===2&&hungerPreview(k,hunger).coma}
 }
 
+// Capture both ailments at cast time. Split the combined tick so Vey rounds once.
+const flaskStarts=[0,180,310,420,540,640,740,840,940,1040,1130,1250,1330,1400,1470,1540,1630,1730,1830,1950,2070,2180,2320,2480]
+const flaskMs=2700
+const flaskFrame=ms=>flaskStarts.findLastIndex(at=>ms>=at)
+function mixFlask(dots,d,crit=false){
+ const burn=lingeringDamage([dots[0],0]),extra=lingeringDamage(dots)
+ const direct=crit?criticalDamage(3,d):d
+ return {direct,burn,blight:extra-burn,crit,total:direct+extra}
+}
+async function playFlask(){
+ const fight=b,unit=b.units[b.index],q=mixFlask(unit.dot,abilityValues(3,3,true).d,rollPercent(moveCrit(3,3)))
+ const action=fx={i:3,k:3,t:performance.now(),d:q.total,flask:q}
+ const wait=ms=>sleep(Math.max(0,action.t+ms-performance.now()))
+ const stale=()=>b!==fight||b.finished||fx!==action
+ b.msg='Ermagerd · Volatile Concoction';tone(392,.2);render()
+ await wait(flaskStarts[10])
+ if(stale())return
+ tone(880,.08)
+ for(const [frame,key,label] of [[15,'direct',q.crit?'Critical':'Concoction'],[18,'burn','Burn'],[19,'blight','Blight']]){
+  if(!q[key])continue
+  await wait(flaskStarts[frame])
+  if(stale())return
+  if(!unit.hp)break
+  const dealt=Math.min(unit.hp,q[key])
+  strikeFoe(unit,dealt,3)
+  b.msg=label+' · −'+dealt
+  q.label=b.msg
+  tone(frame===15?110:frame===18?247:330,.15)
+  if(!unit.hp){if(frame===15)q.burn=0;if(frame<19)q.blight=0}
+  render()
+ }
+ await wait(flaskMs)
+ if(stale())return
+ fx=null;changeArc(arcDelta(3))
+ await advanceTurn(3,3)
+}
 async function act(k,ally,primal=false){
 if(mustRelease())return
 if(supportPreview||statusUI.active()||busy||mode!=='fight'||b.finished||!b.hp[b.i]||b.i===2&&b.nap)return
@@ -4361,6 +4399,7 @@ if(b.i===2&&k===1){
  b.picking=false
 }else if(b.picking)return
 busy=true;b.cmd='main'
+if(b.i===3&&k===3)return playFlask()
 if(b.i===2&&k===3)return playCaado()
 if(b.i===1&&k===3)return playRoulette()
 const i=b.i,values=abilityValues(i,k,true,primal)
@@ -4740,7 +4779,7 @@ function commandPaint(g,f,u,source,tx,ty,phase,pulse,hit){
   g.strokeText(f.msg,A,B);g.fillText(f.msg,A,B)})
 }
 
-const frames=[],normalParty=[[351,339],[463,259],[455,416],[610,259],[610,416]],duration=(i,k)=>i===2&&k===3?caadoMs:i===1&&k===3?1900:i===0&&k===6?1250:[[1980,2710,2570],[2010,2180,2400],[2110,2610,2670],[2450,2590,3050],[2740,2050,3567,2490],[1320]][i][i===5?0:k],contact=(e,k)=>e===2&&k===3?caadoStarts[8]/caadoMs:e===1&&k===3?480/1900:e===0&&k===6?.504:[[.49,.676,.535],[.49,.58,.47],[.51,.728,.661],[.604,.654,.677],[.581,.58,.6,.58],[.53]][e]?.[e===5?0:k]??.53
+const frames=[],normalParty=[[351,339],[463,259],[455,416],[610,259],[610,416]],duration=(i,k)=>i===3&&k===3?flaskMs:i===2&&k===3?caadoMs:i===1&&k===3?1900:i===0&&k===6?1250:[[1980,2710,2570],[2010,2180,2400],[2110,2610,2670],[2450,2590,3050],[2740,2050,3567,2490],[1320]][i][i===5?0:k],contact=(e,k)=>e===3&&k===3?flaskStarts[15]/flaskMs:e===2&&k===3?caadoStarts[8]/caadoMs:e===1&&k===3?480/1900:e===0&&k===6?.504:[[.49,.676,.535],[.49,.58,.47],[.51,.728,.661],[.604,.654,.677],[.581,.58,.6,.58],[.53]][e]?.[e===5?0:k]??.53
 let demo=0,choice=0,pos=normalParty,layoutIndex=0
 const order=[[1,28,2,29,3,30,4,31,5,6,32,8,32,9],[10,33,11,12,34,35,13,36,15,37,17,18],[19,38,20,21,39,22,40,23,41,24,25,26,42,27]]
 const times=[[0,.038,.08,.144,.191,.247,.302,.369,.421,.482,.563,.616,.798,.886],[0,.047,.096,.177,.233,.273,.313,.363,.404,.593,.665,.866],[0,.064,.114,.188,.257,.314,.398,.444,.497,.529,.601,.702,.783,.894]]
@@ -4948,6 +4987,7 @@ function preview(k,outcome=3){if(training||!canPreview()||!(mode==='studio'||atL
  const a=enemy?null:abilityValues(i,k,false),d=enemy?enemy[3+k]:a.d
  const msg=enemy?(k?'Party-wide magic':enemy[8]):d?'−'+d:a.protection?'Shield +'+a.protection:a.v?'Heal +'+a.v:a.regen?'Regen ×'+a.rounds:'Magic −'+roarPercent()+'%'
  fx={i,k,shield:0,a:0,t:performance.now(),msg,d}
+ if(i===3&&k===3){fx.flask=mixFlask([outcome&1,outcome&2],d);fx.d=fx.flask.total;go('studio');return}
  if(i===2&&k===3){fx.caado=caadoHits(a,false);go('studio');return}
  if(i===1&&k===3){
   fx.roulette=roulettePlan(a,[0,1,2,3].includes(outcome)?outcome:3);fx.d=fx.roulette.total
@@ -5044,6 +5084,7 @@ const moveCards=[
 ]
 moveCards[0][6]=['Bastion Breaker','Physical','140% of Shield Bash','Spend 5 Resolve to strike one enemy. Add 25% of current barrier, rounded down to a maximum of 25 damage. Keep the barrier. No Taunt or Resolve gain.']
 moveCards[1][3]=['Crimson Roulette','Physical','75% of basic attack per strike','Three independent strikes. Land all three for Crimson Finale, a guaranteed fourth strike at 100% of basic attack damage. Gain 2 Rage per miss after the dance. Each passive triggers at most once.']
+moveCards[3][3]=['Volatile Concoction','Magic','120% MATK','Hit one enemy. Its existing Burn and Blight trigger once each at starting Instability. Only the direct hit can crit. Extra ticks preserve duration and add no Instability.']
 moveCards[2][3]=['Sizzling Caado','Hybrid','80% ATK + 80% MATK','Strike one enemy with a sword and a magical burst. Both share one critical roll. Starting at 10+ Hunger adds 15% to both hits. Gain 6 Hunger after the attack.']
 const moveInfo=(i,k)=>i===0&&[3,4,5].includes(k)?[k===5?'Shield Reprisal':oathNames[k-1],k===3?'Protection':'Physical']:k===-1&&i===0?['Shield Bash','Physical',24,'Drive the reinforced edge of the shield into one enemy.']:k===-1?['Attack','Physical',initialStats[i][0]+3,'Make a basic physical attack.']:k===-2?['Defend','Protection',50,'Halve incoming damage for the rest of this round.']:moveCards[i][k]
 // Nine pixels per row. Each silhouette has a bright upper edge.
@@ -5058,6 +5099,7 @@ const moveArt=[
 function moveIcon(i,k){
  if(!i&&[3,4,5].includes(k))return pixelGlyph(k===4?oathGlyph:k===3?[341,511,511,186,186,511,495,455,455]:[257,130,68,40,16,170,198,170,257])
  if(i===0&&k===-1)return shieldIcon(shieldRank())
+ if(i===3&&k===3)return pixelGlyph([56,40,40,68,68,186,254,511,254])
  if(advancedMoves[i]?.slot===k)return pixelGlyph([16,56,124,254,511,254,124,56,16])
  const rows=moveArt[k===-1?0:k===-2?1:2+3*i+k]
  return pixelGlyph(rows)
@@ -5179,6 +5221,11 @@ function moveDetails(i,k,combatInspect=false){
   if(k>=0&&arcNow()>=15&&(t(14)||t(16)))notes.push('Included at 15+ Instability · '+[t(14)?'+8 points of spell crit (50% cap)':'',t(16)?'+10% spell damage':''].filter(Boolean).join(' · '))
   if(!live&&(k===0||k===2))add(k?'First Blight tick':'First Burn tick',tickForecast(k)+' after cast')
   if(live){
+   if(k===3&&arcNow()<20){
+    const q=mixFlask(b.dot,a.d)
+    add('Immediate Burn / Blight',q.burn+' / '+q.blight)
+    add('Total / critical total',q.total+' / '+mixFlask(b.dot,a.d,true).total)
+   }
    add('Enemy',currentEnemy()[0]);add('Burn / Blight',b.dot.join(' / ')+' rounds')
    if(arcNow()<20){
     const p=arcOutlook(k)
@@ -6139,6 +6186,98 @@ function paintCaado(g,q,j,tx,ty,home){
  if(j===16){g.save();star(x-14,y-113,6,white);g.restore()}
 }
 
+const flaskPoses=[0,32,13,13,13,13,13,13,14,14,16,35,35,35,35,35,14,14,14,13,13,12,32,0]
+function paintFlask(g,q,j,tx,ty,home){
+ if(j<0)return
+ const [cx,cy]=q.anchor??=[Math.round(tx),Math.max(85,Math.round(ty))]
+ const still=motionReduced(),hx=home[0],hy=home[1],body=frames[3][13+flaskPoses[j]]
+ const x=hx+(still?0:[0,6,13,17,17,17,17,17,17,17,29,5,5,5,5,5,12,12,12,12,9,6,3,0][j])
+ const y=hy-(j===10&&!still?6:0)
+ const lil='#cb8cff',w='#fff5ff',v='#8d36ff',mint='#6cffe0',dark='#210847'
+ g.save();g.imageSmoothingEnabled=false
+ g.drawImage(body,x-body.pivot,y-body.height)
+ const r=(X,Y,W,H,f)=>{g.fillStyle=f;g.fillRect(Math.round(X),Math.round(Y),W,H)}
+ function line(X,Y,U,V,f,n=2){
+  const len=Math.max(1,Math.ceil(Math.max(Math.abs(U-X),Math.abs(V-Y))))
+  for(let i=0;i<=len;i++)r(X+(U-X)*i/len,Y+(V-Y)*i/len,n,n,f)
+ }
+ function star(X,Y,n,f){r(X-n,Y,2*n+1,1,f);r(X,Y-n,1,2*n+1,f);r(X-1,Y-1,3,3,w)}
+ function ball(X,Y,s,f){for(let i=-s;i<=s;i++){let a=Math.round(Math.sqrt(s*s-i*i));r(X-a,Y+i,a*2+1,1,f)}}
+ function orb(X,Y,s,f,h){ball(X,Y,s+1,dark);ball(X,Y,s,f);ball(X-1,Y-1,Math.max(1,s-2),h);r(X-2,Y-2,2,2,w)}
+ function flask(U,T){
+  const widths=[3,2,2,2,2,2,3,3,4,5,5,6,7,7,8,9,9,8]
+  const level=[16,15,14,13,12,11,10,9,9,10,10,9][j-3]
+  for(let pass of [0,1])widths.forEach((h,b)=>{
+   for(let a=-h;a<h;a++){
+    const X=U+a*2,Y=T-21+b*2
+    if(!pass){r(X-1,Y-1,4,4,dark);continue}
+    let f='#39345e'
+    let l=level+((a+j+15)%6===0?1:0)
+    if(b>=l)f=b===l?'#ff9cea':b===16?'#6c16bd':a>2?'#9626e8':'#cd36ed'
+    if(b>l&&(a+2*j+3*b)%11===0)f='#ff85dd'
+    if(a===-h||a===h-1||b===17||!b)f=a<0?'#d6ffff':'#65cbe8'
+    if((a===1-h&&b>=6&&b<=12)||(!b&&a<2)||(b===15&&a===-6))f=w
+    if((b===8||b===11||b===14)&&a>=h-3)f='#d4fffa'
+    r(X,Y,2,2,f)
+   }
+  })
+ }
+ if(j===2)star(x-53,y-78,8,mint)
+ if(j>=3&&j<=14){
+  let u=x-[53,58,60,62,59,65,61,71][j-3],t=y-[80,87,92,94,93,96,98,104][j-3]
+  if(j>=11){
+   const m=[.09,.30,.58,.84][j-11]
+   u=Math.round(x-76+(cx-x+76)*m)
+   t=Math.round(y-107+(cy-y+107)*m-(still?0:[24,56,63,39][j-11]))
+   if(!still)for(let k=0;k<3;k++)line(u+13,t+k*6-8,u+28+k*6,t+k*6-8-(j-11)*3,k===1?w:lil)
+  }
+  flask(u,t)
+  if(j<=7)for(let sign of [-1,1])for(let k=6;k>=0;k--){
+   let m=j-3-k*.19,theta=m*1.22,dx=(45-11*m)*Math.cos(theta),dy=-45+m*6+Math.sin(theta)*9*sign
+   ball(u+dx*sign,t+dy,5-Math.ceil(k*.65),sign===1?'#ff316d':v)
+   if(!k)orb(u+dx*sign,t+dy,5,sign===1?'#ff316d':v,sign===1?'#ffcb65':lil)
+  }
+  if(j>=8&&j<=10){
+   for(let k=0;k<6;k++)orb(u+[-15,14,-5,12,-9,4][k],t-21-(k*7+j*6)%27,2+k%2,v,'#ff91b6')
+   let a=u-(j===10?23:0),b=t-(j===10?45:26)
+   r(a-5,b,10,6,dark);r(a-4,b,8,4,'#ed8b44');r(a-4,b,8,1,'#ffcb65')
+   if(j===10){star(u,t-22,9,w);line(a+4,b+8,a+13,b+17,'#ffcb65')}
+  }
+ }
+ if(j>=15&&j<=20){
+  let d=j-15,s=(still?[11,20,25,28,31,33]:[13,34,44,48,52,55])[d]
+  for(let k=0;k<14;k++){
+   let a=k*2.4,z=s*(k%2?.83:1),X=cx+Math.cos(a)*z,Y=cy+Math.sin(a)*z
+   if(d<3){line(X,Y,cx,cy,v,4);line(X,Y,cx,cy,w)}
+   else star(X,Y+(d-3)*4,6-d,lil)
+  }
+  if(d<4){
+   for(let k=0;k<9;k++){let a=k*.698+d*.35,X=cx+Math.cos(a)*s*.68,Y=cy+Math.sin(a)*s*.68,S=[6,15,12,5][d];ball(X,Y,S+2,dark);ball(X,Y,S,v);ball(X-2,Y-2,S-2,lil)}
+   if(d<3){ball(cx,cy,[10,29,18][d],'#ff91b6');ball(cx,cy,[8,24,13][d],still?lil:w);star(cx,cy,s+9,w)}
+  }
+ }
+ if(q.burn&&j>=17&&j<=21){
+  let d=j-17,z=[1,3,3,2,1][d]
+  for(let k=0;k<3;k++)caadoFlames[(k+d)%3].forEach((row,b)=>[...row].forEach((val,a)=>{
+   if(val!=='.')r(cx-28+(k-1)*13+(a-4)*z,cy+35-d*11+(b-8)*z-(k===1?12:0),z,z,({a:'#e32c33',r:'#ff6b12',g:'#ffdc38',w})[val])
+  }))
+ }
+ if(q.blight&&j>=18&&j<=22){
+  let d=j-18
+  for(let k=0;k<6;k++){
+   let X=cx+25+[1,14,-9,7,-4,18][k],Y=cy+37-k*6-d*10,S=[3,7,6,4,2][d]-k%3
+   if(S>0)orb(X,Y,S,'#09745c',mint);else star(X,Y,3,mint)
+  }
+ }
+ if(j===21||j===22)for(let k=0;k<3;k++)line(x-23+k*12,y-126-j%2*5,x-30+k*15,y-134-j%2*6,'#ffcb65')
+ if(j===23)star(x+14,y-97,4,'#ffcb65')
+ if(q.label&&j>=15&&j<23){
+  const X=Math.max(108,cx),Y=cy-62
+  g.font='bold 22px system-ui';g.textAlign='center';g.lineWidth=5;g.strokeStyle=dark;g.fillStyle=w
+  g.strokeText(q.label,X,Y);g.fillText(q.label,X,Y)
+ }
+ g.restore()
+}
 function draw(t){
 if(mode==='world'){if(panel!=='intro')paintWorld(t);requestAnimationFrame(draw);return}
 let g=ctx,P=mode==='studio',F=mode==='fight',mon=P?Math.max(0,demo-5):F?b.j:Math.min(2,s.chapter)
@@ -6146,10 +6285,12 @@ const field=mode==='field'
 let unit=F?formation(b.index,t):null,pack=F&&b.units.length>1
 pos=(field||mon===2||pack||F&&currentEnemy()[1]>=0)?deepParty:normalParty
 let u=fx?clamp((t-fx.t)/(fx.roulette?.ms??(fx.basic?cmdTime(fx.i,fx.type):(F&&fx.i===5?mobTime():duration(fx.i,fx.k))))):1,basic=fx?.basic&&u<1,e=u<1&&!basic?fx.i:-1,k=fx?.k??0,enemy=e===5,wide=enemy&&(P?k===1:aoe()),target=fx?.a??0
+const potion=e===3&&k===3?fx.flask:null,flaskCel=potion?flaskFrame(t-fx.t):-1
 const caado=e===2&&k===3?fx.caado:null,caadoCel=caado?caadoFrame(t-fx.t):-1
 const dance=e===1&&k===3?fx.roulette:null,cel=dance?rouletteFrame(t-fx.t,dance.hits):-1
 let phase=(a,b)=>ease((u-a)/(b-a)),pulse=(a,b,c,d)=>phase(a,b)-phase(c,d),seq=(...v)=>v[Math.min(v.length-1,Math.floor(u*v.length))]
 let move=pulse(.16,.46,.72,.98),impact=basic?cmdBeat(fx.i,fx.type):contact(e,k),hit=(e===1||basic)&&!fx.d?0:pulse(impact-.03,impact+.01,impact+.02,impact+.18)
+if(potion)hit=0
 if(caado)hit=!motionReduced()&&(caadoCel===8||caadoCel===12&&!caado.overkill)?1:0
 if(dance)hit=!motionReduced()&&dance.strikes[rouletteBeats.indexOf(cel)]?.damage?1:0
 let damaging=enemy||fx?.d,ex=mon===2?191:151,floorY=370,ey=floorY-(mon===1?55+12*Math.sin(t/250):0),tx=ex,ty=ey-[72,75,132][mon]
@@ -6169,11 +6310,11 @@ if(e===4){
 let wolf=e===0,slam=wolf&&k===2,zoom=basic?[.096,.046,.038][fx.type]*pulse(.06,.36,.73,.97):e===3?[.078,.089,.076][k]*pulse(.07,.32,.73,.972):wolf?(k===6?.075:[.083,.028,.098][k])*pulse(.09,.38,.7,.98):.05*move
 if(e===2&&k===1)zoom=.092*pulse(.04,.206,.743,.96)
 if(pack||F&&unit.p>=0)zoom*=.32
-if(dance||caado)zoom=0
+if(dance||caado||potion)zoom=0
 g.save();g.imageSmoothingEnabled=false
-g.translate(360+(damaging&&!dance&&!caado?hit*(slam?5:3)*Math.sin(t*.15):0),225-56*zoom+(slam?hit*5*Math.cos(t*.114):e===3?hit*[2,4,6][k]*Math.sin(t*.096):0));g.scale(1+zoom,1+zoom);g.translate(-360,-225)
+g.translate(360+(damaging&&!dance&&!caado?hit*(slam?5:3)*Math.sin(t*.15):0),225-56*zoom+(slam?hit*5*Math.cos(t*.114):e===3&&!potion?hit*[2,4,6][k]*Math.sin(t*.096):0));g.scale(1+zoom,1+zoom);g.translate(-360,-225)
 terrace(g)
-if(e===3||e===1&&k===0||wolf){
+if(e===3&&!potion||e===1&&k===0||wolf){
  g.save();g.fillStyle=e===3?['#3d1010','#110028','#06041c'][k]:'#06091e';g.globalAlpha=pulse(.02,.35,.71,.99)*(e===3?[.45,.72,.88][k]:wolf&&k!==1?.23:.45);g.fillRect(0,0,720,450);g.restore()
 }
 for(let j=0;j<35;j++){g.fillStyle=j%2?'#ffdb90':'#b6fff4';g.fillRect((j*173+t/55)%720,201-(j*79+t/33)%192,3,3)}
@@ -6266,7 +6407,7 @@ if((e===2&&!k||basic&&fx.i===2&&fx.type===0)&&(!F||b.hp[i])){
 // Open a lane for the staff dash without moving a fallen ally.
 if(i===1&&(!F||b.hp[i])){
  const crossing=basic&&fx.i===3&&fx.type===0?pulse(.05,.19,.79,.975):
-  e===3?pulse(.02,.12,.18,.304)+pulse(.807,.885,.929,.995):0
+  e===3&&!potion?pulse(.02,.12,.18,.304)+pulse(.807,.885,.929,.995):0
  x+=23*crossing;y+=48*crossing
 }
 if(F&&!b.hp[i]){g.globalAlpha=.42;L=0;j=[4,4,3,4,0][i]}
@@ -6453,7 +6594,7 @@ for(let i of [1,3,0,2,4])if(e!==i&&(!basic||fx.i!==i)){
  if(atRest&&(!F||b.hp[i]&&!b.block[i]&&!(i===2&&b.nap)))spirit(g,i,t)
  hero(i)
 }
-if(enemy)monster();else if(caado)paintCaado(g,caado,caadoCel,tx,ty,pos[2]);else if(dance)paintRoulette(g,dance,cel,tx,ty,pos[1]);else if(e>=0)hero(e)
+if(enemy)monster();else if(potion)paintFlask(g,potion,flaskCel,tx,ty,pos[3]);else if(caado)paintCaado(g,caado,caadoCel,tx,ty,pos[2]);else if(dance)paintRoulette(g,dance,cel,tx,ty,pos[1]);else if(e>=0)hero(e)
 if(basic){
  hero(fx.i)
  commandPaint(g,fx,u,source,tx,ty,phase,pulse,hit)
@@ -6469,7 +6610,7 @@ if(F&&b.bloom){
  g.strokeText(txt,x,y-97-p*31);g.fillText(txt,x,y-97-p*31);g.restore()
  }}
 
-if(e>=0&&!dance&&!caado){
+if(e>=0&&!dance&&!caado&&!potion){
 let color=enemy?['#ff9253','#cb8bff','#ffcc60'][mon]:colors[e]
 function sparks(x,y,v,col,count=20){
  if(v<=0||v>=1)return

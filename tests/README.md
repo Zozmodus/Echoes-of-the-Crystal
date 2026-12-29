@@ -1,5 +1,7 @@
 # Sections of the Crystal regression checks
 
+See [Build 5E](CONCOCTION.md) for Ermagerd’s flask animation, bonus ticks and balance checks.
+
 See [Build 5D](CAADO.md) for Keanu’s hybrid damage, Hunger thresholds and animation checks.
 
 See [Build 5C](ROULETTE.md) for Lily’s multi-hit combat, frame holds and balance checks.

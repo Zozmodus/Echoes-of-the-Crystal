@@ -65,7 +65,8 @@
       const a=abilityValues(i,j),name=moveInfo(i,j)[0]+' · '
       for(const [field,label] of Object.entries({d:'damage',v:'heal',regen:'heal per tick',selfHeal:'self heal'}))
        if(a[field])ok(a[field]===values[name+label],'move '+name)
-      if(i===3&&j!==1)ok(values[name+'first tick']===tickForecast(j),'tick')
+      if(i===3&&j===3)ok(!(name+'first tick' in values),'no new affliction')
+      if(i===3&&(j===0||j===2))ok(values[name+'first tick']===tickForecast(j),'tick')
      }
     }
     previews++
