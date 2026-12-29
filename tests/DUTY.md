@@ -1,6 +1,6 @@
 # Build 6B · The Weight of Duty
 
-From level 5 (440 XP), with level 7 recommended, open Menu → Quests → Personal quests → Wolf. Record the invitation at any inn. A 6A save with the opening recorded can go straight to Frostpine. Use Track & walk again after a map change. The HUD objective opens Wolf’s entry.
+From level 5 (440 XP), with level 7 recommended, open Menu → Quests → Ability → Wolf. Record the invitation at any inn. A 6A save with the opening recorded can go straight to Frostpine. Use Walk to objective again after a map change. The HUD objective opens Wolf’s entry.
 
 1. Meet the dismissed Guild member at Frostpine inn.
 2. Go to the southern gate for Wolf’s memories. Replay the battle with Replay memory. Reduced motion holds the shield block.

@@ -1,10 +1,10 @@
 # Sections of the Crystal
 
-[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/gold.html)
+[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/journal.html)
 
-**Build 6B.1A.1 · Story battle gold** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-gold.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+**Build 6B.1C · Quest journal** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-journal.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
 
-[Quest levels and rewards](tests/QUESTS.md) · Open Menu → Quests to see recommended levels. Wolf’s quest opens at level 5. Guardian’s Intercession requires quest completion and level 7.
+[Quest journal](tests/JOURNAL.md) · Open Menu → Quests for current objectives, locations, rewards and completed steps. Wolf’s quest opens at level 5. Guardian’s Intercession requires quest completion and level 7.
 
 Choose Standard for the original battle rewards or Story for 150% battle XP and gold. Change the pace in Menu → Options outside battle. Each save retains its own pace.
 

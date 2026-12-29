@@ -1,5 +1,7 @@
 # Sections of the Crystal regression checks
 
+See [Build 6B.1C](JOURNAL.md) for filters, progress history, reward visibility and tracking.
+
 See [Build 6B.1B](QUESTS.md) for quest categories, level gates, early completions and existing saves.
 
 See [Build 6B.1A.1](ADVENTURE-PACE.md) for battle rewards, pace selection and upgrade coverage.

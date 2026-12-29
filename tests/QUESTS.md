@@ -16,4 +16,4 @@ Wolf’s scripted interception works at levels 5 and 6. The command stays locked
 
 Run `node tests/verify.cjs --smoke`. The quests suite covers both paces, save transfers, turn-ins, seal order and unlock boundaries. The duty suite plays 30 seeded encounters at each of levels 5, 6, 7 and 10. These scripted wins test feasibility and availability. They do not measure casual difficulty.
 
-For a mobile check, use Menu → Quests → Personal quests at level 5. Accept Wolf’s invitation and record the opening. Test an early win, reload, then cross level 7. For upgrades, start in pace.html and open update-quests.html online. Reopen a legacy bookmark offline after setup and check the active slot and learned abilities.
+For a mobile check, use Menu → Quests → Ability at level 5. Accept Wolf’s invitation and record the opening. Test an early win, reload, then cross level 7. For upgrades, start in pace.html and open update-quests.html online. Reopen a legacy bookmark offline after setup and check the active slot and learned abilities.

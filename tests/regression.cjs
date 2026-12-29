@@ -10,7 +10,7 @@ assert.equal(html,read('../index.html'),'entry points differ')
 assert.equal(html,read('../regression.html'),'release link differs')
 
 const {environment}=require('./engine.cjs')
-for(const name of ['gold','quests','pace','personal','presentation','advanced','saves','integrity','skills','redistribution','builds','equipment','economy','matrix','roads']){
+for(const name of ['journal','gold','quests','pace','personal','presentation','advanced','saves','integrity','skills','redistribution','builds','equipment','economy','matrix','roads']){
  const result=vm.runInNewContext(source+'\n;('+read(name+'.js')+')()',environment(),{filename:name+'.js',timeout:120000})
  console.log('PASS',name,result)
 }
@@ -28,7 +28,7 @@ for(const name of ['duty','synergy','canopy','concoction','caado','roulette','br
   .finally(()=>clearTimeout(watchdog))
 }
 assert.equal(html,read('../pacing.html'),'Pacing release link differs')
-assert.ok(html.includes('Build 6B.1A.1')&&html.includes('./gold-worker.js'))
+assert.ok(html.includes('Build 6B.1C')&&html.includes('./journal-worker.js'))
 const hp=vm.runInNewContext(source+'\n;bestiary.map(row=>row[2]).join(",")',environment())
 assert.equal(hp,'83,162,540,221,1020,449,568,720,1900,3050','Encounter HP drift')
 assert.equal(html,read('../resources.html'),'Resource release link differs')
