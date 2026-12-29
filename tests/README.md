@@ -1,5 +1,7 @@
 # Sections of the Crystal regression checks
 
+See [Build 5C](ROULETTE.md) for Lily’s multi-hit combat, frame holds and balance checks.
+
 See [Build 5B](BREAKER.md) for Wolf’s new move and the paired battle study.
 
 See [Phase 5A](ADVANCED.md) for level gates and upgrade checks.

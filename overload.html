@@ -665,7 +665,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./breaker-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./roulette-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -786,7 +786,7 @@ function advancedState(i,lv=level()){
 function advancedGuide(i,lv=level()){
  const a=advancedState(i,lv)
  if(!a.earned)return '<p>Advanced ability · Level '+advancedLevel+' ('+thresholds[advancedLevel-1]+' XP) · No SP required</p>'
- return '<p><strong>'+a.name+'</strong> · '+a.role+' · '+a.resource+'</p><p>'+(a.usable&&i===0?'Permanent · Spend 5 Resolve for 140% of Shield Bash plus a quarter of your barrier (up to 25 extra damage). Keep your barrier. No Taunt. Allow three other turns before reuse. Watch your counter at 10 Resolve.':'Level 5 reached · Technique in development')+'</p>'
+ return '<p><strong>'+a.name+'</strong> · '+a.role+' · '+a.resource+'</p><p>'+(a.usable&&i===0?'Permanent · Spend 5 Resolve for 140% of Shield Bash plus a quarter of your barrier (up to 25 extra damage). Keep your barrier. No Taunt. Allow three other turns before reuse. Watch your counter at 10 Resolve.':a.usable&&i===1?'Permanent · Three dagger strikes at 75% of basic attack damage each. Land all three for Crimson Finale. Gain 2 Rage per miss after the dance. Three turns to recharge, or two if all three miss.':'Level 5 reached · Technique in development')+'</p>'
 }
 function available(kind,i,k){
  if(!Number.isInteger(k)||k<0)return false
@@ -805,6 +805,7 @@ const skills=[
 [['Banana Toss','Heal all 27 · chimp'],['Briar Grip','30 damage · orangutan'],['Spring Howl','1 ally · 22 HP/round × 3'],['Silverback Roar','−40% magic · 3 turns']]
 ]
 skills[0][6]=['Bastion Breaker','5 Resolve · Retain barrier','bastion']
+skills[1][3]=['Crimson Roulette','Three strikes · Crimson Finale','roulette']
 const talks=[
 [[0,'The clock just struck thirteen. Where did the ferry go?'],[1,'Still tied to the dock. I checked the cabins. Every passenger is missing, even the fellow I locked in a closet.'],[2,'My soup’s gone cold and my cards have expired. I think we lost an hour.'],[3,'Listen to that little bell on the bridge. Someone inside it is asking for help.'],[4,'Then let’s crack it open. Gently, boys.']],
 [[3,'The crab spat out a minute. For sixty seconds I could see the ferry passengers waving.'],[4,'I saw my brother on deck. He’s been missing for eleven years.'],[1,'That owl has a whole nest of stolen minutes. I’ll go up the back stairs. Nobody watch me.']],
@@ -1501,7 +1502,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 5B · Bastion Breaker</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 5C · Crimson Roulette</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -2563,7 +2564,15 @@ function forecastValues(i,rows,lv,r){
      v['Damage at full barrier']=breakerDamage(wolfTechnique(-1).d,barrierCap(0)).d
     }else v['Resolve after']=Math.min(20,r+oathPoints(k))
    }
-   if(i===1){v['Rage after miss']=r+rageGain(k,r);v['Rage after hit']=r}
+   if(i===1){
+    if(k===3){
+     v['Finale chance %']=Math.round((a.hit/100)**3*1000)/10
+     v['Finale damage']=a.finale;v['All hits without crits']=a.d*3+a.finale
+     v['Rage after all miss']=r+rouletteGain(3,r,!r)
+     v['Cooldown if all miss']=2;delete v['Cooldown on miss']
+    }else v['Rage after miss']=r+rageGain(k,r)
+    v['Rage after hit']=r
+   }
    if(i===2){
     v['Hunger after']=hungerPreview(k,r).after
     if(k===-1)v['Self heal']=t(9)?6:0
@@ -3116,6 +3125,7 @@ const skillCooldowns=[
  [1,0,1,2]  // Suspense
 ]
 skillCooldowns[0][6]=3
+skillCooldowns[1][3]=3
 function resetCooldowns(){
  b.cooldowns=skills.map(row=>row.map(()=>0))
  b.recovered=skills.map(()=>[])
@@ -3754,7 +3764,7 @@ if(mode==='field'){
  h='<div class=row><label>Battlefield preview</label>'+btn('Close',"go('home')",'mini')+'</div><p>'+desc+'</p>'+encounters.map(([title,desc,units],j)=>btn(title,'fieldPreview('+j+')',j===layoutIndex?'wide on':'wide')).join('')+'<p><small>Formation preview only. Your journey and equipment stay unchanged.</small></p>'
 }else if(mode==='studio'){
 capText=demo<5?names[demo]:foes[demo-5]
-h='<div class=row><label>Animation preview</label>'+btn('Close',"fx=null;go('home')",'mini')+'</div><div class=grid style="grid-template-columns:repeat(3,1fr)">'+names.concat(foes).map((n,i)=>btn(n,'demo='+i+';'+(i<5?'tryCmd(0)':'preview(0)'),demo===i?'on':'')).join('')+'</div>'+(demo<5?'<div class=showcase>'+['Attack','Defend','Use Items'].map((name,num)=>btn(name,'tryCmd('+num+')',choice===-num-1?'on':'')).join('')+'</div>':'')+'<div class=gallery>'+ (demo<5?skills[demo].map(a=>a[0]):[bestiary[[2,4,8][demo-5]][8],'Party-wide magic']).map((n,k)=>btn('▷ '+n,'preview('+k+')',k===choice?'on':'')).join('')+'</div>'
+h='<div class=row><label>Animation preview</label>'+btn('Close',"fx=null;go('home')",'mini')+'</div><div class=grid style="grid-template-columns:repeat(3,1fr)">'+names.concat(foes).map((n,i)=>btn(n,'demo='+i+';'+(i<5?'tryCmd(0)':'preview(0)'),demo===i?'on':'')).join('')+'</div>'+(demo<5?'<div class=showcase>'+['Attack','Defend','Use Items'].map((name,num)=>btn(name,'tryCmd('+num+')',choice===-num-1?'on':'')).join('')+'</div>':'')+'<div class=gallery>'+ (demo<5?skills[demo].map(a=>a[0]):[bestiary[[2,4,8][demo-5]][8],'Party-wide magic']).map((n,k)=>btn('▷ '+n,'preview('+k+')',k===choice?'on':'')).join('')+'</div>'+(demo===1?'<div class=grid>'+[0,1,2,3].map(n=>btn(n===3?'Crimson Finale':n+' / 3 hits','preview(3,'+n+')')).join('')+'</div>':'')
 }else if(mode==='home'){
 h='<div class=row><label>Chapter I • Bellwater</label><small>Lv '+level()+' · '+s.xp+' XP</small></div><h1>The Time Bandit</h1><p>' +['An empty ferry drifts into port at the thirteenth chime. Follow the sound of voices trapped in a brass shell.','Break the Hushwing’s spell and recover the missing minutes.','Stop the tower guardian before the next chime takes the entire town.','The ferry is coming home.'][ch]+'</p>'+btn(s.won?'Replay the ending':ch===3?'Meet the ferry  ›':'Enter '+places[ch]+'  ›','start()','wide gold')+'<div class=box><label>Side quest • A diver’s promise</label>'+(s.cache?'✓ Tavi recovered the lost wedding rings. +1 SP each.':s.ally.includes(5)?btn('Dive for the rings  ·  +1 SP each','cache()','wide'):'Equip Tavi in Support to search beneath the bridge.')+'</div>'+ (ch?btn('Rematch  ·  Earn XP & SP',"go('rematch')",'wide'):'')+'<div class=line>'+(saveOK?'Autosaves between battles on this browser.':'Storage unavailable. Keep this tab open.')+'</div>' +btn('New journey' ,"go('reset')",'mini')
 }else if(mode==='reset')h='Erase this journey?'+btn('Keep playing',"go('home')",'wide gold')+btn('Erase save','s=fresh();save();go(\'home\')','wide')
@@ -4026,7 +4036,7 @@ function combat(){
  let note=['Barrier '+b.sh[0]+'/'+barrierCap(0)+' · Taunt draws strikes. Finishers at 20.','Misses build Rage. Each point adds '+ragePercent(1)+'% ATK.','At 20, sleep one turn. Wake with +'+restedPercent()+'% stats for two turns.','Burn and Blight tick before each foe acts. Recast to refresh.','Use different apes to build Harmony. Tap the meter under HP for details.'][i]
  return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+awaken+'<div class=line>'+note+'</div><div class=actionList>'+visibleMoves(i).map(k=>{
  const a=abilityValues(i,k)
- const text=i===2?(k===1?'Heal up to '+a.v+' / '+a.selfHeal:a.d+' dmg'+(talent(2,18)&&b.hunger<10?' · Grand Caado':talent(2,13)&&b.hunger>=10?' · Growing Appetite':''))+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit'+(b.rage<20?' · +'+rageGain(k,b.rage)+' Rage on miss':''):i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?k===6?' · '+oathHint(k):' · Taunt':''):a.v?'Heal up to '+a.v+(i===4&&talent(4,16)?' · '+emergencyHeal(a.v)+' below 30%':''):a.protection?'Shield all up to '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−'+roarPercent()+'% magic · '+a.rounds+' rounds'
+ const text=i===1&&k===3?'3 × '+a.d+' · '+a.hit+'% each · +2 Rage per miss':i===2?(k===1?'Heal up to '+a.v+' / '+a.selfHeal:a.d+' dmg'+(talent(2,18)&&b.hunger<10?' · Grand Caado':talent(2,13)&&b.hunger>=10?' · Growing Appetite':''))+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit'+(b.rage<20?' · +'+rageGain(k,b.rage)+' Rage on miss':''):i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?k===6?' · '+oathHint(k):' · Taunt':''):a.v?'Heal up to '+a.v+(i===4&&talent(4,16)?' · '+emergencyHeal(a.v)+' below 30%':''):a.protection?'Shield all up to '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−'+roarPercent()+'% magic · '+a.rounds+' rounds'
  return moveButton(k,'<span>'+moveInfo(i,k)[0]+cooldownBadge(i,k)+'</span><small>'+text+(i===0&&k!==6&&!a.locked?' · '+oathHint(k):i===3&&!a.locked?' · '+arcHint(k):i===4&&!a.locked?' · '+harmonyHint(k):'')+'</small>','act('+k+')',a.locked)
  }).join('')+oathButtons()+'</div><small class=baseNote>Tap a cooling skill for details. Hold any skill to inspect.</small>'
  }
@@ -4100,13 +4110,66 @@ async function resolveAction(ms,beat,damage,apply){
 }
 // Calculate a successful action without spending resources, rolling dice or changing targets.
 const rageLimit=20
-const ragePerMiss=[4,5,8,6] // Basic, Jeté, Waltz, Pirouette
+const ragePerMiss=[4,5,8,6,2] // Basic, Jeté, Waltz, Pirouette
 const currentRage=()=>mode==='fight'&&b?b.rage:0
 const ragePercent=r=>r*(talent(1,19)?4:2.5)
 const primaReady=()=>mode==='fight'&&b?.prima&&talent(1,14)
 function resetRage(){
  b.rage=0;b.prima=false;b.rageFlash=null;b.lilyReport=''
 }
+// All rolls use the opening stats. The only guaranteed hit is the earned finale.
+const rouletteBeats=[4,6,9,13]
+const rouletteTimes=[0,160,280,400,480,590,670,780,860,960,1070,1170,1310,1450,1650,1800]
+function rouletteGain(misses,r,first){
+ return misses?Math.min(20-r,rageGain(3,r,first)+2*(misses-1)):0
+}
+function roulettePlan(a,previewHits){
+ const critRate=moveCrit(1,3),preview=previewHits!==undefined
+ const landed=[0,1,2].map(n=>preview?n<previewHits:rollPercent(a.hit))
+ const hits=landed.filter(Boolean).length
+ if(hits===3)landed.push(true)
+ const strikes=landed.map((hit,n)=>{
+  const base=n===3?a.finale:a.d,crit=hit&&!preview&&rollPercent(critRate)
+  return {crit,damage:!hit?0:crit?criticalDamage(1,base,a.rage):base}
+ })
+ return {hits,strikes,rage:a.rage,gain:rouletteGain(3-hits,a.rage,preview?true:!b.lilyMissed),
+  ms:hits===3?1900:1700,total:strikes.reduce((sum,h)=>sum+h.damage,0)}
+}
+function rouletteSettle(q){
+ const missed=q.hits<3,critical=q.strikes.some(h=>h.crit)
+ b.prima=q.hits>0&&talent(1,14)
+ if(missed){
+  b.lilyMissed=true
+  b.rage+=q.gain;b.rageFlash=null
+  if(talent(1,15))shield(1,8)
+ }
+ const healing=(critical&&talent(1,10)?10:0)+(q.hits&&q.rage>=15&&talent(1,17)?8:0)
+ if(healing)heal(1,healing)
+ b.msg=b.lilyReport=(q.hits===3?'Crimson Finale':q.hits+' / 3 hits')+' · '+q.total+' damage'+(missed?' · +'+q.gain+' Rage':'')
+}
+async function playRoulette(){
+ const fight=b,unit=b.units[b.index],q=roulettePlan(abilityValues(1,3,true))
+ const action=fx={i:1,k:3,t:performance.now(),d:q.total,roulette:q}
+ b.msg='Lily · Crimson Roulette';render()
+ const wait=ms=>sleep(Math.max(0,action.t+ms-performance.now()))
+ for(let n=0;n<q.strikes.length;n++){
+  await wait(rouletteTimes[rouletteBeats[n]])
+  if(fx!==action||fight!==b||b.finished)return
+  const h=q.strikes[n]
+  if(h.damage&&unit.hp)strikeFoe(unit,h.damage,1)
+  tone(h.damage?[392,494,587,784][n]:147)
+  b.msg=(n===3?'Crimson Finale':'Strike '+(n+1))+' · '+(h.damage?(h.crit?'Crit! ':'')+'−'+h.damage:'Miss')
+  render()
+ }
+ await wait(q.hits===3?1650:1170)
+ if(fx!==action||fight!==b||b.finished)return
+ rouletteSettle(q);render()
+ await wait(q.ms)
+ if(fx!==action||fight!==b||b.finished)return
+ fx=null
+ await advanceTurn(1,3,q.hits===0)
+}
+
 function lilyResult(k,hit,crit){
  const charged=primaReady()
  b.prima=hit&&k>=0&&talent(1,14)
@@ -4124,7 +4187,7 @@ const rageStage=r=>Math.floor(r/5)
 const rageNames=['Composed','Irritated','Frustrated','Furious','Enraged']
 const rageColors=['#ffc0d4','#ff819e','#ff426c','#f02839','#ffcc54']
 function rageGain(k,r,first=!r&&(mode!=='fight'||!b?.lilyMissed)){
- if(k < -1||k>2||r>=rageLimit)return 0
+ if(k < -1||k>3||r>=rageLimit)return 0
  let gain=ragePerMiss[k+1]
  if(first&&talent(1,7))gain+=5
  if(k===-1&&talent(1,3))gain+=2
@@ -4180,7 +4243,8 @@ function abilityValues(i,k,live=mode==='fight',primal=false){
   else if(i===0)({d,protection}=wolfTechnique(k,shieldRank(),s.ally[0],live?resolveNow():0))
   if(i===1){
    hit=chance()
-   if(k===1)d=16+p+(t(11)?22:0)
+   if(k===3)d=Math.round(attackValue(1,false,rage)*.75)
+   else if(k===1)d=16+p+(t(11)?22:0)
    else{
     d=p+(k?115+(t(16)?20:0):84+(t(6)?15:0))
    }
@@ -4223,7 +4287,8 @@ function abilityValues(i,k,live=mode==='fight',primal=false){
    }
   }
  }
- return {d,v,protection,hit,rage,hunger,burn,rounds,regen,partyShield,selfHeal,partyHeal,
+ const finale=i===1&&k===3?attackValue(1,false,rage):0
+ return {d,v,protection,hit,rage,hunger,burn,rounds,regen,partyShield,selfHeal,partyHeal,finale,
   locked:live&&i===0&&k===6&&resolveNow()<5,willSleep:i===2&&hungerPreview(k,hunger).coma}
 }
 
@@ -4246,6 +4311,7 @@ if(b.i===2&&k===1){
  b.picking=false
 }else if(b.picking)return
 busy=true;b.cmd='main'
+if(b.i===1&&k===3)return playRoulette()
 const i=b.i,values=abilityValues(i,k,true,primal)
 let {d,v,protection,rounds,partyShield,selfHeal,partyHeal}=values
 let msg=''
@@ -4623,7 +4689,7 @@ function commandPaint(g,f,u,source,tx,ty,phase,pulse,hit){
   g.strokeText(f.msg,A,B);g.fillText(f.msg,A,B)})
 }
 
-const frames=[],normalParty=[[351,339],[463,259],[455,416],[610,259],[610,416]],duration=(i,k)=>i===0&&k===6?1250:[[1980,2710,2570],[2010,2180,2400],[2110,2610,2670],[2450,2590,3050],[2740,2050,3567,2490],[1320]][i][i===5?0:k],contact=(e,k)=>e===0&&k===6?.504:[[.49,.676,.535],[.49,.58,.47],[.51,.728,.661],[.604,.654,.677],[.581,.58,.6,.58],[.53]][e]?.[e===5?0:k]??.53
+const frames=[],normalParty=[[351,339],[463,259],[455,416],[610,259],[610,416]],duration=(i,k)=>i===1&&k===3?1900:i===0&&k===6?1250:[[1980,2710,2570],[2010,2180,2400],[2110,2610,2670],[2450,2590,3050],[2740,2050,3567,2490],[1320]][i][i===5?0:k],contact=(e,k)=>e===1&&k===3?480/1900:e===0&&k===6?.504:[[.49,.676,.535],[.49,.58,.47],[.51,.728,.661],[.604,.654,.677],[.581,.58,.6,.58],[.53]][e]?.[e===5?0:k]??.53
 let demo=0,choice=0,pos=normalParty,layoutIndex=0
 const order=[[1,28,2,29,3,30,4,31,5,6,32,8,32,9],[10,33,11,12,34,35,13,36,15,37,17,18],[19,38,20,21,39,22,40,23,41,24,25,26,42,27]]
 const times=[[0,.038,.08,.144,.191,.247,.302,.369,.421,.482,.563,.616,.798,.886],[0,.047,.096,.177,.233,.273,.313,.363,.404,.593,.665,.866],[0,.064,.114,.188,.257,.314,.398,.444,.497,.529,.601,.702,.783,.894]]
@@ -4825,12 +4891,16 @@ const encounters=[
  ['Three enemies','Two ground positions and a flying enemy.',[[1,166,245,.72],[0,84,385,.88],[0,264,413,.88]]]
 ]
 function fieldPreview(j){if(training||!canPreview()||!(mode==='field'||atLabMenu())||!Number.isInteger(j)||!encounters[j])return;layoutIndex=j;fx=null;go('field')}
-function preview(k){if(training||!canPreview()||!(mode==='studio'||atLabMenu())||!Number.isInteger(demo)||demo<0||demo>=5+foes.length||!Number.isInteger(k)||(demo<5?!skills[demo][k]:![0,1].includes(k)))return;
+function preview(k,outcome=3){if(training||!canPreview()||!(mode==='studio'||atLabMenu())||!Number.isInteger(demo)||demo<0||demo>=5+foes.length||!Number.isInteger(k)||(demo<5?!skills[demo][k]:![0,1].includes(k)))return;
  choice=k
  const i=Math.min(5,demo),enemy=i===5?bestiary[[2,4,8][demo-5]]:null
  const a=enemy?null:abilityValues(i,k,false),d=enemy?enemy[3+k]:a.d
  const msg=enemy?(k?'Party-wide magic':enemy[8]):d?'−'+d:a.protection?'Shield +'+a.protection:a.v?'Heal +'+a.v:a.regen?'Regen ×'+a.rounds:'Magic −'+roarPercent()+'%'
  fx={i,k,shield:0,a:0,t:performance.now(),msg,d}
+ if(i===1&&k===3){
+  fx.roulette=roulettePlan(a,[0,1,2,3].includes(outcome)?outcome:3);fx.d=fx.roulette.total
+  go('studio');return
+ }
  if(!i)wolfAudio(k);else castAudio(i,k);tone(i===5?82:[147,370,440,220,523][i]);tone(i===5?65:d?110:784,duration(i,k)*contact(i,k)/1000);go('studio')
 }
 // Each battle cell has a fixed foot anchor at (120,150). Crop once at startup.
@@ -4921,6 +4991,7 @@ const moveCards=[
  [['Banana Toss','Healing',27,'Take chimp form and restore HP to all living allies.'],['Briar Grip','Physical',30,'Take orangutan form and crush one foe.'],['Spring Howl','Healing',22,'Take white-handed gibbon form and restore HP after each enemy phase. Recasting refreshes the duration.'],['Silverback Roar','Utility',40,'Take silverback form to reduce incoming party magic damage for three rounds.']]
 ]
 moveCards[0][6]=['Bastion Breaker','Physical','140% of Shield Bash','Spend 5 Resolve to strike one enemy. Add 25% of current barrier, rounded down to a maximum of 25 damage. Keep the barrier. No Taunt or Resolve gain.']
+moveCards[1][3]=['Crimson Roulette','Physical','75% of basic attack per strike','Three independent strikes. Land all three for Crimson Finale, a guaranteed fourth strike at 100% of basic attack damage. Gain 2 Rage per miss after the dance. Each passive triggers at most once.']
 const moveInfo=(i,k)=>i===0&&[3,4,5].includes(k)?[k===5?'Shield Reprisal':oathNames[k-1],k===3?'Protection':'Physical']:k===-1&&i===0?['Shield Bash','Physical',24,'Drive the reinforced edge of the shield into one enemy.']:k===-1?['Attack','Physical',initialStats[i][0]+3,'Make a basic physical attack.']:k===-2?['Defend','Protection',50,'Halve incoming damage for the rest of this round.']:moveCards[i][k]
 // Nine pixels per row. Each silhouette has a bright upper edge.
 const moveArt=[
@@ -4960,14 +5031,15 @@ function moveDetails(i,k,combatInspect=false){
   const turns=skillCooldowns[i][k],remaining=cooldownLeft(i,k)
   add('Cooldown',turns?turnCount(turns):'None')
   if(remaining)add('Ready after',names[i]+' takes '+turnCount(remaining))
-  if(turns&&i===1)notes.push('A miss shortens this dance’s cooldown by one turn. You can use it again next turn.')
+  if(i===1&&k===3)notes.push('Two turns if all three miss. Each strike can critically hit. Damage uses Rage at the start of the dance.')
+  else if(turns&&i===1)notes.push('A miss shortens this dance’s cooldown by one turn. You can use it again next turn.')
  }
  if(k===-2)add('Reduction','50%')
  else if(i===4&&k===3)add('Magic reduction',roarPercent()+'%')
  else {
   add('Scaling',i===0&&k===6?'Shield Bash + barrier':i===0?(k===1?'30% ATK + 70% VIT':k===2?'60% ATK + 40% VIT':'70% ATK + 30% VIT'):type==='Hybrid'?'Attack + Magic Attack':type==='Magic'||type==='Healing'?'Magic Attack':'Attack')
   const label=a.d?'damage':a.protection?'shield':a.regen?'HP / round':i===2?'ally HP':'healing'
-  add('Base '+label,base);add('Current '+label,a.d||a.protection||a.regen||a.v)
+  add('Base '+label,base);add(i===1&&k===3?'Each strike':'Current '+label,a.d||a.protection||a.regen||a.v)
  }
  if(a.d){
   if(i===1){add('Base accuracy',lilyBaseHit+'%');add('From Agility','+'+(attribute(i,2)-initialStats[i][2])+' pp')
@@ -5009,7 +5081,12 @@ function moveDetails(i,k,combatInspect=false){
  if(i===1){
   add('Attack before Rage',attribute(1,0,s.ally[1],0))
   add('Current Attack',attribute(1,0,s.ally[1],a.rage))
-  if(k!==-2)add('Rage on miss',a.rage===rageLimit?'At maximum':'+'+rageGain(k,a.rage))
+  if(k===3){
+   add('Finale chance',(100*(a.hit/100)**3).toFixed(1)+'%')
+   add('Finale damage',a.finale+' · crit '+criticalDamage(1,a.finale))
+   add('Perfect, no crits',a.d*3+a.finale)
+   add('Possible Rage gain','0–'+(a.hit===100?0:rouletteGain(3,a.rage)))
+  }else if(k!==-2)add('Rage on miss',a.rage===rageLimit?'At maximum':'+'+rageGain(k,a.rage))
   notes.push('Only misses build Rage. Each point adds '+ragePercent(1)+'% Attack until battle ends. Hits keep all Rage. Critical damage is '+criticalDamage(1,100)+'%.')
   if(k!==-2){
    if(primaReady())add('Prima Donna','Ready · used even on miss')
@@ -5174,7 +5251,7 @@ function mechanicGuide(i){
  if(i===1){
   const r=a.rage
   return '<p>Start at zero. Only missed attacks and dances add Rage. Hits preserve it. KO clears Rage and Prima Donna. The first miss bonus is once per battle, even after revival. Each point adds '+ragePercent(1)+'% Attack after equipment and support, up to '+ragePercent(20)+'%. Battle end clears it.</p>'+
-  table(['On a miss','Base','First miss','Next miss'],[-1,0,1,2].map((k,j)=>[title(k),'+'+ragePerMiss[j],'+'+rageGain(k,0,true),'+'+rageGain(k,r)]))+
+  table(['On a miss','Base','First miss','Next miss'],[-1,...visibleMoves(1)].map((k,j)=>[title(k),'+'+ragePerMiss[j],'+'+rageGain(k,0,true),'+'+rageGain(k,r)]))+
   '<p>Next miss includes learned bonuses and the 20-point cap. Basic accuracy is '+accuracy(1)+'% and dance accuracy is '+a.hit+'%. More accuracy means fewer chances to build Rage.</p>'+
   table(['Rage','Bonus','Attack'],[0,5,10,15,20].map(n=>[n,'+'+ragePercent(n)+'%',attribute(1,0,s.ally[1],n)]))+
   '<p>Precision · Pair Pip with accurate dances and critical hits. Frustration · Pair Oro with Ribbon Waltz to build Rage on misses. Tavi offers Agility and Luck for mixed paths. Critical damage is '+criticalDamage(1,100)+'%.</p>'+
@@ -5341,7 +5418,7 @@ function guide(){
  const gearLine='<p>'+[0,1].map(j=>(i===0&&j===0?'':tiers[s.equipment[i][j]]+' ')+gearName(i,j)).join(' · ')+' · '+sup[s.ally[i]][0]+'</p>'
  const cooldowns='<p>A one-turn cooldown means you must take one other turn before using the skill again. Attack, Defend and items all count. Sleep counts, while a knockout pauses recovery. New battles reset every cooldown.</p>'+
   guideTable(['Ability','Cooldown'],visibleMoves(i).map(k=>[moveInfo(i,k)[0],skillCooldowns[i][k]?turnCount(skillCooldowns[i][k]):'None']))+
-  (i===1?'<p>A missed dance shortens its cooldown by one turn. After a miss you can retry Silk Pirouette next turn and keep the Rage you gained.</p>':'')
+  (i===1?'<p>Missing a dance shortens its cooldown by one turn. '+(available('move',1,3)?'For Crimson Roulette, all three strikes must miss.':'')+' After a miss you can retry Silk Pirouette next turn and keep the Rage you gained.</p>':'')
  const contents=summary+section('Advanced ability · Lv '+advancedLevel+(level()>=advancedLevel?' ✓':''),advancedGuide(i))+section('Unique mechanics',mechanicGuide(i)+gearLine,true)+section('Ability cooldowns',cooldowns)+section('Playstyles & recommended attributes',styles)+section('Support synergies','<p>Tap a companion for a read-only comparison.</p>'+companions)+section('Combat tips & combinations','<p>'+g.tip+'</p>')+section('Party synergies',pairs)
  const shortcuts='<div class=guideLinks>'+btn('View abilities','statusUI.book()')+(mode==='world'?btn('Skill tree · '+s.sp[i]+' SP','statusUI.tree()'):'')+'</div>'
  page.innerHTML=statusNav('guide')+'<div class=guideScroll tabindex="0" style="--accent:'+g.color+'">'+portrait+'<div class=guideContent>'+contents+shortcuts+'</div></div>'
@@ -5761,15 +5838,156 @@ function paintOath(g,t,behind){
  g.restore()
 }
 
+// Hand-keyed pixel cels. Every layer changes on a frame boundary only.
+// No rotated or interpolated sprites, vector trails or particle systems.
+const rouletteShort=[...rouletteTimes.slice(0,12),1280,1390,1500,1600]
+const rouletteFrame=(elapsed,hits)=>(hits===3?rouletteTimes:rouletteShort).findLastIndex(ms=>ms<=elapsed)
+const roulettePoses=[16,18,17,1,3,7,9,5,8,14,15]
+const rouletteEndings=[[13,20,20,12,16],[10,17,12,1,16],[4,11,10,1,16],[21,22,14,11,16]]
+const petalCels=[
+ ['..phh','prrp.','rrd..','dd...'],
+ ['.h.','hrp','prr','.rd','.d.'],
+ ['.....','..phh','drrrp','.dd..'],
+ ['hp..','prp.','.rrd','..dd']
+]
+const roseCels=[
+ ['..h.p.','.prprh','hrdrrp','.prrd.','..gg..','..g...'],
+ ['...hhh....','..hrrrphh.','.prppprrrh','hrphrdrprp','prrdprrdrr','.prrddrrd.','..drrrdd..','...gddg...','..gggggg..'],
+ ['....hhhhh....','..hhprrrphh..','.hprppphrrrh.','hprphddrppprh','hrprdrprrdrrp','prrdrphprdrpr','drprrdrrddprd','.drprdddhrrd.','..drrppprrd..','...dddrrdd...','..ggg.dd.ggg.','...gggggggg..'],
+ ['......hhhhhh.......','....hhprrrrphhh....','...hprrppppprrphh..','..hprphhhrrrprrrph.','.hrrhrrrddrrrppprh.','hprprrddppphrrddrph','hrrdrdphrdrprdrdrrp','prdrdrprrprdrdrrprr','rrprddrpddrrddrprrd','drrprrdrrrddrrphrd.','.drhprrddddrrphrrd.','.ddrrphhhhhpprrrd..','..ddrrrrppprrrdd...','....dddrrrrddd.....','..gggg.dddd.ggggg..','...gggggggggggg....','.....gggggggg......']
+]
+const rouletteInk={h:'#fff3c7',p:'#ff8ba8',r:'#f62559',d:'#9e0a3e',g:'#38b087',w:'#ffffff',y:'#ffd253',b:'#4c122a',a:'#ff482e'}
+// Fixed centerline offsets and widths at four-pixel intervals for each blade.
+const bladeCels=[
+ [8,5,2,0,-2,-4,-5,-6,-7,-8,-8,-9,-9,-9,-9,-9,-8,-8,-7,-6,-5,-4,-2,0,2,4,7,10,13,16,20],
+ [58,52,46,40,34,29,24,19,14,9,5,1,-3,-7,-11,-14,-17,-20,-23,-26,-29,-31,-33,-35,-37,-39,-40,-41,-42,-43,-44],
+ [-47,-45,-43,-41,-38,-35,-32,-29,-26,-23,-20,-16,-12,-8,-4,0,4,8,12,16,20,24,29,34,39,44,49,54,59,64,69]
+]
+const bladeWidths=[1,2,3,4,5,6,7,8,9,10,10,11,11,12,12,12,11,10,10,9,9,8,7,6,5,5,4,3,3,2,1]
+function paintRoulette(g,q,j,tx,ty,home){
+ if(j<0)return
+ g.save();g.imageSmoothingEnabled=false
+ const dot=(x,y,w,h,ink)=>{g.fillStyle=ink;g.fillRect(Math.round(x),Math.round(y),w,h)}
+ const stamp=(map,x,y,z=2)=>{
+  for(let row=0;row<map.length;row++)for(let col=0;col<map[row].length;col++){
+   const key=map[row][col],ink=q.rage===20&&key==='r'?'#ad0735':rouletteInk[key]
+   if(ink)dot(x+col*z,y+row*z,z,z,ink)
+  }
+ }
+ const gold='#ffd253',rose='#ff316d',pink='#ffa0bd',cream='#fff3cb'
+ const star=(x,y,z)=>stamp(['..h..','..h..','hhwhh','..h..','..h..'],x-2*z,y-2*z,z)
+ const word=(msg,x,y,color)=>{
+  g.font='bold 23px monospace';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#250924';g.fillStyle=color
+  g.strokeText(msg,x,y);g.fillText(msg,x,y)
+ }
+ const [X,Y]=q.anchor??=[Math.round(tx),Math.max(80,Math.round(ty))]
+ const n=q.hits,pose=j<11?roulettePoses[j]:rouletteEndings[n][j-11],body=frames[1][13+pose]
+ const pathX=[0,-3,-5,0,92,102,100,115,114,89,100,110,118,91,0,0]
+ let x=j<3||j===15?home[0]+pathX[j]:j===3?Math.round((home[0]+X+90)/2):j===14?Math.round((home[0]+X+140)/2):X+pathX[j]
+ let y=j<3||j===15?home[1]:Math.max(164,Y+58)+[0,0,0,-18,0,-4,-6,-16,-28,-5,0,0,-7,0,-14,0][j]
+ if(j>=3&&j<=14)x+=j===3||j===14?22:45
+ if(j===13&&n!==3)x+=58
+ if(j===12&&n===0)y-=9
+ x=Math.round(x);y=Math.round(Math.max(body.height+8,y))
+ const put=(offset,alpha)=>{g.globalAlpha=alpha;g.drawImage(body,x-body.pivot+offset,y-body.height);g.globalAlpha=1}
+ const beat=rouletteBeats.indexOf(j),blow=q.strikes[beat]
+ const burst=j>=11&&j<=14&&n===3
+ const rush=[3,4,9].includes(j)||j===13&&n===3,still=motionReduced()
+ if(!still&&(j===14||rush)){
+  const dir=j===14?-1:1
+  if(q.rage===20)put(62*dir,.18)
+  put(35*dir,.24);put(18*dir,.38)
+  for(let a=0;a<8;a++)dot(x+(dir>0?40:-95)+a*11%32,y-18-a*8,16+a*7%24,2,a%2?pink:rose)
+ }
+ if(j>1&&j<15){
+  const offsets=[[-70,-15],[-54,-49],[-25,-63],[21,-59],[64,-38],[79,3],[56,31],[24,48],[-23,37],[-59,24],[-82,8],[-36,-22]]
+  for(let a=0;a<(still?4:12);a++){
+   const [dx,dy]=offsets[(a+j)%12]
+   stamp(petalCels[(a+j)%4],x+dx+(j%3)*5,y-62+dy+(a*13+j*9)%19,1+(a%2))
+  }
+ }
+ if(j===5||j===7||j===12&&n===3){
+  for(let a=0;a<20;a++){
+   const h=[0,7,12,15,18,20,21,23,23,24,24,23,23,21,20,18,15,12,7,0][a]
+   dot(x-80+a*8,y-54-h,8,3,rose);dot(x-80+a*8,y-54+h,8,2,pink)
+  }
+ }
+ if(q.rage===20||n===0&&j>=11&&j<15){
+  for(let a=0;a<13;a++){
+   const h=[9,17,6,11,23,13,6][(j+a)%7]
+   dot(x-53+8*a,y-h,4,h,'#c5163e');dot(x-52+8*a,y-h-4,2,5,'#ff6b51')
+  }
+ }
+ put(0,1)
+ if(j===2){star(x-14,y-92,2);star(x+7,y-102,2)}
+ if(burst){
+  if(j===11)stamp(roseCels[0],x-69,y-95,2)
+  if(j===12){stamp(roseCels[1],x-53,y-95,2);stamp(roseCels[2],X-19,Y-18,3)}
+  if(j===13){stamp(roseCels[3],X-47,Y-42,5);star(X-40,Y-32,3);star(X+39,Y+14,2)}
+  if(j===14)for(let a=0;a<(still?5:22);a++)stamp(petalCels[a%4],X-48+a*31%190,Y-61+a*47%134,2)
+ }
+ // Each arc has its own wind-up, contact and broken trailing edge.
+ const wind=rouletteBeats.indexOf(j+1),trailBeat=rouletteBeats.indexOf(j-1)
+ if(wind>=0&&q.strikes[wind]){
+  const [dx,dy]=[[-63,-92],[-66,-98],[-65,-96],[-47,-86]][wind]
+  star(x+dx,y+dy,2)
+  if(!still)for(const [a,b] of [[-19,7],[-14,4],[-9,2],[-4,0]])dot(x+dx+a,y+dy+b,5,2,cream)
+ }
+ if(!still&&trailBeat>=0&&q.strikes[trailBeat]){
+  const prev=q.strikes[trailBeat]
+  for(const index of trailBeat===3?[1,2]:[trailBeat]){
+   for(const a of [0,1,2,5,6,10,15,20,21,24,26,27,28,29,30]){
+    const off=bladeCels[index][a]
+    dot(X-55+a*4,Y+off+(prev.damage?0:34)+8,4,2,prev.crit?gold:prev.damage?pink:'#ce94ca')
+   }
+  }
+ }
+ if(blow){
+  for(const idx of beat===3?[1,2]:[beat]){
+   const trail=bladeCels[idx]
+   for(let a=0;a<trail.length;a++){
+    const w=bladeWidths[a],left=X-44+a*4,top=Y+trail[a]+(blow.damage?0:34)-w
+    dot(left,top,4,w+5,blow.damage?'#aa073c':'#703f75')
+    dot(left,top,4,w,blow.crit?gold:blow.damage?rose:'#b77da9')
+    dot(left,top,4,2,blow.damage?cream:'#f7bfdc')
+   }
+  }
+  if(blow.damage){
+   for(const [dx,dy] of [[-8,-3],[-3,-9],[4,-7],[9,2],[4,8],[-5,7],[-9,2]]){
+    for(let d=3;d<=5;d++)dot(X+dx*d,Y+dy*d,4,4,blow.crit?gold:pink)
+   }
+   star(X,Y,blow.crit?5:3)
+  }
+ }
+ if(j===12&&n===1){
+  // A gloved hand at the glasses, followed by a glint.
+  stamp(['..hh.','.hyy.','byyr.','brr..','bb...'],x-21,y-78);star(x-12,y-81,2)
+ }
+ if(n===0&&[12,13].includes(j)){
+  stamp(['aa..aa','.a..a.','aa..aa','......','aa..aa','.a..a.','aa..aa'],x+16,y-106)
+  if(j===13)for(let a=0;a<7;a++)dot(x-64+a*18,y-3-(a%2)*4,10,3,gold)
+ }
+ if(n===2&&j===12){star(x-63,y-116,2);star(x+59,y-119,2);stamp(['b...b','.bbb.'],x-3,y-83,1)}
+ const last=rouletteBeats.findLastIndex((frame,k)=>frame<=j&&q.strikes[k])
+ if(last>=0&&j-rouletteBeats[last]<=1){
+  const h=q.strikes[last]
+  word(h.damage?(h.crit?'CRIT ':'')+'−'+h.damage:'MISS',Math.max(72,X),Math.max(42,Y-68-(j-rouletteBeats[last])*10),h.crit?gold:h.damage?cream:'#ffb7d0')
+ }
+ if(j>=11&&j<15)word(n===3?'Crimson Finale':q.gain?'+'+q.gain+' Rage':'Rage MAX',Math.max(X+166,x),Math.max(29,y-143),n===3?gold:pink)
+ g.restore()
+}
+
 function draw(t){
 if(mode==='world'){if(panel!=='intro')paintWorld(t);requestAnimationFrame(draw);return}
 let g=ctx,P=mode==='studio',F=mode==='fight',mon=P?Math.max(0,demo-5):F?b.j:Math.min(2,s.chapter)
 const field=mode==='field'
 let unit=F?formation(b.index,t):null,pack=F&&b.units.length>1
 pos=(field||mon===2||pack||F&&currentEnemy()[1]>=0)?deepParty:normalParty
-let u=fx?clamp((t-fx.t)/(fx.basic?cmdTime(fx.i,fx.type):(F&&fx.i===5?mobTime():duration(fx.i,fx.k)))):1,basic=fx?.basic&&u<1,e=u<1&&!basic?fx.i:-1,k=fx?.k??0,enemy=e===5,wide=enemy&&(P?k===1:aoe()),target=fx?.a??0
+let u=fx?clamp((t-fx.t)/(fx.roulette?.ms??(fx.basic?cmdTime(fx.i,fx.type):(F&&fx.i===5?mobTime():duration(fx.i,fx.k))))):1,basic=fx?.basic&&u<1,e=u<1&&!basic?fx.i:-1,k=fx?.k??0,enemy=e===5,wide=enemy&&(P?k===1:aoe()),target=fx?.a??0
+const dance=e===1&&k===3?fx.roulette:null,cel=dance?rouletteFrame(t-fx.t,dance.hits):-1
 let phase=(a,b)=>ease((u-a)/(b-a)),pulse=(a,b,c,d)=>phase(a,b)-phase(c,d),seq=(...v)=>v[Math.min(v.length-1,Math.floor(u*v.length))]
 let move=pulse(.16,.46,.72,.98),impact=basic?cmdBeat(fx.i,fx.type):contact(e,k),hit=(e===1||basic)&&!fx.d?0:pulse(impact-.03,impact+.01,impact+.02,impact+.18)
+if(dance)hit=!motionReduced()&&dance.strikes[rouletteBeats.indexOf(cel)]?.damage?1:0
 let damaging=enemy||fx?.d,ex=mon===2?191:151,floorY=370,ey=floorY-(mon===1?55+12*Math.sin(t/250):0),tx=ex,ty=ey-[72,75,132][mon]
 if(F){ex=tx=unit.x;floorY=unit.y;ey=floorY-unit.h;ty=ey-(unit.p>=0?beast[unit.p][0].height*unit.z*.52:[72,75,132][mon])}
 // Use the same positions for the party, incoming fruit and ward effects.
@@ -5787,8 +6005,9 @@ if(e===4){
 let wolf=e===0,slam=wolf&&k===2,zoom=basic?[.096,.046,.038][fx.type]*pulse(.06,.36,.73,.97):e===3?[.078,.089,.076][k]*pulse(.07,.32,.73,.972):wolf?(k===6?.075:[.083,.028,.098][k])*pulse(.09,.38,.7,.98):.05*move
 if(e===2&&k===1)zoom=.092*pulse(.04,.206,.743,.96)
 if(pack||F&&unit.p>=0)zoom*=.32
+if(dance)zoom=0
 g.save();g.imageSmoothingEnabled=false
-g.translate(360+(damaging?hit*(slam?5:3)*Math.sin(t*.15):0),225-56*zoom+(slam?hit*5*Math.cos(t*.114):e===3?hit*[2,4,6][k]*Math.sin(t*.096):0));g.scale(1+zoom,1+zoom);g.translate(-360,-225)
+g.translate(360+(damaging&&!dance?hit*(slam?5:3)*Math.sin(t*.15):0),225-56*zoom+(slam?hit*5*Math.cos(t*.114):e===3?hit*[2,4,6][k]*Math.sin(t*.096):0));g.scale(1+zoom,1+zoom);g.translate(-360,-225)
 terrace(g)
 if(e===3||e===1&&k===0||wolf){
  g.save();g.fillStyle=e===3?['#3d1010','#110028','#06041c'][k]:'#06091e';g.globalAlpha=pulse(.02,.35,.71,.99)*(e===3?[.45,.72,.88][k]:wolf&&k!==1?.23:.45);g.fillRect(0,0,720,450);g.restore()
@@ -5872,7 +6091,7 @@ function hero(i){
 let [x,y]=pos[i],n=i,j=i===4?2:0,L=0,hurt=enemy&&(wide||target===i)?hit:0
 g.save()
 // Make space in the front rank during Lily’s traveling turns.
-if(i===0&&(e===1&&k!==1||basic&&(fx.i===1||fx.i===3)&&fx.type===0)&&(!F||b.hp[0]))
+if(i===0&&(e===1&&k!==1&&!dance||basic&&(fx.i===1||fx.i===3)&&fx.type===0)&&(!F||b.hp[0]))
  x+=Math.max(36,tx+(mon===2?268:222)-x)*pulse(.105,.282,.76,.963)
 // Keep the high sword arc clear of the front rank.
 if((e===2&&!k||basic&&fx.i===2&&fx.type===0)&&(!F||b.hp[i])){
@@ -6070,7 +6289,7 @@ for(let i of [1,3,0,2,4])if(e!==i&&(!basic||fx.i!==i)){
  if(atRest&&(!F||b.hp[i]&&!b.block[i]&&!(i===2&&b.nap)))spirit(g,i,t)
  hero(i)
 }
-if(enemy)monster();else if(e>=0)hero(e)
+if(enemy)monster();else if(dance)paintRoulette(g,dance,cel,tx,ty,pos[1]);else if(e>=0)hero(e)
 if(basic){
  hero(fx.i)
  commandPaint(g,fx,u,source,tx,ty,phase,pulse,hit)
@@ -6086,7 +6305,7 @@ if(F&&b.bloom){
  g.strokeText(txt,x,y-97-p*31);g.fillText(txt,x,y-97-p*31);g.restore()
  }}
 
-if(e>=0){
+if(e>=0&&!dance){
 let color=enemy?['#ff9253','#cb8bff','#ffcc60'][mon]:colors[e]
 function sparks(x,y,v,col,count=20){
  if(v<=0||v>=1)return
@@ -6459,5 +6678,5 @@ if(u>impact&&!(F&&e===2&&k===1)&&(!wolf||u<impact+.29)&&(e!==3||u<impact+.266)){
  g.globalAlpha*=1-phase(Math.min(.90,impact+.205),Math.min(.999,impact+(wolf?.29:e===3?.266:.41)))
  g.strokeText(fx.msg,x,y);g.fillText(fx.msg,x,y)}
 }
-g.restore();if(F){paintOath(g,t,false);paintRageGain(g,t);paintArc(g,t)}requestAnimationFrame(draw)}
+g.restore();if(F){paintOath(g,t,false);if(!dance)paintRageGain(g,t);paintArc(g,t)}requestAnimationFrame(draw)}
 </script></html>

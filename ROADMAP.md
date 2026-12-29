@@ -8,6 +8,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 
 ### Lily expansion backlog
 
+- Explore Scarlet Cyclone for multiple enemies, Thousand Roses as a Rage spender, Dance of Misfortune for accuracy penalties after misses, Royal Masquerade as a temporary stance and coordinated attacks with other heroes. Keep these separate from Encore.
+
 - Explore Treasure Hunter as a third specialization with stealing, rare drops, Luck and evasion.
 - Reward specific dance sequences and consecutive successes with dance combinations and Perfect Performance.
 - Reserve Encore for the character quest. Explore partial and full Rage finishers.
@@ -78,8 +80,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 5 | In progress | One advanced ability per hero at party Level 5. |
 | 5A | Implemented | [Permanent eligibility](tests/ADVANCED.md), guide milestones and Battle Lab level checks. |
 | 5B | Implemented | [Wolf · Bastion Breaker](tests/BREAKER.md). Spend 5 Resolve for 140% of Shield Bash plus 25% of current barrier, capped at 25 extra damage. Retain the barrier. |
-| 5C | Review | Lily · Crimson Roulette. Three 75% strikes with independent 50% base accuracy, 2 Rage per miss and a bonus strike if all hit. Limit repeated passive triggers. |
-| 5D | Planned | Keanu · Sizzling Caado. Combine 80% physical and 80% magical scaling, gain 6 Hunger and test the 10 Hunger threshold before casting. |
+| 5C | Implemented | [Lily · Crimson Roulette](tests/ROULETTE.md). Three 75% strikes with independent 50% base accuracy, 2 Rage per miss and a bonus strike if all hit. Limit repeated passive triggers. |
+| 5D | Review | Keanu · Sizzling Caado. Combine 80% physical and 80% magical scaling, gain 6 Hunger and test the 10 Hunger threshold before casting. |
 | 5E | Planned | Ermagerd · Volatile Concoction. 120% magical damage and 5 Instability. Trigger one extra tick of each existing affliction without shortening it. Respect forced Overload. |
 | 5F | Planned | Suspense · Canopy Rescue. White-handed gibbon heals the living ally with the lowest HP percentage for 20% max HP and grants 15 barrier. Gain 3 Harmony and keep the four-form chain cap. |
 | 5G | Planned | Review guides, animations and forecasts across all five additions. |
@@ -444,6 +446,10 @@ Only apes are playable transformations for Suspense. A companion may appear duri
 Test cleanse against the first removable ailment, track fourth-form completion from Level 1, and compare holding Harmony at 20 against spending it. Review regeneration overwrites, Una synergy and physical protection stacking in longer boss battles.
 
 ### Animation standard for all new work
+
+Apply this to every layer of each new animation, including weapon trails, spell impacts, rose blooms, petals, glints, auras and afterimages. Use discrete pixel frames with explicit holds and integer placement. Author anticipation, contact and follow-through. Change the pixels only on frame boundaries. Use nearest-neighbor scaling. Avoid smooth vector sweeps, tweened trails and particle motion between poses. The [Crimson Roulette tests](tests/roulette.js) check every hold in all four endings.
+
+Schedule a separate later review of existing inconsistent animations. Preserve them until that pass.
 
 Use frame-by-frame pixel art for every new or revised animation, including combat, enemies, bosses, spells, effects, NPCs, map walking, cutscenes, idle gestures, props and environmental motion. Reference Suspense’s eight-frame ape transformations and the Copper Kettle opening. Use as many distinct authored frames as the action needs. Walks need readable contacts, passing poses and idle holds in every direction.
 
