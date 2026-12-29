@@ -729,7 +729,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./journal-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./markers-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -972,6 +972,7 @@ const talkTown=[
 ]
 const xyz=(x,y)=>x+','+y,dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)
 const steps=[[0,1],[-1,0],[1,0],[0,-1]]
+const markerHits=[]
 let land,trail=[],route=[],goal=null,panel='',message='',faceDir=0,lastMove=0,worldTime=0,stepStart=0,stepLength=170,cam=[0,0],hold='',stepNum=0
 const buttons=(label,fn,cl='',off=false)=>btn(label,fn,cl,off)
 const isRoad=()=>s.zone===4,isWild=()=>s.zone>=4&&s.zone<=6
@@ -1155,7 +1156,7 @@ function bellRise(x,y){
 // Optional overview keeps the original destination list available on small screens.
 function villageMap(){
  const list=optionsHere()
- sheet('Bellwater · Town view','<small>Blue dot · Party　 Gold · Destinations　 White frame · Camera</small><canvas id="villageMap" width="1530" height="1020" style="width:100%;margin:10px 0;touch-action:pan-y"></canvas><small>Tap a landmark or marker to walk there.</small>','openMap()','broad')
+ sheet('Bellwater · Town view','<small>Blue dot · Party　 Dots · Destinations　 Icons · Quests　 White frame · Camera</small><canvas id="villageMap" width="1530" height="1020" style="width:100%;margin:10px 0;touch-action:pan-y"></canvas><small>Tap a landmark or marker to walk there.</small>','openMap()','broad')
  const c=$('villageMap'),g=c.getContext('2d')
  g.drawImage(townArt,0,0)
  g.strokeStyle='#ffffffcf';g.lineWidth=5;g.strokeRect(cam[0]+3,cam[1]+3,714,444)
@@ -1163,7 +1164,12 @@ function villageMap(){
   g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=color;g.fill()
   g.strokeStyle='#121729';g.stroke()
  }
- list.forEach(o=>dot(o.x*30+15,o.y*30+20,marker(o)?22:14,marker(o)?'#ffac27':'#fff0a9'))
+ g.imageSmoothingEnabled=false
+ list.forEach(o=>{
+  const m=marker(o),x=o.x*30+15,y=o.y*30+20
+  if(m)g.drawImage(markerCell(m,0),x-36,y-36,72,72)
+  else dot(x,y,14,'#fff0a9')
+ })
  dot(s.x*30+15,s.y*30+20,21,'#39dfff')
  c.onclick=e=>{
   const [x,y]=screenPoint(e,c)
@@ -1256,6 +1262,7 @@ function makeLand(z){
 }
 function can(x,y){return !!land.tiles[y]?.[x]&&!['wall','water','tree','pine','peak','rock'].includes(land.tiles[y][x])}
 function spawn(zone=s.zone,x=s.x,y=s.y){
+ markerHits.length=0
  s.zone=zone;s.x=x;s.y=y;land=makeLand(zone);route=[];goal=null;hold='';stepStart=-1000
  cam=worldCamera(land,x,y)
  if(!can(x,y))throw Error('Blocked arrival '+[zone,x,y])
@@ -1334,6 +1341,8 @@ function screenPoint(ev,canvas=$('c')){
 $('c').addEventListener('pointerdown',ev=>{
  if(mode!=='world'||panel||pendingFight)return
  let [u,v]=screenPoint(ev),x=(u+cam[0])/30,y=(v+cam[1])/30
+ const hit=markerHits.find(h=>Math.abs(h.x-u)<=17&&Math.abs(h.y-v)<=17&&present(h.o)&&marker(h.o))
+ if(hit)return seek(hit.o)
  let target=townHit(x*30,y*30)
  if(target)return seek(target)
  let o=optionsHere().filter(a=>Math.abs(x-a.x-.5)<(a.size?a.size*.47:.77)&&y>=a.y-(a.size?a.size-.7:1.15)&&y<=a.y+1.14).sort((a,b)=>Math.hypot(a.x+.5-x,a.y-y)-Math.hypot(b.x+.5-x,b.y-y))[0]
@@ -1361,18 +1370,105 @@ function mapStep(t){
  }}
  }
 }
+// Resolve one journal objective per location. Only route hints require a pin.
 function marker(o){
- if(dutyActive()&&o===dutyDestination())return '★'
- if(!dutyActive()&&s.personalPin&&(o.kind==='inn'||o.kind==='rest'))return '★'
- if(o.kind==='quest')return s.quests[o.id]===0?'!':s.quests[o.id]===1?complete(o.id)?'✓':'…':''
- if(o.kind==='chest')return s.opened.includes(o.id)?'':'◆'
- if(o.kind==='hunt'||o.kind==='herb')return '!'
- if(o.kind==='boss'&&!s.badges.includes(o.id))return '◆'
- if(o.kind==='boat'&&s.chapter===3&&!s.won)return '★'
- if(o.kind==='story'&&s.chapter===o.id)return '★'
- if(o.kind==='travel'&&targetZone()===locationOf(o.id)||o.kind==='exit'&&targetZone()>=0&&targetZone()!==s.zone)return '★'
- return ''
+ const {kind,id}=o
+ let d,route=false
+ if(dutyActive()&&['door','travel','pass','inn','exit'].includes(kind)&&o===dutyDestination())d=abilityQuest(0)
+ else if(kind==='inn'||kind==='rest'){
+  const hero=s.personalPin?s.personalPin-1:0
+  if(personalStage(hero)===1)d=abilityQuest(hero)
+  else if(!s.personalPin&&personalStage(0)===2&&(s.zone===2||s.zone===7&&s.homeTown===2))d=abilityQuest(0)
+ }else if(kind==='quest')d=questBook[id]
+ else if(kind==='hunt'||kind==='herb'){
+  if(!present(o))return null
+  d=questBook[kind==='hunt'?1:0]
+ }else if(kind==='boss'&&!s.badges.includes(id))d=questBook[3]
+ else if(kind==='boat'&&s.chapter===3||kind==='story'&&s.chapter===id)d=questBook[2]
+ else if(['travel','exit','door'].includes(kind)){
+  const z=targetZone()
+  if(z<0||z===s.zone||kind==='travel'&&locationOf(id)!==z)return null
+  d=s.personalPin?abilityQuest(s.personalPin-1):questBook[s.track]
+  route=true
+ }
+ if(!d)return null
+ const a=questState(d)
+ if(!a.eligible||a.done||a.state==='waiting')return null
+ const tracked=a.tracked&&!(kind==='quest'&&a.state==='active')&&!(kind==='boss'&&targetZone(3)!==s.zone)
+ const ready=!route&&a.state==='ready'
+ const high=!ready&&a.lv<a.recommended
+ const state=ready?3:high?4:tracked?2:a.state==='active'?1:0
+ return {kind:d.kind,state,tracked,level:a.recommended}
 }
+function markerLabel(o){
+ const m=marker(o)
+ if(!m)return ''
+ return {main:'◆',side:'!',ability:'✦',special:'◈'}[m.kind]+' '+questKinds[m.kind]+
+  (m.tracked?' · Tracked':'')+(['',' · In progress','',' · Turn in',' · Lv '+m.level][m.state])+' · '
+}
+// Build each pixel cel on first use. Use the same art for the town overview.
+const markerCell=(()=>{
+const forms=[
+['.......aa.......','......ahha......','.....ahwwra.....','....ahwwrrra....','...ahwwhrrrsa...','..ahwwhhrrsssa..','..ahwhhhrrsssa..','..ahhhhhrrsssa..','..arrrrrrssssa..','...ahrrrssssa...','....ahrrsssa....','.....ahrssa.....','......ahsa......','.......aa.......'],
+['....aaaaaa....','...ahhhhhha...','...ahwwhrra...','...ahwwhrra...','...ahwhrrsa...','....ahrrsa....','....ahrrsa....','....ahrrsa....','.....ahsa.....','......aa......','..............','.....aaaa.....','....ahhhra....','....ahwrsa....','....arrssa....','.....aaaa.....'],
+['.......a.......','......aha......','......aha......','.....ahhra.....','.....ahhra.....','...aahhwrraa...','.aahhwwwrrrsaa.','ahhhwwwwwhrrssa','.aarhhwwwrrsaa.','...aasrrrsaa...','.....asrsa.....','.....asrsa.....','......ara......','......asa......','.......a.......'],
+['.......a.......','......aha......','.....ahwra.....','..aaahr.rraaa..','..ahr.....hra..','..ar...h...ra..','.ah...hwh...ra.','ahwr.hwwwr.rwra','.ar...rhr...sa.','..ar...s...sa..','..arr.....rsa..','..aaars.ssaaa..','.....asrsa.....','......asa......','.......a.......']]
+const pal=[['#9d481d','#ec8e25','#ffca43','#fff3a0'],['#b6630d','#f9b51b','#ffdc20','#fff891'],['#5426aa','#8941da','#be75ff','#f0c0ff'],['#075c83','#0aa8c8','#33ebed','#a8fff6']]
+function tile(k,s,f,tracked){
+ let c=document.createElement('canvas');c.width=c.height=24
+ const p=c.getContext('2d'),px=(x,y,col,w=1,h=1)=>{p.fillStyle=col;p.fillRect(x,y,w,h)}
+ const rows=forms[k],a=pal[k],dy=k===1?[0,-1,-2,-2,-2,-1,0,0][f]:0
+ const ox=Math.floor((24-rows[0].length)/2),oy=Math.floor((24-rows.length)/2)+dy
+ const points=new Map(),put=(x,y,col)=>points.set(y*24+x,col)
+ const hi='#fffef0',edge='#0b0d25',color={a:a[0],s:a[1],r:a[2],h:a[3],w:hi}
+ rows.forEach((r,y)=>[...r].forEach((v,x)=>{
+ if(v==='.')return
+ let col=color[v],X=x+ox,Y=y+oy
+ if(k===0&&v!=='a'&&[0,2,4,6,8,10,12,16][f]===y)col=hi
+ if(k===1&&v!=='a'&&[9,7,5,3,2,1,9,9][f]===y)col=hi
+ if(k===2&&f>=1&&f<=5&&Math.abs(x-7)+Math.abs(y-7)<[0,3,4,5,4,3,0,0][f])col=hi
+ if(k===3){let [u,b]=[[7,1],[12,3],[13,7],[12,11],[7,13],[2,11],[1,7],[2,3]][f];if(Math.abs(x-u)+Math.abs(y-b)<3)col=hi}
+ put(X,Y,col)
+ }))
+ if(k===2){
+ const ext=[0,1,2,2,2,1,0,0][f]
+ for(let j=0;j<ext;j++)for(let [x,y] of [[1,0],[0,1],[-1,0],[0,-1]])put(11+x*(8+j),11+y*(8+j),a[3])
+ }
+ if(k===3&&f===6)for(let j=9;j<=13;j++)put(j,11,hi)
+ const near=[[0,1],[1,0],[0,-1],[-1,0]]
+ for(const [n] of points)for(let [x,y] of near)px(n%24+x,(n/24|0)+y,edge)
+ for(const [n,col] of points){
+ const x=n%24,y=n/24|0,rim=near.some(([u,v])=>!points.has(n+u+v*24))
+ px(x,y,s===1?(rim?(col===hi?hi:a[2]):edge):rim&&col===a[0]?a[1]:col)
+ }
+ function glint(x,y,r){px(x-r-1,y-1,3+2*r,3,edge);px(x-1,y-r-1,3,3+2*r,edge);px(x-r,y,hi,2*r+1);px(x,y-r,hi,1,2*r+1)}
+ if(s===0||s===1){
+ if(k===2&&f>=3&&f<=6){glint([0,0,0,17,18,19,20][f], [0,0,0,5,4,3,3][f],f===4?1:0);glint(22-[0,0,0,17,18,19,20][f],17+(f-3),f===5?1:0)}
+ if(k===1&&[3,4,5].includes(f))glint(18,5,f===4?1:0)
+ if(k===0&&f>=1&&f<=3)glint(5,7,f===2?1:0)
+ }
+ if(tracked)for(let i=0;i<4;i++){
+ const x=i%2?21:2,y=i<2?2:21,dx=x===2?1:-1,dy=y===2?1:-1
+ for(let j=0;j<5;j++){px(x+j*dx-1,y-1,edge,3,3);px(x-1,y+j*dy-1,edge,3,3)}
+ for(let j=0;j<5;j++){px(x+j*dx,y,j===0||f===i+1?hi:'#ffcc39');px(x,y+j*dy,j===0||f===i+1?hi:'#ffcc39')}
+ }
+ function badge(points,c1,c2){
+ for(const [x,y] of points)px(x-2,y-2,edge,5,5)
+ for(const [x,y] of points)px(x-1,y-1,c1,3,3)
+ for(const [x,y] of points)px(x,y-1,c2)
+ }
+ if(s===3)badge([[10,17],[11,18],[12,19],[13,20],[14,19],[15,18],[16,17],[17,16],[18,15],[19,14],[20,13],[21,12]],'#21e883','#d9ffb5')
+ if(s===4)badge([[14,6],[15,5],[16,4],[17,3],[18,2],[19,3],[20,4],[21,5],[22,6]],'#ff383e','#ffe0ad')
+ return c
+}
+ const cache=new Map(),types={main:0,side:1,ability:2,special:3}
+ return (m,frame)=>{
+  const k=types[m.kind],key=((k*5+m.state)*2+Number(m.tracked))*8+frame
+  if(!cache.has(key))cache.set(key,tile(k,m.state,frame,m.tracked))
+  return cache.get(key)
+ }
+})()
+function markerFrame(t){const f=Math.floor(t/125)%12;return motionReduced()||f>=8?0:f}
 const walkCycle=[0,1,2,1]
 function paintWorld(t){
  if(panel==='disclaimer')return
@@ -1389,14 +1485,7 @@ function paintWorld(t){
  g.font='bold '+size+'px system-ui';g.textAlign='center'
  let w=Math.ceil(g.measureText(str).width)+12
  x=Math.max(cam[0]+w/2+1,Math.min(x,cam[0]+719-w/2))
- g.fillStyle='#081329ec';g.beginPath();g.roundRect(x-w/2,y-size,w,size+7,5);g.fill();g.fillStyle=color;if(str==='★'){
-  g.beginPath()
-  for(let i=0;i<10;i++){
-   const a=i*Math.PI/5,r=i%2?4:9
-   g.lineTo(x+r*Math.sin(a),y-6-r*Math.cos(a))
-  }
-  g.fill()
- }else g.fillText(str,x,y+1)
+ g.fillStyle='#081329ec';g.beginPath();g.roundRect(x-w/2,y-size,w,size+7,5);g.fill();g.fillStyle=color;g.fillText(str,x,y+1)
  }
  function person(id,x,y,d,f,h){
  let a=walkers[id][d*3+f];sprite(a,x,y,h,h)
@@ -1445,10 +1534,18 @@ function paintWorld(t){
  for(let n=0;n<5;n++)rect(x+(r*7+n*13)%26,y+(r*n+3)%27,4,2,n%2?'#ffffff25':'#28173020')
  if(k==='tree'||k==='pine'||k==='peak')sprite(atlas[k==='tree'?12:k==='pine'?13:14],x+15,y+30,k==='peak'?39:36,k==='peak'?39:43)
  }}
+ markerHits.length=0
+ const frame=markerFrame(t),icons=[]
+ function icon(o,m,x,y){
+  if(x<cam[0]-12||x>cam[0]+732||y<cam[1]-12||y>cam[1]+462)return
+  x=Math.round(x);y=Math.max(cam[1]+12,Math.round(y))
+  markerHits.push({o,x:x-cam[0],y:y-cam[1]})
+  icons.push(()=>g.drawImage(markerCell(m,frame),x-12,y-12))
+ }
  for(let o of objs.filter(present)){
  let x=o.x*30+15,y=o.y*30+27,m=marker(o)
  if(z===0){
-  if(m)labels.push(()=>tag(m,x,y-55-bellRise(o.x,o.y)+Math.sin(t/270)*3,'#ffda6d',19))
+  if(m)icon(o,m,x,y-55-bellRise(o.x,o.y))
   continue
  }
  if(o.art>=0)sprite(atlas[o.art],x,y,o.size*30)
@@ -1457,13 +1554,15 @@ function paintWorld(t){
  }else if(o.kind==='herb'){for(let k=-1;k<=1;k++)oval(x+k*6,y-8-Math.abs(k)*5,5,8,'#b6ffe4')}
  else if(o.kind==='boss'||o.kind==='hunt'){let id=o.kind==='hunt'?0:o.id===9?6:3;sprite(beast[id][0],x,y,41)}
  else if(o.art<0){oval(x,y-6,17,7,'#122445');oval(x,y-8,14,5,'#74f3ef')}
- if(o.kind!=='chest'||m)labels.push(()=>tag((m?m+' ':'')+o.label,x,y-(o.size?o.size*29:32),m?'#ffda6d':'#fff1cc',isRoad()?13:14))
+ const top=y-(o.size?o.size*29:32)
+ if(o.kind!=='chest'||!s.opened.includes(o.id))labels.push(()=>tag(o.label,x,top,m?'#ffda6d':'#fff1cc',isRoad()?13:14))
+ if(m)icon(o,m,x,top-28)
  }
  for(let o of npcs){
  let k=clamp((t-o.start)/620),x=(o.from+(o.x-o.from)*k)*30+15,y=o.y*30+25
  queue.push([y,()=>person(o.body,x,y,k<1?o.dir:0,k<1?walkCycle[Math.floor(k*8)%4]:1,39)])
  let m=marker(o)
- if(m)labels.push(()=>tag(m,x,y-51+Math.sin(t/270)*3,m==='✓'?'#93ffbe':'#ffe471',20))
+ if(m)icon(o,m,x,y-54)
  }
  if(route.length){let x=s.x,y=s.y;for(let d of route){x+=steps[d][0];y+=steps[d][1];oval(x*30+15,y*30+17-(z===0?bellRise(x,y):0),3,3,'#fff3a9')}}
  for(let i=4;i>=0;i--){
@@ -1474,7 +1573,7 @@ function paintWorld(t){
  }
  queue.push([y,()=>{if(!i)oval(x,y-1,16,5,'#ffe485');person(p.id,x,y,p.d,f<1?walkCycle[Math.floor(f*2)+stepNum%2*2]:1,isRoad()?33:41)}])
  }
- g.save();g.translate(...cam);weather(g,z,t);g.restore();labels.forEach(fn=>fn());queue.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]())
+ g.save();g.translate(...cam);weather(g,z,t);g.restore();labels.forEach(fn=>fn());queue.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]());icons.forEach(fn=>fn())
  g.restore()
 }
 
@@ -1607,7 +1706,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6B.1C · Quest journal</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6B.1D.1 · Quest markers</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -1976,13 +2075,16 @@ function visitPersonal(i){
  const o=optionsHere().find(o=>s.zone<4?o.kind==='inn':s.zone===4?o.kind==='travel'&&locationOf(o.id)===0:o.kind==='exit')
  if(o)seek(o)
 }
+function innInvitation(i){
+ return personalStage(i)===1&&(s.personalPin===i+1||(!s.personalPin&&i===0))
+}
 function personalTalk(i){
- if(!personalAllowed()||!personalReady(s,i)||s.zone!==7||s.personalPin!==i+1||personalStage(i)!==1)return
+ if(!personalAllowed()||!personalReady(s,i)||s.zone!==7||!innInvitation(i))return
  const p=personalQuests[i]
  sheet(names[i],'<div class=personalHead><img alt="" src="'+portraitPaths[i]+'"><h3>'+p.title+'</h3></div><p>'+p.scene+'</p><p>“'+p.line+'”</p><p>“'+p.request+'”</p><div class=stack>'+btn('Record in journal','recordPersonal('+i+')','gold')+btn('Maybe later','roam()')+'</div>','roam()','broad personal')
 }
 function recordPersonal(i){
- if(!personalAllowed()||!Number.isInteger(i)||!names[i]||panel!==names[i]||s.zone!==7||!personalReady(s,i)||s.personalPin!==i+1||personalStage(i)!==1)return
+ if(!personalAllowed()||!Number.isInteger(i)||!names[i]||panel!==names[i]||s.zone!==7||!personalReady(s,i)||!innInvitation(i))return
  s.personal[i]=2;delete s.personalPin
  if(storePersonal()){tone(659,.12);personalPage(i,true)}
 }
@@ -2143,7 +2245,7 @@ function track(k){
  if(!a.eligible||a.done)return
  delete s.personalPin;s.track=k;save();let o=journalTarget(k);roam();if(o)seek(o)}
 function openMap(){
- const list=optionsHere();sheet(titles[s.zone]+'  /  Map',(land.riverside?'<div class="stack two">'+btn('Town view','villageMap()','go')+btn('World atlas','atlasPage()')+'</div>':btn('World atlas','atlasPage()','go'))+'<small>Choose a destination to walk there. Roads outside town can trigger battles.</small><div class="stack two">'+list.map((o,i)=>btn((marker(o)?marker(o)+' ':'')+o.label+'<small>'+({chat:'Resident',quest:'Resident',shop:'Merchant',exit:'Leave',travel:'Travel',chest:s.opened.includes(o.id)?'Opened':'Treasure',boss:'Guardian'}[o.kind]||'Visit')+'</small>','goPlace('+i+')')).join('')+'</div>','roam()','broad')
+ const list=optionsHere();sheet(titles[s.zone]+'  /  Map',(land.riverside?'<div class="stack two">'+btn('Town view','villageMap()','go')+btn('World atlas','atlasPage()')+'</div>':btn('World atlas','atlasPage()','go'))+'<small>Choose a destination to walk there. Roads outside town can trigger battles.</small><div class="stack two">'+list.map((o,i)=>btn(markerLabel(o)+o.label+'<small>'+({chat:'Resident',quest:'Resident',shop:'Merchant',exit:'Leave',travel:'Travel',chest:s.opened.includes(o.id)?'Opened':'Treasure',boss:'Guardian'}[o.kind]||'Visit')+'</small>','goPlace('+i+')')).join('')+'</div>','roam()','broad')
 }
 function goPlace(i){let o=optionsHere()[i];roam();if(o)seek(o)}
 function atlasPage(){
@@ -2163,9 +2265,20 @@ function interact(o){
  }
  if(o.kind==='travel'){let n=locationOf(i);return n===0?relocate(0,23,28):n>=5?relocate(n,3,16):relocate(n,12,n===3?16:11)}
  if(o.kind==='exit'){let [x,y]=locs[z<4?z:z-1];return relocate(4,x,y)}
- if(o.kind==='inn'){s.homeTown=z;relocate(7,12,10);if(dutyActive()&&personalStage(0)===2&&z===2)return dutyPage(2,0);if(s.personalPin)personalTalk(s.personalPin-1);return}
+ if(o.kind==='inn'){
+  s.homeTown=z
+  const discover=personalAllowed()&&!s.personalPin&&personalReady(s,0)&&!personalStage(0)
+  if(discover){
+   s.personal??=names.map(()=>0)
+   s.personal[0]=1
+  }
+  relocate(7,12,10)
+  if((!s.personalPin||s.personalPin===1)&&personalStage(0)===2&&z===2)return dutyPage(2,0)
+  if(discover||s.personalPin)personalTalk((s.personalPin||1)-1)
+  return
+ }
  if(o.kind==='door')return stepOutside()
- if(o.kind==='rest')return say('Maren','Soup, blankets, and directions. Beds are on the house for ferry hands.',btn('Rest · Restore 2 potions if low',"rest()",'go')+btn('Step outside','stepOutside()'))
+ if(o.kind==='rest')return say('Maren','Soup, blankets, and directions. Beds are on the house for ferry hands.',(innInvitation((s.personalPin||1)-1)?btn('Talk to '+names[(s.personalPin||1)-1],'personalTalk('+((s.personalPin||1)-1)+')','go'):personalStage(0)===2&&s.homeTown===2?btn('Meet Wolf','personalPage(0)'):'')+btn('Rest · Restore 2 potions if low',"rest()",'go')+btn('Step outside','stepOutside()'))
  if(o.kind==='trade')return say(o.label,i?'I can tell a forged coin by its echo. A real one rings twice in Meridian. A Caado card rings until you pay it.':'Try the produce stall. The fruit’s a day older than the price tags, so everything costs five less.')
  if(o.kind==='guide')return say(o.label,i?'If the sky starts singing, duck. The wyrm is charging its breath.':'East across the bridge, then turn north for Frostpine. Bring a coat.')
  if(o.kind==='market')return say('Nell','The green roof is the apothecary. If you need moonmint, ask Mira by the forge.')
