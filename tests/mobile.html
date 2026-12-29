@@ -51,6 +51,9 @@ function exercise(){
  }
  document.getElementById('bootGame').remove()
  for(let i=0;i<5;i++)faces[i]=portraitPaths[i]
+ // This harness skips loadSpirits and loadApes along with the battle atlases.
+ spiritsData.forEach((_,i)=>spiritIcons[i]=portraitPaths[i%5])
+ for(let i=0;i<4;i++)apeIcons[i]=portraitPaths[i]
  s={...fresh(),started:true,xp:1570}
  reconcileSkills(s);spawn();roam()
  addEventListener('message',async event=>{
