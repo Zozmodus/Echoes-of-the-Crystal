@@ -702,6 +702,23 @@ html.calmUI *,html.calmUI *::before,html.calmUI *::after{animation:none!importan
 #worldUI .jControls{grid-template-columns:repeat(2,minmax(0,1fr))}
 #worldUI .jControls .go{grid-column:1/-1;font-size:1em}
 @container (width > 580px){#worldUI .jTabs{grid-template-columns:repeat(6,minmax(0,1fr))}}
+#worldUI .task{display:flex;align-items:stretch;max-width:min(65%,450px);padding:0;overflow:hidden}
+#worldUI .task button{font-size:inherit;min-height:44px;background:transparent;box-shadow:none;border:none;border-radius:0;padding:6px 8px}
+#worldUI .task .stepText{display:flex;gap:7px;align-items:center;min-width:0;text-align:left;color:#fff7e8}
+#worldUI .task button:active{background:#284360}
+#worldUI .task .stepSize{flex:0 0 44px;color:#ffdc8b;font-size:20px;border-left:1px solid #50617c}
+#worldUI .stepGlyph{display:inline-block;width:24px;height:24px;flex:none;vertical-align:middle;margin:0 4px 0 0;image-rendering:pixelated}
+#worldUI .task b,#worldUI .task small{display:block;line-height:1.25;margin:1px 0}
+#worldUI .task b,#worldUI .routeCard b{color:#ffda88}
+#worldUI .task small{font-size:.93em;color:#addcec}
+#worldUI .routeCard{padding:10px;border:1px solid #577396;border-radius:10px;margin:8px 0;background:#0d203a}
+#worldUI .routeCard button{width:100%;margin-top:6px}
+#worldUI .foot{max-width:30%}
+#worldUI .foot button{overflow-wrap:anywhere}
+@container (orientation:portrait){
+ #worldUI .task{max-width:96%;bottom:calc(2% + 56px)}
+ #worldUI .foot{max-width:90%}
+}
 </style>
 
 <main><header><span class=brand>✦ Sections of the Crystal</span><div class=tools><button class=mini id=sound onclick="music()">Sound off</button><button class=mini id=expand onclick="toggleWide()"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>Fullscreen</span></button></div></header><div id=stage><canvas width=720 height=450 id=c></canvas><div id=caption></div></div><section id=panel>Gathering the party…</section><nav id=nav></nav><div id=log aria-live=polite></div><div id=supportDialog role=dialog aria-modal=true aria-labelledby=spiritName hidden></div><div id=heroStatus hidden role=dialog aria-modal=true aria-label="Character status"><div id=abilityPage hidden></div><div id=statusPage><canvas id=statusCanvas width=1200 height=700></canvas><canvas id=statusTall width=640 height=1490></canvas><div id=tallKeys></div><div id=statusKeys></div></div></div><div id=notice role=status></div><div id="worldUI"></div></main>
@@ -729,7 +746,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./markers-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./tracker-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1374,7 +1391,7 @@ function mapStep(t){
 function marker(o){
  const {kind,id}=o
  let d,route=false
- if(dutyActive()&&['door','travel','pass','inn','exit'].includes(kind)&&o===dutyDestination())d=abilityQuest(0)
+ if(dutyActive()&&['door','travel','pass','inn','exit','rest'].includes(kind)&&o===dutyDestination())d=abilityQuest(0)
  else if(kind==='inn'||kind==='rest'){
   const hero=s.personalPin?s.personalPin-1:0
   if(personalStage(hero)===1)d=abilityQuest(hero)
@@ -1403,7 +1420,7 @@ function marker(o){
 function markerLabel(o){
  const m=marker(o)
  if(!m)return ''
- return {main:'◆',side:'!',ability:'✦',special:'◈'}[m.kind]+' '+questKinds[m.kind]+
+ return questKinds[m.kind]+
   (m.tracked?' · Tracked':'')+(['',' · In progress','',' · Turn in',' · Lv '+m.level][m.state])+' · '
 }
 // Build each pixel cel on first use. Use the same art for the town overview.
@@ -1706,7 +1723,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6B.1D.1 · Quest markers</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6B.1D.2 · Quest navigation</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -1823,15 +1840,75 @@ function sheet(name,body,back='openMenu()',kind=''){
 }
 function say(name,text,extra='',back='roam()'){sheet(name,'<p>'+text+'</p><div class=stack>'+extra+'</div>',back,'center')}
 function roam(){enterWorld();panel='';lastHud='';hud()}
+// A device preference shared across journeys, independent of Adventure Pace.
+const trackerKey='sections.questTracker',trackerModes=['Compact','Expanded','Hidden']
+let trackerMode='Compact'
+try{
+ const saved=localStorage.getItem(trackerKey)
+ if(trackerModes.includes(saved))trackerMode=saved
+}catch{}
+function changeTracker(i){
+ if(!Number.isInteger(i)||!trackerModes[i])return
+ trackerMode=trackerModes[i]
+ if(panel==='Quest tracker')prefs()
+ else if(!panel)hud()
+ try{localStorage.setItem(trackerKey,trackerMode)}catch{toast('Tracker setting applies to this session')}
+}
+function trackerOptions(){
+ sheet('Quest tracker','<div class=stack>'+trackerModes.map((label,i)=>
+  btn((trackerMode===label?'✓ ':'')+label+'<small>'+['Show the current objective and progress.','Include the title, recommended level and location.','Use Menu → Quests to check progress.'][i]+'</small>',
+  'changeTracker('+i+')',trackerMode===label?'selected':'')).join('')+'</div>','prefs()')
+}
+const atlasRegions=['Southwest · Lv 1–2','Eastern fields · Lv 2–4','North pass · Lv 5–7','East coast · Lv 7–9','North of the mint road · Lv 4–6','Northeast ridge · Lv 8–10']
+function trackedStep(){
+ if(!s.personalPin&&s.track===4)return null
+ const d=s.personalPin?abilityQuest(s.personalPin-1):questBook[s.track]
+ if(!d)return null
+ const a=journalEntry(d)
+ if(!a.tracked||!a.text)return null
+ const z=targetZone(),region=z===7?s.homeTown:z
+ const here=region===(s.zone===7?s.homeTown:s.zone)
+ const mark={kind:d.kind,tracked:true,state:a.state==='ready'?3:a.lv<a.recommended?4:2}
+ return {d,a,z,region,here,mark}
+}
+function stepObject(step){
+ if(dutyActive())return dutyDestination()
+ if(s.personalPin)return optionsHere().find(o=>s.zone<4?o.kind==='inn':s.zone===7?o.kind==='rest':isRoad()?o.kind==='travel'&&locationOf(o.id)===step.z:o.kind==='exit')
+ return journalTarget(step.d.k)
+}
+function atlasObjective(step,objs){
+ if(step.region!==4)return objs.find(o=>o.kind==='travel'&&locationOf(o.id)===step.region)
+ const kind=step.d.kind==='ability'?'pass':step.d.k===0?'herb':'hunt'
+ return objs.find(o=>o.kind===kind&&present(o))
+}
+const stepGlyph='<canvas class="stepGlyph" width="24" height="24" aria-hidden="true"></canvas>'
+function paintStepIcons(step){
+ if(!step)return
+ ui().querySelectorAll('.stepGlyph:not(.localIcon)').forEach(c=>c.getContext('2d').drawImage(markerCell(step.mark,0),0,0))
+}
+function trackerHTML(step){
+ if(trackerMode==='Hidden')return ''
+ if(!step)return '<div class=task>'+btn('Quest journal','currentJournal()')+'</div>'
+ const {d,a}=step,wide=trackerMode==='Expanded'
+ const info=(wide?'<b>'+d.title+' · Lv '+a.recommended+'</b>':'')+'<span>'+a.text+'</span>'+(wide?'<small>'+a.where+'</small>':'')
+ return '<div class=task>'+btn(stepGlyph+'<span>'+info+'</span>','currentJournal()','stepText')+
+  '<button class=stepSize aria-label="'+(wide?'Collapse':'Expand')+' quest tracker" aria-expanded="'+wide+'" onclick="changeTracker('+(wide?0:1)+')">'+(wide?'−':'+')+'</button></div>'
+}
+function currentPlace(){
+ return s.zone===7&&s.homeTown?titles[s.homeTown]+' Inn':titles[s.zone]
+}
 function hud(){
  if(panel||!land)return
- const a=near(),info=dutyActive()?'Wolf · '+['Frostpine inn','Southern gate','Mountain pass'][personalStage(0)-2]:s.personalPin?names[s.personalPin-1]+' · '+(s.zone===7?'Talk at the inn':'Meet at any inn'):questLine(s.track)
- let txt='<div class=hud><div class=place>'+titles[s.zone]+'　·　Lv '+level()+'</div></div><div class=hudright>'+btn('Map','openMap()')+btn('☰ Menu','openMenu()')+'</div>'+btn('◆ '+info,'currentJournal()','task')+'<div class=foot>'+btn(a?a.label:'Explore','useNear()','go')+'</div>'
- if(lastHud!==txt){ui().innerHTML=txt;lastHud=txt}
+ const a=near(),step=trackedStep()
+ const txt='<div class=hud><div class=place>'+currentPlace()+'　·　Lv '+level()+'</div></div><div class=hudright>'+btn('Map','openMap()')+btn('☰ Menu','openMenu()')+'</div>'+trackerHTML(step)+'<div class=foot>'+btn(a?a.label:'Explore','useNear()','go')+'</div>'
+ if(lastHud!==txt){ui().innerHTML=txt;lastHud=txt;paintStepIcons(step)}
 }
 function complete(i,q=s){return i===0?q.found.length===3:i===1&&q.kills>=3}
 function targetZone(k=s.track){
- if(!arguments.length&&dutyActive())return personalStage(0)===4?4:2
+ if(!arguments.length&&dutyActive()){
+  if(personalStage(0)===2&&s.zone===7&&s.homeTown===2)return 7
+  return personalStage(0)===4?4:2
+ }
  if(!arguments.length&&s.personalPin)return s.zone<4||s.zone===7?s.zone:0
  if(k===4||k===2&&s.won||k===3&&s.badges.length===2||s.quests[k]===2)return -1
  if(k<2)return s.quests[k]===1&&!complete(k)?4:0
@@ -1920,7 +1997,7 @@ const dutyActive=()=>s.personalPin===1&&personalStage(0)>=2&&personalStage(0)<5
 function dutyDestination(){
  const n=personalStage(0)
  if(n<2||n>4)return null
- const kind=s.zone===7?'door':s.zone===4?n===4?'pass':'travel':s.zone===2&&n===2?'inn':'exit'
+ const kind=s.zone===7?(n===2&&s.homeTown===2?'rest':'door'):s.zone===4?n===4?'pass':'travel':s.zone===2&&n===2?'inn':'exit'
  return optionsHere().find(o=>o.kind===kind&&(kind!=='travel'||o.id===2))
 }
 function dutyRoute(){
@@ -2244,12 +2321,47 @@ function track(k){
  const a=questState(questBook[k])
  if(!a.eligible||a.done)return
  delete s.personalPin;s.track=k;save();let o=journalTarget(k);roam();if(o)seek(o)}
+function directionCard(step,atlasView=false){
+ if(!step)return ''
+ const {a,d,here}=step,o=stepObject(step)
+ const regionIndex=placesField.findIndex((_,i)=>locationOf(i)===step.region)
+ const region=atlasView&&regionIndex>=0?'<small>'+placesField[regionIndex]+' · '+atlasRegions[regionIndex]+'</small>':''
+ const resume=dutyActive()&&dutySteps[a.stage-2].ready()
+ const talk=s.personalPin&&!dutyActive()&&s.zone===7
+ const next=resume?'Continue with Wolf':talk?'Talk to '+names[d.hero]:o?'Walk to '+o.label:'View objective'
+ return '<div class=routeCard><div>'+stepGlyph+'<b>'+d.title+' · Lv '+a.recommended+'</b></div>'+
+  a.text+'<small>'+a.where+(here?' · In this region':'')+'</small>'+region+btn(next,'walkTracked()','go')+'</div>'
+}
+function walkTracked(){
+ const step=trackedStep()
+ if(!step)return currentJournal()
+ if(dutyActive()&&dutySteps[step.a.stage-2].ready())return dutyPage(step.a.stage,0)
+ if(s.personalPin&&!dutyActive()&&s.zone===7)return personalTalk(step.d.hero)
+ const o=stepObject(step)
+ if(!o)return currentJournal()
+ roam();seek(o)
+}
 function openMap(){
- const list=optionsHere();sheet(titles[s.zone]+'  /  Map',(land.riverside?'<div class="stack two">'+btn('Town view','villageMap()','go')+btn('World atlas','atlasPage()')+'</div>':btn('World atlas','atlasPage()','go'))+'<small>Choose a destination to walk there. Roads outside town can trigger battles.</small><div class="stack two">'+list.map((o,i)=>btn(markerLabel(o)+o.label+'<small>'+({chat:'Resident',quest:'Resident',shop:'Merchant',exit:'Leave',travel:'Travel',chest:s.opened.includes(o.id)?'Opened':'Treasure',boss:'Guardian'}[o.kind]||'Visit')+'</small>','goPlace('+i+')')).join('')+'</div>','roam()','broad')
+ const list=optionsHere(),step=trackedStep()
+ const maps=land.riverside?'<div class="stack two">'+btn('Town view','villageMap()','go')+btn('World atlas','atlasPage()')+'</div>':btn('World atlas','atlasPage()')
+ const rows=list.map((o,i)=>{
+  const m=marker(o),type={chat:'Resident',quest:'Resident',shop:'Merchant',exit:'Leave',travel:'Travel',chest:s.opened.includes(o.id)?'Opened':'Treasure',boss:'Guardian'}[o.kind]||'Visit'
+  return btn((m?'<canvas class="stepGlyph localIcon" width="24" height="24" data-place="'+i+'" aria-hidden="true"></canvas>':'')+o.label+'<small>'+(m?markerLabel(o):'')+type+'</small>','goPlace('+i+')')
+ })
+ sheet(currentPlace()+'  /  Map',directionCard(step)+maps+'<small>Choose a destination to walk there. Roads outside town can trigger battles.</small><div class="stack two">'+rows.join('')+'</div>','roam()','broad')
+ paintStepIcons(step)
+ ui().querySelectorAll('.localIcon').forEach(c=>c.getContext('2d').drawImage(markerCell(marker(list[c.dataset.place]),0),0,0))
 }
 function goPlace(i){let o=optionsHere()[i];roam();if(o)seek(o)}
 function atlasPage(){
- sheet('Asterfall','<canvas style="width:100%;display:block;margin:12px auto;border-radius:8px" id="atlasMap"></canvas><small>Blue dot · Your position　 ★ · Quest destination</small><div class="stack two">'+placesField.map((name,i)=>btn(name+'<small>'+['Southwest · Lv 1–2','Eastern fields · Lv 2–4','North pass · Lv 5–7','East coast · Lv 7–9','North of the mint road · Lv 4–6','Northeast ridge · Lv 8–10'][i]+'</small>','goPlace('+optionsHere().findIndex(o=>o.kind==='travel'&&o.id===i)+')','',!isRoad())).join('')+'</div><small>In the overworld, select a location to walk there.</small>','openMap()','broad');paintAtlas($('atlasMap'))
+ const step=trackedStep(),region=s.zone===7?s.homeTown:s.zone
+ const rows=placesField.map((name,i)=>{
+  const z=locationOf(i),target=step?.region===z
+  return btn((target?stepGlyph:'')+name+'<small>'+atlasRegions[i]+(region===z?' · You are here':'')+(target?' · '+step.a.text:'')+'</small>',
+   'goPlace('+optionsHere().findIndex(o=>o.kind==='travel'&&o.id===i)+')',target?'selected':'',!isRoad())
+ })
+ sheet('Asterfall',directionCard(step,true)+'<canvas style="width:100%;display:block;margin:12px auto;border-radius:8px" id="atlasMap"></canvas><small>Blue dot · Your position'+(step?'　'+stepGlyph+' Tap to follow':'')+'</small><div class="stack two">'+rows.join('')+'</div><small>In the overworld, select a location to walk there.</small>','openMap()','broad')
+ paintStepIcons(step);paintAtlas($('atlasMap'))
 }
 function relocate(z,x,y){
  spawn(z,x,y);s.grace=7;pendingFight=false;save();roam()
@@ -2278,7 +2390,7 @@ function interact(o){
   return
  }
  if(o.kind==='door')return stepOutside()
- if(o.kind==='rest')return say('Maren','Soup, blankets, and directions. Beds are on the house for ferry hands.',(innInvitation((s.personalPin||1)-1)?btn('Talk to '+names[(s.personalPin||1)-1],'personalTalk('+((s.personalPin||1)-1)+')','go'):personalStage(0)===2&&s.homeTown===2?btn('Meet Wolf','personalPage(0)'):'')+btn('Rest · Restore 2 potions if low',"rest()",'go')+btn('Step outside','stepOutside()'))
+ if(o.kind==='rest')return say('Maren','Soup, blankets, and directions. Beds are on the house for ferry hands.',(innInvitation((s.personalPin||1)-1)?btn('Talk to '+names[(s.personalPin||1)-1],'personalTalk('+((s.personalPin||1)-1)+')','go'):personalStage(0)===2&&s.homeTown===2?btn('Meet Wolf','dutyPage(2,0)'):'')+btn('Rest · Restore 2 potions if low',"rest()",'go')+btn('Step outside','stepOutside()'))
  if(o.kind==='trade')return say(o.label,i?'I can tell a forged coin by its echo. A real one rings twice in Meridian. A Caado card rings until you pay it.':'Try the produce stall. The fruit’s a day older than the price tags, so everything costs five less.')
  if(o.kind==='guide')return say(o.label,i?'If the sky starts singing, duck. The wyrm is charging its breath.':'East across the bridge, then turn north for Frostpine. Bring a coat.')
  if(o.kind==='market')return say('Nell','The green roof is the apothecary. If you need moonmint, ask Mira by the forge.')
@@ -2640,7 +2752,7 @@ function toggleMotion(){
  prefs()
  try{localStorage.setItem(motionKey,calmUI?'1':'0')}catch{toast('Motion preference applies to this session')}
 }
-function prefs(){sheet('Options','<div class=stack>'+btn('Adventure Pace · '+paceName(s)+'<small>'+paceLabel(s.storyPace)+'</small>','pacePage()')+btn('Motion · '+(calmUI?'Reduced':motionReduced()?'System (reduced)':'System'),'toggleMotion()')+btn('Walking · '+(s.fast?'Fast':'Normal'),'s.fast=!s.fast;save();prefs()')+btn('Wild encounters · '+(s.rate===1?'Normal':s.rate?'Half':'Off'),'s.rate=s.rate===1?.5:s.rate?0:1;save();prefs()')+btn('Sound effects · '+(ac?'On':'Off'),'music();prefs()')+btn(immersive?'Exit fullscreen':'Fullscreen landscape','toggleWide();prefs()')+'</div><small>Tap a tile, building or traveler. Arrow keys or WASD also work. M opens the menu and Space interacts. Scripted battles remain available with wild encounters off.</small>')}
+function prefs(){sheet('Options','<div class=stack>'+btn('Adventure Pace · '+paceName(s)+'<small>'+paceLabel(s.storyPace)+'</small>','pacePage()')+btn('Quest tracker · '+trackerMode,'trackerOptions()')+btn('Motion · '+(calmUI?'Reduced':motionReduced()?'System (reduced)':'System'),'toggleMotion()')+btn('Walking · '+(s.fast?'Fast':'Normal'),'s.fast=!s.fast;save();prefs()')+btn('Wild encounters · '+(s.rate===1?'Normal':s.rate?'Half':'Off'),'s.rate=s.rate===1?.5:s.rate?0:1;save();prefs()')+btn('Sound effects · '+(ac?'On':'Off'),'music();prefs()')+btn(immersive?'Exit fullscreen':'Fullscreen landscape','toggleWide();prefs()')+'</div><small>Tap a tile, building or traveler. Arrow keys or WASD also work. M opens the menu and Space interacts. Scripted battles remain available with wild encounters off.</small>')}
 function exitAsk(){say('Return to title?','Save your journey and leave the world. You can close the browser tab from the title screen.',btn('Save and exit','exitSafe()','go'),'openMenu()')}
 function exitSafe(){save();if(saveOK)showTitleScreen();else say('Storage unavailable','Export a journey code first if you need to keep your progress.',btn('Export journey','backupPage()')+btn('Leave without saving','showTitleScreen()'),'openMenu()')}
 function slots(fromTitle=false){
@@ -4390,12 +4502,24 @@ function paintAtlas(canvas){
  for(let o of objs){
  if(o.kind!=='travel'&&!present(o))continue
  let x=(o.x+.5)*24,y=(o.y+.5)*24
- if(o.kind==='travel')g.drawImage(atlas[o.art],x-31,y-45,62,57)
- else{ink(x-7,y-7,14,14,'#1d364f');ink(x-4,y-4,8,8,'#fff3a1');continue}
- let title=(targetZone()===locationOf(o.id)?'★ ':'')+o.label
+ if(o.kind!=='travel'){ink(x-7,y-7,14,14,'#1d364f');ink(x-4,y-4,8,8,'#fff3a1');continue}
+ g.drawImage(atlas[o.art],x-31,y-45,62,57)
+ const title=o.label
  g.font='bold 20px system-ui';g.textAlign='center'
  let w=g.measureText(title).width+24
  ink(x-w/2,y+10,w,31,'#0c192fed');g.fillStyle='#ffe4ab';g.fillText(title,x,y+33)
+ }
+ const step=trackedStep(),target=step&&atlasObjective(step,objs)
+ if(target){
+  const x=target.x*24+12,y=target.y*24+12
+  // The pass shares a column with Frostpine. Keep the town label clear.
+  const pass=target.kind==='pass',cx=pass?x+44:x,cy=pass?y+6:Math.max(24,y-(target.kind==='travel'?50:36))
+  if(pass)ink(x,y,23,3,'#ffda72')
+  g.drawImage(markerCell(step.mark,0),cx-24,cy-24,48,48)
+  canvas.onclick=e=>{
+   const [u,v]=screenPoint(e,canvas)
+   if(Math.abs(u-cx)<=32&&Math.abs(v-cy)<=32)walkTracked()
+  }
  }
  if(point){
  let [x,y]=point.map(a=>a*24+12)

@@ -94,7 +94,10 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6B.1A.1 | Implemented | Story awards 150% of enemy gold and battle XP. Keep fixed bonuses and noncombat rewards at face value. |
 | 6B.1B | Implemented | [Shared quest categories](tests/QUESTS.md), minimum and recommended levels, and distinct ability requirements. |
 | 6B.1C | Implemented | [Unified journal](tests/JOURNAL.md) with spoiler-free current steps and completed objectives. |
-| 6B.1D | Review | Pixel-art markers by quest type, one tracked objective, HUD and map directions. |
+| 6B.1D.1 | Implemented | Tappable 24 px quest markers, status badges and natural inn discovery for Wolf. |
+| 6B.1D.2 | Implemented | Compact, expanded or hidden tracker and current-step directions on local maps and the atlas. |
+| 6B.1D.3 | Review | Progress notifications and tracking preferences. |
+| 6B.1D.4 | Proposed | Multiple quests at one location. |
 | 6B.1E | Planned | Natural triggers, deliberate introductions and optional rumors. Allow discovery from level 5 near level 7 regions. |
 | 6B.1F | Planned | Expand earned ability previews and notifications. Preserve automatic activation and scripted exceptions from 6B.1B. |
 | 6B.1G | Planned | Migrate Wolf and existing quests. Preserve earned rewards, old progress and replay access. |

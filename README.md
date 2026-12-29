@@ -1,8 +1,10 @@
 # Sections of the Crystal
 
-[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/markers.html)
+[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/tracker.html)
 
-**Build 6B.1D.1 · Quest markers** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-markers.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+**Build 6B.1D.2 · Quest navigation** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-tracker.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+
+Tap the tracked objective to open its journal page. Use + or − to expand or collapse it, or choose Menu → Options → Quest tracker to hide it. The local map and world atlas show the next step. Walking stops at each transition.
 
 Gold crystals mark the main story, yellow exclamation marks indicate side quests, violet stars mark discovered ability objectives and cyan diamonds indicate special quests. Brackets indicate tracking, a check means return for a reward and a red chevron indicates a higher recommended level. Wolf can start a conversation at an inn from level 5.
 
