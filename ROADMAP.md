@@ -81,8 +81,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 5A | Implemented | [Permanent eligibility](tests/ADVANCED.md), guide milestones and Battle Lab level checks. |
 | 5B | Implemented | [Wolf · Bastion Breaker](tests/BREAKER.md). Spend 5 Resolve for 140% of Shield Bash plus 25% of current barrier, capped at 25 extra damage. Retain the barrier. |
 | 5C | Implemented | [Lily · Crimson Roulette](tests/ROULETTE.md). Three 75% strikes with independent 50% base accuracy, 2 Rage per miss and a bonus strike if all hit. Limit repeated passive triggers. |
-| 5D | Review | Keanu · Sizzling Caado. Combine 80% physical and 80% magical scaling, gain 6 Hunger and test the 10 Hunger threshold before casting. |
-| 5E | Planned | Ermagerd · Volatile Concoction. 120% magical damage and 5 Instability. Trigger one extra tick of each existing affliction without shortening it. Respect forced Overload. |
+| 5D | Implemented | [Keanu · Sizzling Caado](tests/CAADO.md). Combine 80% physical and 80% magical scaling, gain 6 Hunger and test the 10 Hunger threshold before casting. |
+| 5E | Review | Ermagerd · Volatile Concoction. 120% magical damage and 5 Instability. Trigger one extra tick of each existing affliction without shortening it. Respect forced Overload. |
 | 5F | Planned | Suspense · Canopy Rescue. White-handed gibbon heals the living ally with the lowest HP percentage for 20% max HP and grants 15 barrier. Gain 3 Harmony and keep the four-form chain cap. |
 | 5G | Planned | Review guides, animations and forecasts across all five additions. |
 | 5H | Planned | Test passive interactions, equipment and party synergies. |
@@ -557,3 +557,9 @@ Evaluate adjustable text size, combat speed, independent music controls, named s
 ## Later chapters · Wolf proposals after 5B
 
 Explore Shattering Bastion for temporary Defense reduction, Spectral Bastion for a spectral wolf follow-up, Last Stand for stronger barrier conversion at low HP, Guardian’s Momentum for timed Resolve spending, and combined party techniques. Test against Shield Reprisal and the two 20-Resolve finishers before increasing burst damage. These are proposals without assigned unlock levels.
+
+### Keanu · Phase 5D art and future ideas
+
+Use a single 18-frame Sizzling Caado sequence at every Hunger level. The bowl and number communicate Hunger. Keep the normal sleep transition after resolution. Condition-specific animation remains an option for other techniques.
+
+Reserve Second Serving for a personal quest. Explore Caado Fusion, Elemental Cuisine, Overcooked, Midnight Feast, Master Chef’s Gambit and joint techniques with Lily or Ermagerd in future expansions.

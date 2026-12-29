@@ -1,10 +1,10 @@
 const prefix='echoes-'+self.registration.scope+'-'
-const cacheName=prefix+'roulette-5c-1'
+const cacheName=prefix+'caado-5d-1'
 const gameTitle='Sections of the Crystal'
 const files=["gibbons.png","479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","bellwater.webp","motion.webmanifest","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","wolf-portrait.png","lily-portrait.png","ermagah-portrait.png","keanu-portrait.png","suspense-portrait.png","index.html","manifest.webmanifest","party.webmanifest","icon-180.png","icon-192.png","icon-512.png","mask.png","cinema/bar.png","cinema/concern.png","cinema/emotion.png","cinema/glance.png","cinema/inn.html","cinema/items.png","cinema/outside.png","cinema/reactions.png","cinema/room.png","cinema/score.mp3","cinema/walk.png"]
 const scope=self.registration.scope
 const assetKey=new URL('offline-assets-version',scope)
-const compatible=['precision-4c5d-1','journey-4c5e-1','branch-4c6-1','branch-4c6-2','trees-4c7-1','resolve-4d1-1','rage-4d2-1','hunger-4d3-1','overload-4d4-1','awakening-4d5-1','pacing-4e4a-1','resources-4e4b-1','paths-4e4c-1','roads-4e4d-1','economy-4e4e-1','economy-4e4e-2','verified-4e4f-1','journey-saves-4f1-1','skill-review-4f2-1','gear-review-4f3-1','turns-4f4-1','lab-review-4f5-1','phase4-4f6-1','advanced-5a-1','breaker-5b-1'].map(n=>prefix+n)
+const compatible=['precision-4c5d-1','journey-4c5e-1','branch-4c6-1','branch-4c6-2','trees-4c7-1','resolve-4d1-1','rage-4d2-1','hunger-4d3-1','overload-4d4-1','awakening-4d5-1','pacing-4e4a-1','resources-4e4b-1','paths-4e4c-1','roads-4e4d-1','economy-4e4e-1','economy-4e4e-2','verified-4e4f-1','journey-saves-4f1-1','skill-review-4f2-1','gear-review-4f3-1','turns-4f4-1','lab-review-4f5-1','phase4-4f6-1','advanced-5a-1','breaker-5b-1','roulette-5c-1'].map(n=>prefix+n)
 let assets
 async function assetCache(){
  if(!assets)assets=(async()=>{
@@ -44,14 +44,14 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
  }
   for(let i=0;i<files.length;i+=5){
    await Promise.all(files.slice(i,i+5).map(async path=>{
-    const key=new URL(path,scope),url=new URL(path==='index.html'?'roulette.html':path,scope)
+    const key=new URL(path,scope),url=new URL(path==='index.html'?'caado.html':path,scope)
     // Fetch the matching release even if an edge cache still holds the previous HTML.
     // The release-specific page also works on caches that reject query strings.
     let res
     if(path!=='index.html'&&(await media.match(key))?.ok)return
     if(!res?.ok)res=await fetch(url,{cache:'reload'}).catch(()=>null)
     if(!res?.ok&&path!=='index.html')res=await fetch(url).catch(()=>null)
-    if(path==='index.html'&&(!res?.ok||!(await res.clone().text()).includes('Build 5C'))){
+    if(path==='index.html'&&(!res?.ok||!(await res.clone().text()).includes('Build 5D'))){
      res=await fetch(new URL('index.html',scope),{cache:'reload'})
     }
     if(!res)throw Error('Unavailable '+path)
@@ -59,7 +59,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
     if(path==='cinema/inn.html'&&!(await res.clone().text()).includes('"Ermagerd"'))throw Error('Stale opening scene')
     if(path==='index.html'){
      const html=await res.clone().text()
-     if(!html.includes('function paintRoulette(')||!html.includes('Build 5C')||!html.includes('function tickForecast(')||!html.includes('function prepareJourney(')||!html.includes('function reconcileSkills(')||!html.includes('function harmonyMeter(')||!html.includes('gibbons.png')||!html.includes('function signatureMeter(')||!html.includes('function releaseArc(')||!html.includes('function partyGauge(')||!html.includes("'Ermagerd'")||!html.includes('function combatResourceMeter(')||!html.includes('cinema/inn.html')||!html.includes('Resolve builds during combat')||!html.includes('const resolveLimit=20')||!html.includes('const wolfShields=')||!html.includes('function mechanicGuide(')||!html.includes('const hungerLimit=20')||!html.includes('const rageLimit=20')||!html.includes('const lilyBaseHit=50')||!html.includes('function showDisclaimer(')||!html.includes('function abilityValues(')||!html.includes('function inspectSupport(')||!html.includes('function openStatus(')||!html.includes('<title>'+gameTitle)||files.some(f=>(f.endsWith('-portrait.png')||f==='walk-v6.png'||f==='bellwater.webp')&&!html.includes(f)))throw Error('Stale game version')
+     if(!html.includes('function paintCaado(')||!html.includes('Build 5D')||!html.includes('function tickForecast(')||!html.includes('function prepareJourney(')||!html.includes('function reconcileSkills(')||!html.includes('function harmonyMeter(')||!html.includes('gibbons.png')||!html.includes('function signatureMeter(')||!html.includes('function releaseArc(')||!html.includes('function partyGauge(')||!html.includes("'Ermagerd'")||!html.includes('function combatResourceMeter(')||!html.includes('cinema/inn.html')||!html.includes('Resolve builds during combat')||!html.includes('const resolveLimit=20')||!html.includes('const wolfShields=')||!html.includes('function mechanicGuide(')||!html.includes('const hungerLimit=20')||!html.includes('const rageLimit=20')||!html.includes('const lilyBaseHit=50')||!html.includes('function showDisclaimer(')||!html.includes('function abilityValues(')||!html.includes('function inspectSupport(')||!html.includes('function openStatus(')||!html.includes('<title>'+gameTitle)||files.some(f=>(f.endsWith('-portrait.png')||f==='walk-v6.png'||f==='bellwater.webp')&&!html.includes(f)))throw Error('Stale game version')
     }
     if(path.endsWith('.webmanifest')){
      const app=await res.clone().json()
@@ -85,7 +85,7 @@ self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url)
  if(e.request.method!=='GET'||!u.href.startsWith(scope))return
  const relative=u.pathname.slice(new URL(scope).pathname.length)
- const path=(!relative||relative==='roulette.html'||relative==='breaker.html'||relative==='advanced.html'||relative==='phase4.html'||relative==='lab-review.html'||relative==='turns.html'||relative==='gear-review.html'||relative==='skill-review.html'||relative==='journey-saves.html'||relative==='verified.html'||relative==='economy.html'||relative==='roads.html'||relative==='paths.html'||relative==='resources.html'||relative==='pacing.html'||relative==='awakening.html'||relative==='overload.html'||relative==='hunger.html'||relative==='rage.html'||relative==='resolve.html'||relative==='regression.html'||relative==='specializations.html'||relative==='branch.html'||relative==='journey.html'||relative==='precision.html'||relative==='guard.html'||relative==='reveal.html'||relative==='discovery.html'||relative==='editor.html'||relative==='forecast.html'||relative==='progression.html'||relative==='trees.html'||relative==='suspense.html'||relative==='ermagerd.html'||relative==='keanu.html'||relative==='lily.html'||relative==='wolf.html'||relative==='stats.html'||relative==='skills.html'||relative==='harmony.html'||relative==='time-bandit.html'||relative==='battle.html'||relative==='play.html'||relative==='update.html')?'index.html':relative
+ const path=(!relative||relative==='caado.html'||relative==='roulette.html'||relative==='breaker.html'||relative==='advanced.html'||relative==='phase4.html'||relative==='lab-review.html'||relative==='turns.html'||relative==='gear-review.html'||relative==='skill-review.html'||relative==='journey-saves.html'||relative==='verified.html'||relative==='economy.html'||relative==='roads.html'||relative==='paths.html'||relative==='resources.html'||relative==='pacing.html'||relative==='awakening.html'||relative==='overload.html'||relative==='hunger.html'||relative==='rage.html'||relative==='resolve.html'||relative==='regression.html'||relative==='specializations.html'||relative==='branch.html'||relative==='journey.html'||relative==='precision.html'||relative==='guard.html'||relative==='reveal.html'||relative==='discovery.html'||relative==='editor.html'||relative==='forecast.html'||relative==='progression.html'||relative==='trees.html'||relative==='suspense.html'||relative==='ermagerd.html'||relative==='keanu.html'||relative==='lily.html'||relative==='wolf.html'||relative==='stats.html'||relative==='skills.html'||relative==='harmony.html'||relative==='time-bandit.html'||relative==='battle.html'||relative==='play.html'||relative==='update.html')?'index.html':relative
  if(!files.includes(path))return
  e.respondWith((async()=>{
   let store=await caches.open(path==='index.html'?cacheName:await assetCache())
