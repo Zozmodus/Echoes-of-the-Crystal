@@ -11,8 +11,8 @@
    const a=advancedState(i)
    check(a.earned===(xp>=440),'threshold')
    check(advancedGuide(i).includes(a.name)===a.earned,'guide disclosure')
-   check(!a.usable&&!available('move',i,a.slot),'unpublished command')
-   check(visibleMoves(i).length===(i===4?4:3),'core moves')
+   check(a.usable===(i===0&&xp>=440)&&available('move',i,a.slot)===a.usable,'publication')
+   check(visibleMoves(i).length===(i===4||i===0&&xp>=440?4:3),'core moves')
   }
   check(JSON.stringify(s)===before,'save mutation')
  }
@@ -25,7 +25,7 @@
  }
  // Stand-in definitions exercise publication without shipping a combat command.
  toolsOn=testOrigin=true
- for(let i=0;i<5;i++){
+ for(let i=1;i<5;i++){
   const {slot,name,id}=advancedState(i)
   const size=skills[i].length
   skills[i][slot]=[name,'test',id]

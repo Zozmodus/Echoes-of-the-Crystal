@@ -96,13 +96,14 @@
   const use=(k,j)=>{check(b.stock[k]&&itemOK(k,j),'Unavailable item');b.cmd='target';b.item=k;return common(2,j)}
   const awaken=k=>{t.primal++;b.cmd='primal';return act(k,undefined,true)}
   const oath=k=>{t.resolve++;b.cmd='ability';return unleash(k)}
-  if(p==='random'){
+  if(p==='random'||p==='random5'){
    aim(pick(live).index)
-   const moves=skills[i].map((_,k)=>k).filter(ready)
+   // Preserve the Phase 4 choice pool and RNG sequence for archived comparisons.
+   const moves=visibleMoves(i).filter(k=>(k!==advancedMoves[i].slot||p==='random5'&&!abilityValues(i,k).locked)&&ready(k))
    if(i===0&&b.resolve===20)moves.push(3,4)
    if(i===4&&b.harmony===20)moves.push(4,5,6,7)
    const k=pick(moves)
-   if(i===0&&k>=3)return oath(k)
+   if(i===0&&(k===3||k===4))return oath(k)
    if(i===4&&k>=4)return awaken(k-4)
    return ability(k,i===2&&k===1?pick(alive.filter(j=>j!==2))??-1:i===4&&k===2?pick(alive):undefined)
   }

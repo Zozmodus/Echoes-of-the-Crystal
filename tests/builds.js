@@ -25,7 +25,7 @@
    for(let i=0;i<5;i++){
     const id=names[i]+' '+lv+' '+path
     check(s.sp[i]===budget[lv]-spentSP(s.talent[i]),id+' SP')
-    check(visibleMoves(i).length===[3,3,3,3,4][i],id+' permanent moves')
+    check(visibleMoves(i).length===[lv>=5?4:3,3,3,3,4][i],id+' permanent moves')
     const snapshot=JSON.stringify(s)
     for(const r of [0,10,20]){
      const data=forecastValues(i,s.talent,lv,r)

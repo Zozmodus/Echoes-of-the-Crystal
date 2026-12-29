@@ -77,8 +77,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4 overall | Stable | Review all 100 passive nodes for cost, accuracy, prerequisites, scaling, redundancy and tooltip accuracy. Test a specialist, hybrid and defensive path for each hero. |
 | 5 | In progress | One advanced ability per hero at party Level 5. |
 | 5A | Implemented | [Permanent eligibility](tests/ADVANCED.md), guide milestones and Battle Lab level checks. |
-| 5B | Review | Wolf · Bastion Breaker. Start with 140% physical damage, spend 5 Resolve and add 25% of current barrier without consuming it. Cap the bonus and compare with saving for 20 Resolve. |
-| 5C | Planned | Lily · Crimson Roulette. Three 75% strikes with independent 50% base accuracy, 2 Rage per miss and a bonus strike if all hit. Limit repeated passive triggers. |
+| 5B | Implemented | [Wolf · Bastion Breaker](tests/BREAKER.md). Spend 5 Resolve for 140% of Shield Bash plus 25% of current barrier, capped at 25 extra damage. Retain the barrier. |
+| 5C | Review | Lily · Crimson Roulette. Three 75% strikes with independent 50% base accuracy, 2 Rage per miss and a bonus strike if all hit. Limit repeated passive triggers. |
 | 5D | Planned | Keanu · Sizzling Caado. Combine 80% physical and 80% magical scaling, gain 6 Hunger and test the 10 Hunger threshold before casting. |
 | 5E | Planned | Ermagerd · Volatile Concoction. 120% magical damage and 5 Instability. Trigger one extra tick of each existing affliction without shortening it. Respect forced Overload. |
 | 5F | Planned | Suspense · Canopy Rescue. White-handed gibbon heals the living ally with the lowest HP percentage for 20% max HP and grants 15 barrier. Gain 3 Harmony and keep the four-form chain cap. |
@@ -547,3 +547,7 @@ Keep one installable game with optional Developer Tools. Test future experiments
 ## Future quality-of-life work after Phase 4
 
 Evaluate adjustable text size, combat speed, independent music controls, named saves, local profiles, controller navigation, in-game release history and localization. Cloud sync needs a separate plan for accounts, storage and conflicting saves. Keep the single game build and offline saves usable independently.
+
+## Later chapters · Wolf proposals after 5B
+
+Explore Shattering Bastion for temporary Defense reduction, Spectral Bastion for a spectral wolf follow-up, Last Stand for stronger barrier conversion at low HP, Guardian’s Momentum for timed Resolve spending, and combined party techniques. Test against Shield Reprisal and the two 20-Resolve finishers before increasing burst damage. These are proposals without assigned unlock levels.

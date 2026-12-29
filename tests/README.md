@@ -1,5 +1,7 @@
 # Sections of the Crystal regression checks
 
+See [Build 5B](BREAKER.md) for Wolf’s new move and the paired battle study.
+
 See [Phase 5A](ADVANCED.md) for level gates and upgrade checks.
 
 See [Phase 4 Stable](PHASE4.md) for the release baseline and chapter checks.

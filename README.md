@@ -1,7 +1,7 @@
 # Sections of the Crystal
 
-[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/advanced.html)
+[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/breaker.html)
 
-**Build 5A · Advanced abilities** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-advanced.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+**Build 5B · Bastion Breaker** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-breaker.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
 
-[Advanced ability checks](tests/ADVANCED.md) · [Phase 4 checks](tests/PHASE4.md) · [Development roadmap](ROADMAP.md)
+[Bastion Breaker](tests/BREAKER.md) · [Advanced ability checks](tests/ADVANCED.md) · [Phase 4 checks](tests/PHASE4.md) · [Development roadmap](ROADMAP.md)
