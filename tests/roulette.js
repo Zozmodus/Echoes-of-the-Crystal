@@ -68,6 +68,12 @@ async()=>{
    checks++
   }
   eq(poses.size,16,'distinct frames')
+  if(n>0){
+   q.strikes.slice(1).forEach(h=>h.skipped=true);q.gain=0
+   check(!/Rage MAX|Crimson Finale|MISS/.test(sample(schedule[13])),'post-KO label')
+   q.gain=2
+   check(sample(schedule[13]).includes('+2 Rage'),'earned Rage label')
+  }
  }
  setup(10,left,15);b.prima=true
  const rolls=[0,0,0,0,.99999,0,.99999]

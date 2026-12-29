@@ -686,7 +686,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./synergy-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./phase5-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -830,7 +830,7 @@ const signatureAdvice=[
  ['One enemy','120% Magic Attack plus one immediate tick of each active Burn and Blight. Only the direct hit can crit. Gain 5 Instability.',
   'Layer both effects first. Extra ticks preserve duration and add no Instability. At 20, release first. Arcane Discharge bonuses do not apply.'],
  ['Lowest HP %','The white-handed gibbon restores 20% of one living ally’s max HP, including Suspense’s own, plus up to 15 barrier. Party order breaks ties. Gain 3 base Harmony.',
-  'At 20 Harmony, healing reaches 26%. Spring Howl shares the Gibbon form. Using both consecutively restarts the chain and preserves regeneration.']
+  'When several allies are hurt, consider Banana Toss first. At 20 Harmony, Rescue heals 26%. Spring Howl shares the Gibbon form. Using both consecutively restarts the chain and preserves regeneration.']
 ]
 function advancedGuide(i,lv=level()){
  const a=advancedState(i,lv)
@@ -1555,7 +1555,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 5H · Party synergies</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 5I · Advanced abilities</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -4266,6 +4266,12 @@ async function playRoulette(){
   if(!unit.hp){h.skipped=true;continue}
   h.dealt=Math.min(h.damage,unit.hp)
   if(h.damage)strikeFoe(unit,h.damage,1)
+  if(!unit.hp){
+   // Suppress the next wind-up immediately, before its scheduled contact.
+   for(const pending of q.strikes.slice(n+1))pending.skipped=true
+   const misses=q.strikes.slice(0,n+1).filter(hit=>!hit.damage).length
+   q.gain=rouletteGain(misses,q.rage,!b.lilyMissed)
+  }
   tone(h.damage?[392,494,587,784][n]:147)
   b.msg=(n===3?'Crimson Finale':'Strike '+(n+1))+' · '+(h.damage?(h.crit?'Crit! ':'')+'−'+h.dealt:'Miss')
   render()
@@ -6188,7 +6194,9 @@ function paintRoulette(g,q,j,tx,ty,home){
   g.strokeText(msg,x,y);g.fillText(msg,x,y)
  }
  const [X,Y]=q.anchor??=[Math.round(tx),Math.max(80,Math.round(ty))]
- const n=q.hits,pose=j<11?roulettePoses[j]:rouletteEndings[n][j-11],body=frames[1][13+pose]
+ const stopped=q.strikes.some(h=>h.skipped)
+ const n=stopped?q.strikes.filter(h=>h.damage&&!h.skipped).length:q.hits
+ const pose=j<11?roulettePoses[j]:rouletteEndings[n][j-11],body=frames[1][13+pose]
  const pathX=[0,-3,-5,0,92,102,100,115,114,89,100,110,118,91,0,0]
  let x=j<3||j===15?home[0]+pathX[j]:j===3?Math.round((home[0]+X+90)/2):j===14?Math.round((home[0]+X+140)/2):X+pathX[j]
  let y=j<3||j===15?home[1]:Math.max(164,Y+58)+[0,0,0,-18,0,-4,-6,-16,-28,-5,0,0,-7,0,-14,0][j]
@@ -6198,7 +6206,7 @@ function paintRoulette(g,q,j,tx,ty,home){
  x=Math.round(x);y=Math.round(Math.max(body.height+8,y))
  const put=(offset,alpha)=>{g.globalAlpha=alpha;g.drawImage(body,x-body.pivot+offset,y-body.height);g.globalAlpha=1}
  const beat=rouletteBeats.indexOf(j),blow=q.strikes[beat]
- const burst=j>=11&&j<=14&&n===3
+ const burst=j>=11&&j<=14&&n===3&&!stopped
  const rush=[3,4,9].includes(j)||j===13&&n===3,still=motionReduced()
  if(!still&&(j===14||rush)){
   const dir=j===14?-1:1
@@ -6235,12 +6243,12 @@ function paintRoulette(g,q,j,tx,ty,home){
  }
  // Each arc has its own wind-up, contact and broken trailing edge.
  const wind=rouletteBeats.indexOf(j+1),trailBeat=rouletteBeats.indexOf(j-1)
- if(wind>=0&&q.strikes[wind]){
+ if(wind>=0&&q.strikes[wind]&&!q.strikes[wind].skipped){
   const [dx,dy]=[[-63,-92],[-66,-98],[-65,-96],[-47,-86]][wind]
   star(x+dx,y+dy,2)
   if(!still)for(const [a,b] of [[-19,7],[-14,4],[-9,2],[-4,0]])dot(x+dx+a,y+dy+b,5,2,cream)
  }
- if(!still&&trailBeat>=0&&q.strikes[trailBeat]){
+ if(!still&&trailBeat>=0&&q.strikes[trailBeat]&&!q.strikes[trailBeat].skipped){
   const prev=q.strikes[trailBeat]
   for(const index of trailBeat===3?[1,2]:[trailBeat]){
    for(const a of [0,1,2,5,6,10,15,20,21,24,26,27,28,29,30]){
@@ -6280,7 +6288,7 @@ function paintRoulette(g,q,j,tx,ty,home){
   const h=q.strikes[last]
   word(h.damage?(h.crit?'CRIT ':'')+'−'+(h.dealt??h.damage):'MISS',Math.max(72,X),Math.max(42,Y-68-(j-rouletteBeats[last])*10),h.crit?gold:h.damage?cream:'#ffb7d0')
  }
- if(j>=11&&j<15&&!q.strikes[3]?.skipped)word(n===3?'Crimson Finale':q.gain?'+'+q.gain+' Rage':'Rage MAX',Math.max(X+166,x),Math.max(29,y-143),n===3?gold:pink)
+ if(j>=11&&j<15&&(!stopped||q.gain))word(!stopped&&n===3?'Crimson Finale':q.gain?'+'+q.gain+' Rage':'Rage MAX',Math.max(X+166,x),Math.max(29,y-143),n===3?gold:pink)
  g.restore()
 }
 

@@ -77,7 +77,7 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 4F.5 | Implemented | [Battle Lab isolation](tests/LAB.md), practice levels, save protection, direct return and session cleanup. |
 | 4F.6 | Implemented | [Phase 4 Stable](tests/PHASE4.md), final readiness, mobile layouts, offline updates and regression checks. |
 | 4 overall | Stable | Review all 100 passive nodes for cost, accuracy, prerequisites, scaling, redundancy and tooltip accuracy. Test a specialist, hybrid and defensive path for each hero. |
-| 5 | In progress | One advanced ability per hero at party Level 5. |
+| 5 | Implemented | One advanced ability per hero at party Level 5. |
 | 5A | Implemented | [Permanent eligibility](tests/ADVANCED.md), guide milestones and Battle Lab level checks. |
 | 5B | Implemented | [Wolf · Bastion Breaker](tests/BREAKER.md). Spend 5 Resolve for 140% of Shield Bash plus 25% of current barrier, capped at 25 extra damage. Retain the barrier. |
 | 5C | Implemented | [Lily · Crimson Roulette](tests/ROULETTE.md). Three 75% strikes with independent 50% base accuracy, 2 Rage per miss and a bonus strike if all hit. Limit repeated passive triggers. |
@@ -86,8 +86,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 5F | Implemented | [Suspense · Canopy Rescue](tests/CANOPY.md). Restore 20% of the lowest-percentage living ally’s max HP before Harmony bonuses and grant up to 15 barrier. Share the Gibbon form with Spring Howl. Use one urgent sequence at all HP levels. |
 | 5G | Implemented | [Guides, icons, forecasts and Battle Lab replays](tests/PRESENTATION.md) across the five advanced abilities. |
 | 5H | Implemented | [Ability interactions, equipment and support comparisons](tests/SYNERGY.md). |
-| 5I | Review | Compare with the frozen Phase 4 benchmarks and perform mobile release checks. |
-| 6 | Planned | Add five optional personal quests and their signature techniques, journal entries and character scenes. |
+| 5I | Implemented | [Phase 5 balance reference](tests/PHASE5.md), emergency healing, mobile layouts and offline upgrades. |
+| 6 | Review | Add five optional personal quests and their signature techniques, journal entries and character scenes. |
 | 7 | Planned | Design one Level 10 chapter mastery ability for each hero. Reward mastery of the character mechanic without replacing existing finishers. |
 | 8 | Planned | Balance XP pacing, loot, enemy groups and bosses using both quest-free and completionist parties. Test mobile menu size, healing gaps, burst damage and endgame difficulty. |
 
