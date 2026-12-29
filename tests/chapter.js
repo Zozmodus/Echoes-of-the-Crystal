@@ -42,8 +42,9 @@ async()=>{
   for(let n=0;mode==='talk'&&n<40;n++)next()
   const old=b;next();ok(old===b,'repeated next')
  }
- for(const extra of [false,true]){
-  showTitleScreen();begin()
+ for(const story of [false,true])for(const extra of [false,true]){
+  showTitleScreen();pacePage(true);choosePace(story,true)
+  ok(s.storyPace===story,'pace choice')
   ok(s.started&&s.zone===0,'arrival')
   s.rate=0
   visit('inn');ok(s.zone===7,'inn');visit('door')

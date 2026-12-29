@@ -1,5 +1,7 @@
 # Sections of the Crystal regression checks
 
+See [Build 6B.1A](ADVENTURE-PACE.md) for battle rewards, pace selection and upgrade coverage.
+
 See [Build 6B](DUTY.md) for Wolf’s quest, Guardian’s Intercession and encounter checks.
 
 See [Build 6A](PERSONAL.md) for invitations, story progress, save compatibility and reward checks.

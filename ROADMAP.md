@@ -90,7 +90,15 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6 | In progress | Add five optional personal quests and their signature techniques, journal entries and character scenes. |
 | 6A | Implemented | [Personal quest journal](tests/PERSONAL.md), level 7 invitations, inn conversations, saves and reward eligibility. |
 | 6B | Implemented | [Wolf · The Weight of Duty](tests/DUTY.md) and Guardian’s Intercession. |
-| 6C | Review | Lily · A Dance Unfinished and Encore. |
+| 6B.1A | Implemented | [Adventure Pace](tests/ADVENTURE-PACE.md). Standard 100% and Story 150% battle XP in a shared world. |
+| 6B.1B | Review | Shared quest categories, minimum and recommended levels, and distinct ability requirements. |
+| 6B.1C | Planned | Unified journal with spoiler-free current steps and completed objectives. |
+| 6B.1D | Planned | Pixel-art markers by quest type, one tracked objective, HUD and map directions. |
+| 6B.1E | Planned | Natural triggers, deliberate introductions and optional rumors. Allow discovery from level 5 near level 7 regions. |
+| 6B.1F | Planned | Earn early, preview and activate automatically at level 7. Allow scripted story moments before level 7. |
+| 6B.1G | Planned | Migrate Wolf and existing quests. Preserve earned rewards, old progress and replay access. |
+| 6B.1H | Planned | Test both paces, early battles at levels 5–6, later completion, saves and mobile navigation. |
+| 6C | Planned | Lily · A Dance Unfinished and Encore. |
 | 6D | Planned | Keanu · A Recipe for Disaster and Second Serving. |
 | 6E | Planned | Ermagerd · Forbidden Ink and Arcane Siphon. |
 | 6F | Planned | Suspense · The Call of Frostpine and Winds of Freedom. |
@@ -99,6 +107,12 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6I | Planned | Verify optional and completed paths, mobile play and offline updates. |
 | 7 | Planned | Design one Level 10 chapter mastery ability for each hero. Reward mastery of the character mechanic without replacing existing finishers. |
 | 8 | Planned | Balance XP pacing, loot, enemy groups and bosses using both quest-free and completionist parties. Test mobile menu size, healing gaps, burst damage and endgame difficulty. |
+| 8A | Planned | Measure battles and minutes between levels, ability use, travel, menus and animation time. Identify repeated fights needed for progression. |
+| 8B | Planned | Compare Story at 125%, 150%, 175% and 200% against Standard. Evaluate 8–12 Story and 11–17 Standard encounters between levels 5 and 7. |
+| 8C | Planned | Check gear, gold, supplies and recovery at milestones. Review guaranteed rewards and quest XP separately. |
+| 8D | Planned | Compare normal, half and disabled wild encounters. Track regional entry and boss levels. |
+| 8E | Planned | Simulate main-only, casual, optimized and completionist parties in both modes. |
+| 8F | Planned | Validate Chapter 1 without required grinding. Preserve optional overleveling and fixed enemy stats. |
 
 ### Skill menu regression checks
 

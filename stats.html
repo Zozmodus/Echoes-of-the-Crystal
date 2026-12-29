@@ -698,7 +698,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./duty-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./pace-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1573,7 +1573,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6B · The Weight of Duty</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6B.1A · Adventure Pace</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -1612,14 +1612,31 @@ function showTitleScreen(){
  if(testOrigin||training)return
  land=null;s=fresh();pendingJourney=null;enterWorld();panel='title'
  const record=readRecord(records[0]),prev=record?.q
- ui().innerHTML=(installed()?'':'<div class=hudright><button id=installGame onclick=installGameNow()>Install game</button></div>')+'<div class=title><div class=kicker>Chapter I　 /　 The Time Bandit</div><h1>Sections of the Crystal</h1><div class=stack>'+(prev?btn('Continue · '+titles[prev.zone],'loadSlot(0)','go'):'')+btn('New journey',record?'newConfirm()':'begin()',prev?'':'go')+'<div class=stack style="grid-template-columns:'+(toolsOn?'1fr 1fr':'1fr')+';margin:0">'+btn('Load game','slots()')+(toolsOn?btn('⚙ Developer Tools','developerMenu(true)'):'')+'</div></div></div><div class=foot>'+btn('⛶ Fullscreen','toggleWide()')+'</div>'
+ ui().innerHTML=(installed()?'':'<div class=hudright><button id=installGame onclick=installGameNow()>Install game</button></div>')+'<div class=title><div class=kicker>Chapter I　 /　 The Time Bandit</div><h1>Sections of the Crystal</h1><div class=stack>'+(prev?btn('Continue · '+titles[prev.zone],'loadSlot(0)','go'):'')+btn('New journey',record?'newConfirm()':'pacePage(true)',prev?'':'go')+'<div class=stack style="grid-template-columns:'+(toolsOn?'1fr 1fr':'1fr')+';margin:0">'+btn('Load game','slots()')+(toolsOn?btn('⚙ Developer Tools','developerMenu(true)'):'')+'</div></div></div><div class=foot>'+btn('⛶ Fullscreen','toggleWide()')+'</div>'
  bindTitle(ui().querySelector('.title h1'))
 }
-function newConfirm(){sheet('New journey','<p>The autosave will be replaced when you leave the opening scene. Manual saves stay intact.</p>'+btn('Start at the inn','begin()','go'),'showTitleScreen()')}
-function begin(){
+function newConfirm(){sheet('New journey','<p>The autosave will be replaced when you leave the opening scene. Manual saves stay intact.</p>'+btn('Choose adventure pace','pacePage(true)','go'),'showTitleScreen()')}
+function paceName(q){return q.storyPace?'Story':'Standard'}
+function pacePage(start=false){
+ if(training||testOrigin||mode!=='world'||(start?!['title','New journey'].includes(panel):panel!=='Options'||!s.started))return
+ const option=story=>{
+  const selected=story===(start?false:s.storyPace)
+  const detail=story?'Level up faster with 50% extra battle XP.':'Take more time to practice each new ability.'
+  return btn('<span><b>'+(story?'Story · 150%':'Standard · 100%')+(selected?(start?' · Default':' · Current'):'')+'</b><br><small>'+detail+'</small></span>','choosePace('+story+','+start+')',selected?'gold':'')
+ }
+ sheet('Adventure Pace','<p>'+(start?'Choose a pace to begin at the inn.':'Choose the XP rate for future battles. You keep all earned XP.')+'</p><div class=stack>'+option(false)+option(true)+'</div><p>Enemies, gold, drops and ability requirements stay the same.</p><small>Change this anytime outside battle in Options. Wild encounter frequency is separate.</small>',start?'showTitleScreen()':'prefs()')
+}
+function choosePace(story,start){
+ if(training||testOrigin||mode!=='world'||panel!=='Adventure Pace'||typeof story!=='boolean'||start!==!s.started)return
+ if(start)return begin(story)
+ s.storyPace=story;save()
+ if(!saveOK)return saveWarning()
+ prefs()
+}
+function begin(story=false){
  if(training||testOrigin)return
  if(panel==='intro')return
- protectNext=true;land=null;s=fresh();s.steps=0;sel=0;enterWorld();panel='intro'
+ protectNext=true;land=null;s=fresh();s.storyPace=story===true;s.steps=0;sel=0;enterWorld();panel='intro'
  ui().replaceChildren()
  playCutscene('cinema/inn.html',leaveInn)
 }
@@ -1638,7 +1655,7 @@ function playCutscene(url,done){
  }
  function fail(){
   dispose()
-  sheet('The Time Bandit','<p>The opening could not load. Retry online or continue directly to Bellwater.</p>'+btn('Retry','begin()','go')+btn('Skip to Bellwater','leaveInn()'),'showTitleScreen()')
+  sheet('The Time Bandit','<p>The opening could not load. Retry online or continue directly to Bellwater.</p>'+btn('Retry','begin(s.storyPace)','go')+btn('Skip to Bellwater','leaveInn()'),'showTitleScreen()')
  }
  function receive(e){
   if(e.source!==frame.contentWindow||!e.data)return
@@ -2310,7 +2327,7 @@ function toggleMotion(){
  prefs()
  try{localStorage.setItem(motionKey,calmUI?'1':'0')}catch{toast('Motion preference applies to this session')}
 }
-function prefs(){sheet('Options','<div class=stack>'+btn('Motion · '+(calmUI?'Reduced':motionReduced()?'System (reduced)':'System'),'toggleMotion()')+btn('Walking · '+(s.fast?'Fast':'Normal'),'s.fast=!s.fast;save();prefs()')+btn('Wild encounters · '+(s.rate===1?'Normal':s.rate?'Half':'Off'),'s.rate=s.rate===1?.5:s.rate?0:1;save();prefs()')+btn('Sound effects · '+(ac?'On':'Off'),'music();prefs()')+btn(immersive?'Exit fullscreen':'Fullscreen landscape','toggleWide();prefs()')+'</div><small>Tap a tile, building or traveler. Arrow keys or WASD also work. M opens the menu and Space interacts. Scripted battles remain available with wild encounters off.</small>')}
+function prefs(){sheet('Options','<div class=stack>'+btn('Adventure Pace · '+paceName(s)+(s.storyPace?' · 150% XP':' · 100% XP'),'pacePage()')+btn('Motion · '+(calmUI?'Reduced':motionReduced()?'System (reduced)':'System'),'toggleMotion()')+btn('Walking · '+(s.fast?'Fast':'Normal'),'s.fast=!s.fast;save();prefs()')+btn('Wild encounters · '+(s.rate===1?'Normal':s.rate?'Half':'Off'),'s.rate=s.rate===1?.5:s.rate?0:1;save();prefs()')+btn('Sound effects · '+(ac?'On':'Off'),'music();prefs()')+btn(immersive?'Exit fullscreen':'Fullscreen landscape','toggleWide();prefs()')+'</div><small>Tap a tile, building or traveler. Arrow keys or WASD also work. M opens the menu and Space interacts. Scripted battles remain available with wild encounters off.</small>')}
 function exitAsk(){say('Return to title?','Save your journey and leave the world. You can close the browser tab from the title screen.',btn('Save and exit','exitSafe()','go'),'openMenu()')}
 function exitSafe(){save();if(saveOK)showTitleScreen();else say('Storage unavailable','Export a journey code first if you need to keep your progress.',btn('Export journey','backupPage()')+btn('Leave without saving','showTitleScreen()'),'openMenu()')}
 function slots(fromTitle=false){
@@ -2318,7 +2335,7 @@ function slots(fromTitle=false){
  const inGame=!fromTitle&&!!land&&s.started&&panel!=='title'&&panel!=='Load game'
  sheet(inGame?'Save & load':'Load game','<small>'+(saveOK?'Saves stay in this browser.':'Local storage unavailable.')+'</small>'+records.map((key,k)=>{
  let entry=readRecord(key),v=entry?.q
- return '<div class=shelf><b>'+(k?'Slot '+k:'Autosave')+'</b><small>'+(v?titles[v.zone]+' · Lv '+thresholds.filter(x=>x<=v.xp).length+' · '+new Date(v.stamp).toLocaleString():entry?'Unreadable':'Empty')+'</small><div class=lineup>'+(k&&inGame?btn('Save','manual('+k+')'):'')+(v?btn('Load','loadSlot('+k+')'):'')+'</div></div>'
+ return '<div class=shelf><b>'+(k?'Slot '+k:'Autosave')+'</b><small>'+(v?titles[v.zone]+' · Lv '+thresholds.filter(x=>x<=v.xp).length+' · '+paceName(v)+' · '+new Date(v.stamp).toLocaleString():entry?'Unreadable':'Empty')+'</small><div class=lineup>'+(k&&inGame?btn('Save','manual('+k+')'):'')+(v?btn('Load','loadSlot('+k+')'):'')+'</div></div>'
  }).join('')+(readRecord(recoveryKey)?.q?btn('Review recovery save','reviewRecovery()','wide'):'')+'<div class="stack two">'+(inGame?btn('Export journey','backupPage()'):'')+btn('Import journey','backupPage(true)')+'</div>',inGame?'openMenu()':'showTitleScreen()')
 }
 function manual(k){
@@ -2368,7 +2385,7 @@ function previewJourney(entry,recovery){
  if(testOrigin||training)return
  const {q,moved,reset}=entry,home=panel==='Load game'||!land||!s.started
  pendingJourney={entry,recovery,home}
- const detail='<p>Chapter I · The Time Bandit<br>'+titles[q.zone]+' · Party Lv '+journeyLevel(q)+'<br>'+q.gold+' gold · '+q.quests.filter(v=>v===2).length+' of 2 side quests complete</p>'
+ const detail='<p>Chapter I · The Time Bandit<br>'+titles[q.zone]+' · Party Lv '+journeyLevel(q)+' · '+paceName(q)+'<br>'+q.gold+' gold · '+q.quests.filter(v=>v===2).length+' of 2 side quests complete</p>'
  sheet(recovery?'Review recovery':'Review journey',detail+(recovery&&q.stamp?'<small>Saved '+new Date(q.stamp).toLocaleString()+'</small>':'')+
  (moved?'<p>Arrival moved to a safe tile in this area.</p>':'')+(reset.length?'<p>Free skill reset for '+reset.join(', ')+'.</p>':'')+
  '<p>This replaces the autosave. A readable autosave becomes your recovery save. Manual slots stay intact.</p><div class=stack>'+
@@ -2392,6 +2409,7 @@ function prepareJourney(q,local=false){
  upgradeTown(q)
  if(local&&q.saveVersion===undefined)q={...fresh(),...q}
  q.saveVersion=saveFormat
+ if(!Object.hasOwn(q,'storyPace'))q.storyPace=false
  const model={...fresh(),personal:[],personalPin:0,unread:[],stamp:0,bread:false,delivered:false,paid:false,honey:false,homeTown:0,owned:names.map(()=>[[],[]])}
  let n=(v,max=1000000000)=>Number.isInteger(v)&&v>=0&&v<=max
  const before=JSON.stringify([q.sp,q.nodes,q.talent,q.unread])
@@ -3743,10 +3761,14 @@ function targets(){
  if(b.units.length===1)return ''
  return '<div class=enemyline>'+b.units.map(({hp,id},i)=>btn(String.fromCharCode(65+i)+' '+bestiary[id][0]+' · '+hp,'selectEnemy('+i+')',i===b.index?'on':'',busy||!hp)).join('')+'</div>'
 }
+function battleXP(base,story){
+ // Round the total once so splitting a group into individual enemies cannot inflate the bonus.
+ return story?Math.round(base*1.5):base
+}
 function outcome(win){
  if(win&&ravager())return '<h1>Victory</h1>'+journalSeal('Ability learned')+'<h2>'+intercession+'</h2><p>Permanent · No SP</p><p>The travelers are safe. Return with Ermagerd to the overlook.</p>'+btn('Frostpine overlook','backFromBattle()','wide gold')
  let h='<label>'+(ravager()?ravagerRow[0]:b.ids.map(id=>bestiary[id][0]).join(' · '))+'</label><h1>'+(win?'Victory':'Party fallen')+'</h1>'
- h+=training?'<p>Practice complete · no changes to your journey.</p>':win?'<p>+'+b.reward+' XP'+(b.earned?' · +'+b.earned+' SP each':'')+' · '+b.coin+' gold</p>'+(b.loot?'<p>Loot · '+b.loot+'</p>':'')+(b.up?'<h2>Level '+level()+'!</h2><p>✦ '+b.revealed+' new passive skills revealed</p>'+(b.advanced?'<p>Advanced ability milestone reached · See Character Guide</p>':'')+(b.personal?'<p>Personal quests unlocked · Menu → Quests</p>':''):'')+'<p>'+(dutyActive()?dutySteps[personalStage(0)-2].location:s.personalPin?names[s.personalPin-1]+' · Meet at any inn':questLine(s.track))+'</p>':'<p>Your party regroups outside the fight. No supplies lost.</p>'
+ h+=training?'<p>Practice complete · no changes to your journey.</p>':win?'<p>+'+b.reward+' XP'+(b.earned?' · +'+b.earned+' SP each':'')+' · '+b.coin+' gold</p>'+(b.reward>b.baseXP?'<small>'+b.baseXP+' base XP + '+(b.reward-b.baseXP)+' Story bonus</small>':'')+'<p>'+(level()<thresholds.length?(thresholds[level()]-s.xp)+' XP to Lv '+(level()+1):'Maximum level')+'</p>'+(b.loot?'<p>Loot · '+b.loot+'</p>':'')+(b.up?'<h2>Level '+level()+'!</h2><p>✦ '+b.revealed+' new passive skills revealed</p>'+(b.advanced?'<p>Advanced ability milestone reached · See Character Guide</p>':'')+(b.personal?'<p>Personal quests unlocked · Menu → Quests</p>':''):'')+'<p>'+(dutyActive()?dutySteps[personalStage(0)-2].location:s.personalPin?names[s.personalPin-1]+' · Meet at any inn':questLine(s.track))+'</p>':'<p>Your party regroups outside the fight. No supplies lost.</p>'
  return h+btn(training?'Battle lab':'Return to map','backFromBattle()','wide gold')+(!training&&win?b.revealed?btn('Review new skills','reviewNew()','wide'):btn('Skill trees','backFromBattle();skillsPage()','wide'):!win?btn('Retry','retryBattle()','wide'):'')
 }
 function finish(win){
@@ -3759,7 +3781,7 @@ function finish(win){
   save();tone(523);tone(784,.2)
  }else if(win&&!training&&!testOrigin&&b.kind!=='test'&&!ravager()){
  let old=level(),sum=k=>b.ids.reduce((n,id)=>n+bestiary[id][k],0)
- b.reward=sum(5);b.coin=sum(7)
+ b.baseXP=sum(5);b.reward=battleXP(b.baseXP,s.storyPace);b.coin=sum(7)
  if(b.kind==='seal'&&!s.badges.includes(b.ids[0])){s.badges.push(b.ids[0]);b.coin+=25}
  const drops=[0,0,0]
  for(const u of b.units){
@@ -4058,7 +4080,7 @@ function paintAtlas(canvas){
 }
 
 let s,mode='home',sel=0,line=0,b=null,fx=null,busy=false,ac,saveOK=true
-const fresh=()=>({...defaults(),saveVersion:saveFormat,wolfTree:1,lilyTree:1,keanuTree:1,ermagerdTree:1,suspenseTree:1,chapter:0,xp:0,sp:[2,2,2,2,2],nodes:[4,4,4,4,4],ally:[0,1,2,3,4],cache:false,won:false})
+const fresh=()=>({...defaults(),storyPace:false,saveVersion:saveFormat,wolfTree:1,lilyTree:1,keanuTree:1,ermagerdTree:1,suspenseTree:1,chapter:0,xp:0,sp:[2,2,2,2,2],nodes:[4,4,4,4,4],ally:[0,1,2,3,4],cache:false,won:false})
 s=fresh();reconcileSkills(s)
 function save(){if(s.started)writeSlot(0)}
 function music(){if(ac){ac.close();ac=null}else{ac=new AudioContext();tone(523);tone(784,.12)}$('sound').innerText=ac?'Sound on':'Sound off'}
