@@ -37,9 +37,10 @@ const economy=process.argv.includes('--economy')
 const finalStudy=process.argv.includes('--final')
 const breaker=process.argv.includes('--breaker')
 const roulette=process.argv.includes('--roulette')
+const canopy=process.argv.includes('--canopy')
 const concoction=process.argv.includes('--concoction')
 const caado=process.argv.includes('--caado')
-const historical=!concoction&&!caado&&!roulette&&!breaker&&!finalStudy&&!economy&&!roads&&!paths&&!resource&&!pacing&&(!journey||process.argv.includes('--historical'))
+const historical=!canopy&&!concoction&&!caado&&!roulette&&!breaker&&!finalStudy&&!economy&&!roads&&!paths&&!resource&&!pacing&&(!journey||process.argv.includes('--historical'))
 if(paths||historical||resource){
  const rules=[
   ['talent(1,19)?4:2.5',"talent(1,19)?(pathPlan==='rage'?4:3.25):2.5",'talent(1,19)?3.25:2.5'],
@@ -76,7 +77,7 @@ if(defense){
  source=source.replace(pattern,'const aoe=()=>meter.magic(b.r),enemyD=')
 }
 if(suspense)before('if(--b.regen[j]===0)','meter.regrowth(j,gain)')
-if([wolf,lily,keanu,ermagerd,suspense,defense,recovery,offense,vulnerability,builds,journey,pacing,resource,paths,roads,economy,finalStudy,breaker,roulette,caado,concoction].filter(Boolean).length>1)throw Error('Choose one study')
+if([wolf,lily,keanu,ermagerd,suspense,defense,recovery,offense,vulnerability,builds,journey,pacing,resource,paths,roads,economy,finalStudy,breaker,roulette,caado,concoction,canopy].filter(Boolean).length>1)throw Error('Choose one study')
 if(wolf)before('const prior=b.resolve\n b.absorbedPoints+=earned','meter.t.phaseLimit+=gains-earned')
 const studyName=wolf?'wolf':lily?'lily':keanu?'keanu':ermagerd?'ermagerd':suspense?'suspense':defense?'defense':recovery?'recovery':offense?'offense':vulnerability?'vulnerability':builds?'builds':journey?'journey':''
 if(ermagerd){
@@ -93,10 +94,10 @@ if(historical){
 }
 if(historical)source+='[490,785,1360,1690].forEach((hp,i)=>bestiary[[2,4,8,9][i]][2]=hp);'
 const report=finalStudy?'final-4e4f.csv':economy?'economy-balance.csv':roads?'roads-balance.csv':paths?'paths-balance.csv':resource?'resource-balance.csv':pacing?'pacing-balance.csv':journey&&!historical?'journey-4e4c.csv':studyName?studyName+'-balance.csv':'baseline.csv'
-const extension=concoction?'('+read('concoction-balance.js')+')('+read('journey-balance.js')+')':caado?'('+read('caado-balance.js')+')('+read('journey-balance.js')+')':roulette?'('+read('roulette-balance.js')+')('+read('journey-balance.js')+')':breaker?'('+read('breaker-balance.js')+')('+read('journey-balance.js')+')':finalStudy?'('+read('final-balance.js')+')('+read('journey-balance.js')+')':economy?'('+read('economy-balance.js')+')('+read('journey-balance.js')+')':roads?'('+read('roads-balance.js')+')('+read('journey-balance.js')+')':paths?'('+read('paths-balance.js')+')('+read('journey-balance.js')+')':resource?'('+read('resource-balance.js')+')('+read('journey-balance.js')+')':pacing?read('journey-balance.js'):studyName?read(studyName+'-balance.js'):'null'
+const extension=canopy?'('+read('canopy-balance.js')+')('+read('journey-balance.js')+')':concoction?'('+read('concoction-balance.js')+')('+read('journey-balance.js')+')':caado?'('+read('caado-balance.js')+')('+read('journey-balance.js')+')':roulette?'('+read('roulette-balance.js')+')('+read('journey-balance.js')+')':breaker?'('+read('breaker-balance.js')+')('+read('journey-balance.js')+')':finalStudy?'('+read('final-balance.js')+')('+read('journey-balance.js')+')':economy?'('+read('economy-balance.js')+')('+read('journey-balance.js')+')':roads?'('+read('roads-balance.js')+')('+read('journey-balance.js')+')':paths?'('+read('paths-balance.js')+')('+read('journey-balance.js')+')':resource?'('+read('resource-balance.js')+')('+read('journey-balance.js')+')':pacing?read('journey-balance.js'):studyName?read(studyName+'-balance.js'):'null'
 const quick=process.argv.includes('--smoke'),write=process.argv.includes('--write')
-if((breaker||roulette||caado||concoction)&&write)throw Error('Advanced ability study does not replace Phase 4 baselines')
-console.log(concoction?'Volatile Concoction':caado?'Sizzling Caado':roulette?'Crimson Roulette':breaker?'Bastion Breaker':finalStudy?'Live acceptance benchmark':economy?'Equipment and supplies':roads?'Road encounters':paths?'Specializations':resource?'Resource timing':historical?'4D.5 historical HP':pacing?'Boss HP sweep':'Live journey')
+if((breaker||roulette||caado||concoction||canopy)&&write)throw Error('Advanced ability study does not replace Phase 4 baselines')
+console.log(canopy?'Canopy Rescue':concoction?'Volatile Concoction':caado?'Sizzling Caado':roulette?'Crimson Roulette':breaker?'Bastion Breaker':finalStudy?'Live acceptance benchmark':economy?'Equipment and supplies':roads?'Road encounters':paths?'Specializations':resource?'Resource timing':historical?'4D.5 historical HP':pacing?'Boss HP sweep':'Live journey')
 if(quick&&write)throw Error('Only full runs can update the baseline')
 // Sample once per enemy phase, before any enemy acts or damage over time ticks.
 const timing={phases:0,healersAlive:0,bothCooling:0,bothUnavailable:0,roar:0,longestRoar:0}
@@ -123,7 +124,7 @@ run(quick).then(({rows,trainingCount,checks})=>{
  const cols=Object.keys(rows[0])
  const csv=[cols,...rows.map(r=>cols.map(k=>r[k]))].map(row=>row.join(',')).join('\n')+'\n'
  if(write)fs.writeFileSync(file(report),csv)
- else if(!concoction&&!caado&&!roulette&&!breaker&&!quick&&read(report)!==csv)throw Error('Baseline drift. Inspect combat changes before refreshing.')
+ else if(!canopy&&!concoction&&!caado&&!roulette&&!breaker&&!quick&&read(report)!==csv)throw Error('Baseline drift. Inspect combat changes before refreshing.')
  if(finalStudy)console.log('Enemy phase timing',timing)
  console.log({trainingCount,checks,rows:rows.length,battles:rows.reduce((n,r)=>n+r.trials,0)})
 }).catch(e=>{console.error(e);process.exitCode=1}).finally(()=>clearTimeout(watchdog))

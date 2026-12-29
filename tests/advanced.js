@@ -11,8 +11,8 @@
    const a=advancedState(i)
    check(a.earned===(xp>=440),'threshold')
    check(advancedGuide(i).includes(a.name)===a.earned,'guide disclosure')
-   check(a.usable===(i<4&&xp>=440)&&available('move',i,a.slot)===a.usable,'publication')
-   check(visibleMoves(i).length===(i===4||i<4&&xp>=440?4:3),'core moves')
+   check(a.usable===(xp>=440)&&available('move',i,a.slot)===a.usable,'publication')
+   check(visibleMoves(i).length===((i===4?4:3)+(xp>=440?1:0)),'core moves')
   }
   check(JSON.stringify(s)===before,'save mutation')
  }
@@ -23,15 +23,9 @@
   check(level()>=5&&outcome(true).includes('Advanced ability milestone')===(xp===439),'victory crossing')
   backFromBattle()
  }
- // Stand-in definitions exercise publication without shipping a combat command.
  toolsOn=testOrigin=true
- for(let i=4;i<5;i++){
-  const {slot,name,id}=advancedState(i)
-  const size=skills[i].length
-  skills[i][slot]=[name,'test',id]
-  check(!available('move',i,slot),'incomplete command')
-  moveCards[i][slot]=[name,'Physical']
-  skillCooldowns[i][slot]=3
+ for(let i=0;i<5;i++){
+  const {slot,name}=advancedState(i)
   check(moveInfo(i,slot)[0]===name&&moveIcon(i,slot),'book entry')
   for(simulated=1;simulated<=10;simulated++){
    check(available('move',i,slot)===(simulated>=5),'lab level gate')
@@ -39,7 +33,6 @@
   }
   simulated=0
   check(advancedState(i).usable,'return from practice')
-  skills[i].length=moveCards[i].length=skillCooldowns[i].length=size
  }
  return {checks}
 }

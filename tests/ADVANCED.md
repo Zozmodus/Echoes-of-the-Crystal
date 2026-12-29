@@ -1,6 +1,6 @@
 # Phase 5A · Level 5 advanced abilities
 
-This page records the original 5A milestone. [Build 5B](BREAKER.md) activates Wolf’s technique. [Build 5C](ROULETTE.md) activates Lily’s technique. [Build 5D](CAADO.md) activates Keanu’s technique. [Build 5E](CONCOCTION.md) activates Ermagerd’s technique. Suspense’s technique is under review.
+This page records the original 5A milestone. [Build 5B](BREAKER.md) activates Wolf’s technique. [Build 5C](ROULETTE.md) activates Lily’s technique. [Build 5D](CAADO.md) activates Keanu’s technique. [Build 5E](CONCOCTION.md) activates Ermagerd’s technique. [Build 5F](CANOPY.md) activates Suspense’s technique.
 
 Check the Character Guide on either side of 440 XP. Before the threshold it shows the requirement. Once reached it identifies the hero’s planned technique and its role. A victory crossing the threshold highlights the milestone once. Existing saves go straight to the appropriate guide state. No new save fields, SP purchases, chapter gates or tutorial events are needed.
 

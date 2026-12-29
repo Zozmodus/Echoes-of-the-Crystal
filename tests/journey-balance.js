@@ -101,10 +101,10 @@
    // Preserve the Phase 4 choice pool and RNG sequence for archived comparisons.
    const moves=visibleMoves(i).filter(k=>(k!==advancedMoves[i].slot||p==='random5'&&!abilityValues(i,k).locked)&&ready(k))
    if(i===0&&b.resolve===20)moves.push(3,4)
-   if(i===4&&b.harmony===20)moves.push(4,5,6,7)
+   if(i===4&&b.harmony===20)moves.push(...primalNames.map((_,n)=>skills[4].length+n))
    const k=pick(moves)
    if(i===0&&(k===3||k===4))return oath(k)
-   if(i===4&&k>=4)return awaken(k-4)
+   if(i===4&&k>=skills[4].length)return awaken(k-skills[4].length)
    return ability(k,i===2&&k===1?pick(alive.filter(j=>j!==2))??-1:i===4&&k===2?pick(alive):undefined)
   }
   const offense=p==='power',noItems=p==='noItems'||offense
