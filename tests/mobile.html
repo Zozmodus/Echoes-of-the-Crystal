@@ -69,6 +69,10 @@ function exercise(){
     inspectLayout();closeInspection()
    }
    buildEdit=null;sel=0;roam();s.unread=names.map(()=>3)
+   quests();personalList();inspectLayout()
+   check(ui().querySelectorAll('.personalRow').length===5,'personal entries')
+   for(let i=0;i<5;i++){personalPage(i);inspectLayout()}
+   roam()
    localStorage.removeItem(records[1])
    slots();manual(1);check(readSlot(1)?.gold===s.gold,'manual save')
    manual(1);check(panel==='Overwrite slot 1?','overwrite prompt')
@@ -216,7 +220,7 @@ $('start').onclick=async()=>{
  peakHeap=peakNodes=0;$('start').disabled=true;errors=0;$('sizes').replaceChildren();$('times').replaceChildren()
  $('result').textContent='Loading menu'
  try{
-  const url=new URL('../phase5.html',location.href)
+  const url=new URL('../personal.html',location.href)
   const res=await fetch(url,{cache:'no-store'})
   if(!res.ok)throw Error('Game page unavailable')
   let text=await res.text()

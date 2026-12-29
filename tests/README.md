@@ -1,5 +1,7 @@
 # Sections of the Crystal regression checks
 
+See [Build 6A](PERSONAL.md) for invitations, story progress, save compatibility and reward checks.
+
 See [Build 5I](PHASE5.md) for paired strategies, emergency healing, frozen references and release checks.
 
 See [Build 5H](SYNERGY.md) for party synergies, support swaps, equipment comparisons and knockout checks.

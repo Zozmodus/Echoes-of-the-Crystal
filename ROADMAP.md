@@ -87,7 +87,16 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 5G | Implemented | [Guides, icons, forecasts and Battle Lab replays](tests/PRESENTATION.md) across the five advanced abilities. |
 | 5H | Implemented | [Ability interactions, equipment and support comparisons](tests/SYNERGY.md). |
 | 5I | Implemented | [Phase 5 balance reference](tests/PHASE5.md), emergency healing, mobile layouts and offline upgrades. |
-| 6 | Review | Add five optional personal quests and their signature techniques, journal entries and character scenes. |
+| 6 | In progress | Add five optional personal quests and their signature techniques, journal entries and character scenes. |
+| 6A | Implemented | [Personal quest journal](tests/PERSONAL.md), level 7 invitations, inn conversations, saves and reward eligibility. |
+| 6B | Review | Wolf · The Weight of Duty and Guardian’s Intercession. |
+| 6C | Planned | Lily · A Dance Unfinished and Encore. |
+| 6D | Planned | Keanu · A Recipe for Disaster and Second Serving. |
+| 6E | Planned | Ermagerd · Forbidden Ink and Arcane Siphon. |
+| 6F | Planned | Suspense · The Call of Frostpine and Winds of Freedom. |
+| 6G | Planned | Review scenes, dialogue and frame-by-frame learning sequences. |
+| 6H | Planned | Test signature techniques, passives, equipment and party balance. |
+| 6I | Planned | Verify optional and completed paths, mobile play and offline updates. |
 | 7 | Planned | Design one Level 10 chapter mastery ability for each hero. Reward mastery of the character mechanic without replacing existing finishers. |
 | 8 | Planned | Balance XP pacing, loot, enemy groups and bosses using both quest-free and completionist parties. Test mobile menu size, healing gaps, burst damage and endgame difficulty. |
 
