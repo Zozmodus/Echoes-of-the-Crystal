@@ -96,7 +96,9 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6B.1C | Implemented | [Unified journal](tests/JOURNAL.md) with spoiler-free current steps and completed objectives. |
 | 6B.1D.1 | Implemented | Tappable 24 px quest markers, status badges and natural inn discovery for Wolf. |
 | 6B.1D.2 | Implemented | Compact, expanded or hidden tracker and current-step directions on local maps and the atlas. |
-| 6B.1D.3 | Review | Progress notifications and tracking preferences. |
+| 6B.1D.3A | Implemented | Silent counting, one live tracker and grouped pixel quest notices after play resumes. |
+| 6B.1D.3B | Review | Acceptance options, previous quests and tracking resumption. |
+| 6B.1D.3C | Planned | Notification preferences, audio and accessibility review. |
 | 6B.1D.4 | Proposed | Multiple quests at one location. |
 | 6B.1E | Planned | Natural triggers, deliberate introductions and optional rumors. Allow discovery from level 5 near level 7 regions. |
 | 6B.1F | Planned | Expand earned ability previews and notifications. Preserve automatic activation and scripted exceptions from 6B.1B. |

@@ -1,8 +1,10 @@
 # Sections of the Crystal
 
-[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/tracker.html)
+[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/notices.html)
 
-**Build 6B.1D.2 · Quest navigation** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-tracker.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+**Build 6B.1D.3A · Quest notifications** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-notices.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+
+One tracked quest shows live counts. All accepted quests progress silently until an objective is complete. Quest banners wait for exploration to resume.
 
 Tap the tracked objective to open its journal page. Use + or − to expand or collapse it, or choose Menu → Options → Quest tracker to hide it. The local map and world atlas show the next step. Walking stops at each transition.
 

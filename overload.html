@@ -719,9 +719,17 @@ html.calmUI *,html.calmUI *::before,html.calmUI *::after{animation:none!importan
  #worldUI .task{max-width:96%;bottom:calc(2% + 56px)}
  #worldUI .foot{max-width:90%}
 }
+#questBanner{position:absolute;margin:0;top:max(56px,12%);left:50%;transform:translateX(-50%);width:min(416px,96%,110cqh);height:auto;pointer-events:none;z-index:6;image-rendering:pixelated}
+#questBanner[hidden],html:not(.explore) #questBanner{display:none}
+@container (orientation:portrait){#questBanner{top:calc(10% + 54px);width:min(416px,98%)}}
+#worldUI .stepText>span{min-width:0;flex:1}
+#worldUI .countRow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#worldUI .qCount{font-variant-numeric:tabular-nums;background:#203751;color:#d4dfec;border-radius:4px;padding:2px 6px;white-space:nowrap}
+#worldUI .qCount.partial{color:#ffdb75}
+#worldUI .qCount.full{color:#83ffbd}
 </style>
 
-<main><header><span class=brand>✦ Sections of the Crystal</span><div class=tools><button class=mini id=sound onclick="music()">Sound off</button><button class=mini id=expand onclick="toggleWide()"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>Fullscreen</span></button></div></header><div id=stage><canvas width=720 height=450 id=c></canvas><div id=caption></div></div><section id=panel>Gathering the party…</section><nav id=nav></nav><div id=log aria-live=polite></div><div id=supportDialog role=dialog aria-modal=true aria-labelledby=spiritName hidden></div><div id=heroStatus hidden role=dialog aria-modal=true aria-label="Character status"><div id=abilityPage hidden></div><div id=statusPage><canvas id=statusCanvas width=1200 height=700></canvas><canvas id=statusTall width=640 height=1490></canvas><div id=tallKeys></div><div id=statusKeys></div></div></div><div id=notice role=status></div><div id="worldUI"></div></main>
+<main><header><span class=brand>✦ Sections of the Crystal</span><div class=tools><button class=mini id=sound onclick="music()">Sound off</button><button class=mini id=expand onclick="toggleWide()"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>Fullscreen</span></button></div></header><div id=stage><canvas width=720 height=450 id=c></canvas><div id=caption></div></div><section id=panel>Gathering the party…</section><nav id=nav></nav><div id=log aria-live=polite></div><div id=supportDialog role=dialog aria-modal=true aria-labelledby=spiritName hidden></div><div id=heroStatus hidden role=dialog aria-modal=true aria-label="Character status"><div id=abilityPage hidden></div><div id=statusPage><canvas id=statusCanvas width=1200 height=700></canvas><canvas id=statusTall width=640 height=1490></canvas><div id=tallKeys></div><div id=statusKeys></div></div></div><div id=notice role=status></div><div id="worldUI"></div><canvas id="questBanner" width="416" height="108" hidden role="status"></canvas></main>
 <div id="bootGame" style="position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#070c19;color:#ffda89;z-index:99999"><img style="margin:auto" src="icon-192.png" width="100"><h2>Sections of the Crystal</h2><span id="bootInfo">Preparing the first journey…</span></div><script>let installPrompt, offlineStatus='Preparing offline play…'
 const installed=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches
 window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();installPrompt=ev})
@@ -746,7 +754,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./tracker-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./notices-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1723,7 +1731,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6B.1D.2 · Quest navigation</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6B.1D.3A · Quest notifications</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -1886,11 +1894,130 @@ function paintStepIcons(step){
  if(!step)return
  ui().querySelectorAll('.stepGlyph:not(.localIcon)').forEach(c=>c.getContext('2d').drawImage(markerCell(step.mark,0),0,0))
 }
+// Notices are transient. Only confirmed changes enqueue them, never loading or drawing a quest.
+const questNotices=[]
+let noticeOwner,noticeLast=null,noticeDrawn=null
+function resetNotices(){
+ questNotices.length=0;noticeOwner=s;noticeLast=noticeDrawn=null
+}
+function announceQuest(i,event,title,detail='',count=''){
+ if(training||testOrigin||!s.started)return
+ if(noticeOwner!==s)resetNotices()
+ const d=questBook[i],entry=journalEntry(d)
+ if(event==='update'&&!entry.text)return
+ const headers={discover:'QUEST DISCOVERED',accept:'QUEST ACCEPTED',ready:'OBJECTIVE COMPLETE',update:'OBJECTIVE UPDATED',finish:'QUEST COMPLETE'}
+ const prior=questNotices.findIndex(n=>n.ids.includes(i))
+ if(prior>=0){
+  const old=questNotices[prior]
+  if(old.event===event&&old.title===title||old.event==='finish')return
+  if(old.event==='discover'&&event==='update'&&entry.stage===2)return
+  if(old.ids.length===1)questNotices.splice(prior,1)
+  else{
+   old.ids.splice(old.ids.indexOf(i),1)
+   if(old.ids.length===1)Object.assign(old,readyText(old.ids[0]))
+  }
+ }
+ if(event==='ready'){
+  const group=questNotices.find(n=>n.event==='ready'&&!n.elapsed)
+  if(group){group.ids.push(i);return}
+ }
+ const duration={finish:3500,ready:3000,discover:3000,accept:2500,update:2500}[event]
+ const rank=i===2?0:({finish:1,discover:2,ready:3,accept:4,update:5})[event]
+ questNotices.push({ids:[i],event,heading:headers[event],title:title||d.title,detail,count,kind:d.kind,elapsed:0,duration,rank})
+ questNotices.sort((a,b)=>(a.elapsed?-1:a.rank)-(b.elapsed?-1:b.rank))
+}
+function questUpdate(i){
+ const a=journalEntry(questBook[i])
+ if(a.text)announceQuest(i,'update',a.text,a.where)
+}
+function readyText(i){
+ return {title:i?'Dewdrops defeated':'Moonmint collected',detail:i?'Return to Garr.':'Return to Mira.'}
+}
+function questCountDone(i){
+ const {title,detail}=readyText(i)
+ announceQuest(i,'ready',title,detail,'3/3')
+}
+function paintQuestNotice(t){
+ if(noticeOwner!==s)resetNotices()
+ const canvas=$('questBanner')
+ if(!questNotices.length&&canvas.hidden)return
+ const n=questNotices[0]
+ if(!n||mode!=='world'||panel||pendingFight||training||testOrigin||document.hidden||statusUI.active()||supportPreview){
+  if(!canvas.hidden)canvas.hidden=true
+  noticeLast=noticeDrawn=null
+  return
+ }
+ if(noticeLast!==null&&noticeDrawn?.n===n)n.elapsed+=Math.min(100,Math.max(0,t-noticeLast))
+ noticeLast=t
+ const still=motionReduced(),end=n.event==='finish',last=end?11:7
+ const close=n.elapsed<n.duration?0:1+Math.floor((n.elapsed-n.duration)/100)
+ if(close>3||still&&close){
+  questNotices.shift();canvas.hidden=true;noticeDrawn=noticeLast=null;return
+ }
+ const f=still?last:Math.min(last,Math.floor(n.elapsed/(end?100:125)))
+ if(noticeDrawn?.n===n&&noticeDrawn.f===f&&noticeDrawn.close===close&&noticeDrawn.size===n.ids.length)return
+ noticeDrawn={n,f,close,size:n.ids.length}
+ const info=n.ids.length>1?{...n,title:n.ids.length+' objectives complete',detail:'Quest Guide updated.',count:''}:n
+ canvas.hidden=false
+ canvas.setAttribute('aria-label',[info.heading,info.title,info.count,info.detail].filter(Boolean).join(' · '))
+ renderQuestBanner(canvas,info,f,close)
+}
+function renderQuestBanner(c,{heading,title,detail,count,kind,event},f,close){
+ const tint={main:'#ffbf55',ability:'#d5a5ff',special:'#70ede9',side:'#ffdb75'}[kind]
+ const k=event==='finish'?3:event==='ready'?2:0
+ c.getContext('2d').clearRect(0,0,416,108)
+ const p=c.getContext('2d'),h=detail?96:76,x=8,y=(108-h)/2,w=400
+ p.imageSmoothingEnabled=false
+ const box=(a,b,l,r,col)=>{p.fillStyle=col;p.fillRect(a,b,l,r)}
+ const spark=(a,b,r,col)=>{box(a-r,b,2*r+2,2,col);box(a,b-r,2,2*r+2,col)}
+ const ink='#090f23',white='#fff6db',green='#83ffbd'
+ const phase=close?3-close:Math.min(3,f)
+ const trim=k===3&&f>=7?green:tint
+ if(phase>=3){
+ for(const [i,col] of [[0,ink],[2,trim],[4,'#0b172df7']]){
+ box(x+i+6,y+i,w-2*i-12,h-2*i,col);box(x+i,y+i+6,w-2*i,h-2*i-12,col)
+ }
+ box(x+8,y+6,w-16,2,'#394963');box(84,y+14,2,h-28,'#354b68')
+ for(const dx of [16,392])for(const dy of [y+8,y+h-12])box(dx,dy,4,4,trim)
+ const word=(t,a,b,size,col,font='Arial',wt=700)=>{p.fillStyle=col;p.font=wt+' '+size+'px '+font;p.fillText(t,a,b,a===102?(count&&b===line+27?220:292):48)}
+ const line=y+(detail?26:28)
+ word(heading,102,line,15,k>=2?green:tint)
+ word(title,102,line+27,k===3?22:23,white,k===3||k===0?'Georgia':'Arial')
+ if(detail)word(detail,102,line+50,17,'#d2e3f7','Arial',500)
+ if(count){box(330,line+3,58,31,"#203751");word(count,344,line+26,21,green)}
+ const pose=(k===3?[0,0,0,0,1,2,3,4,5,6,7,0]:[0,0,0,0,2,4,6,0])[f]
+ const tile=markerCell({kind,state:k===2&&f>=5?3:0,tracked:false},pose)
+ p.drawImage(tile,22,30,48,48)
+ if(!k&&f===4)spark(66,34,4,white)
+ if(k===3&&f>=5){
+ const checks=[[40,58],[42,60],[44,62],[46,64],[48,66],[50,68],[52,66],[54,64],[56,62],[58,60],[60,58],[62,56],[64,54],[66,52],[68,50],[70,48]].slice(0,f===5?5:f===6?10:16)
+ for(const [a,b] of checks)box(a-4,b-4,10,10,ink)
+ for(const [a,b] of checks)box(a-2,b-2,6,6,'#24ed99')
+ for(const [a,b] of checks)box(a,b-2,2,2,'#e0ffce')
+ if(f>=8&&f<=10)for(const [a,b] of [[[30,42],[61,34],[31,66]],[[23,35],[69,27],[25,72]],[[20,30],[74,24],[21,77]]][f-8])spark(a,b,[2,5,2][f-8],tint)
+ }
+ }else{
+ for(const dir of [-1,1])for(const v of [-1,1]){
+ const a=208+dir*[24,112,198][phase],b=54+v*[6,20,h/2-2][phase],L=[2,30,114][phase]
+ box(dir>0?a-L:a,b,L,3,trim);box(a,v>0?b-[2,9,25][phase]:b,3,[2,9,25][phase],trim);spark(a,b,phase===1?4:2,white)
+ }}
+}
+// Single counters and combined objectives share the same layout. The journal keeps full text.
+function questCounter(label,n,total){
+ const style=n>=total?'full':n?'partial':'empty'
+ return '<span class=countRow><span>'+label+'</span><strong class="qCount '+style+'">'+n+'/'+total+'</strong></span>'
+}
+function trackedCounts(a,wide){
+ const rows=a.requirements||[]
+ if(!rows.length)return '<span>'+a.text+'</span>'
+ if(rows.length===1||wide&&rows.length<=3)return rows.map(r=>questCounter(r.label,r.n,r.total)).join('')
+ return questCounter(a.groupLabel||'Requirements met',rows.filter(r=>r.n>=r.total).length,rows.length)
+}
 function trackerHTML(step){
  if(trackerMode==='Hidden')return ''
  if(!step)return '<div class=task>'+btn('Quest journal','currentJournal()')+'</div>'
  const {d,a}=step,wide=trackerMode==='Expanded'
- const info=(wide?'<b>'+d.title+' · Lv '+a.recommended+'</b>':'')+'<span>'+a.text+'</span>'+(wide?'<small>'+a.where+'</small>':'')
+ const info=(wide?'<b>'+d.title+' · Lv '+a.recommended+'</b>':'')+trackedCounts(a,wide)+(wide?'<small>'+a.where+'</small>':'')
  return '<div class=task>'+btn(stepGlyph+'<span>'+info+'</span>','currentJournal()','stepText')+
   '<button class=stepSize aria-label="'+(wide?'Collapse':'Expand')+' quest tracker" aria-expanded="'+wide+'" onclick="changeTracker('+(wide?0:1)+')">'+(wide?'−':'+')+'</button></div>'
 }
@@ -2086,7 +2213,7 @@ function dutyNext(n,j){
  if(c.replay||n===5)return personalPage(0)
  if(personalStage(0)!==n||!dutySteps[n-2].ready())return
  if(n===4){s.passSeen=true;save();return startWild([6],'duty')}
- s.personal[0]++;s.personalPin=1
+ s.personal[0]++;s.personalPin=1;questUpdate(4)
  if(storePersonal())personalPage(0)
 }
 
@@ -2145,6 +2272,7 @@ function storePersonal(){
 function visitPersonal(i){
  if(!personalAllowed()||panel!=='Personal quest'||!personalReady(s,i)||!Number.isInteger(i)||!personalQuests[i]||personalStage(i)>=2)return
  s.personal??=names.map(()=>0)
+ if(!personalStage(i))announceQuest(4+i,'accept',personalQuests[i].title,names[i]+' · Recommended Lv. '+abilityQuest(i).recommended)
  s.personal[i]=1;s.personalPin=i+1
  if(!storePersonal())return
  if(s.zone===7)return personalTalk(i)
@@ -2163,6 +2291,7 @@ function personalTalk(i){
 function recordPersonal(i){
  if(!personalAllowed()||!Number.isInteger(i)||!names[i]||panel!==names[i]||s.zone!==7||!personalReady(s,i)||!innInvitation(i))return
  s.personal[i]=2;delete s.personalPin
+ if(personalPublished(i))questUpdate(4+i)
  if(storePersonal()){tone(659,.12);personalPage(i,true)}
 }
 // Only an authored event in the current story can grant a technique.
@@ -2181,7 +2310,7 @@ function personalEvent(i,event){
 // Derive instructions and history from confirmed events. Future steps never enter the rendered page.
 function journalEntry(d,q=s){
  const a=questState(d,q),{stage,done,state}=a
- let text='',where='',reward='',summary='',past=[]
+ let text='',where='',reward='',summary='',past=[],requirements=[]
  if(d.kind==='main'){
   const steps=['Investigate Lantern Span','Search the aviary','Visit the Hour Gate','Return to the ferry']
   const places=['Bellwater','Frostpine','Meridian','Bellwater']
@@ -2201,7 +2330,9 @@ function journalEntry(d,q=s){
     if(done)past.push('Collected the reward from '+who)
     else{text='Return to '+who+' for your reward';where='Bellwater'}
    }else{
-    text=(mint?'Gather moonmint':'Defeat Dewdrops')+' · '+count+'/3'
+    const label=mint?'Gather moonmint':'Defeat Dewdrops'
+    requirements=[{label,n:count,total:3}]
+    text=label+' · '+count+'/3'
     where=mint?'East road outside Bellwater':'Slime bank north of Bellwater'
    }
   }
@@ -2210,7 +2341,9 @@ function journalEntry(d,q=s){
   for(const id of q.badges)past.push('Recovered the '+(id===5?'brass':'sky')+' seal')
   if(!done){
    const brass=!q.badges.includes(5)
-   text='Find the '+(brass?'brass':'sky')+' seal'
+   const label='Find the '+(brass?'brass':'sky')+' seal'
+   requirements=[{label,n:q.badges.length,total:2}]
+   text=label+' · '+q.badges.length+'/2'
    where=brass?'Glassroot · The heart':'Stormglass · Storm crown'
   }
   reward='25 bonus gold per seal · Once per seal'
@@ -2236,7 +2369,7 @@ function journalEntry(d,q=s){
    }
   }
  }
- return {...a,text,where,reward,summary,past}
+ return {...a,text,where,reward,summary,past,requirements}
 }
 const journalFilters=[['all','All'],['main','Main story'],['side','Side'],['ability','Ability'],['special','Special'],['done','Completed']]
 let journalFilter='all',journalScroll=0
@@ -2383,6 +2516,7 @@ function interact(o){
   if(discover){
    s.personal??=names.map(()=>0)
    s.personal[0]=1
+   announceQuest(4,'discover',wolfQuest,'Wolf · Recommended Lv. '+abilityQuest(0).recommended)
   }
   relocate(7,12,10)
   if((!s.personalPin||s.personalPin===1)&&personalStage(0)===2&&z===2)return dutyPage(2,0)
@@ -2411,7 +2545,7 @@ function interact(o){
  return say(who,s.won?returned[town][i]:p[1])
  }
  if(o.kind==='quest')return questNPC(i)
- if(o.kind==='herb'){if(s.quests[0]!==1||s.found.includes(i)||![7,10,12].includes(i))return;s.found.push(i);save();tone(784);roam();toast(questLine(0));return}
+ if(o.kind==='herb'){if(s.quests[0]!==1||s.found.includes(i)||![7,10,12].includes(i))return;s.found.push(i);save();roam();if(complete(0))questCountDone(0);return}
  if(o.kind==='hunt')return startWild([0,0,0].slice(0,3-s.kills))
  if(o.kind==='chest')return chest(i)
  if(o.kind==='boss')return say(o.label,i===5?'A gear the size of a cart turns in the dark. Two brass mandibles snap shut.':'The road ends in a thunderhead. A red wing cuts across the moon.',btn('Challenge · Lv '+(i+1),'challenge('+i+')','go'))
@@ -2451,8 +2585,8 @@ function questNPC(i){
  if(!complete(i))return say(who,questLine(i),btn('Show the way','track('+i+')','go'))
  return say(who,i?'That’s all three! I stitched a feather inside your purse for luck.':'I can smell the mint from here. Here’s what I owe you.',btn('Collect reward','claim('+i+')','go'))
 }
-function takeQuest(i){if(!Number.isInteger(i)||s.quests[i]!==0||!questState(questBook[i]).eligible)return;s.quests[i]=1;if(!s.personalPin)s.track=i;save();roam();toast('Quest accepted · '+qname[i])}
-function claim(i){if(!complete(i)||s.quests[i]!==1)return;s.quests[i]=2;s.gold+=i?85:60;s.bag[i?2:0]+=i?1:2;if(s.track===i)s.track=s.won?4:2;save();tone(880);roam();toast(i?'+85 gold · Dawn Feather':'+60 gold · 2 potions')}
+function takeQuest(i){if(!Number.isInteger(i)||s.quests[i]!==0||!questState(questBook[i]).eligible)return;s.quests[i]=1;if(!s.personalPin)s.track=i;save();roam();if(complete(i))questCountDone(i);else announceQuest(i,'accept',qname[i],journalEntry(questBook[i]).requirements[0].label)}
+function claim(i){if(!complete(i)||s.quests[i]!==1)return;s.quests[i]=2;s.gold+=i?85:60;s.bag[i?2:0]+=i?1:2;if(s.track===i)s.track=s.won?4:2;save();tone(880);roam();announceQuest(i,'finish',qname[i],i?'85 gold · Dawn Feather':'60 gold · Potion ×2')}
 const treasure=[[45,0,2],[65,2,1],[80,1,2],[130,2,2],[100,1,3],[120,2,2],[145,1,3],[200,2,3]]
 function chest(i){if(s.opened.includes(i))return toast('Empty chest')
  let [gold,n,qty]=treasure[i];s.opened.push(i);s.gold+=gold;s.bag[n]+=qty;save();tone(523);tone(784,.14);say('Treasure found',gold+' gold and '+qty+' × '+bag[n][0]+'.')}
@@ -3097,7 +3231,7 @@ function reconcileSkills(q){
 function resumeJourney({q,changed,reset,moved,migrate},replace=false,success=''){
  if(testOrigin||training)return
  protectNext=replace||migrate
- s=q;sel=q.leader;spawn();roam();save()
+ s=q;resetNotices();sel=q.leader;spawn();roam();save()
  const arrival=moved?'Moved to a safe arrival point in '+titles[q.zone]+'. ':''
  if(!saveOK)return saveWarning(arrival+(reset.length?'SP refunded for '+reset.join(', ')+'. ':''))
  if(reset.length){
@@ -4211,12 +4345,15 @@ function finish(win){
  busy=false;fx=null
  if(win&&ravager()&&!training&&!testOrigin&&personalStage(0)===4){
   s.bag=b.stock.slice();s.personal[0]=5
+  announceQuest(4,'finish',wolfQuest,intercession+' · '+(level()>=abilityQuest(0).useLevel?'Available':'Lv '+abilityQuest(0).useLevel))
   if(s.personalPin===1)delete s.personalPin
   save();tone(523);tone(784,.2)
  }else if(win&&!training&&!testOrigin&&b.kind!=='test'&&!ravager()){
  let old=level(),sum=k=>b.ids.reduce((n,id)=>n+bestiary[id][k],0)
  Object.assign(b,battleRewards(sum(5),sum(7),s.storyPace))
- if(b.kind==='seal'&&!s.badges.includes(b.ids[0])){s.badges.push(b.ids[0]);b.sealGold=25;b.coin+=b.sealGold}
+ if(b.kind==='seal'&&!s.badges.includes(b.ids[0])){s.badges.push(b.ids[0]);b.sealGold=25;b.coin+=b.sealGold
+  if(s.badges.length===2)announceQuest(3,'finish',qname[3],'Both seals recovered · +25 gold')
+ }
  const drops=[0,0,0]
  for(const u of b.units){
   if(u.hp||u.slayer==null||!rollPercent(u.dropChance??dropRate(u.slayer)))continue
@@ -4227,8 +4364,10 @@ function finish(win){
  s.gold+=b.coin;s.xp+=b.reward;s.bag=b.stock.slice();b.personal=old<personalLevel&&level()>=personalLevel
  b.activated=personalQuests.filter((p,i)=>old<abilityQuest(i).useLevel&&questState(abilityQuest(i)).usable).map(p=>p.reward)
  b.advanced=old<advancedLevel&&level()>=advancedLevel;b.up=level()>old;if(b.up)b.revealed=revealTiers(old,level());b.earned=spBudget[level()]-spBudget[old];reconcileSkills(s)
- if(b.kind==='story')s.chapter=Math.min(3,s.chapter+1)
+ if(b.kind==='story'&&s.chapter<3){s.chapter++;questUpdate(2)}
+ const hunting=s.quests[1]===1&&!complete(1)
  b.ids.forEach(id=>{s.counts[id]++;if(id===0&&s.quests[1]===1)s.kills=Math.min(3,s.kills+1)})
+ if(hunting&&complete(1))questCountDone(1)
  save();tone(523);tone(659,.15);tone(784,.3)
  }
  clearAppetite();go(win?'win':'loss')
@@ -4569,7 +4708,7 @@ function skillPower(i,k,rage=currentRage()){
  if(i===2&&k===0)return Math.round((attribute(i,0)+attribute(i,3))/2)-15
  return attribute(i,i<2||i===4&&k===1?0:3,s.ally[i],rage)-15
 }
-const btn=(t,fn,cl='',off=false)=>'<button class="'+cl+'" onclick="if(!this.isConnected)return;'+fn+'" '+(off?'disabled':'')+'>'+t+'</button>',bar=(n,m)=>'<div class=bar><div style="width:'+100*n/m+'%"></div></div>',pic=i=>'<img class=portrait src="'+faces[i]+'">',go=m=>{if((m==='studio'||m==='field')&&!canPreview())return;if(m==='home'){lab();return}root.classList.remove('explore');mode=m;render()},start=()=>{line=0;go('talk')},next=()=>{if(mode!=='talk'||training||testOrigin)return;if(++line<talks[s.chapter].length)render();else if(s.chapter===3){s.won=true;save();roam();toast('Chapter complete · All forty aboard')}else battle(s.chapter)}
+const btn=(t,fn,cl='',off=false)=>'<button class="'+cl+'" onclick="if(!this.isConnected)return;'+fn+'" '+(off?'disabled':'')+'>'+t+'</button>',bar=(n,m)=>'<div class=bar><div style="width:'+100*n/m+'%"></div></div>',pic=i=>'<img class=portrait src="'+faces[i]+'">',go=m=>{if((m==='studio'||m==='field')&&!canPreview())return;if(m==='home'){lab();return}root.classList.remove('explore');mode=m;render()},start=()=>{line=0;go('talk')},next=()=>{if(mode!=='talk'||training||testOrigin)return;if(++line<talks[s.chapter].length)render();else if(s.chapter===3){s.won=true;save();roam();announceQuest(2,'finish',qname[2],'Chapter complete · All forty aboard')}else battle(s.chapter)}
 // Instability belongs to this battle, while Burn and Blight belong to individual foes.
 const arcNames=['Stable','Charged','Unstable','Critical','Overloaded']
 const arcColors=['#91baff','#bc87ff','#df68ff','#ff8655','#ff385f']
@@ -7634,6 +7773,7 @@ function drawDuty(g,t){
 }
 
 function draw(t){
+paintQuestNotice(t)
 if(mode==='fight'&&b.dutyFx||mode==='studio'&&fx?.i===0&&fx.k===7){
  drawDuty(ctx,t);requestAnimationFrame(draw);return
 }
