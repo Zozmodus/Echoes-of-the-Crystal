@@ -91,6 +91,7 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6A | Implemented | [Personal quest journal](tests/PERSONAL.md), inn invitations, inn conversations, saves and reward eligibility. |
 | 6B | Implemented | [Wolf · The Weight of Duty](tests/DUTY.md) and Guardian’s Intercession. |
 | 6B.1A | Implemented | [Adventure Pace](tests/ADVENTURE-PACE.md). Standard 100% and Story 150% battle XP in a shared world. |
+| 6B.1A.1 | Implemented | Story awards 150% of enemy gold and battle XP. Keep fixed bonuses and noncombat rewards at face value. |
 | 6B.1B | Implemented | [Shared quest categories](tests/QUESTS.md), minimum and recommended levels, and distinct ability requirements. |
 | 6B.1C | Review | Unified journal with spoiler-free current steps and completed objectives. |
 | 6B.1D | Planned | Pixel-art markers by quest type, one tracked objective, HUD and map directions. |
@@ -108,11 +109,30 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 7 | Planned | Design one Level 10 chapter mastery ability for each hero. Reward mastery of the character mechanic without replacing existing finishers. |
 | 8 | Planned | Balance XP pacing, loot, enemy groups and bosses using both quest-free and completionist parties. Test mobile menu size, healing gaps, burst damage and endgame difficulty. |
 | 8A | Planned | Measure battles and minutes between levels, ability use, travel, menus and animation time. Identify repeated fights needed for progression. |
-| 8B | Planned | Compare Story at 125%, 150%, 175% and 200% against Standard. Evaluate 8–12 Story and 11–17 Standard encounters between levels 5 and 7. |
-| 8C | Planned | Check gear, gold, supplies and recovery at milestones. Review guaranteed rewards and quest XP separately. |
+| 8B | Planned | Test XP and gold independently using the paired rates below. Evaluate 8–12 Story and 11–17 Standard encounters between levels 5 and 7. |
+| 8C | Planned | Compare equipment quality, supplies and purchasing power at levels 5, 7 and 10. Review guaranteed rewards and quest XP separately. |
 | 8D | Planned | Compare normal, half and disabled wild encounters. Track regional entry and boss levels. |
-| 8E | Planned | Simulate main-only, casual, optimized and completionist parties in both modes. |
+| 8E | Planned | Compare main-only, casual, optimized, completionist, frugal, frequent-spending and grinding routes in both modes. |
 | 8F | Planned | Validate Chapter 1 without required grinding. Preserve optional overleveling and fixed enemy stats. |
+
+### Phase 8 economy trials
+
+Use the same enemies and routes across configurations. Compare Standard (100% XP and gold), the previous Story baseline (150% XP and 100% gold), and the following internal combinations. Keep the two public pace options.
+
+| Battle XP | Battle gold rates to test |
+| --- | --- |
+| 125% | 125% |
+| 150% | 125%, 150% |
+| 175% | 150%, 175% |
+| 200% | 150%, 200% |
+
+Track purchases and treasure separately, extra fights needed to afford upgrades, consumable shortfalls and surplus gold after the finale. Aim for comparable purchasing power at equivalent levels and close to zero gold farming on the Story route. Repeat after adding dungeon equipment.
+
+### Future dungeon and equipment design
+
+Place region-appropriate gear in standard chests and stronger or specialized choices in hidden chests. Give unique mini-bosses guaranteed equipment, optional guardians specialized gear and major bosses meaningful guaranteed rewards. Limit repeat rewards and prevent duplicate unique gear. Support return visits or alternate recovery for important missed items.
+
+Distribute guaranteed gear across all five heroes. Keep shops useful for reliable upgrades. Explore equipment effects that support different builds, including barrier effectiveness and Resolve gain. Show eligible heroes and stat comparisons before purchase, and offer immediate equipping on discovery. Review rare enemy drops, side quest gear and endgame rewards separately.
 
 ### Skill menu regression checks
 

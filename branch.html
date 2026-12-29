@@ -699,7 +699,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./quests-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./gold-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1577,7 +1577,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6B.1B · Quest framework</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6B.1A.1 · Story battle gold</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -1620,15 +1620,22 @@ function showTitleScreen(){
  bindTitle(ui().querySelector('.title h1'))
 }
 function newConfirm(){sheet('New journey','<p>The autosave will be replaced when you leave the opening scene. Manual saves stay intact.</p>'+btn('Choose adventure pace','pacePage(true)','go'),'showTitleScreen()')}
+// Percentage settings are independent for progression and economy testing.
+const storyRates={xp:150,gold:150}
+function paceRates(story){return story?storyRates:{xp:100,gold:100}}
+function paceLabel(story){
+ const {xp,gold}=paceRates(story)
+ return xp===gold?xp+'% XP and gold':xp+'% XP · '+gold+'% gold'
+}
 function paceName(q){return q.storyPace?'Story':'Standard'}
 function pacePage(start=false){
  if(training||testOrigin||mode!=='world'||(start?!['title','New journey'].includes(panel):panel!=='Options'||!s.started))return
  const option=story=>{
   const selected=story===(start?false:s.storyPace)
-  const detail=story?'Level up faster with 50% extra battle XP.':'Take more time to practice each new ability.'
-  return btn('<span><b>'+(story?'Story · 150%':'Standard · 100%')+(selected?(start?' · Default':' · Current'):'')+'</b><br><small>'+detail+'</small></span>','choosePace('+story+','+start+')',selected?'gold':'')
+  const detail=story?'Level up and afford gear in fewer battles.':'Take more time to practice each new ability.'
+  return btn('<span><b>'+(story?'Story':'Standard')+(selected?(start?' · Default':' · Current'):'')+'</b><br>'+paceLabel(story)+'<br><small>'+detail+'</small></span>','choosePace('+story+','+start+')',selected?'gold':'')
  }
- sheet('Adventure Pace','<p>'+(start?'Choose a pace to begin at the inn.':'Choose the XP rate for future battles. You keep all earned XP.')+'</p><div class=stack>'+option(false)+option(true)+'</div><p>Enemies, gold, drops and ability requirements stay the same.</p><small>Change this anytime outside battle in Options. Wild encounter frequency is separate.</small>',start?'showTitleScreen()':'prefs()')
+ sheet('Adventure Pace','<p>'+(start?'Choose a pace to begin at the inn.':'Change future battle rewards. Keep your current XP and gold.')+'</p><div class=stack>'+option(false)+option(true)+'</div><p>Only battle XP and gold change. Quest rewards, treasure, prices and drops stay the same.</p><small>Change this anytime outside battle in Options. Wild encounter frequency is separate.</small>',start?'showTitleScreen()':'prefs()')
 }
 function choosePace(story,start){
  if(training||testOrigin||mode!=='world'||panel!=='Adventure Pace'||typeof story!=='boolean'||start!==!s.started)return
@@ -2386,7 +2393,7 @@ function toggleMotion(){
  prefs()
  try{localStorage.setItem(motionKey,calmUI?'1':'0')}catch{toast('Motion preference applies to this session')}
 }
-function prefs(){sheet('Options','<div class=stack>'+btn('Adventure Pace · '+paceName(s)+(s.storyPace?' · 150% XP':' · 100% XP'),'pacePage()')+btn('Motion · '+(calmUI?'Reduced':motionReduced()?'System (reduced)':'System'),'toggleMotion()')+btn('Walking · '+(s.fast?'Fast':'Normal'),'s.fast=!s.fast;save();prefs()')+btn('Wild encounters · '+(s.rate===1?'Normal':s.rate?'Half':'Off'),'s.rate=s.rate===1?.5:s.rate?0:1;save();prefs()')+btn('Sound effects · '+(ac?'On':'Off'),'music();prefs()')+btn(immersive?'Exit fullscreen':'Fullscreen landscape','toggleWide();prefs()')+'</div><small>Tap a tile, building or traveler. Arrow keys or WASD also work. M opens the menu and Space interacts. Scripted battles remain available with wild encounters off.</small>')}
+function prefs(){sheet('Options','<div class=stack>'+btn('Adventure Pace · '+paceName(s)+'<small>'+paceLabel(s.storyPace)+'</small>','pacePage()')+btn('Motion · '+(calmUI?'Reduced':motionReduced()?'System (reduced)':'System'),'toggleMotion()')+btn('Walking · '+(s.fast?'Fast':'Normal'),'s.fast=!s.fast;save();prefs()')+btn('Wild encounters · '+(s.rate===1?'Normal':s.rate?'Half':'Off'),'s.rate=s.rate===1?.5:s.rate?0:1;save();prefs()')+btn('Sound effects · '+(ac?'On':'Off'),'music();prefs()')+btn(immersive?'Exit fullscreen':'Fullscreen landscape','toggleWide();prefs()')+'</div><small>Tap a tile, building or traveler. Arrow keys or WASD also work. M opens the menu and Space interacts. Scripted battles remain available with wild encounters off.</small>')}
 function exitAsk(){say('Return to title?','Save your journey and leave the world. You can close the browser tab from the title screen.',btn('Save and exit','exitSafe()','go'),'openMenu()')}
 function exitSafe(){save();if(saveOK)showTitleScreen();else say('Storage unavailable','Export a journey code first if you need to keep your progress.',btn('Export journey','backupPage()')+btn('Leave without saving','showTitleScreen()'),'openMenu()')}
 function slots(fromTitle=false){
@@ -3820,14 +3827,22 @@ function targets(){
  if(b.units.length===1)return ''
  return '<div class=enemyline>'+b.units.map(({hp,id},i)=>btn(String.fromCharCode(65+i)+' '+bestiary[id][0]+' · '+hp,'selectEnemy('+i+')',i===b.index?'on':'',busy||!hp)).join('')+'</div>'
 }
-function battleXP(base,story){
- // Round the total once so splitting a group into individual enemies cannot inflate the bonus.
- return story?Math.round(base*1.5):base
+function battleRewards(xp,gold,story){
+ // Round each encounter total once. Fixed rewards are added separately.
+ const rate=paceRates(story)
+ const reward=Math.round(xp*rate.xp/100),coin=Math.round(gold*rate.gold/100)
+ return {reward,coin,xpBonus:reward-xp,goldBonus:coin-gold,sealGold:0}
+}
+function victoryBonuses(){
+ const lines=[]
+ if(b.xpBonus||b.goldBonus)lines.push('Story bonus · +'+b.xpBonus+' XP · +'+b.goldBonus+' gold')
+ if(b.sealGold)lines.push('Seal reward · +'+b.sealGold+' gold')
+ return lines.length?'<small>'+lines.join('<br>')+'</small>':''
 }
 function outcome(win){
  if(win&&ravager())return '<h1>Victory</h1>'+journalSeal('Ability learned')+'<h2>'+intercession+'</h2><p>Permanent · '+rewardStatus(0)+'</p><p>The travelers are safe. Return with Ermagerd to the overlook.</p>'+btn('Frostpine overlook','backFromBattle()','wide gold')
  let h='<label>'+(ravager()?ravagerRow[0]:b.ids.map(id=>bestiary[id][0]).join(' · '))+'</label><h1>'+(win?'Victory':'Party fallen')+'</h1>'
- h+=training?'<p>Practice complete · no changes to your journey.</p>':win?'<p>+'+b.reward+' XP'+(b.earned?' · +'+b.earned+' SP each':'')+' · '+b.coin+' gold</p>'+(b.reward>b.baseXP?'<small>'+b.baseXP+' base XP + '+(b.reward-b.baseXP)+' Story bonus</small>':'')+'<p>'+(level()<thresholds.length?(thresholds[level()]-s.xp)+' XP to Lv '+(level()+1):'Maximum level')+'</p>'+(b.loot?'<p>Loot · '+b.loot+'</p>':'')+(b.up?'<h2>Level '+level()+'!</h2><p>✦ '+b.revealed+' new passive skills revealed</p>'+(b.advanced?'<p>Advanced ability milestone reached · See Character Guide</p>':'')+(b.activated?.length?'<p>Now available · '+b.activated.join(' · ')+'</p>':''):'')+'<p>'+(dutyActive()?dutySteps[personalStage(0)-2].location:s.personalPin?names[s.personalPin-1]+' · Meet at any inn':questLine(s.track))+'</p>':'<p>Your party regroups outside the fight. No supplies lost.</p>'
+ h+=training?'<p>Practice complete · no changes to your journey.</p>':win?'<p>+'+b.reward+' XP'+(b.earned?' · +'+b.earned+' SP each':'')+' · '+b.coin+' gold</p>'+victoryBonuses()+'<p>'+(level()<thresholds.length?(thresholds[level()]-s.xp)+' XP to Lv '+(level()+1):'Maximum level')+'</p>'+(b.loot?'<p>Loot · '+b.loot+'</p>':'')+(b.up?'<h2>Level '+level()+'!</h2><p>✦ '+b.revealed+' new passive skills revealed</p>'+(b.advanced?'<p>Advanced ability milestone reached · See Character Guide</p>':'')+(b.activated?.length?'<p>Now available · '+b.activated.join(' · ')+'</p>':''):'')+'<p>'+(dutyActive()?dutySteps[personalStage(0)-2].location:s.personalPin?names[s.personalPin-1]+' · Meet at any inn':questLine(s.track))+'</p>':'<p>Your party regroups outside the fight. No supplies lost.</p>'
  return h+btn(training?'Battle lab':'Return to map','backFromBattle()','wide gold')+(!training&&win?b.revealed?btn('Review new skills','reviewNew()','wide'):btn('Skill trees','backFromBattle();skillsPage()','wide'):!win?btn('Retry','retryBattle()','wide'):'')
 }
 function finish(win){
@@ -3840,8 +3855,8 @@ function finish(win){
   save();tone(523);tone(784,.2)
  }else if(win&&!training&&!testOrigin&&b.kind!=='test'&&!ravager()){
  let old=level(),sum=k=>b.ids.reduce((n,id)=>n+bestiary[id][k],0)
- b.baseXP=sum(5);b.reward=battleXP(b.baseXP,s.storyPace);b.coin=sum(7)
- if(b.kind==='seal'&&!s.badges.includes(b.ids[0])){s.badges.push(b.ids[0]);b.coin+=25}
+ Object.assign(b,battleRewards(sum(5),sum(7),s.storyPace))
+ if(b.kind==='seal'&&!s.badges.includes(b.ids[0])){s.badges.push(b.ids[0]);b.sealGold=25;b.coin+=b.sealGold}
  const drops=[0,0,0]
  for(const u of b.units){
   if(u.hp||u.slayer==null||!rollPercent(u.dropChance??dropRate(u.slayer)))continue

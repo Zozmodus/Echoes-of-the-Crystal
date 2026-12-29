@@ -26,12 +26,12 @@
    s={...fresh(),started:true,storyPace:story};reconcileSkills(s);roam()
    startWild(ids);pacePage();choosePace(!story,false)
    ok(s.storyPace===story&&mode==='fight','combat lock')
-   const base=ids.reduce((t,id)=>t+bestiary[id][5],0),gold=ids.reduce((t,id)=>t+bestiary[id][7],s.gold)
+   const base=ids.reduce((t,id)=>t+bestiary[id][5],0),gold=s.gold+Math.round(ids.reduce((t,id)=>t+bestiary[id][7],0)*(story?1.5:1))
    finish(true);finish(true)
    ok(s.xp===(story?Math.round(base*1.5):base)&&s.gold===gold&&readSlot(0).xp===s.xp,'once per battle')
    ok(outcome(true).includes('Story bonus')===story,'bonus label')
    backFromBattle();const xp=s.xp;switchTo(!story)
-   ok(s.xp===xp&&s.storyPace!==story,'future only')
+   ok(s.gold===gold&&s.xp===xp&&s.storyPace!==story,'future only')
   }
  }
  s={...fresh(),started:true,storyPace:true,xp:439};reconcileSkills(s);roam()
