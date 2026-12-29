@@ -6,17 +6,17 @@
  function begin(xp){
   s={...fresh(),started:true,xp};reconcileSkills(s);spawn();roam()
  }
- for(const xp of [0,440,819,820,1570]){
+ for(const xp of [0,439,440,819,820,1570]){
   begin(xp)
   const old=JSON.stringify(s)
   quests();personalList()
   for(let i=0;i<5;i++){
    personalPage(i);ok(panel==='Personal quest','details')
-   if(xp<820)visitPersonal(i)
+   if(xp<440)visitPersonal(i)
    ok(!personalLearned(i)&&!personalEvent(i,'finish'),'unpublished quest')
   }
   ok(old===JSON.stringify(s),'read only')
-  ok(personalReady()===(xp>=820),'level gate')
+  ok(personalReady()===(xp>=440),'level gate')
  }
  for(const town of [0,1,2,3]){
   begin(820);spawn(town,...(town?[12,town===3?16:11]:[12,14]))
@@ -45,7 +45,7 @@
  backupPage();const code=$('journey').value
  begin(440);backupPage(true);$('journey').value=code;importJourney();confirmJourney()
  ok(s.personal?.every(n=>n===2)&&s.won,'backup restore')
- const invalid=[{personal:[6,0,0,0,0]},{personal:[1]},{personalPin:3},{personal:null},{personalPin:0},{xp:819},{personal:[0,-1,0,0,0]}]
+ const invalid=[{personal:[6,0,0,0,0]},{personal:[1]},{personalPin:3},{personal:null},{personalPin:0},{xp:439},{personal:[0,-1,0,0,0]}]
  for(const fields of invalid){
   let rejected=false
   try{prepareJourney({...copy(s),...fields})}catch{rejected=true}

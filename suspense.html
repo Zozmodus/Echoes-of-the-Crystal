@@ -156,6 +156,7 @@ html.explore #c{width:100%;height:100%;margin:0;touch-action:none;image-renderin
 #worldUI button,#worldUI .sheet,#worldUI .dialogue{pointer-events:auto}
 #worldUI button{display:block;margin:0;min-height:41px;line-height:1.25;font:inherit;font-weight:650;color:#f6f1df;background:linear-gradient(#263e60,#142443);border:1px solid #607897;padding:9px 12px;border-radius:8px;box-shadow:0 2px 0 #060e2277}
 #worldUI button:active,#worldUI .selected{background:#255a65;border-color:#8ef2db}
+#worldUI .go small{color:inherit}
 #worldUI .go{background:linear-gradient(#ffeaaf,#eeb868);color:#17203a;border-color:#ffe7a9}
 #worldUI .hud,#worldUI .hudright,#worldUI .foot{position:absolute;display:flex;gap:6px;align-items:center}
 .hud{left:2%;top:2%}.hudright{right:2%;top:2%}.foot{bottom:2%;right:2%}
@@ -698,7 +699,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./pace-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./quests-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -852,7 +853,10 @@ function advancedGuide(i,lv=level()){
 }
 function available(kind,i,k){
  if(!Number.isInteger(k)||k<0)return false
- if(kind==='move'&&personalQuests[i]?.story?.slot===k)return personalLearned(i)||!!(i===0&&mode==='fight'&&ravager()&&b.awake&&!b.finished)
+ if(kind==='move'&&personalQuests[i]?.story?.slot===k){
+  const d=abilityQuest(i),a=questState(d)
+  return a.usable||!!(i===0&&a.lv>=d.useLevel&&mode==='fight'&&ravager()&&b.awake&&!b.finished)
+ }
  if(kind==='move'&&advancedMoves[i]?.slot===k)return advancedState(i)?.usable===true
  const list=kind==='form'?primalNames:kind==='release'?arcReleases:skills[i]
  if(!list?.[k])return false
@@ -1573,7 +1577,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6B.1A · Adventure Pace</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6B.1B · Quest framework</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -1688,7 +1692,7 @@ function hud(){
  let txt='<div class=hud><div class=place>'+titles[s.zone]+'　·　Lv '+level()+'</div></div><div class=hudright>'+btn('Map','openMap()')+btn('☰ Menu','openMenu()')+'</div>'+btn('◆ '+info,s.personalPin?'personalPage('+(s.personalPin-1)+')':'quests()','task')+'<div class=foot>'+btn(a?a.label:'Explore','useNear()','go')+'</div>'
  if(lastHud!==txt){ui().innerHTML=txt;lastHud=txt}
 }
-function complete(i){return i===0?s.found.length===3:s.kills>=3}
+function complete(i,q=s){return i===0?q.found.length===3:i===1&&q.kills>=3}
 function targetZone(k=s.track){
  if(!arguments.length&&dutyActive())return personalStage(0)===4?4:2
  if(!arguments.length&&s.personalPin)return s.zone<4||s.zone===7?s.zone:0
@@ -1708,7 +1712,7 @@ function journalTarget(k){
 }
 // The invitation and inn conversation belong to the shared journal.
 // A released story supplies its own event sequence and implemented move slot.
-const personalLevel=7
+
 const personalQuests=[
  ['The Weight of Duty','Guardian’s Intercession','Wolf traces a dent beneath the gold trim of the shield.','This belonged to my closest friend in the Guild. I still hear that laugh every time I polish it.','Someone from the old company is taking escort work in Frostpine. Come with me to the inn?'],
  ['A Dance Unfinished','Encore','Lily taps out seven beats on the table. The eighth never comes.','They boarded up the theatre years ago. Funny how I can still hear the floorboards on that last turn.','I want to go back and finish the dance.'],
@@ -1716,6 +1720,56 @@ const personalQuests=[
  ['Forbidden Ink','Arcane Siphon','Ermagerd slides a page away from the candle. The writing keeps moving.','That line was blank this morning. Now it describes the spell I cast yesterday.','Help me find the rest of this book before it learns anything else.'],
  ['The Call of Frostpine','Winds of Freedom','Suspense sets a pine sprig beside the lamp. Frost clings to its needles.','A forest spirit left this on my pillow. It called me by a name only Iona used.','If the spirit comes back, I want to be there to answer.']
 ].map(([title,reward,scene,line,request])=>({title,reward,scene,line,request,story:null}))
+// Stable journal IDs. Progress is derived from the original journey fields so
+// old saves, recovery records and the current HUD share one source of truth.
+const questKinds={main:'Main story',side:'Side quest',special:'Special quest',ability:'Ability quest'}
+const questBook=[
+ {id:'moonmint',kind:'side',minimum:1,recommended:1},
+ {id:'nets',kind:'side',minimum:1,recommended:1},
+ {id:'hour',kind:'main',minimum:1,recommended:q=>[3,5,9,9][q.chapter]},
+ {id:'seals',kind:'special',minimum:1,recommended:q=>q.badges.includes(5)?10:6}
+].map((d,k)=>({...d,k,title:qname[k]})).concat(personalQuests.map((p,hero)=>({
+ id:['duty','dance','recipe','ink','call'][hero],hero,title:p.title,kind:'ability',
+ minimum:5,recommended:7,useLevel:7
+})))
+const abilityQuest=i=>questBook[4+i]
+const personalLevel=Math.min(...questBook.filter(d=>d.kind==='ability').map(d=>d.minimum))
+function questState(d,q=s){
+ const lv=journeyLevel(q),eligible=lv>=d.minimum
+ const recommended=typeof d.recommended==='function'?d.recommended(q):d.recommended
+ const {k,hero}=d
+ let state='available',stage=0
+ if(d.kind==='ability'){
+  stage=personalStage(hero,q)
+  state=personalLearned(hero,q)?'complete':!stage?'available':
+   stage>=2&&!personalPublished(hero)?'waiting':'active'
+ }else if(d.kind==='main'){
+  stage=q.chapter;state=q.won?'complete':'active'
+ }else if(d.kind==='special'){
+  stage=q.badges.length;state=stage===2?'complete':stage?'active':'available'
+ }else{
+  stage=q.quests[k]
+  state=stage===2?'complete':!stage?'available':complete(k,q)?'ready':'active'
+ }
+ if(!eligible)state='locked'
+ const done=state==='complete',usable=done&&d.kind==='ability'&&lv>=d.useLevel
+ const tracked=!done&&eligible&&(d.kind==='ability'?q.personalPin===hero+1:!q.personalPin&&q.track===k)
+ return {stage,state,eligible,done,tracked,usable,recommended,lv}
+}
+function questLabel(d){
+ const {lv,recommended,done}=questState(d),gap=recommended-lv
+ const difficulty=gap>=3?'Very difficult':gap===2?'Challenging':gap===1?'Above party level':gap===0?'On level':gap>=-2?'Favorable':'Low difficulty'
+ return questKinds[d.kind]+' · Recommended Lv '+recommended+(done?'':' · '+difficulty)
+}
+function rewardStatus(i){
+ const d=abilityQuest(i),a=questState(d)
+ if(!a.done)return (personalPublished(i)?'Usable at Lv ':'Planned for Lv ')+d.useLevel
+ return a.usable?'Available · 0 SP':'Usable at Lv '+d.useLevel+' · '+(thresholds[d.useLevel-1]-s.xp)+' XP to go'
+}
+function personalReady(q=s,i){
+ return i===undefined?journeyLevel(q)>=personalLevel:!!personalQuests[i]&&journeyLevel(q)>=abilityQuest(i).minimum
+}
+
 const wolfQuest='The Weight of Duty',intercession='Guardian’s Intercession'
 const dutySteps=[
  {objective:'An unwelcome reunion',location:'Frostpine · Inn',ready:()=>s.zone===7&&s.homeTown===2},
@@ -1731,7 +1785,7 @@ function dutyDestination(){
  return optionsHere().find(o=>o.kind===kind&&(kind!=='travel'||o.id===2))
 }
 function dutyRoute(){
- if(!personalAllowed()||panel!=='Personal quest'||!personalReady())return
+ if(!personalAllowed()||panel!=='Personal quest'||!personalReady(s,0))return
  const n=personalStage(0),step=dutySteps[n-2]
  if(!step)return
  s.personalPin=1
@@ -1771,7 +1825,7 @@ const dutyScenes={
  ['The mountain pass','A wagon lies on its side. Deep furrows cross the snow. A traveler is trying to pull a wounded companion clear.','wagon'],
  ['Traveler','It keeps coming back for the wounded!','wagon'],
  ['Wolf','“You couldn’t even protect your friend.” …Why can’t I move?','wagon'],
- ['Hollowfang Ravager','Level 7 · Shaken Resolve halves Wolf’s gains and prevents counters until the first pounce. Watch the marked ally. Defeat allows a retry without losing supplies.','wagon']
+ ['Hollowfang Ravager','Recommended Lv '+abilityQuest(0).recommended+' · Shaken Resolve halves Wolf’s gains and prevents counters until the first pounce. Watch the marked ally. Defeat allows a retry without losing supplies.','wagon']
  ],
  5:[
  ['Frostpine overlook','The last traveler waves from the road below. As the snow eases, Wolf runs a thumb over the dent in the shield.','dawn'],
@@ -1787,7 +1841,7 @@ const dutyScenes={
 }
 let dutyCursor=null
 function dutyPage(n,j,replay=false){
- if(!personalAllowed()||!dutyScenes[n]?.[j]||(replay?!personalLearned(0):personalStage(0)!==n||n<5&&!dutySteps[n-2].ready()))return
+ if(!personalAllowed()||!personalReady(s,0)||!dutyScenes[n]?.[j]||(replay?!personalLearned(0):personalStage(0)!==n||n<5&&!dutySteps[n-2].ready()))return
  const [who,words,art]=dutyScenes[n][j],end=j===dutyScenes[n].length-1
  const cursor=dutyCursor={n,j,replay,t:performance.now()}
  const title=n===5?'The weight shared':dutySteps[n-2].objective
@@ -1820,7 +1874,6 @@ function dutyNext(n,j){
  if(storePersonal())personalPage(0)
 }
 
-function personalReady(q=s){return journeyLevel(q)>=personalLevel}
 function personalStage(i,q=s){return q.personal?.[i]??0}
 function personalPublished(i){
  const p=personalQuests[i],story=p?.story,k=story?.slot
@@ -1834,22 +1887,23 @@ function personalAllowed(){
  return mode==='world'&&s.started&&!training&&!testOrigin&&!pendingFight&&!supportPreview&&!statusUI.active()
 }
 function personalStatus(i){
- if(!personalReady())return 'Level '+personalLevel+' · '+Math.max(0,thresholds[personalLevel-1]-s.xp)+' XP to go'
- if(personalLearned(i))return 'Complete · Technique learned'
+ const d=abilityQuest(i),a=questState(d)
+ if(!a.eligible)return 'Available Lv '+d.minimum+' · '+(thresholds[d.minimum-1]-s.xp)+' XP to go'
+ if(a.done)return a.usable?'Complete · Ability available':'Complete · Ability learned'
  const n=personalStage(i)
- if(n<2)return n===0?'Invitation available':s.zone===7?'Ready to talk':'Meet at any inn'
+ if(n<2)return n===0?(personalPublished(i)?'Invitation available':'Opening only'):s.zone===7?'Ready to talk':'Meet at any inn'
  return personalPublished(i)?personalQuests[i].story.steps[n-2].objective:'Opening complete · More to come'
 }
 function personalGuide(i){
  const p=personalQuests[i]
- return '<p>'+p.title+' · '+personalStatus(i)+'</p><small>'+(personalLearned(i)?p.reward+' · Permanent · 0 SP':'Menu → Quests → Personal quests')+'</small>'
+ return '<p>'+p.title+' · '+questLabel(abilityQuest(i))+'<br>'+personalStatus(i)+'</p><small>'+(personalLearned(i)?p.reward+' · '+rewardStatus(i):'Menu → Quests → Personal quests')+'</small>'
 }
 function personalList(){
  if(!personalAllowed())return
  const count=names.filter((_,i)=>personalStage(i)>=2).length
- const intro=personalReady()?'Visit any inn to talk in any order.':'Reach party level 7 at '+thresholds[personalLevel-1]+' XP to meet your companions at an inn.'
+ const intro=personalReady()?'Visit any inn. You can earn a technique early and use it once you reach its required level.':'Reach party level '+personalLevel+' at '+thresholds[personalLevel-1]+' XP to meet your companions at an inn.'
  sheet('Personal quests','<p>'+intro+'</p><small>Optional · '+count+' / 5 openings recorded</small><div class=stack>'+personalQuests.map((p,i)=>
-  btn('<img alt="" src="'+portraitPaths[i]+'"><span><b>'+names[i]+'</b><br>'+p.title+'<small>'+(s.personalPin===i+1?'◆ ':'')+personalStatus(i)+'</small></span>','personalPage('+i+')','personalRow')).join('')+'</div>','quests()','broad personal')
+  btn('<img alt="" src="'+portraitPaths[i]+'"><span><b>'+names[i]+'</b><br>'+p.title+'<small>Recommended Lv '+questState(abilityQuest(i)).recommended+' · '+(s.personalPin===i+1?'◆ ':'')+personalStatus(i)+'</small></span>','personalPage('+i+')','personalRow')).join('')+'</div>','quests()','broad personal')
 }
 // Eight held, 16-pixel cels. The ink strokes and glints use whole pixels.
 function journalSeal(label){
@@ -1872,7 +1926,8 @@ function personalPage(i,recorded=false){
  if(!personalAllowed()||!Number.isInteger(i)||!personalQuests[i])return
  const p=personalQuests[i],n=personalStage(i),pin=s.personalPin===i+1
  let body=(recorded?journalSeal('Opening saved'):'')+'<div class=personalHead><img alt="" src="'+portraitPaths[i]+'"><div><small>'+names[i]+'</small><h3>'+p.title+'</h3></div></div><p class=success>'+personalStatus(i)+'</p>'
- if(personalReady()){
+ body+='<small>'+questLabel(abilityQuest(i))+'</small>'
+ if(personalReady(s,i)){
   const here=s.zone===7
   if(n<2){
    body+='<p>'+(here?'Pull up a chair at the inn.':s.zone<4?'Meet '+names[i]+' at '+(s.zone===0?'the Copper Kettle':'the inn')+' in '+titles[s.zone]+'.':'Return to any town and visit its inn.')+'</p><div class=stack>'+
@@ -1886,7 +1941,7 @@ function personalPage(i,recorded=false){
    }else if(!personalPublished(i))body+='<small>The next objective and signature technique will arrive with this hero’s quest.</small>'
    else if(!personalLearned(i))body+='<p>'+p.story.steps[n-2].location+'</p>'
   }
-  body+='<div class=shelf><small>'+(personalLearned(i)?'Learned':personalPublished(i)?'Reward':'Planned reward')+' · Permanent · No SP</small><b>'+p.reward+'</b></div>'
+  body+='<div class=shelf><small>'+(personalLearned(i)?'Learned':personalPublished(i)?'Reward':'Planned reward')+' · Permanent · No SP</small><b>'+(personalLearned(i)?p.reward:'New ability for '+names[i])+'</b><small>'+rewardStatus(i)+'</small></div>'
  }
  sheet('Personal quest',body,'personalList()','broad personal')
 }
@@ -1901,7 +1956,7 @@ function unpinPersonal(i){
  if(storePersonal())personalPage(i)
 }
 function visitPersonal(i){
- if(!personalAllowed()||panel!=='Personal quest'||!personalReady()||!Number.isInteger(i)||!personalQuests[i]||personalStage(i)>=2)return
+ if(!personalAllowed()||panel!=='Personal quest'||!personalReady(s,i)||!Number.isInteger(i)||!personalQuests[i]||personalStage(i)>=2)return
  s.personal??=names.map(()=>0)
  s.personal[i]=1;s.personalPin=i+1
  if(!storePersonal())return
@@ -1911,37 +1966,41 @@ function visitPersonal(i){
  if(o)seek(o)
 }
 function personalTalk(i){
- if(!personalAllowed()||s.zone!==7||s.personalPin!==i+1||personalStage(i)!==1)return
+ if(!personalAllowed()||!personalReady(s,i)||s.zone!==7||s.personalPin!==i+1||personalStage(i)!==1)return
  const p=personalQuests[i]
  sheet(names[i],'<div class=personalHead><img alt="" src="'+portraitPaths[i]+'"><h3>'+p.title+'</h3></div><p>'+p.scene+'</p><p>“'+p.line+'”</p><p>“'+p.request+'”</p><div class=stack>'+btn('Record in journal','recordPersonal('+i+')','gold')+btn('Maybe later','roam()')+'</div>','roam()','broad personal')
 }
 function recordPersonal(i){
- if(!personalAllowed()||!Number.isInteger(i)||!names[i]||panel!==names[i]||s.zone!==7||!personalReady()||s.personalPin!==i+1||personalStage(i)!==1)return
+ if(!personalAllowed()||!Number.isInteger(i)||!names[i]||panel!==names[i]||s.zone!==7||!personalReady(s,i)||s.personalPin!==i+1||personalStage(i)!==1)return
  s.personal[i]=2;delete s.personalPin
  if(storePersonal()){tone(659,.12);personalPage(i,true)}
 }
 // Only an authored event in the current story can grant a technique.
 // The completed stage is the sole persistent entitlement, independent of the skill tree.
 function personalEvent(i,event){
- if(!Number.isInteger(i)||!personalAllowed()||!personalReady()||!personalPublished(i))return false
+ if(!Number.isInteger(i)||!personalAllowed()||!personalReady(s,i)||!personalPublished(i))return false
  const p=personalQuests[i],step=p.story.steps[personalStage(i)-2]
  if(!step||!step.event||step.event!==event||!step.ready(s))return false
  s.personal[i]++
  if(storePersonal()&&personalLearned(i)){
-  sheet('Ability learned',journalSeal('Technique learned')+'<div class=personalHead><img alt="" src="'+portraitPaths[i]+'"><h3>'+p.reward+'</h3></div><p>'+names[i]+' · “'+p.story.line+'”</p><small>Permanent · No SP</small>','roam()','broad personal')
+  sheet('Ability learned',journalSeal('Technique learned')+'<div class=personalHead><img alt="" src="'+portraitPaths[i]+'"><h3>'+p.reward+'</h3></div><p>'+names[i]+' · “'+p.story.line+'”</p><small>Permanent · '+rewardStatus(i)+'</small>','roam()','broad personal')
  }
  return true
 }
 
 function quests(){
  let rows=qname.map((name,i)=>{
- const done=i===2?s.won:i===3?s.badges.length===2:s.quests[i]===2
- const desc=['Mira needs three sprigs of moonmint along the east road. Reward · 60 gold and 2 potions.','Clear three Dewdrops at Slime Bank north of Bellwater. Reward · 85 gold and a Dawn Feather.','Follow the ferry’s missing hour to the tower. Burn stops Vesper’s rewind.','Beat the keepers of both dungeons. Each seal grants 1 bonus SP per hero.'][i]
- return '<div class=shelf><h3>'+(done?'✓ ':!s.personalPin&&i===s.track?'◆ ':'')+name+'</h3><p>'+desc+'</p><div class=lineup><small>'+questLine(i)+'</small>'+(done?'':btn('Track & walk','track('+i+')'))+'</div></div>'
+ const d=questBook[i],{done,tracked,state}=questState(d)
+ const desc=['Mira needs three sprigs of moonmint along the east road. Reward · 60 gold and 2 potions.','Clear three Dewdrops at Slime Bank north of Bellwater. Reward · 85 gold and a Dawn Feather.','Follow the trail of the ferry’s missing hour.','Beat the keepers of both dungeons. Each seal grants 1 bonus SP per hero.'][i]
+ return '<div class=shelf><h3>'+(done?'✓ ':tracked?'◆ ':'')+name+'</h3><small>'+questLabel(d)+(state==='ready'?' · Ready to turn in':'')+'</small><p>'+desc+'</p><div class=lineup><small>'+questLine(i)+'</small>'+(done?'':btn('Track & walk','track('+i+')'))+'</div></div>'
  })
- sheet('Quest journal','<div class=stack>'+btn('Personal quests<small>'+(personalReady()?names.filter((_,i)=>personalStage(i)>=2).length+' / 5 openings recorded':'Unlock at party level 7')+'</small>','personalList()','go')+'</div>'+[rows[2],rows[0],rows[1],rows[3]].join(''),'openMenu()','broad')
+ sheet('Quest journal','<small>Party Lv '+journeyLevel(s)+'</small><div class=stack>'+btn('Personal quests<small>'+(personalReady()?names.filter((_,i)=>personalStage(i)>=2).length+' / 5 openings recorded':'Unlock at party level '+personalLevel)+'</small>','personalList()','go')+'</div>'+[rows[2],rows[0],rows[1],rows[3]].join(''),'openMenu()','broad')
 }
-function track(k){delete s.personalPin;s.track=k;save();let o=journalTarget(k);roam();if(o)seek(o)}
+function track(k){
+ if(!Number.isInteger(k)||k<0||k>=qname.length)return
+ const a=questState(questBook[k])
+ if(!a.eligible||a.done)return
+ delete s.personalPin;s.track=k;save();let o=journalTarget(k);roam();if(o)seek(o)}
 function openMap(){
  const list=optionsHere();sheet(titles[s.zone]+'  /  Map',(land.riverside?'<div class="stack two">'+btn('Town view','villageMap()','go')+btn('World atlas','atlasPage()')+'</div>':btn('World atlas','atlasPage()','go'))+'<small>Choose a destination to walk there. Roads outside town can trigger battles.</small><div class="stack two">'+list.map((o,i)=>btn((marker(o)?marker(o)+' ':'')+o.label+'<small>'+({chat:'Resident',quest:'Resident',shop:'Merchant',exit:'Leave',travel:'Travel',chest:s.opened.includes(o.id)?'Opened':'Treasure',boss:'Guardian'}[o.kind]||'Visit')+'</small>','goPlace('+i+')')).join('')+'</div>','roam()','broad')
 }
@@ -2021,13 +2080,13 @@ function birthdayHint(){toast(s.won?'Tess is at Bellwater ferry.':'Visit Bellwat
 function rest(){s.bag[0]=Math.max(s.bag[0],2);save();roam();toast('Rested · Battle HP refills at every encounter.')}
 function questNPC(i){
  let who=i?'Garr':'Mira',q=s.quests[i]
- if(!q)return say(who,i?'Three Dewdrops chewed clean through my nets. Find Slime Bank on the road north of Bellwater. I can spare 85 gold and a Dawn Feather.':'Our night watch has a cough. Could you gather three sprigs of moonmint on the east road? I’ll pay 60 gold and two potions.',btn('Accept · '+qname[i],'takeQuest('+i+')','go'))
+ if(!q)return say(who,i?'Three Dewdrops chewed clean through my nets. Find Slime Bank on the road north of Bellwater. I can spare 85 gold and a Dawn Feather.':'Our night watch has a cough. Could you gather three sprigs of moonmint on the east road? I’ll pay 60 gold and two potions.',btn('Accept · '+qname[i]+'<small>'+questLabel(questBook[i])+'</small>','takeQuest('+i+')','go'))
  if(q===2)return say(who,i?'Fresh nets, fresh trout. Stop by at dawn.':'They drank the entire pot. Even the sergeant.')
  if(!complete(i))return say(who,questLine(i),btn('Show the way','track('+i+')','go'))
  return say(who,i?'That’s all three! I stitched a feather inside your purse for luck.':'I can smell the mint from here. Here’s what I owe you.',btn('Collect reward','claim('+i+')','go'))
 }
-function takeQuest(i){if(s.quests[i]!==0)return;s.quests[i]=1;delete s.personalPin;s.track=i;save();roam();toast('Quest accepted · '+qname[i])}
-function claim(i){if(!complete(i)||s.quests[i]!==1)return;s.quests[i]=2;s.gold+=i?85:60;s.bag[i?2:0]+=i?1:2;s.track=2;save();tone(880);roam();toast(i?'+85 gold · Dawn Feather':'+60 gold · 2 potions')}
+function takeQuest(i){if(!Number.isInteger(i)||s.quests[i]!==0||!questState(questBook[i]).eligible)return;s.quests[i]=1;delete s.personalPin;s.track=i;save();roam();toast('Quest accepted · '+qname[i])}
+function claim(i){if(!complete(i)||s.quests[i]!==1)return;s.quests[i]=2;s.gold+=i?85:60;s.bag[i?2:0]+=i?1:2;if(s.track===i)s.track=2;save();tone(880);roam();toast(i?'+85 gold · Dawn Feather':'+60 gold · 2 potions')}
 const treasure=[[45,0,2],[65,2,1],[80,1,2],[130,2,2],[100,1,3],[120,2,2],[145,1,3],[200,2,3]]
 function chest(i){if(s.opened.includes(i))return toast('Empty chest')
  let [gold,n,qty]=treasure[i];s.opened.push(i);s.gold+=gold;s.bag[n]+=qty;save();tone(523);tone(784,.14);say('Treasure found',gold+' gold and '+qty+' × '+bag[n][0]+'.')}
@@ -2431,7 +2490,7 @@ function prepareJourney(q,local=false){
  for(const [key,valid] of [['found',[7,10,12]],['badges',[5,9]],['opened',treasure.map((_,j)=>j)],['visits',titles.map((_,j)=>j)]]){
   if(q[key].some(id=>!valid.includes(id))||new Set(q[key]).size!==q[key].length)throw Error()
  }
- if(q.personal!==undefined&&(!fixed(q.personal,5,99)||q.personal.some((n,i)=>n>(personalPublished(i)?2+personalQuests[i].story.steps.length:2))||!personalReady(q)))throw Error()
+ if(q.personal!==undefined&&(!fixed(q.personal,5,99)||q.personal.some((n,i)=>n&&(!personalReady(q,i)||n>(personalPublished(i)?2+personalQuests[i].story.steps.length:2)))||!personalReady(q)))throw Error()
  if(q.personalPin!==undefined&&(!n(q.personalPin,5)||!q.personalPin||(q.personal?.[q.personalPin-1]!==1&&!(q.personalPin===1&&[2,3,4].includes(q.personal?.[0])))))throw Error()
  if(q.unread&&!fixed(q.unread,5,1048575))throw Error()
  if(q.owned&&(q.owned.length!==5||!q.owned.every(v=>v.length===2&&v.every(a=>fixed(a,a.length,3)))))throw Error()
@@ -3734,7 +3793,7 @@ function cooldownBadge(i,k){
  return '<small class="skillWait">'+pixelGlyph([511,130,198,108,56,68,186,254,511])+turnCount(n)+' left</small>'
 }
 function startWild(ids,kind='wild',custom=false){
- if(kind==='duty'&&(personalStage(0)!==4||!dutySteps[2].ready()||ids.length!==1||ids[0]!==6))return
+ if(kind==='duty'&&(!personalReady(s,0)||personalStage(0)!==4||!dutySteps[2].ready()||ids.length!==1||ids[0]!==6))return
  if(kind==='test' ? !atLabMenu() : !!testOrigin)return
  toast('');pendingFight=false;route=[];goal=null;hold=''
  if(kind!=='test')simulated=0
@@ -3766,9 +3825,9 @@ function battleXP(base,story){
  return story?Math.round(base*1.5):base
 }
 function outcome(win){
- if(win&&ravager())return '<h1>Victory</h1>'+journalSeal('Ability learned')+'<h2>'+intercession+'</h2><p>Permanent · No SP</p><p>The travelers are safe. Return with Ermagerd to the overlook.</p>'+btn('Frostpine overlook','backFromBattle()','wide gold')
+ if(win&&ravager())return '<h1>Victory</h1>'+journalSeal('Ability learned')+'<h2>'+intercession+'</h2><p>Permanent · '+rewardStatus(0)+'</p><p>The travelers are safe. Return with Ermagerd to the overlook.</p>'+btn('Frostpine overlook','backFromBattle()','wide gold')
  let h='<label>'+(ravager()?ravagerRow[0]:b.ids.map(id=>bestiary[id][0]).join(' · '))+'</label><h1>'+(win?'Victory':'Party fallen')+'</h1>'
- h+=training?'<p>Practice complete · no changes to your journey.</p>':win?'<p>+'+b.reward+' XP'+(b.earned?' · +'+b.earned+' SP each':'')+' · '+b.coin+' gold</p>'+(b.reward>b.baseXP?'<small>'+b.baseXP+' base XP + '+(b.reward-b.baseXP)+' Story bonus</small>':'')+'<p>'+(level()<thresholds.length?(thresholds[level()]-s.xp)+' XP to Lv '+(level()+1):'Maximum level')+'</p>'+(b.loot?'<p>Loot · '+b.loot+'</p>':'')+(b.up?'<h2>Level '+level()+'!</h2><p>✦ '+b.revealed+' new passive skills revealed</p>'+(b.advanced?'<p>Advanced ability milestone reached · See Character Guide</p>':'')+(b.personal?'<p>Personal quests unlocked · Menu → Quests</p>':''):'')+'<p>'+(dutyActive()?dutySteps[personalStage(0)-2].location:s.personalPin?names[s.personalPin-1]+' · Meet at any inn':questLine(s.track))+'</p>':'<p>Your party regroups outside the fight. No supplies lost.</p>'
+ h+=training?'<p>Practice complete · no changes to your journey.</p>':win?'<p>+'+b.reward+' XP'+(b.earned?' · +'+b.earned+' SP each':'')+' · '+b.coin+' gold</p>'+(b.reward>b.baseXP?'<small>'+b.baseXP+' base XP + '+(b.reward-b.baseXP)+' Story bonus</small>':'')+'<p>'+(level()<thresholds.length?(thresholds[level()]-s.xp)+' XP to Lv '+(level()+1):'Maximum level')+'</p>'+(b.loot?'<p>Loot · '+b.loot+'</p>':'')+(b.up?'<h2>Level '+level()+'!</h2><p>✦ '+b.revealed+' new passive skills revealed</p>'+(b.advanced?'<p>Advanced ability milestone reached · See Character Guide</p>':'')+(b.activated?.length?'<p>Now available · '+b.activated.join(' · ')+'</p>':''):'')+'<p>'+(dutyActive()?dutySteps[personalStage(0)-2].location:s.personalPin?names[s.personalPin-1]+' · Meet at any inn':questLine(s.track))+'</p>':'<p>Your party regroups outside the fight. No supplies lost.</p>'
  return h+btn(training?'Battle lab':'Return to map','backFromBattle()','wide gold')+(!training&&win?b.revealed?btn('Review new skills','reviewNew()','wide'):btn('Skill trees','backFromBattle();skillsPage()','wide'):!win?btn('Retry','retryBattle()','wide'):'')
 }
 function finish(win){
@@ -3790,7 +3849,9 @@ function finish(win){
   drops[slot]++;b.stock[slot]++
  }
  b.loot=drops.map((n,j)=>n?bag[j][0]+' × '+n:'').filter(Boolean).join(' · ')
- s.gold+=b.coin;s.xp+=b.reward;s.bag=b.stock.slice();b.personal=old<personalLevel&&level()>=personalLevel;b.advanced=old<advancedLevel&&level()>=advancedLevel;b.up=level()>old;if(b.up)b.revealed=revealTiers(old,level());b.earned=spBudget[level()]-spBudget[old];reconcileSkills(s)
+ s.gold+=b.coin;s.xp+=b.reward;s.bag=b.stock.slice();b.personal=old<personalLevel&&level()>=personalLevel
+ b.activated=personalQuests.filter((p,i)=>old<abilityQuest(i).useLevel&&questState(abilityQuest(i)).usable).map(p=>p.reward)
+ b.advanced=old<advancedLevel&&level()>=advancedLevel;b.up=level()>old;if(b.up)b.revealed=revealTiers(old,level());b.earned=spBudget[level()]-spBudget[old];reconcileSkills(s)
  if(b.kind==='story')s.chapter=Math.min(3,s.chapter+1)
  b.ids.forEach(id=>{s.counts[id]++;if(id===0&&s.quests[1]===1)s.kills=Math.min(3,s.kills+1)})
  save();tone(523);tone(659,.15);tone(784,.3)
@@ -6124,7 +6185,7 @@ function guide(){
  const cooldowns='<p>A one-turn cooldown means you must take one other turn before using the skill again. Attack, Defend and items all count. Sleep counts, while a knockout pauses recovery. New battles reset every cooldown.</p>'+
   guideTable(['Ability','Cooldown'],visibleMoves(i).map(k=>[moveInfo(i,k)[0],skillCooldowns[i][k]?turnCount(skillCooldowns[i][k]):'None']))+
   (i===1?'<p>Missing a dance shortens its cooldown by one turn. '+(available('move',1,3)?'For Crimson Roulette, all three strikes must miss.':'')+' After a miss you can retry Silk Pirouette next turn and keep the Rage you gained.</p>':'')
- const contents=summary+section('Advanced ability · Lv '+advancedLevel+(level()>=advancedLevel?' ✓':''),advancedGuide(i))+section('Personal quest · Lv 7',personalGuide(i))+section('Unique mechanics',mechanicGuide(i)+gearLine,true)+section('Ability cooldowns',cooldowns)+section('Playstyles & recommended attributes',styles)+section('Support synergies','<p>Tap a companion for a read-only comparison.</p>'+companions)+section('Combat tips & combinations','<p>'+g.tip+'</p>')+section('Party synergies',pairs)
+ const contents=summary+section('Advanced ability · Lv '+advancedLevel+(level()>=advancedLevel?' ✓':''),advancedGuide(i))+section('Personal quest · From Lv '+abilityQuest(i).minimum,personalGuide(i))+section('Unique mechanics',mechanicGuide(i)+gearLine,true)+section('Ability cooldowns',cooldowns)+section('Playstyles & recommended attributes',styles)+section('Support synergies','<p>Tap a companion for a read-only comparison.</p>'+companions)+section('Combat tips & combinations','<p>'+g.tip+'</p>')+section('Party synergies',pairs)
  const shortcuts='<div class=guideLinks>'+btn('View abilities','statusUI.book()')+(mode==='world'?btn('Skill tree · '+s.sp[i]+' SP','statusUI.tree()'):'')+'</div>'
  page.innerHTML=statusNav('guide')+'<div class=guideScroll tabindex="0" style="--accent:'+g.color+'">'+portrait+'<div class=guideContent>'+contents+shortcuts+'</div></div>'
  $('heroStatus').scrollTop=0

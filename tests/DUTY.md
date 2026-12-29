@@ -1,11 +1,11 @@
 # Build 6B · The Weight of Duty
 
-At level 7 (820 XP), open Menu → Quests → Personal quests → Wolf. Record the invitation at any inn. A 6A save with the opening recorded can go straight to Frostpine. Use Track & walk again after a map change. The HUD objective opens Wolf’s entry.
+From level 5 (440 XP), with level 7 recommended, open Menu → Quests → Personal quests → Wolf. Record the invitation at any inn. A 6A save with the opening recorded can go straight to Frostpine. Use Track & walk again after a map change. The HUD objective opens Wolf’s entry.
 
 1. Meet the dismissed Guild member at Frostpine inn.
 2. Go to the southern gate for Wolf’s memories. Replay the battle with Replay memory. Reduced motion holds the shield block.
 3. Find the overturned wagon two tiles south of Frostpine. The Hollowfang Ravager marks a vulnerable target and ignores Taunt on Savage Pounce. Shaken Resolve halves gains, carrying fractions forward, and blocks counters until Wolf remembers the shield. The first intervention grants full Resolve and covers the marked ally automatically.
-4. Win to keep Guardian’s Intercession. Defeat restores supplies. Escape spends used items. Both leave the encounter available. Victory consumes used items and grants the technique without spending SP or advancing the chapter. The journal can replay the inn meeting, gate and overlook.
+4. Win to earn Guardian’s Intercession. Normal use requires level 7 (820 XP). Defeat restores supplies. Escape spends used items. Both leave the encounter available. Victory consumes used items and grants the technique without spending SP or advancing the chapter. The journal can replay the inn meeting, gate and overlook.
 
 The 18 casting cels and 12 interception cels use Wolf’s existing action atlas with discrete shield and impact effects. The flashback reuses the braced shield stance, conceals the friend’s face, and adds a black and crimson armor palette and great axe. The Ravager uses a separate palette and attack timing on the Rimefang atlas.
 

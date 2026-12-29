@@ -88,14 +88,14 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 5H | Implemented | [Ability interactions, equipment and support comparisons](tests/SYNERGY.md). |
 | 5I | Implemented | [Phase 5 balance reference](tests/PHASE5.md), emergency healing, mobile layouts and offline upgrades. |
 | 6 | In progress | Add five optional personal quests and their signature techniques, journal entries and character scenes. |
-| 6A | Implemented | [Personal quest journal](tests/PERSONAL.md), level 7 invitations, inn conversations, saves and reward eligibility. |
+| 6A | Implemented | [Personal quest journal](tests/PERSONAL.md), inn invitations, inn conversations, saves and reward eligibility. |
 | 6B | Implemented | [Wolf · The Weight of Duty](tests/DUTY.md) and Guardian’s Intercession. |
 | 6B.1A | Implemented | [Adventure Pace](tests/ADVENTURE-PACE.md). Standard 100% and Story 150% battle XP in a shared world. |
-| 6B.1B | Review | Shared quest categories, minimum and recommended levels, and distinct ability requirements. |
-| 6B.1C | Planned | Unified journal with spoiler-free current steps and completed objectives. |
+| 6B.1B | Implemented | [Shared quest categories](tests/QUESTS.md), minimum and recommended levels, and distinct ability requirements. |
+| 6B.1C | Review | Unified journal with spoiler-free current steps and completed objectives. |
 | 6B.1D | Planned | Pixel-art markers by quest type, one tracked objective, HUD and map directions. |
 | 6B.1E | Planned | Natural triggers, deliberate introductions and optional rumors. Allow discovery from level 5 near level 7 regions. |
-| 6B.1F | Planned | Earn early, preview and activate automatically at level 7. Allow scripted story moments before level 7. |
+| 6B.1F | Planned | Expand earned ability previews and notifications. Preserve automatic activation and scripted exceptions from 6B.1B. |
 | 6B.1G | Planned | Migrate Wolf and existing quests. Preserve earned rewards, old progress and replay access. |
 | 6B.1H | Planned | Test both paces, early battles at levels 5–6, later completion, saves and mobile navigation. |
 | 6C | Planned | Lily · A Dance Unfinished and Encore. |

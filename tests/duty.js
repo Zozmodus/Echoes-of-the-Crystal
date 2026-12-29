@@ -47,12 +47,13 @@ async()=>{
  ok(!b.hp[0]&&!b.link,'cover falls')
  // Real move choices at both ends of the eligible level range, without gear upgrades.
  let wins=0
- for(const xp of [820,1570])for(let j=1;j<=30;j++){
+ for(const xp of [440,620,820,1570])for(let j=1;j<=30;j++){
   let seed=j
   Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   s={...fresh(),started:true,xp,personal:[4,0,0,0,0]};reconcileSkills(s);spawn(4,22,7);roam();startWild([6],'duty')
   let t=0
   while(mode==='fight'&&++t<125){
+   if(b.awake&&xp<820)ok(!available('move',0,7)&&!visibleMoves(0).includes(7),'script only')
    if(mustRelease())await releaseArc(0)
    else{
     const i=b.i,k=[[1,2,0],[2,3,0],[2,3,0],[0,3,1],[3,0,1]][i].find(k=>!cooldownLeft(i,k))
@@ -60,6 +61,7 @@ async()=>{
    }
   }
   if(mode!=='win')throw Error([mode,xp,j,t,b.i,b.life,b.r,b.hp])
+  ok(personalLearned(0)&&available('move',0,7)===(xp>=820),'earned and gated')
   wins++
  }
  return {checks,wins}
