@@ -83,10 +83,10 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 5C | Implemented | [Lily · Crimson Roulette](tests/ROULETTE.md). Three 75% strikes with independent 50% base accuracy, 2 Rage per miss and a bonus strike if all hit. Limit repeated passive triggers. |
 | 5D | Implemented | [Keanu · Sizzling Caado](tests/CAADO.md). Combine 80% physical and 80% magical scaling, gain 6 Hunger and test the 10 Hunger threshold before casting. |
 | 5E | Implemented | [Ermagerd · Volatile Concoction](tests/CONCOCTION.md). 120% Magic Attack and 5 Instability. Trigger one extra tick of each existing affliction without shortening it. Respect forced Overload. |
-| 5F | Implemented | [Suspense · Canopy Rescue](tests/CANOPY.md). Restore 20% of the lowest-percentage living ally’s max HP before Harmony bonuses and grant up to 15 barrier. Share the Gibbon form with Spring Howl. Use one urgent sequence at all HP levels. | |
+| 5F | Implemented | [Suspense · Canopy Rescue](tests/CANOPY.md). Restore 20% of the lowest-percentage living ally’s max HP before Harmony bonuses and grant up to 15 barrier. Share the Gibbon form with Spring Howl. Use one urgent sequence at all HP levels. |
 | 5G | Implemented | [Guides, icons, forecasts and Battle Lab replays](tests/PRESENTATION.md) across the five advanced abilities. |
-| 5H | Review | Test passive interactions, equipment and party synergies. |
-| 5I | Planned | Compare with the frozen Phase 4 benchmarks and perform mobile release checks. |
+| 5H | Implemented | [Ability interactions, equipment and support comparisons](tests/SYNERGY.md). |
+| 5I | Review | Compare with the frozen Phase 4 benchmarks and perform mobile release checks. |
 | 6 | Planned | Add five optional personal quests and their signature techniques, journal entries and character scenes. |
 | 7 | Planned | Design one Level 10 chapter mastery ability for each hero. Reward mastery of the character mechanic without replacing existing finishers. |
 | 8 | Planned | Balance XP pacing, loot, enemy groups and bosses using both quest-free and completionist parties. Test mobile menu size, healing gaps, burst damage and endgame difficulty. |

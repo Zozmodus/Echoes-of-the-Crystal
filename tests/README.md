@@ -1,5 +1,7 @@
 # Sections of the Crystal regression checks
 
+See [Build 5H](SYNERGY.md) for party synergies, support swaps, equipment comparisons and knockout checks.
+
 See [Build 5G](PRESENTATION.md) for guides, forecasts, Battle Lab replays and mobile checks.
 
 See [Build 5F](CANOPY.md) for automatic rescue targeting, Gibbon chains, frame timing and balance checks.

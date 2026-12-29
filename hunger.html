@@ -686,7 +686,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./mastery-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./synergy-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1555,7 +1555,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 5G · Advanced abilities</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 5H · Party synergies</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -1840,9 +1840,9 @@ function inspectShield(n,store=0){
  if(supportPreview||!Number.isInteger(n)||!wolfShields[n])return
  const readOnly=statusUI.active(),from=shieldRank(),same=n===from,own=ownedRanks(0,0).includes(n),item=wolfShields[n]
  if(readOnly?!same:mode!=='world'||sel!==0||(!own&&(!store||n>shopRank())))return
- const compareRank=x=>[...shieldStats(x),reprisalDamage(10,x),reprisalDamage(15,x),reprisalDamage(20,x),judgment(x),...(available('move',0,6)?[breakerDamage(wolfTechnique(-1,x).d,0).d]:[])]
+ const compareRank=x=>[...shieldStats(x),reprisalDamage(10,x),reprisalDamage(15,x),reprisalDamage(20,x),judgment(x),...(available('move',0,6)?[breakerDamage(wolfTechnique(-1,x).d,0).d,breakerDamage(wolfTechnique(-1,x).d,barrierCap(0)).d]:[])]
  const prev=compareRank(same?0:from),next=compareRank(n)
- const rows=['Attack','Vitality','Magic Defense','Max HP','Shield Bash','Iron Oath','Night Wall','Gate Crash','Self-shield','Counter 10','Counter 15','Counter 20','Judgment',...(available('move',0,6)?['Bastion Breaker · no barrier']:[])].map((label,k)=>{
+ const rows=['Attack','Vitality','Magic Defense','Max HP','Shield Bash','Iron Oath','Night Wall','Gate Crash','Self-shield','Counter 10','Counter 15','Counter 20','Judgment',...(available('move',0,6)?['Bastion Breaker · no barrier','Bastion Breaker · full barrier']:[])].map((label,k)=>{
   const diff=next[k]-prev[k]
   return '<tr><th scope=row>'+label+'</th><td>'+prev[k]+'</td><td>'+next[k]+'</td><td class="'+(diff>0?'boost':diff<0?'decrease':'')+'">'+(diff>0?'+':'')+(diff||'—')+'</td></tr>'
  }).join('')
@@ -1894,12 +1894,47 @@ function buyGear(k,n){
 }
 // Evaluate one candidate synchronously against the same rules used in combat.
 // Only a temporary party copy sees the candidate, even if a formula throws.
+// Compare normal hits at the same resources on both sides of a swap.
+function synergyValues(i,id=s.ally[i]){
+ const {slot,name}=advancedMoves[i]
+ if(!available('move',i,slot))return {}
+ const journey=s,ally=s.ally.slice()
+ ally[i]=id
+ try{
+  s={...journey,ally}
+  const a=abilityValues(i,slot),stats={}
+  if(i===0){
+   stats['No barrier']=breakerDamage(wolfTechnique(-1).d,0).d
+   stats['Full barrier']=breakerDamage(wolfTechnique(-1).d,barrierCap(0)).d
+  }
+  if(i===1){
+   stats['Per strike']=a.d
+   stats['Finale chance %']=Math.round((a.hit/100)**3*1000)/10
+   stats['All four hits']=a.d*3+a.finale
+  }
+  if(i===2){
+   stats['Blade']=a.blade
+   stats['Burst']=a.burst
+   stats['Combined']=a.d
+  }
+  if(i===3){
+   stats['Direct hit']=a.d
+   stats['With Burn and Blight']=mixFlask([1,1],a.d).total
+  }
+  if(i===4)stats['If self-targeted']=rescueAmount(cap(i),harmonyNow())
+  return Object.fromEntries(Object.entries(stats).map(([key,v])=>[name+' · '+key,v]))
+ }finally{s=journey}
+}
 function gearValues(i,k,n){
  const journey=s,equipment=s.equipment.slice()
  equipment[i]=equipment[i].slice();equipment[i][k]=n
  try{
   s={...journey,equipment}
-  if(k===1)return {'Max HP':cap(i),'Armor reduction':2*n}
+  if(k===1){
+   const stats={'Max HP':cap(i),'Armor reduction':2*n}
+   if(available('move',4,4))stats['Canopy Rescue · HP received']=rescueAmount(cap(i),0)
+   return stats
+  }
   const stats={'Attack':attribute(i,0),'Magic Attack':attribute(i,3),'Basic damage':attackValue(i)}
   for(const j of visibleMoves(i)){
    const a=abilityValues(i,j,false),name=moveInfo(i,j)[0]
@@ -1908,14 +1943,18 @@ function gearValues(i,k,n){
    }
    if(i===3&&(j===0||j===2))stats[name+' · first tick']=tickForecast(j)
   }
+  if(i!==4)Object.assign(stats,synergyValues(i))
   return stats
  }finally{s=journey}
 }
-function gearComparison(a,b,keys){
- const rows=keys.map(key=>{
-  const d=b[key]-a[key]
+function comparisonRows(a,b,keys=Object.keys(a)){
+ return keys.map(key=>{
+  const d=Math.round((b[key]-a[key])*10)/10
   return '<tr><th scope=row>'+key+'</th><td>'+a[key]+'</td><td>'+b[key]+'</td><td class="'+(d>0?'boost':d<0?'decrease':'')+'">'+(d>0?'+':'')+(d||'—')+'</td></tr>'
  }).join('')
+}
+function gearComparison(a,b,keys){
+ const rows=comparisonRows(a,b,keys)
  return '<div class=compare><table><thead><tr><th>Stat</th><th>Now</th><th>Preview</th><th>Change</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
 }
 function inspectGear(k,n,store=false){
@@ -1929,8 +1968,8 @@ function inspectGear(k,n,store=false){
  const action=same?'':own?btn('Equip','confirmGear()','gold'):purchase?btn('Buy & equip','confirmGear()','gold',s.gold<cost):''
  supportPreview={gear:true,readOnly:true,i,k,n,from,own,store,zone:s.zone,focus:document.activeElement}
  box.innerHTML='<div class=spiritPanel><div class=spiritBody tabindex="0"><h2 id=spiritName>'+names[i]+' · '+gear[k][i]+'</h2><p>'+tiers[from]+' → '+tiers[n]+'</p>'+
- gearComparison(a,b,keys.slice(0,3))+(k?'<small>Armor subtracts damage before guarding and other reductions. Hits still deal at least 1 damage.</small>':
- '<details><summary>Ability effects</summary>'+gearComparison(a,b,keys.slice(3))+'<small>Starting resources, no enemy effects. Damage assumes a normal hit. Healing is limited by missing HP.</small></details>')+
+ gearComparison(a,b,keys.slice(0,3))+(k?'<small>Armor subtracts damage before guarding and other reductions. Hits still deal at least 1 damage.'+(keys.length>2?' Rescue shows healing at zero Harmony before the missing HP limit.':'')+'</small>':
+ '<details><summary>Ability effects</summary>'+gearComparison(a,b,keys.slice(3).filter(key=>key!==advancedMoves[i].name+' · damage'))+'<small>Starting resources, no enemy effects. Damage assumes normal hits. Healing is limited by missing HP.'+(i===4&&available('move',4,4)?' Canopy Rescue scales with the recipient’s max HP, so weapon upgrades do not increase it.':'')+'</small></details>')+
  '<p class=swapNotice>'+info+'</p></div><div class=spiritActions>'+btn(action?'Cancel':'Close','dismissSupport()')+action+'</div></div>'
  box.hidden=false;box.querySelector('button').focus?.()
 }
@@ -1960,11 +1999,13 @@ function supportValues(i,id){
 function supportTable(i,from,to){
  const values=id=>i===1?[...supportValues(i,id),chance(id)]:i?supportValues(i,id):[...supportValues(i,id),wolfTechnique(1,shieldRank(),id).protection,reprisalDamage(20,shieldRank(),id),judgment(shieldRank(),id)]
  const a=values(from),b=values(to)
+ const left=synergyValues(i,from),right=synergyValues(i,to)
+ const effects=comparisonRows(left,right)
  const rows=['Max HP',...supportStats,'Basic hit','Critical','Loot',...(i===1?['Dance hit']:i?[]:['Night Wall','Counter 20','Judgment'])].map((label,k)=>{
   const d=b[k]-a[k],unit=k>=7&&(k<=9||i===1)?'%':''
   return '<tr><th scope=row>'+label+'</th><td>'+a[k]+unit+'</td><td>'+b[k]+unit+'</td><td class="'+(d>0?'boost':d<0?'decrease':'')+'">'+(d?(d>0?'+':'')+d+(unit?' pp':''):'—')+'</td></tr>'
  }).join('')
- return '<div class=compare><h3>'+names[i]+'</h3><p>'+(from<0?'':spiritsData[from].passive+' → ')+spiritsData[to].passive+'</p><table><thead><tr><th>Stat</th><th>'+(from<0?'Solo':sup[from][0])+'</th><th>'+sup[to][0]+'</th><th>Change</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+ return '<div class=compare><h3>'+names[i]+'</h3><p>'+(from<0?'':spiritsData[from].passive+' → ')+spiritsData[to].passive+'</p><table><thead><tr><th>Stat</th><th>'+(from<0?'Solo':sup[from][0])+'</th><th>'+sup[to][0]+'</th><th>Change</th></tr></thead><tbody>'+rows+effects+'</tbody></table>'+(effects?'<small>'+(i===4?'Healing before the missing HP limit. The target’s max HP determines healing.':'Normal hits at '+(mode==='fight'?'current':'starting')+' resources.')+'</small>':'')+'</div>'
 }
 let supportPreview=null
 function inspectSupport(i,id,readOnly=false){
@@ -4199,7 +4240,10 @@ function roulettePlan(a,previewHits){
   ms:hits===3?1900:1700,total:strikes.reduce((sum,h)=>sum+h.damage,0)}
 }
 function rouletteSettle(q){
- const missed=q.hits<3,critical=q.strikes.some(h=>h.crit)
+ // Keep the original roll plan for animation timing. Only resolved beats earn passives.
+ const played=q.strikes.filter(h=>!h.skipped),attempts=played.slice(0,3)
+ const misses=attempts.filter(h=>!h.damage).length,missed=misses>0,critical=played.some(h=>h.crit)
+ q.gain=rouletteGain(misses,q.rage,!b.lilyMissed)
  b.prima=q.hits>0&&talent(1,14)
  if(missed){
   b.lilyMissed=true
@@ -4208,7 +4252,7 @@ function rouletteSettle(q){
  }
  const healing=(critical&&talent(1,10)?10:0)+(q.hits&&q.rage>=15&&talent(1,17)?8:0)
  if(healing)heal(1,healing)
- b.msg=b.lilyReport=(q.hits===3?'Crimson Finale':q.hits+' / 3 hits')+' · '+q.total+' damage'+(missed?' · +'+q.gain+' Rage':'')
+ b.msg=b.lilyReport=(played.length===4?'Crimson Finale':(attempts.length-misses)+' / '+attempts.length+' hits')+' · '+q.total+' damage'+(missed?' · +'+q.gain+' Rage':'')
 }
 async function playRoulette(){
  const fight=b,unit=b.units[b.index],q=roulettePlan(abilityValues(1,3,true))
@@ -4453,10 +4497,11 @@ function canopyTarget(){
  return best
 }
 const canopyPercent=h=>20*(100+1.5*h)/100
+const rescueAmount=(hp,h)=>Math.round(hp*(200+3*h)/1000)
 function canopyPlan(){
  const target=canopyTarget()
  if(target<0)return null
- const limit=cap(target),amount=Math.round(limit*(200+3*harmonyNow())/1000)
+ const limit=cap(target),amount=rescueAmount(limit,harmonyNow())
  return {target,amount,gain:Math.min(amount,limit-b.hp[target]),barrier:Math.min(15,barrierCap(target)-b.sh[target])}
 }
 const canopyStarts=[0,190,300,400,480,550,630,700,780,850,920,980,1040,1110,1190,1290,1390,1490,1600,1700,1800,1910,2030,2110,2180,2250,2320,2400,2480,2580]
@@ -5266,13 +5311,17 @@ function moveDetails(i,k,combatInspect=false){
   const turns=skillCooldowns[i][k],remaining=cooldownLeft(i,k)
   add('Cooldown',turns?turnCount(turns):'None')
   if(remaining)add('Ready after',names[i]+' takes '+turnCount(remaining))
-  if(i===1&&k===3)notes.push('Two turns if all three miss. Each strike can critically hit. Damage uses Rage at the start of the dance.')
+  if(i===1&&k===3)notes.push('Two turns if all three miss. Each strike can critically hit. Damage uses starting Rage. Skipped strikes after a knockout grant no bonuses.')
   else if(turns&&i===1)notes.push('A miss shortens this dance’s cooldown by one turn. You can use it again next turn.')
  }
  if(k===-2)add('Reduction','50%')
  else if(i===4&&k===4){
   add('Healing',canopyPercent(live?harmonyNow():0)+'% of target max HP')
   add('Barrier','Up to 15')
+  if(a.rescue?.target===0&&available('move',0,6)){
+   const bash=wolfTechnique(-1).d,now=b.sh[0]
+   add('Bastion Breaker damage',breakerDamage(bash,now).d+' → '+breakerDamage(bash,now+a.rescue.barrier).d+' if retained')
+  }
   if(a.rescue)add('After rescue',(b.hp[a.rescue.target]+a.rescue.gain)+' HP · '+(b.sh[a.rescue.target]+a.rescue.barrier)+' barrier')
   if(a.rescue)add('Current gains','+'+a.rescue.gain+' HP · +'+a.rescue.barrier+' barrier')
  }

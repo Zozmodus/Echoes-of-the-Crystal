@@ -110,7 +110,9 @@ function exercise(){
     if(!i)inspectShield(3,true);else inspectGear(0,3,true)
     checkDialog()
     inspectGear(1,3,true);checkDialog()
-    inspectSupport(i,(i+1)%5);checkDialog()
+    inspectSupport(i,(i+1)%5)
+    check(dialog.textContent.includes(advancedMoves[i].name),'missing support comparison '+i)
+    checkDialog()
    }
    s.zone=zone;sel=0;roam()
    startWild([8])
@@ -214,7 +216,7 @@ $('start').onclick=async()=>{
  peakHeap=peakNodes=0;$('start').disabled=true;errors=0;$('sizes').replaceChildren();$('times').replaceChildren()
  $('result').textContent='Loading menu'
  try{
-  const url=new URL('../mastery.html',location.href)
+  const url=new URL('../synergy.html',location.href)
   const res=await fetch(url,{cache:'no-store'})
   if(!res.ok)throw Error('Game page unavailable')
   let text=await res.text()
