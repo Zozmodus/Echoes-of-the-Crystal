@@ -638,6 +638,27 @@ html.calmUI *,html.calmUI *::before,html.calmUI *::after{animation:none!importan
  #worldUI .sheet.skillBoard{grid-template-columns:84px minmax(0,1fr)}
 }
 
+
+.signatureIcon{display:inline-block;width:24px;height:24px;vertical-align:middle;margin-right:6px;flex:none;pointer-events:none}
+.bookMoves .signatureIcon{width:clamp(24px,4cqw,40px);height:auto;margin:0}
+#panel .inspectMove .signatureIcon{width:18px;height:18px;margin-right:4px}
+#panel .heroPicks,#panel .variantPicks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:7px 0}
+#panel .heroPicks button,#panel .variantPicks button{padding:5px 3px;min-height:48px;font-size:13px;overflow-wrap:anywhere}
+#panel .heroPicks button:last-child,#panel .variantPicks button:last-child:nth-child(odd){grid-column:1/-1}
+.replayTitle{display:flex;gap:6px;justify-content:space-between;align-items:center;border-top:1px solid #4d6381;padding-top:7px;color:#ffdf94}
+.replayTitle small{white-space:nowrap}
+#panel[data-scene=studio]:has(.heroPicks){overflow-y:auto}
+#panel .heroPicks{grid-template-columns:repeat(5,minmax(0,1fr))}
+#panel .heroPicks button:last-child{grid-column:auto}
+#panel .heroPicks button{display:grid;justify-items:center;align-content:center;padding:4px 0;font-size:11px;font-family:system-ui;letter-spacing:-.35px}
+#panel .heroPicks .signatureIcon{margin:0}
+#panel .variantPicks:has(button:nth-child(5)){grid-template-columns:repeat(6,minmax(0,1fr))}
+#panel .variantPicks:has(button:nth-child(5)) button:nth-child(n){grid-column:span 2}
+#panel .variantPicks:has(button:nth-child(5)) button:nth-child(n+4){grid-column:span 3}
+#panel .variantPicks button{font-size:12px}
+#panel .heroPicks button.on,#panel .variantPicks button.on{background:#27465c;color:#ffdf8d}
+@media(max-height:350px){#panel .heroPicks,#panel .variantPicks{margin:4px 0;gap:3px}.replayTitle{padding-top:3px}}
+#panel .gallery .signatureIcon{width:19px;height:19px;margin-right:3px}
 </style>
 
 <main><header><span class=brand>✦ Sections of the Crystal</span><div class=tools><button class=mini id=sound onclick="music()">Sound off</button><button class=mini id=expand onclick="toggleWide()"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>Fullscreen</span></button></div></header><div id=stage><canvas width=720 height=450 id=c></canvas><div id=caption></div></div><section id=panel>Gathering the party…</section><nav id=nav></nav><div id=log aria-live=polite></div><div id=supportDialog role=dialog aria-modal=true aria-labelledby=spiritName hidden></div><div id=heroStatus hidden role=dialog aria-modal=true aria-label="Character status"><div id=abilityPage hidden></div><div id=statusPage><canvas id=statusCanvas width=1200 height=700></canvas><canvas id=statusTall width=640 height=1490></canvas><div id=tallKeys></div><div id=statusKeys></div></div></div><div id=notice role=status></div><div id="worldUI"></div></main>
@@ -665,7 +686,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./canopy-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./mastery-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -754,7 +775,7 @@ const mealHP=i=>Math.round(cap(i,2)*.05)
 function supportEffect(i,id){
  switch(id){
  case 0:return 'Adds 28 max HP on top of 12 HP from Vitality, for 40 extra HP in total.'
- case 1:return 'Adds 15 percentage points to ability accuracy, up to 100%.'+(i===1?' Applies to all three dances.':' '+names[i]+'’s abilities are guaranteed to hit.')
+ case 1:return 'Adds 15 percentage points to ability accuracy, up to 100%.'+(i===1?' Applies to all dances, including each accuracy roll.':' '+names[i]+'’s abilities are guaranteed to hit.')
  case 2:return 'Restores 5% of max HP ('+mealHP(i)+' HP) every third round.'+(i===2?' Also reduces Hunger by 2 every second round while awake.':' Only Keanu gets hunger relief.')
  case 3:return 'Adds 10% to offensive spell damage.'+[' Wolf’s skills are physical.',' Lily’s skills are physical.',' Applies to Ruby Flash and Caado Flare.'+(available('move',2,3)?' Also boosts the magical part of Sizzling Caado.':'')+'',' Includes burn and blight.',' Briar Grip is physical. Healing is unaffected.'][i]
  case 4:return 'Restores 10 HP at the end of every round. Cannot revive a fallen hero.'
@@ -783,10 +804,39 @@ function advancedState(i,lv=level()){
  const published=skills[i][move.slot]?.[2]===move.id&&moveCards[i][move.slot]?.[0]===move.name&&Number.isInteger(skillCooldowns[i][move.slot])
  return {...move,earned,published,usable:earned&&published}
 }
+// Small, palette-indexed sprites shared by the book, combat and the Battle Lab.
+const signatureArt=[
+ ['.......g.......','.....ggwgg...w.','..gggwgggwgg.g.','.gwbbbcwbbbgwgg','.gbbbbcwbbbg.g.','.gbbbcwwbbbg.w.','.gbbcwwwwbbg...','.gbbbbcwbbbg...','..gbbcwbbbg....','..gbcwbbbbg..g.','...ggcbbgg..gwg','.....ggg.....g.'],
+ ['w.............w','ww...........ww','.wc...rrr...cw.','..wc.rrppr.cw..','...wrrprprrw...','....rprrrpr....','....rrprrrr....','....gg.rrgg....','...gg.l.l.gg...','..gc..lll..cg..','.gc....l....cg.','gg...........gg'],
+ ['........o......','....o..oo..o...','...oo.ogo.oo...','..ogooogoogo...','..ogwwwwwggoo..','.ooggrrrrgggo..','.ogwgrrggrgo...','..oggrgwgrg....','..oggrrgrrg....','...ggrrrrgg....','...gwwwwwgg....','...gggggggg....'],
+ ['..p...pp...w...','....p....p.....','.....wwwww.....','......c.c......','......c.c......','.....wc..c.....','....wc.p..c....','...wc.pppp.c...','..wcppwvpppvc..','.wcppppppvvvvc.','.wcvvvvvvvvvvc.','..wwccccccccc..'],
+ ['.......l..lll..','..ll...lllll...','...lllllll.....','.....ggggg.....','....goowgog....','..l.googrrg.l..','.ll.gorrrrg.ll.','lll..grrrg..lll','llll..ggg..llll','.lmll.....llml.','..lmlllllllml..','....mmmmmmm....']
+]
+const signaturePalette={g:'#ffcd50',w:'#fff9dc',b:'#3678be',c:'#96e6ff',r:'#ee315a',p:'#ff90c5',v:'#9747df',o:'#ff812a',l:'#92eb68',m:'#26bb86'}
+const signatureIcons=signatureArt.map(rows=>{
+ const paths={}
+ rows.forEach((row,y)=>[...row].forEach((key,x)=>{
+  if(signaturePalette[key])paths[key]=(paths[key]||'')+'M'+x+' '+(y+1)+'h1v1h-1z'
+ }))
+ return '<svg class="signatureIcon" viewBox="0 0 15 15" aria-hidden="true" shape-rendering="crispEdges">'+Object.entries(paths).map(([key,d])=>'<path fill="'+signaturePalette[key]+'" d="'+d+'"/>').join('')+'</svg>'
+})
+const signatureAdvice=[
+ ['One enemy','140% of Shield Bash plus a quarter of Wolf’s barrier, rounded down and capped at 25 bonus damage. Spend 5 Resolve. Keep the barrier. No Taunt.',
+  'Strike at 15+ Resolve to keep Shield Reprisal available if it has not fired this round.'],
+ ['One enemy','Three independent strikes at 75% of basic damage each. Three hits guarantee a full-strength Crimson Finale. Gain 2 Rage per miss. Each hit rolls separately for a critical.',
+  'Pip adds 15 accuracy points to each roll. Miss and critical passives trigger at most once per dance.'],
+ ['One enemy','80% Attack plus 80% Magic Attack. Both hits share one critical roll. Starting at 10+ Hunger adds 15% to both. Gain 6 Hunger.',
+  'Start at 10–13 for the bonus without sleep. At 14+ the attack ends in Food Coma. Vey boosts only the burst.'],
+ ['One enemy','120% Magic Attack plus one immediate tick of each active Burn and Blight. Only the direct hit can crit. Gain 5 Instability.',
+  'Layer both effects first. Extra ticks preserve duration and add no Instability. At 20, release first. Arcane Discharge bonuses do not apply.'],
+ ['Lowest HP %','The white-handed gibbon restores 20% of one living ally’s max HP, including Suspense’s own, plus up to 15 barrier. Party order breaks ties. Gain 3 base Harmony.',
+  'At 20 Harmony, healing reaches 26%. Spring Howl shares the Gibbon form. Using both consecutively restarts the chain and preserves regeneration.']
+]
 function advancedGuide(i,lv=level()){
  const a=advancedState(i,lv)
  if(!a.earned)return '<p>Advanced ability · Level '+advancedLevel+' ('+thresholds[advancedLevel-1]+' XP) · No SP required</p>'
- return '<p><strong>'+a.name+'</strong> · '+a.role+' · '+a.resource+'</p><p>'+(a.usable&&i===0?'Permanent · Spend 5 Resolve for 140% of Shield Bash plus a quarter of your barrier (up to 25 extra damage). Keep your barrier. No Taunt. Allow three other turns before reuse. Watch your counter at 10 Resolve.':a.usable&&i===1?'Permanent · Three dagger strikes at 75% of basic attack damage each. Land all three for Crimson Finale. Gain 2 Rage per miss after the dance. Three turns to recharge, or two if all three miss.':a.usable&&i===2?'Permanent · Sword and magic share a critical roll. Start at 10–13 Hunger for +15% damage without falling asleep. At 14 or more the strike triggers Food Coma. Adds 6 Hunger. Three turns to recharge.':a.usable&&i===3?'Permanent · Deal 120% Magic Attack to one enemy. Trigger Burn and Blight already on that enemy once each without using up rounds. Gain 5 Instability. Allow three other turns before reuse. At 20, release first.':a.usable&&i===4?'Permanent · Rescue the living ally with the lowest HP percentage, including Suspense. Restore 20% of their max HP before Harmony bonuses and add up to 15 barrier. Party order breaks ties. Shares the Gibbon form with Spring Howl. Three turns to recharge.':'Level 5 reached · Technique in development')+'</p>'
+ const [target,effect,tip]=signatureAdvice[i]
+ return '<p><strong>'+signatureIcons[i]+a.name+'</strong> · '+target+'</p><p>'+effect+'</p><p><b>Cooldown</b> · '+turnCount(skillCooldowns[i][a.slot])+(i===1?' · 2 if all three miss':'')+'</p><p>'+tip+'</p><small>Permanent · Level '+advancedLevel+' · '+thresholds[advancedLevel-1]+' XP · No SP required</small>'
 }
 function available(kind,i,k){
  if(!Number.isInteger(k)||k<0)return false
@@ -1505,7 +1555,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 5F · Canopy Rescue</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 5G · Advanced abilities</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -2585,6 +2635,10 @@ function forecastValues(i,rows,lv,r){
    if(i===3){
     v['Instability after']=Math.max(0,Math.min(20,r+arcDelta(k)))
     if(k===0||k===2){v['First tick after cast']=tickForecast(k);v['Instability after first tick']=arcClamp(v['Instability after']+1)}
+    if(k===3){
+     v['With Burn']=mixFlask([1,0],a.d).total;v['With Blight']=mixFlask([0,1],a.d).total
+     v['With both effects']=mixFlask([1,1],a.d).total
+    }
     if(k===1){b.dot[0]=1;v['Against Burn']=abilityValues(i,k,true).d;b.dot[0]=0}
    }
    if(i===4){
@@ -2933,7 +2987,7 @@ function lab(){
  if(!land)spawn()
  const lv=labPlan?10:journeyLevel(s)
  let h='<div class="shelf labConfig"><strong>Practice · Lv '+lv+' · '+(labPlan?'Custom build':'Journey skills')+'</strong><small>Current gear and companions · Free supplies<br>No rewards or journey saves</small>'+
- btn(labHome?'Return to title':'Return to journey','leaveLab(true)','wide')+'</div><div class="stack two">'+btn('Hero animations',"fx=null;demo=0;preview(1)")+btn('Battlefield preview','fieldPreview(0)')+'</div>'
+ btn(labHome?'Return to title':'Return to journey','leaveLab(true)','wide')+'</div><div class="stack two">'+btn('Hero animations',"fx=null;demo=0;preview(1)")+btn('Battlefield preview','fieldPreview(0)')+'</div>'+btn('Advanced ability previews','replayAdvanced(0)','wide')
  h+='<div class=shelf>'+btn('Lv 10 practice builds · 24 SP each','skillsPage(true)','wide')+(labPlan?btn('Clear practice builds','clearLabPlan()','wide'):'')+'<small>Watch move and Test at level use journey skills up to the enemy’s level.</small></div>'
  h+=bestiary.map(([n,row,hp,atk,magic,xp,sp,gold,move,where],id)=>'<div class=shelf><img style="float:right;height:64px;max-width:28%;object-fit:contain;image-rendering:pixelated" src="'+monsterIcon(id)+'"><h3>Lv '+(id+1)+' · '+n+'</h3><small>'+where+' · '+move+'<br>'+hp+' HP · '+atk+' strike · '+magic+' magic<br>Story rewards · '+xp+' XP · '+gold+' gold</small><div class="stack three">'+btn('Watch move','watchMove('+id+')')+btn('Test solo','practice(['+id+'])')+btn(teams[id].length>1?'Test group':'Test at level '+(id+1),'practice(['+teams[id]+'],'+(teams[id].length===1?id+1:0)+')')+'</div></div>').join('')
  h+='<div class=stack>'+btn('Vesperling + Kilnfox','practice([3,1])')+btn('Brasshorn + Kilnfox','practice([5,1])')+btn('Coalheart + Kilnfox','practice([7,1])')+btn('Four enemies · Mixed patrol','practice([0,1,0,1])')+'</div>'
@@ -3773,7 +3827,7 @@ if(mode==='field'){
  h='<div class=row><label>Battlefield preview</label>'+btn('Close',"go('home')",'mini')+'</div><p>'+desc+'</p>'+encounters.map(([title,desc,units],j)=>btn(title,'fieldPreview('+j+')',j===layoutIndex?'wide on':'wide')).join('')+'<p><small>Formation preview only. Your journey and equipment stay unchanged.</small></p>'
 }else if(mode==='studio'){
 capText=demo<5?names[demo]:foes[demo-5]
-h='<div class=row><label>Animation preview</label>'+btn('Close',"fx=null;go('home')",'mini')+'</div><div class=grid style="grid-template-columns:repeat(3,1fr)">'+names.concat(foes).map((n,i)=>btn(n,'demo='+i+';'+(i<5?'tryCmd(0)':'preview(0)'),demo===i?'on':'')).join('')+'</div>'+(demo<5?'<div class=showcase>'+['Attack','Defend','Use Items'].map((name,num)=>btn(name,'tryCmd('+num+')',choice===-num-1?'on':'')).join('')+'</div>':'')+'<div class=gallery>'+ (demo<5?skills[demo].map(a=>a[0]):[bestiary[[2,4,8][demo-5]][8],'Party-wide magic']).map((n,k)=>btn('▷ '+n,'preview('+k+')',k===choice?'on':'')).join('')+'</div>'+(demo===3?'<div class=grid>'+['Base impact','Burn','Blight','Both effects'].map((n,m)=>btn(n,'preview(3,'+m+')')).join('')+'</div>':'')+(demo===1?'<div class=grid>'+[0,1,2,3].map(n=>btn(n===3?'Crimson Finale':n+' / 3 hits','preview(3,'+n+')')).join('')+'</div>':'')
+h=fx?.variant!=null?advancedPanel(demo):'<div class=row><label>Animation preview</label>'+btn('Close',"fx=null;go('home')",'mini')+'</div><div class=grid style="grid-template-columns:repeat(3,1fr)">'+names.concat(foes).map((n,i)=>btn(n,'demo='+i+';'+(i<5?'tryCmd(0)':'preview(0)'),demo===i?'on':'')).join('')+'</div>'+(demo<5?'<div class=showcase>'+['Attack','Defend','Use Items'].map((name,num)=>btn(name,'tryCmd('+num+')',choice===-num-1?'on':'')).join('')+'</div>':'')+'<div class=gallery>'+ (demo<5?skills[demo].map(a=>a[0]):[bestiary[[2,4,8][demo-5]][8],'Party-wide magic']).map((n,k)=>btn((advancedMoves[demo]?.slot===k?signatureIcons[demo]:'▷ ')+n,'preview('+k+')',k===choice?'on':'')).join('')+'</div>'
 }else if(mode==='home'){
 h='<div class=row><label>Chapter I • Bellwater</label><small>Lv '+level()+' · '+s.xp+' XP</small></div><h1>The Time Bandit</h1><p>' +['An empty ferry drifts into port at the thirteenth chime. Follow the sound of voices trapped in a brass shell.','Break the Hushwing’s spell and recover the missing minutes.','Stop the tower guardian before the next chime takes the entire town.','The ferry is coming home.'][ch]+'</p>'+btn(s.won?'Replay the ending':ch===3?'Meet the ferry  ›':'Enter '+places[ch]+'  ›','start()','wide gold')+'<div class=box><label>Side quest • A diver’s promise</label>'+(s.cache?'✓ Tavi recovered the lost wedding rings. +1 SP each.':s.ally.includes(5)?btn('Dive for the rings  ·  +1 SP each','cache()','wide'):'Equip Tavi in Support to search beneath the bridge.')+'</div>'+ (ch?btn('Rematch  ·  Earn XP & SP',"go('rematch')",'wide'):'')+'<div class=line>'+(saveOK?'Autosaves between battles on this browser.':'Storage unavailable. Keep this tab open.')+'</div>' +btn('New journey' ,"go('reset')",'mini')
 }else if(mode==='reset')h='Erase this journey?'+btn('Keep playing',"go('home')",'wide gold')+btn('Erase save','s=fresh();save();go(\'home\')','wide')
@@ -4045,8 +4099,8 @@ function combat(){
  let note=['Barrier '+b.sh[0]+'/'+barrierCap(0)+' · Taunt draws strikes. Finishers at 20.','Misses build Rage. Each point adds '+ragePercent(1)+'% ATK.','At 20, sleep one turn. Wake with +'+restedPercent()+'% stats for two turns.','Burn and Blight tick before each foe acts. Recast to refresh.','Use different apes to build Harmony. Tap the meter under HP for details.'][i]
  return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+awaken+'<div class=line>'+note+'</div><div class=actionList>'+visibleMoves(i).map(k=>{
  const a=abilityValues(i,k)
- const text=a.rescue?names[a.rescue.target]+' +'+a.rescue.gain+' HP · +'+a.rescue.barrier+' barrier':i===1&&k===3?'3 × '+a.d+' · '+a.hit+'% each · +2 Rage per miss':i===2?(k===3?a.d+' dmg'+(b.hunger>=10?' · +15%':''):k===1?'Heal up to '+a.v+' / '+a.selfHeal:a.d+' dmg'+(talent(2,18)&&b.hunger<10?' · Grand Caado':talent(2,13)&&b.hunger>=10?' · Growing Appetite':''))+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit'+(b.rage<20?' · +'+rageGain(k,b.rage)+' Rage on miss':''):i===3&&k===3?' + '+lingeringDamage(b.dot)+' bonus':i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?k===6?' · '+oathHint(k):' · Taunt':''):a.v?'Heal up to '+a.v+(i===4&&talent(4,16)?' · '+emergencyHeal(a.v)+' below 30%':''):a.protection?'Shield all up to '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−'+roarPercent()+'% magic · '+a.rounds+' rounds'
- return moveButton(k,'<span>'+moveInfo(i,k)[0]+cooldownBadge(i,k)+'</span><small>'+text+(i===0&&k!==6&&!a.locked?' · '+oathHint(k):i===3&&!a.locked?' · '+arcHint(k):i===4&&!a.locked?' · '+harmonyHint(k):'')+'</small>','act('+k+')',a.locked)
+ const text=i===0&&k===6?a.d+' dmg · +'+breakerDamage(wolfTechnique(-1).d,b.sh[0]).extra+' included':a.rescue?names[a.rescue.target]+' +'+a.rescue.gain+' HP · +'+a.rescue.barrier+' barrier':i===1&&k===3?'3 × '+a.d+' · '+a.hit+'% · '+(a.hit**3/10000).toFixed(1)+'% Finale':i===2?(k===3?a.d+' dmg'+(b.hunger>=10?' · +15%':''):k===1?'Heal up to '+a.v+' / '+a.selfHeal:a.d+' dmg'+(talent(2,18)&&b.hunger<10?' · Grand Caado':talent(2,13)&&b.hunger>=10?' · Growing Appetite':''))+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit'+(b.rage<20?' · +'+rageGain(k,b.rage)+' Rage on miss':''):i===3&&k===3?' + '+lingeringDamage(b.dot)+' bonus':i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?k===6?' · '+oathHint(k):' · Taunt':''):a.v?'Heal up to '+a.v+(i===4&&talent(4,16)?' · '+emergencyHeal(a.v)+' below 30%':''):a.protection?'Shield all up to '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−'+roarPercent()+'% magic · '+a.rounds+' rounds'
+ return moveButton(k,'<span>'+(advancedMoves[i].slot===k?signatureIcons[i]:'')+moveInfo(i,k)[0]+cooldownBadge(i,k)+'</span><small>'+text+(i===0?' · '+oathHint(k):i===3&&!a.locked?' · '+arcHint(k):i===4&&!a.locked?' · '+harmonyHint(k):'')+'</small>','act('+k+')',a.locked)
  }).join('')+oathButtons()+'</div><small class=baseNote>Tap a cooling skill for details. Hold any skill to inspect.</small>'
  }
  let a=target();if(b.hp.some(Boolean))while(!b.hp[a])a=(a+1)%5
@@ -4165,13 +4219,16 @@ async function playRoulette(){
   await wait(rouletteTimes[rouletteBeats[n]])
   if(fx!==action||fight!==b||b.finished)return
   const h=q.strikes[n]
-  if(h.damage&&unit.hp)strikeFoe(unit,h.damage,1)
+  if(!unit.hp){h.skipped=true;continue}
+  h.dealt=Math.min(h.damage,unit.hp)
+  if(h.damage)strikeFoe(unit,h.damage,1)
   tone(h.damage?[392,494,587,784][n]:147)
-  b.msg=(n===3?'Crimson Finale':'Strike '+(n+1))+' · '+(h.damage?(h.crit?'Crit! ':'')+'−'+h.damage:'Miss')
+  b.msg=(n===3?'Crimson Finale':'Strike '+(n+1))+' · '+(h.damage?(h.crit?'Crit! ':'')+'−'+h.dealt:'Miss')
   render()
  }
  await wait(q.hits===3?1650:1170)
  if(fx!==action||fight!==b||b.finished)return
+ q.total=q.strikes.reduce((sum,h)=>sum+(h.dealt||0),0)
  rouletteSettle(q);render()
  await wait(q.ms)
  if(fx!==action||fight!==b||b.finished)return
@@ -4269,9 +4326,11 @@ async function playCaado(){
   await wait(caadoStarts[frame])
   if(stale())return
   if(unit.hp){
-   dealt+=Math.min(unit.hp,damage)
+   const shown=Math.min(unit.hp,damage)
+   dealt+=shown
+   if(frame===8)hits.blade=shown;else hits.burst=shown
    strikeFoe(unit,damage,2)
-   b.msg=name+(hits.crit?' · Critical':'')+' · −'+damage
+   b.msg=name+(hits.crit?' · Critical':'')+' · −'+shown
   }else hits.overkill=true
   tone(frame===8?196:82);render()
  }
@@ -4466,7 +4525,7 @@ if(i===4&&k===3)msg=primal?'Sanctuary':'Magic −'+roarPercent()+'%'
 if(v)msg=i===2?'Sharing rice':'Up to '+v+' HP each'
 const crit=!primal&&d>0&&rollPercent(moveCrit(i,k))
 if(crit)d=criticalDamage(i,d)
-if(d)msg=(crit?'Crit! ':'')+'−'+d
+if(d)msg=(crit?'Crit! ':'')+'−'+(i===0&&k===6?Math.min(b.life,d):d)
 b.msg=names[i]+' · '+(primal?primalNames[k]:skills[i][k][0])+(i===1?'':' · '+msg)
 fx={i,k,shield:i===0?b.sh[0]:0,primal,a:ally,t:performance.now(),msg,d};if(i===0)wolfAudio(k);else castAudio(i,k);tone([147,370,440,220,523][i]);tone(i===5?65:d?110:784,duration(i,k)*contact(i,k)/1000);render();await resolveAction(duration(i,k),contact(i,k),d,()=>{
  if(i===1){
@@ -4973,7 +5032,7 @@ function breakerEffects(g,body,x,y,u,shield,front){
  g.save();g.translate(Math.round(x),Math.round(y))
  const dot=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(Math.round(x),Math.round(y),w,h)}
  if(!front){
-  if([4,5,6,7,10].includes(j)){
+  if(!motionReduced()&&[4,5,6,7,10].includes(j)){
    const side=j===10?-1:1
    for(let n=tier===4?2:tier>=2?1:0;n;n--){
     g.globalAlpha=n===2?.15:.3;g.drawImage(body,side*n*27-body.pivot,-body.height)
@@ -5030,14 +5089,43 @@ const encounters=[
  ['Three enemies','Two ground positions and a flying enemy.',[[1,166,245,.72],[0,84,385,.88],[0,264,413,.88]]]
 ]
 function fieldPreview(j){if(training||!canPreview()||!(mode==='field'||atLabMenu())||!Number.isInteger(j)||!encounters[j])return;layoutIndex=j;fx=null;go('field')}
-function preview(k,outcome=3){if(training||!canPreview()||!(mode==='studio'||atLabMenu())||!Number.isInteger(demo)||demo<0||demo>=5+foes.length||!Number.isInteger(k)||(demo<5?!skills[demo][k]:![0,1].includes(k)))return;
+// These are temporary visual examples. No battle, RNG rolls or save writes.
+const labVariants=[
+ ['0 barrier','30 barrier','60 barrier','90 barrier','100 barrier'],
+ ['0 / 3 hits','1 / 3 hits','2 / 3 hits','Crimson Finale'],
+ ['Flame slash'],
+ ['Base impact','Burn','Blight','Both effects'],
+ names
+]
+const defaultVariant=[4,3,0,3,0]
+function replayAdvanced(i,outcome=defaultVariant[i]){
+ if(training||!canPreview()||!(mode==='studio'||atLabMenu())||!Number.isInteger(i)||!Number.isInteger(outcome)||!labVariants[i]?.[outcome])return
+ demo=i;preview(advancedMoves[i].slot,outcome)
+}
+function advancedPanel(i){
+ const a=advancedMoves[i],n=fx.variant
+ return '<div class=row><label>Advanced abilities</label>'+btn('Close',"fx=null;go('home')",'mini')+'</div>'+
+ '<div class="heroPicks">'+names.map((hero,j)=>btn(signatureIcons[j]+hero,'replayAdvanced('+j+')',i===j?'on':'')).join('')+'</div>'+
+ '<div class="replayTitle"><strong>'+a.name+'</strong><small>'+((fx.roulette?.ms??duration(i,a.slot))/1000).toFixed(2)+' s</small></div>'+
+ '<div class="variantPicks">'+labVariants[i].map((v,m)=>btn(v,'replayAdvanced('+i+','+m+')',m===n?'on':'')).join('')+'</div>'+
+ '<div class="variantPicks">'+btn('↻ Replay','replayAdvanced('+i+','+n+')','gold')+btn('All animations','tryCmd(0)')+'</div>'
+}
+function preview(k,outcome=defaultVariant[demo]){if(training||!canPreview()||!(mode==='studio'||atLabMenu())||!Number.isInteger(demo)||demo<0||demo>=5+foes.length||!Number.isInteger(k)||(demo<5?!skills[demo][k]:![0,1].includes(k)))return;
  choice=k
  const i=Math.min(5,demo),enemy=i===5?bestiary[[2,4,8][demo-5]]:null
  const a=enemy?null:abilityValues(i,k,false),d=enemy?enemy[3+k]:a.d
  const msg=enemy?(k?'Party-wide magic':enemy[8]):d?'−'+d:a.protection?'Shield +'+a.protection:a.v?'Heal +'+a.v:a.regen?'Regen ×'+a.rounds:'Magic −'+roarPercent()+'%'
  fx={i,k,shield:0,a:0,t:performance.now(),msg,d}
- if(i===4&&k===4){fx.canopy={target:0,gain:Math.round(cap(0)*.2),barrier:15};fx.msg='Canopy Rescue';go('studio');return}
- if(i===3&&k===3){fx.flask=mixFlask([outcome&1,outcome&2],d);fx.d=fx.flask.total;go('studio');return}
+ if(i<5&&advancedMoves[i].slot===k){
+  if(!Number.isInteger(outcome)||!labVariants[i][outcome])outcome=defaultVariant[i]
+  fx.variant=outcome
+  if(i===0){
+   fx.shield=[0,30,60,90,100][outcome]
+   fx.d=breakerDamage(wolfTechnique(-1).d,fx.shield).d;fx.msg='−'+fx.d
+  }
+ }
+ if(i===4&&k===4){fx.a=outcome;fx.canopy={target:outcome,gain:Math.round(cap(outcome)*.2),barrier:15};fx.msg='Canopy Rescue';go('studio');return}
+ if(i===3&&k===3){fx.flask=mixFlask([outcome&1,outcome&2],d);fx.d=fx.flask.total;fx.flask.label='−'+fx.d;go('studio');return}
  if(i===2&&k===3){fx.caado=caadoHits(a,false);go('studio');return}
  if(i===1&&k===3){
   fx.roulette=roulettePlan(a,[0,1,2,3].includes(outcome)?outcome:3);fx.d=fx.roulette.total
@@ -5150,9 +5238,7 @@ const moveArt=[
 function moveIcon(i,k){
  if(!i&&[3,4,5].includes(k))return pixelGlyph(k===4?oathGlyph:k===3?[341,511,511,186,186,511,495,455,455]:[257,130,68,40,16,170,198,170,257])
  if(i===0&&k===-1)return shieldIcon(shieldRank())
- if(i===4&&k===4)return pixelGlyph([7,31,59,119,239,222,188,112,128])
- if(i===3&&k===3)return pixelGlyph([56,40,40,68,68,186,254,511,254])
- if(advancedMoves[i]?.slot===k)return pixelGlyph([16,56,124,254,511,254,124,56,16])
+ if(advancedMoves[i]?.slot===k)return signatureIcons[i]
  const rows=moveArt[k===-1?0:k===-2?1:2+3*i+k]
  return pixelGlyph(rows)
 }
@@ -5172,8 +5258,10 @@ function moveDetails(i,k,combatInspect=false){
  const group=i===0&&k===1||i===4&&(k===0||k===3)
  const target=i===4&&k===4?(a.rescue?names[a.rescue.target]:'Lowest HP %'):i===2&&k===1?'Keanu + one ally':k===-2?'Self':group?'All allies':i===4&&k===2?'One living ally':'One enemy'
  const rows=[],add=(key,value)=>rows.push('<div><dt>'+key+'</dt><dd>'+value+'</dd></div>')
- const notes=[desc]
- add('Target',target)
+ const advanced=advancedMoves[i]?.slot===k
+ const notes=advanced?[desc,signatureAdvice[i][2]]:[desc]
+ add('Target',advanced&&live&&i!==4?currentEnemy()[0]:target)
+ if(advanced)add('Unlock','Party level 5 · Permanent')
  if(k>=0){
   const turns=skillCooldowns[i][k],remaining=cooldownLeft(i,k)
   add('Cooldown',turns?turnCount(turns):'None')
@@ -5185,13 +5273,14 @@ function moveDetails(i,k,combatInspect=false){
  else if(i===4&&k===4){
   add('Healing',canopyPercent(live?harmonyNow():0)+'% of target max HP')
   add('Barrier','Up to 15')
+  if(a.rescue)add('After rescue',(b.hp[a.rescue.target]+a.rescue.gain)+' HP · '+(b.sh[a.rescue.target]+a.rescue.barrier)+' barrier')
   if(a.rescue)add('Current gains','+'+a.rescue.gain+' HP · +'+a.rescue.barrier+' barrier')
  }
  else if(i===4&&k===3)add('Magic reduction',roarPercent()+'%')
  else {
   add('Scaling',i===0&&k===6?'Shield Bash + barrier':i===0?(k===1?'30% ATK + 70% VIT':k===2?'60% ATK + 40% VIT':'70% ATK + 30% VIT'):type==='Hybrid'?'Attack + Magic Attack':type==='Magic'||type==='Healing'?'Magic Attack':'Attack')
   const label=a.d?'damage':a.protection?'shield':a.regen?'HP / round':i===2?'ally HP':'healing'
-  add('Base '+label,base);add(i===1&&k===3?'Each strike':'Current '+label,a.d||a.protection||a.regen||a.v)
+  add('Base '+label,base);add(i===1&&k===3?'Each strike':i===3&&k===3?'Direct hit':'Current '+label,a.d||a.protection||a.regen||a.v)
  }
  if(a.d){
   if(i===1){add('Base accuracy',lilyBaseHit+'%');add('From Agility','+'+(attribute(i,2)-initialStats[i][2])+' pp')
@@ -5199,7 +5288,7 @@ function moveDetails(i,k,combatInspect=false){
    if(k===-1?t(2):t(8))add(k===-1?'Catstep':'Perfect Line','+5 pp')
   }
   add('Accuracy',a.hit===100?'Guaranteed':a.hit+'%')
-  add('Critical',moveCrit(i,k)+'% · '+criticalDamage(i,a.d,a.rage)+' damage')
+  add(i===3&&k===3?'Direct critical':i===1&&k===3?'Critical per strike':'Critical',moveCrit(i,k)+'% · '+criticalDamage(i,a.d,a.rage)+' damage')
  }
  if(a.protection&&a.d)add('Self shield','+'+a.protection)
  if(a.partyShield)add(i===2?'Shield per diner':'Party shield','+'+a.partyShield)
@@ -5218,7 +5307,8 @@ function moveDetails(i,k,combatInspect=false){
   if(k===6){
    const hit=breakerDamage(wolfTechnique(-1).d,live?b.sh[0]:0)
    add('Shield strike',hit.strike);add('From barrier','+'+hit.extra)
-   if(live&&resolveNow()>=5)add('Counter after spending',reprisalDamage(resolveNow()-5)+' damage')
+   if(live&&resolveNow()>=5)add('Counter after spending',resolveNow()<15?'Locked below 10 Resolve':b.reprised?'Already used this round':reprisalDamage(resolveNow()-5)+' damage')
+   add('Barrier retained',live?b.sh[0]:'All')
   }else add('Barrier bonus','+'+resolveNow()*2.5+'%')
   add('Counter',counterStatus()+' · '+reprisalDamage()+' dmg')
   if(k>=0&&k!==6)add('Taunt','Through this round')
@@ -5237,7 +5327,7 @@ function moveDetails(i,k,combatInspect=false){
    add('Finale chance',(100*(a.hit/100)**3).toFixed(1)+'%')
    add('Finale damage',a.finale+' · crit '+criticalDamage(1,a.finale))
    add('Perfect, no crits',a.d*3+a.finale)
-   add('Possible Rage gain','0–'+(a.hit===100?0:rouletteGain(3,a.rage)))
+   add('Rage after 0 / 1 / 2 / 3 hits',a.hit===100?a.rage+' · all hits guaranteed':[3,2,1,0].map(m=>a.rage+rouletteGain(m,a.rage,!live||!b.lilyMissed)).join(' / '))
   }else if(k!==-2)add('Rage on miss',a.rage===rageLimit?'At maximum':'+'+rageGain(k,a.rage))
   notes.push('Only misses build Rage. Each point adds '+ragePercent(1)+'% Attack until battle ends. Hits keep all Rage. Critical damage is '+criticalDamage(1,100)+'%.')
   if(k!==-2){
@@ -5257,6 +5347,7 @@ function moveDetails(i,k,combatInspect=false){
    const crit=caadoHits(a,true)
    add('Physical strike',a.blade+' · crit '+crit.blade)
    add('Magical burst',a.burst+' · crit '+crit.burst)
+   add('Shared critical total',crit.total)
    add('Starting Hunger',a.hunger+(a.hunger>=10?' · +15% included':' · bonus at 10'))
    if(s.ally[2]===3)add('Spell support','+10% to magic only')
   }
@@ -5276,6 +5367,7 @@ function moveDetails(i,k,combatInspect=false){
   add('Instability',live?(arcNow()===20?'Release first':arcHint(k)):(arcDelta(k)>0?'+':'')+arcDelta(k))
   notes.push('Each point adds 2.5% Magic Attack. Burn and Blight each add 1 per round across all enemies. At 20 your next action must be a release.')
   if(k>=0&&arcNow()>=15&&(t(14)||t(16)))notes.push('Included at 15+ Instability · '+[t(14)?'+8 points of spell crit (50% cap)':'',t(16)?'+10% spell damage':''].filter(Boolean).join(' · '))
+  if(!live&&k===3)add('Burn / Blight / both',[[1,0],[0,1],[1,1]].map(dots=>mixFlask(dots,a.d).total).join(' / ')+' total')
   if(!live&&(k===0||k===2))add(k?'First Blight tick':'First Burn tick',tickForecast(k)+' after cast')
   if(live){
    if(k===3&&arcNow()<20){
@@ -5292,7 +5384,7 @@ function moveDetails(i,k,combatInspect=false){
    }
    if(b.meditation)add('Meditation',b.meditation+' enemy phases left')
   }
-  notes.push('Ticks use Instability when the foe acts. Earlier enemies can raise it. Recasting refreshes the effect.'+(a.burn?' This target is burning.':''))
+  if(k!==3)notes.push('Ticks use Instability when the foe acts. Earlier enemies can raise it. Recasting refreshes the effect.'+(a.burn?' This target is burning.':''))
  }
  if(i===4){
   if(k===0&&t(16))add('Below 30% HP',emergencyHeal(a.v)+' HP per injured ally')
@@ -5309,7 +5401,7 @@ function moveDetails(i,k,combatInspect=false){
   notes.push('Animal forms last for the action. Healing stops at max HP and cannot revive allies.')
  }
  const lock=a.locked?'<p>Requires 5 Resolve · You have '+resolveNow()+'</p>':''
- return '<h2 style="color:'+moveTypes[type]+'">'+name+' <small>'+type+(i===0&&k>=0&&k!==6?' · Taunt':'')+'</small></h2>'+(combatInspect&&live?combatResourceMeter(i):'')+lock+'<p>'+notes[0]+'</p><dl>'+rows.join('')+'</dl><p class=mechanic>'+notes.slice(1).join(' ')+'</p><small>'+sup[s.ally[i]][0]+' · '+spiritsData[s.ally[i]].passive+' · '+(live?'Round '+b.r:'Opening values')+'</small>'
+ return '<h2 style="color:'+moveTypes[type]+'">'+(advanced?signatureIcons[i]:'')+name+' <small>'+type+(i===0&&k>=0&&k!==6?' · Taunt':'')+'</small></h2>'+(combatInspect&&live?combatResourceMeter(i):'')+lock+'<p>'+notes[0]+'</p><dl>'+rows.join('')+'</dl><p class=mechanic>'+notes.slice(1).join(' ')+'</p><small>'+sup[s.ally[i]][0]+' · '+spiritsData[s.ally[i]].passive+' · '+(live?'Round '+b.r:'Opening values')+'</small>'
 }
 
 // A completed hold only inspects. Keep the original button until pointer release.
@@ -5368,7 +5460,7 @@ const guideEntries=[
  ['The Precision Dancer','Raise accuracy for reliable damage in short fights.',2,0],
  ['The Enraged Assassin','Stay alive long enough to turn missed strikes into lasting Attack bonuses.',0,1],
  ['The Critical Performer','Combine strong hits with a higher chance of critical damage.',5,0]],
- supports:[[1,'Gain accuracy on all three dances and improve critical chance.'],[2,'Increase the Attack that Rage multiplies.'],[5,'Raise accuracy and Luck, then aim for finishing blows.']],
+ supports:[[1,'Gain accuracy on every dance, including each Crimson Roulette roll, and improve critical chance.'],[2,'Increase the Attack that Rage multiplies.'],[5,'Raise accuracy and Luck, then aim for finishing blows.']],
  tip:'Ribbon Waltz earns the most Rage on a miss, but deals less damage on a hit. In a short fight, open with Rose Jeté. Alternate Silk Pirouette with Rose Jeté. If Pirouette misses, you can retry it next turn.',
  pairs:[[0,'Let Wolf draw strikes while Lily builds Rage.'],[2,'A shared Field Lunch can keep Lily attacking instead of using a Potion.']]},
  {color:'#ffc271',icon:[68,34,0,124,254,511,254,124,56],theme:'Hunger & Well Rested',
@@ -6108,7 +6200,7 @@ function paintRoulette(g,q,j,tx,ty,home){
    }
   }
  }
- if(blow){
+ if(blow&&!blow.skipped){
   for(const idx of beat===3?[1,2]:[beat]){
    const trail=bladeCels[idx]
    for(let a=0;a<trail.length;a++){
@@ -6135,11 +6227,11 @@ function paintRoulette(g,q,j,tx,ty,home){
  }
  if(n===2&&j===12){star(x-63,y-116,2);star(x+59,y-119,2);stamp(['b...b','.bbb.'],x-3,y-83,1)}
  const last=rouletteBeats.findLastIndex((frame,k)=>frame<=j&&q.strikes[k])
- if(last>=0&&j-rouletteBeats[last]<=1){
+ if(last>=0&&!q.strikes[last].skipped&&j-rouletteBeats[last]<=1){
   const h=q.strikes[last]
-  word(h.damage?(h.crit?'CRIT ':'')+'−'+h.damage:'MISS',Math.max(72,X),Math.max(42,Y-68-(j-rouletteBeats[last])*10),h.crit?gold:h.damage?cream:'#ffb7d0')
+  word(h.damage?(h.crit?'CRIT ':'')+'−'+(h.dealt??h.damage):'MISS',Math.max(72,X),Math.max(42,Y-68-(j-rouletteBeats[last])*10),h.crit?gold:h.damage?cream:'#ffb7d0')
  }
- if(j>=11&&j<15)word(n===3?'Crimson Finale':q.gain?'+'+q.gain+' Rage':'Rage MAX',Math.max(X+166,x),Math.max(29,y-143),n===3?gold:pink)
+ if(j>=11&&j<15&&!q.strikes[3]?.skipped)word(n===3?'Crimson Finale':q.gain?'+'+q.gain+' Rage':'Rage MAX',Math.max(X+166,x),Math.max(29,y-143),n===3?gold:pink)
  g.restore()
 }
 
@@ -6449,13 +6541,26 @@ const caado=e===2&&k===3?fx.caado:null,caadoCel=caado?caadoFrame(t-fx.t):-1
 const dance=e===1&&k===3?fx.roulette:null,cel=dance?rouletteFrame(t-fx.t,dance.hits):-1
 let phase=(a,b)=>ease((u-a)/(b-a)),pulse=(a,b,c,d)=>phase(a,b)-phase(c,d),seq=(...v)=>v[Math.min(v.length-1,Math.floor(u*v.length))]
 let move=pulse(.16,.46,.72,.98),impact=basic?cmdBeat(fx.i,fx.type):contact(e,k),hit=(e===1||basic)&&!fx.d?0:pulse(impact-.03,impact+.01,impact+.02,impact+.18)
-if(potion)hit=0
+if(potion){
+ hit=0
+ if(P)potion.label=flaskCel>=19&&potion.blight?'Blight · −'+potion.blight:flaskCel>=18&&potion.burn?'Burn · −'+potion.burn:'Concoction · −'+potion.direct
+}
 if(caado)hit=!motionReduced()&&(caadoCel===8||caadoCel===12&&!caado.overkill)?1:0
-if(dance)hit=!motionReduced()&&dance.strikes[rouletteBeats.indexOf(cel)]?.damage?1:0
+if(dance){const strike=dance.strikes[rouletteBeats.indexOf(cel)];hit=!motionReduced()&&strike?.damage&&!strike.skipped?1:0}
 let damaging=enemy||fx?.d,ex=mon===2?191:151,floorY=370,ey=floorY-(mon===1?55+12*Math.sin(t/250):0),tx=ex,ty=ey-[72,75,132][mon]
 if(F){ex=tx=unit.x;floorY=unit.y;ey=floorY-unit.h;ty=ey-(unit.p>=0?beast[unit.p][0].height*unit.z*.52:[72,75,132][mon])}
 // Use the same positions for the party, incoming fruit and ward effects.
 const groveX=pack?372:mon===2?346:261
+// Reposition the front guard on held frames while the melee attacker crosses.
+if((dance||caado)&&(!F||b.hp[0])){
+ const slide=dance?[0,.25,.6,1,1,1,1,1,1,1,1,1,1,1,.55,0][cel]:
+  [0,0,0,0,0,.2,.5,.85,1,1,1,1,1,1,.9,.5,.2,0][caadoCel]
+ if(slide){
+  pos=pos.slice()
+  const [x,y]=pos[0],[dx,dy]=pos[dance?1:2]
+  pos[0]=[Math.round(x+(dx+15-x)*slide),Math.round(y+(dy-y)*slide)]
+ }
+}
 if(e===4&&!rescue){
  const [x,y]=pos[0],landing=k===1?tx+(mon===2?163:105):Math.max(groveX,k===2||fx.primal&&k===0?261:285)
  pos=pos.slice()
@@ -6469,11 +6574,17 @@ if(e===4&&!rescue){
 let wolf=e===0,slam=wolf&&k===2,zoom=basic?[.096,.046,.038][fx.type]*pulse(.06,.36,.73,.97):e===3?[.078,.089,.076][k]*pulse(.07,.32,.73,.972):wolf?(k===6?.075:[.083,.028,.098][k])*pulse(.09,.38,.7,.98):.05*move
 if(e===2&&k===1)zoom=.092*pulse(.04,.206,.743,.96)
 if(pack||F&&unit.p>=0)zoom*=.32
-if(dance||caado||potion||rescue)zoom=0
+const breaking=wolf&&k===6
+if(breaking){
+ const j=breakerFrame(u)
+ ;[tx,ty]=fx.anchor??=[Math.round(tx),Math.max(91,Math.round(ty))]
+ hit=j===7&&!motionReduced()?1:0
+}
+if(dance||caado||potion||rescue||breaking)zoom=0
 g.save();g.imageSmoothingEnabled=false
-g.translate(360+(damaging&&!dance&&!caado?hit*(slam?5:3)*Math.sin(t*.15):0),225-56*zoom+(slam?hit*5*Math.cos(t*.114):e===3&&!potion?hit*[2,4,6][k]*Math.sin(t*.096):0));g.scale(1+zoom,1+zoom);g.translate(-360,-225)
+g.translate(360+(damaging&&!dance&&!caado&&!breaking?hit*(slam?5:3)*Math.sin(t*.15):0),225-56*zoom+(slam?hit*5*Math.cos(t*.114):e===3&&!potion?hit*[2,4,6][k]*Math.sin(t*.096):0));g.scale(1+zoom,1+zoom);g.translate(-360,-225)
 terrace(g)
-if(e===3&&!potion||e===1&&k===0||wolf){
+if(e===3&&!potion||e===1&&k===0||wolf&&!breaking){
  g.save();g.fillStyle=e===3?['#3d1010','#110028','#06041c'][k]:'#06091e';g.globalAlpha=pulse(.02,.35,.71,.99)*(e===3?[.45,.72,.88][k]:wolf&&k!==1?.23:.45);g.fillRect(0,0,720,450);g.restore()
 }
 for(let j=0;j<35;j++){g.fillStyle=j%2?'#ffdb90':'#b6fff4';g.fillRect((j*173+t/55)%720,201-(j*79+t/33)%192,3,3)}
@@ -6539,7 +6650,15 @@ if(field){
   let clock=t+351*i,flying=species===1
   actor(5+species,flying?Math.floor(clock/230)%2:0,x,y,flying?47+8*Math.sin(clock/285):0,false,0,z)
  })
-}else if(F)for(let o of b.units)if(o.hp&&o.index!==b.index)wildlife(g,formation(o.index,t),t,u,false,0,false,false,0)
+ }else if(F)for(let o of b.units)if(o.hp&&o.index!==b.index){
+ const other=formation(o.index,t)
+ if(other.p>=0)wildlife(g,other,t,u,false,0,false,false,0)
+ else{
+  // Mixed lab formations can include a story boss outside the active slot.
+  const species=bestiary[o.id][10]
+  actor(5+species,species===1?Math.floor(t/230)%2:0,other.x,other.y,other.h,false,0,[.88,.83,1.45][species]*other.z*.65)
+ }
+}
 if(F)paintOath(g,t,true)
 if(!enemy)monster()
 if(pack&&!busy)for(let o of b.units)if(o.hp){
@@ -6610,8 +6729,8 @@ if(i===e){
   let lift=0
   if(k===6){
    const frame=breakerFrame(u),dash=[0,0,0,0,.22,.57,.94,1,.99,.88,.37,0][frame]
-   x+=(tx+92-x)*dash
-   y+=(ty+54-y)*dash
+   x=Math.round(x+(tx+92-x)*dash)
+   y=Math.round(y+(ty+54-y)*dash)
    lift=[0,0,0,0,2,12,3,0,0,0,9,0][frame]
   }else if(k===0){
    const dash=pulse(.223,.448,.794,.911)
@@ -6706,7 +6825,7 @@ if(hurt){
  if(i===0&&n===0)j=0
  if(i===2&&hurt>.15&&(!F||b.hp[2])){n=2;j=hurt>.52?1:2}
 }
-if(F&&b.hp[i]&&b.sh[i]&&!(wolf&&k===1))ring(x,y-L-50,62,'#99f3ffab')
+if(F&&b.hp[i]&&b.sh[i]&&!(wolf&&(k===1||k===6)))ring(x,y-L-50,62,'#99f3ffab')
 if(revised.includes(i)){
  if(F&&!b.hp[i]){n=i;j=12}
  else if(hurt>.16){n=i;j=11}
@@ -6714,7 +6833,7 @@ if(revised.includes(i)){
   if(i===0){n=0;j=wolfCommands[fx.type].findLast(([beat])=>u>=beat)[1]}
   else if(i===1){n=1;j=lilyCommands[fx.type].findLast(([at])=>u>=at)[1]}
   else if(i===3){n=3;j=mageCommands[fx.type].findLast(([beat])=>beat<=u)[1]}
- }else if(i===e&&(i!==0||u<.967)){
+ }else if(i===e&&(i!==0||breaking||u<.967)){
   ;[n,j]=motion(i,k,u)
  }else{n=i;j=F&&b.block[i]?5:0}
 }
@@ -6734,7 +6853,7 @@ if(F&&i===0&&b.hp[0]){
    x+=(m.x+87-x)*q;y+=(m.y-y)*q;L=18*Math.sin(q*pi)+m.h*q
   }
  }
- if(b.resolve===20){g.shadowColor='#ffcd58';g.shadowBlur=9+4*Math.sin(t/160)}
+ if(b.resolve===20&&!breaking){g.shadowColor='#ffcd58';g.shadowBlur=9+4*Math.sin(t/160)}
 }
 if(F&&i===3&&b.hp[3]&&b.arcFx){
  const f=b.arcFx,q=clamp((t-f.t)/f.ms),seq=arcPoses[f.k]
@@ -6743,7 +6862,15 @@ if(F&&i===3&&b.hp[3]&&b.arcFx){
 }else if(F&&i===3&&b.hp[3]&&arcNow()===20&&j===0)j=33
 if(i===0&&wolf&&k===6)breakerEffects(g,frames[0][j],x,y-L,u,fx.shield||0,false)
 actor(n,j,x,y,L,F&&atRest&&b.i===i,hurt)
-if(i===0&&wolf&&k===6)breakerEffects(g,frames[0][j],x,y-L,u,fx.shield||0,true)
+if(i===0&&breaking){
+ breakerEffects(g,frames[0][j],x,y-L,u,fx.shield||0,true)
+ const cel=breakerFrame(u)
+ if(cel>=7&&cel<=9){
+  const X=Math.max(98,tx),Y=Math.max(36,ty-68-(cel-7)*7)
+  g.font='bold 26px monospace';g.textAlign='center';g.strokeStyle='#16122a';g.lineWidth=5;g.fillStyle='#fff2a7'
+  g.strokeText(fx.msg,X,Y);g.fillText(fx.msg,X,Y)
+ }
+}
 if(F&&i===2&&b.hp[2])paintRest(g,x,y,t)
 g.restore()
 }
@@ -6769,7 +6896,7 @@ if(F&&b.bloom){
  g.strokeText(txt,x,y-97-p*31);g.fillText(txt,x,y-97-p*31);g.restore()
  }}
 
-if(e>=0&&!dance&&!caado&&!potion&&!rescue){
+if(e>=0&&!dance&&!caado&&!potion&&!rescue&&!breaking){
 let color=enemy?['#ff9253','#cb8bff','#ffcc60'][mon]:colors[e]
 function sparks(x,y,v,col,count=20){
  if(v<=0||v>=1)return

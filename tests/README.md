@@ -1,5 +1,7 @@
 # Sections of the Crystal regression checks
 
+See [Build 5G](PRESENTATION.md) for guides, forecasts, Battle Lab replays and mobile checks.
+
 See [Build 5F](CANOPY.md) for automatic rescue targeting, Gibbon chains, frame timing and balance checks.
 
 See [Build 5E](CONCOCTION.md) for Ermagerd’s flask animation, bonus ticks and balance checks.

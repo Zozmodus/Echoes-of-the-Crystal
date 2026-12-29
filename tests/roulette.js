@@ -41,6 +41,7 @@ async()=>{
  eq(b.rage,11,'first miss');b.i=1;b.cooldowns[1][3]=0;await act(3);eq(b.rage,17,'second miss')
  setup(10,left,20);Math.random=()=>0;b.units[1].hp=1;await act(3)
  eq(b.units[1].slayer,1,'credit');eq(b.units[0].hp,10000,'no retarget')
+ eq(b.lilyReport.includes(' · 1 damage'),true,'overkill report')
  // Inspect the drawing calls on both sides of every hold. No curves, filtered
  // scaling or subpixel coordinates may enter the new raster layers.
  for(let n=0;n<=3;n++){
