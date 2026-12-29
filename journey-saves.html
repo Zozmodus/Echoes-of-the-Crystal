@@ -698,7 +698,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./personal-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./duty-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -852,7 +852,7 @@ function advancedGuide(i,lv=level()){
 }
 function available(kind,i,k){
  if(!Number.isInteger(k)||k<0)return false
- if(kind==='move'&&personalQuests[i]?.story?.slot===k)return personalLearned(i)
+ if(kind==='move'&&personalQuests[i]?.story?.slot===k)return personalLearned(i)||!!(i===0&&mode==='fight'&&ravager()&&b.awake&&!b.finished)
  if(kind==='move'&&advancedMoves[i]?.slot===k)return advancedState(i)?.usable===true
  const list=kind==='form'?primalNames:kind==='release'?arcReleases:skills[i]
  if(!list?.[k])return false
@@ -867,6 +867,7 @@ const skills=[
 [['Cinder ink','18 + 17 burn × 3 rounds'],['Dark star','34 damage · +16 vs burning'],['Slow eclipse','34 + 28 blight × 3 rounds']],
 [['Banana Toss','Heal all 27 · chimp'],['Briar Grip','30 damage · orangutan'],['Spring Howl','1 ally · 22 HP/round × 3'],['Silverback Roar','−40% magic · 3 turns']]
 ]
+skills[0][7]=['Guardian’s Intercession','Protect one ally','intercession']
 skills[0][6]=['Bastion Breaker','5 Resolve · Retain barrier','bastion']
 skills[1][3]=['Crimson Roulette','Three strikes · Crimson Finale','roulette']
 skills[4][4]=['Canopy Rescue','Gibbon · heal and protect','canopy']
@@ -1199,6 +1200,7 @@ function makeLand(z){
  road(5,16,14,14);road(14,14,31,12);road(12,16,12,6);road(22,14,22,5);road(22,5,30,3);road(30,5,30,12)
  road(5,16,5,12);road(5,12,12,12)
  for(let [x,y] of [[7,16],[10,16],[12,13]])add(x,y,'herb','Moonmint',x)
+ add(22,7,'pass','Mountain pass',0)
  add(8,12,'hunt','Slime bank',0)
  locs.forEach(([x,y],i)=>{area(x-1,y-1,3,2,'grass');put(x,y,'road');add(x,y,'travel',placesField[i],i,[0,7,4,6,15,14][i],2.5)})
  person(15,14,0,'Dale','guide',7,1);person(25,5,1,'Eli','guide',6,1)
@@ -1245,6 +1247,7 @@ function pathTo(X,Y){
  return null
 }
 function present(o){
+ if(o.kind==='pass')return personalStage(0)===4
  if(o.kind==='herb')return s.quests[0]===1&&!s.found.includes(o.id)
  if(o.kind==='hunt')return s.quests[1]===1&&s.kills<3
  return true
@@ -1325,7 +1328,8 @@ function mapStep(t){
  }
 }
 function marker(o){
- if(s.personalPin&&(o.kind==='inn'||o.kind==='rest'))return '★'
+ if(dutyActive()&&o===dutyDestination())return '★'
+ if(!dutyActive()&&s.personalPin&&(o.kind==='inn'||o.kind==='rest'))return '★'
  if(o.kind==='quest')return s.quests[o.id]===0?'!':s.quests[o.id]===1?complete(o.id)?'✓':'…':''
  if(o.kind==='chest')return s.opened.includes(o.id)?'':'◆'
  if(o.kind==='hunt'||o.kind==='herb')return '!'
@@ -1569,7 +1573,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6A · Personal quests</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6B · The Weight of Duty</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -1663,12 +1667,13 @@ function say(name,text,extra='',back='roam()'){sheet(name,'<p>'+text+'</p><div c
 function roam(){enterWorld();panel='';lastHud='';hud()}
 function hud(){
  if(panel||!land)return
- const a=near(),info=s.personalPin?names[s.personalPin-1]+' · '+(s.zone===7?'Talk at the inn':'Meet at any inn'):questLine(s.track)
+ const a=near(),info=dutyActive()?'Wolf · '+['Frostpine inn','Southern gate','Mountain pass'][personalStage(0)-2]:s.personalPin?names[s.personalPin-1]+' · '+(s.zone===7?'Talk at the inn':'Meet at any inn'):questLine(s.track)
  let txt='<div class=hud><div class=place>'+titles[s.zone]+'　·　Lv '+level()+'</div></div><div class=hudright>'+btn('Map','openMap()')+btn('☰ Menu','openMenu()')+'</div>'+btn('◆ '+info,s.personalPin?'personalPage('+(s.personalPin-1)+')':'quests()','task')+'<div class=foot>'+btn(a?a.label:'Explore','useNear()','go')+'</div>'
  if(lastHud!==txt){ui().innerHTML=txt;lastHud=txt}
 }
 function complete(i){return i===0?s.found.length===3:s.kills>=3}
 function targetZone(k=s.track){
+ if(!arguments.length&&dutyActive())return personalStage(0)===4?4:2
  if(!arguments.length&&s.personalPin)return s.zone<4||s.zone===7?s.zone:0
  if(k<2)return s.quests[k]===1&&!complete(k)?4:0
  if(k===3)return !s.badges.includes(5)?5:!s.badges.includes(9)?6:0
@@ -1688,12 +1693,116 @@ function journalTarget(k){
 // A released story supplies its own event sequence and implemented move slot.
 const personalLevel=7
 const personalQuests=[
- ['The Weight of Duty','Guardian’s Intercession','Wolf turns a battered Guild badge over in his palm.','See this dent? Someone took a blow for me. I spent years thinking I had to pay it back to everybody else.','A former Guild member has asked to meet. Will you come with me?'],
+ ['The Weight of Duty','Guardian’s Intercession','Wolf traces a dent beneath the gold trim of the shield.','This belonged to my closest friend in the Guild. I still hear that laugh every time I polish it.','Someone from the old company is taking escort work in Frostpine. Come with me to the inn?'],
  ['A Dance Unfinished','Encore','Lily taps out seven beats on the table. The eighth never comes.','They boarded up the theatre years ago. Funny how I can still hear the floorboards on that last turn.','I want to go back and finish the dance.'],
  ['A Recipe for Disaster','Second Serving','Keanu smooths out a flour-dusted recipe. A corner is missing.','Three pinches of salt, one spark of Caado, and then… somebody ate the instructions.','I know what it tasted like. Give me a kitchen and I can find the rest.'],
  ['Forbidden Ink','Arcane Siphon','Ermagerd slides a page away from the candle. The writing keeps moving.','That line was blank this morning. Now it describes the spell I cast yesterday.','Help me find the rest of this book before it learns anything else.'],
  ['The Call of Frostpine','Winds of Freedom','Suspense sets a pine sprig beside the lamp. Frost clings to its needles.','A forest spirit left this on my pillow. It called me by a name only Iona used.','If the spirit comes back, I want to be there to answer.']
 ].map(([title,reward,scene,line,request])=>({title,reward,scene,line,request,story:null}))
+const wolfQuest='The Weight of Duty',intercession='Guardian’s Intercession'
+const dutySteps=[
+ {objective:'An unwelcome reunion',location:'Frostpine · Inn',ready:()=>s.zone===7&&s.homeTown===2},
+ {objective:'A shield without its owner',location:'Frostpine · Southern gate',ready:()=>s.zone===2&&s.x===12&&s.y===13},
+ {objective:'Cracks in the shield',location:'Mountain pass · Two steps south of Frostpine',ready:()=>s.zone===4&&Math.abs(s.x-22)+Math.abs(s.y-7)<=1}
+]
+personalQuests[0].story={slot:7,steps:dutySteps}
+const dutyActive=()=>s.personalPin===1&&personalStage(0)>=2&&personalStage(0)<5
+function dutyDestination(){
+ const n=personalStage(0)
+ if(n<2||n>4)return null
+ const kind=s.zone===7?'door':s.zone===4?n===4?'pass':'travel':s.zone===2&&n===2?'inn':'exit'
+ return optionsHere().find(o=>o.kind===kind&&(kind!=='travel'||o.id===2))
+}
+function dutyRoute(){
+ if(!personalAllowed()||panel!=='Personal quest'||!personalReady())return
+ const n=personalStage(0),step=dutySteps[n-2]
+ if(!step)return
+ s.personalPin=1
+ if(!storePersonal())return
+ if(step.ready())return dutyPage(n,0)
+ const o=dutyDestination()
+ roam();if(o)seek(o)
+}
+const dutyScenes={
+ 2:[
+ ['Frostpine Inn','A mercenary by the fire watches Wolf brush snow from the rim of the shield. The voices at the next table fall quiet.'],
+ ['Dismissed mercenary','Well, look who it is. The Guild’s finest axe.'],
+ ['Ermagerd','Axe?'],
+ ['Dismissed mercenary','You never told them? You used to laugh at anyone who hid behind a shield. Now you carry that one everywhere.'],
+ ['Wolf','I remember the Guild firing you. Didn’t think you’d still be taking escort work.'],
+ ['Dismissed mercenary','You couldn’t even protect your friend, Wolf. What makes you think you can protect these people? With a shield, of all things. You barely knew how to hold one.'],
+ ['Wolf','…We’re leaving.']
+ ],
+ 3:[
+ ['Ermagerd','How long ago did you put down the axe?'],
+ ['Wolf','I’d already carried this shield for years when we met at the Guild. It belonged to my friend.'],
+ ['At the Guild · Years earlier','We fought more battles together than I could count. Always the same argument. I said the best defense was a good offense.','duel'],
+ ['Wolf','Had that under control. You know what that shield needs?','rest'],
+ ['???','Let me guess.','rest'],
+ ['Wolf','An edge.','rest'],
+ ['???','And you know what that axe needs?','rest'],
+ ['Wolf','A bigger edge?','rest'],
+ ['???','Someone standing in front of it to keep its owner alive.','rest'],
+ ['Two assignments','The orders took us in opposite directions. My friend drew the dangerous job. We promised to settle the argument over supper.','part'],
+ ['The Guild hall','A clerk laid the shield on the table. Snowmelt dripped from the lower rim.','shield'],
+ ['Wolf','I came back. My friend didn’t. The Guild confirmed the death. Only the shield came home.','shield'],
+ ['Wolf','I hung up my great axe that night. Took me months to stop leading with the wrong foot. Every time I have this shield reinforced, I ask them to leave that dent.'],
+ ['Ermagerd','You were on another assignment. You couldn’t have known.'],
+ ['Wolf','I know. But I keep wondering… what if the next time I’m right there, and I still can’t do it?']
+ ],
+ 4:[
+ ['The mountain pass','A wagon lies on its side. Deep furrows cross the snow. A traveler is trying to pull a wounded companion clear.','wagon'],
+ ['Traveler','It keeps coming back for the wounded!','wagon'],
+ ['Wolf','“You couldn’t even protect your friend.” …Why can’t I move?','wagon'],
+ ['Hollowfang Ravager','Level 7 · Shaken Resolve halves Wolf’s gains and prevents counters until the first pounce. Watch the marked ally. Defeat allows a retry without losing supplies.','wagon']
+ ],
+ 5:[
+ ['Frostpine overlook','The last traveler waves from the road below. As the snow eases, Wolf runs a thumb over the dent in the shield.','dawn'],
+ ['Ermagerd','I think your friend would have been proud of you.','dawn'],
+ ['Wolf','My friend would’ve told me I was holding the damn thing wrong.','dawn'],
+ ['Ermagerd','Were you?','dawn'],
+ ['Wolf','…Maybe.','dawn'],
+ ['Ermagerd','Ha! …Whatever happened to your axe?','dawn'],
+ ['Wolf','Still have it.','dawn'],
+ ['Ermagerd','Think you’ll ever use it again?','dawn'],
+ ['Wolf','Maybe someday.','dawn']
+ ]
+}
+let dutyCursor=null
+function dutyPage(n,j,replay=false){
+ if(!personalAllowed()||!dutyScenes[n]?.[j]||(replay?!personalLearned(0):personalStage(0)!==n||n<5&&!dutySteps[n-2].ready()))return
+ const [who,words,art]=dutyScenes[n][j],end=j===dutyScenes[n].length-1
+ const cursor=dutyCursor={n,j,replay,t:performance.now()}
+ const title=n===5?'The weight shared':dutySteps[n-2].objective
+ const body='<small>'+title+' · '+(j+1)+' / '+dutyScenes[n].length+'</small>'+
+  (art?'<canvas id=dutyArt width=640 height=240 style="width:100%;display:block;image-rendering:pixelated;margin-top:8px"></canvas>':'')+
+  '<h3>'+who+'</h3><p>'+words+'</p><div class=stack>'+btn(end?(replay?'Return to journal':n===4?'Face the Ravager':n===5?'Finish':'Continue quest'):'Next','dutyNext('+n+','+j+')','gold')+
+  (art==='duel'?btn('Replay memory','dutyPage(3,2,'+replay+')'):'')+'</div>'
+ sheet(wolfQuest,body,'personalPage(0)','broad personal')
+ if(art){
+  const c=$('dutyArt')
+  const loop=t=>{
+   if(dutyCursor!==cursor||panel!==wolfQuest||!c.isConnected)return
+   const frame=Math.floor((t-cursor.t)/105)
+   dutyArt(c.getContext('2d'),art,motionReduced()?art==='duel'?12:0:Math.max(0,frame))
+   if(!motionReduced()&&frame<60)requestAnimationFrame(loop)
+  }
+  requestAnimationFrame(loop)
+  if(art==='duel'&&j===2)[294,370,440,554,494,440].forEach((v,k)=>tone(v,k*.22))
+ }
+}
+function dutyNext(n,j){
+ const c=dutyCursor
+ if(!personalAllowed()||panel!==wolfQuest||c?.n!==n||c.j!==j)return
+ if(dutyScenes[n][j+1])return dutyPage(n,j+1,c.replay)
+ dutyCursor=null
+ if(c.replay||n===5)return personalPage(0)
+ if(personalStage(0)!==n||!dutySteps[n-2].ready())return
+ if(n===4)return startWild([6],'duty')
+ s.personal[0]++;s.personalPin=1
+ if(storePersonal())personalPage(0)
+}
+
 function personalReady(q=s){return journeyLevel(q)>=personalLevel}
 function personalStage(i,q=s){return q.personal?.[i]??0}
 function personalPublished(i){
@@ -1753,11 +1862,14 @@ function personalPage(i,recorded=false){
     btn(here?'Talk to '+names[i]:n?'Track & walk':'Accept & walk','visitPersonal('+i+')','gold')+
     (pin?btn('Stop tracking','unpinPersonal('+i+')'):'')+'</div>'
   }else{
-   body+='<p>'+p.scene+'</p><p>“'+p.line+'”</p><p>“'+p.request+'”</p>'
-   if(!personalPublished(i))body+='<small>The next objective and signature technique will arrive with this hero’s quest.</small>'
+   if(i!==0||n===2)body+='<p>'+p.scene+'</p><p>“'+p.line+'”</p><p>“'+p.request+'”</p>'
+   if(i===0){
+    if(n===5)body+='<div class=stack>'+[2,3,5].map(j=>btn('Recall · '+(j===5?'Frostpine overlook':dutySteps[j-2].objective),'dutyPage('+j+',0,true)')).join('')+'</div>'
+    else body+='<div class=stack><b>'+dutySteps[n-2].location+'</b>'+btn(dutySteps[n-2].ready()?'Continue':'Track & walk','dutyRoute()','gold')+(pin?btn('Stop tracking','unpinPersonal(0)'):'')+'</div><small>Follow the star. Tap the objective again after changing areas.</small>'
+   }else if(!personalPublished(i))body+='<small>The next objective and signature technique will arrive with this hero’s quest.</small>'
    else if(!personalLearned(i))body+='<p>'+p.story.steps[n-2].location+'</p>'
   }
-  body+='<div class=shelf><small>'+(personalLearned(i)?'Learned':'Planned reward')+' · Permanent · No SP</small><b>'+p.reward+'</b></div>'
+  body+='<div class=shelf><small>'+(personalLearned(i)?'Learned':personalPublished(i)?'Reward':'Planned reward')+' · Permanent · No SP</small><b>'+p.reward+'</b></div>'
  }
  sheet('Personal quest',body,'personalList()','broad personal')
 }
@@ -1796,7 +1908,7 @@ function recordPersonal(i){
 function personalEvent(i,event){
  if(!Number.isInteger(i)||!personalAllowed()||!personalReady()||!personalPublished(i))return false
  const p=personalQuests[i],step=p.story.steps[personalStage(i)-2]
- if(!step||step.event!==event||!step.ready(s))return false
+ if(!step||!step.event||step.event!==event||!step.ready(s))return false
  s.personal[i]++
  if(storePersonal()&&personalLearned(i)){
   sheet('Ability learned',journalSeal('Technique learned')+'<div class=personalHead><img alt="" src="'+portraitPaths[i]+'"><h3>'+p.reward+'</h3></div><p>'+names[i]+' · “'+p.story.line+'”</p><small>Permanent · No SP</small>','roam()','broad personal')
@@ -1827,9 +1939,14 @@ function stepOutside(){return s.homeTown?relocate(s.homeTown,4,7):relocate(0,12,
 function interact(o){
  if(pendingFight||mode!=='world')return
  const i=o.id,z=s.zone
+ if(o.kind==='pass'){if(personalStage(0)===4&&dutySteps[2].ready())dutyPage(4,0);return}
+ if(o.kind==='exit'&&s.zone===2&&dutyActive()&&personalStage(0)===3){
+  if(dutySteps[1].ready())return dutyPage(3,0)
+  return seek(o)
+ }
  if(o.kind==='travel'){let n=locationOf(i);return n===0?relocate(0,23,28):n>=5?relocate(n,3,16):relocate(n,12,n===3?16:11)}
  if(o.kind==='exit'){let [x,y]=locs[z<4?z:z-1];return relocate(4,x,y)}
- if(o.kind==='inn'){s.homeTown=z;relocate(7,12,10);if(s.personalPin)personalTalk(s.personalPin-1);return}
+ if(o.kind==='inn'){s.homeTown=z;relocate(7,12,10);if(dutyActive()&&personalStage(0)===2&&z===2)return dutyPage(2,0);if(s.personalPin)personalTalk(s.personalPin-1);return}
  if(o.kind==='door')return stepOutside()
  if(o.kind==='rest')return say('Maren','Soup, blankets, and directions. Beds are on the house for ferry hands.',btn('Rest · Restore 2 potions if low',"rest()",'go')+btn('Step outside','stepOutside()'))
  if(o.kind==='trade')return say(o.label,i?'I can tell a forged coin by its echo. A real one rings twice in Meridian. A Caado card rings until you pay it.':'Try the produce stall. The fruit’s a day older than the price tags, so everything costs five less.')
@@ -2297,7 +2414,7 @@ function prepareJourney(q,local=false){
   if(q[key].some(id=>!valid.includes(id))||new Set(q[key]).size!==q[key].length)throw Error()
  }
  if(q.personal!==undefined&&(!fixed(q.personal,5,99)||q.personal.some((n,i)=>n>(personalPublished(i)?2+personalQuests[i].story.steps.length:2))||!personalReady(q)))throw Error()
- if(q.personalPin!==undefined&&(!n(q.personalPin,5)||!q.personalPin||q.personal?.[q.personalPin-1]!==1))throw Error()
+ if(q.personalPin!==undefined&&(!n(q.personalPin,5)||!q.personalPin||(q.personal?.[q.personalPin-1]!==1&&!(q.personalPin===1&&[2,3,4].includes(q.personal?.[0])))))throw Error()
  if(q.unread&&!fixed(q.unread,5,1048575))throw Error()
  if(q.owned&&(q.owned.length!==5||!q.owned.every(v=>v.length===2&&v.every(a=>fixed(a,a.length,3)))))throw Error()
  const map=makeLand(q.zone)
@@ -2793,6 +2910,8 @@ function forecastValues(i,rows,lv,r){
      v['Resolve required']=5
      if(r>=5)v['Resolve after']=r-5
      v['Damage at full barrier']=breakerDamage(wolfTechnique(-1).d,barrierCap(0)).d
+    }else if(k===7){
+     v['Redirect %']=40;v['Enemy phases']=2;v['Resolve per interception']=2
     }else v['Resolve after']=Math.min(20,r+oathPoints(k))
    }
    if(i===1){
@@ -3219,6 +3338,7 @@ function escapeBattle(){
 // Clear encounter-only state. Keep rewards, inventory and enemy IDs for the result and retry.
 function clearEncounter(){
  cancelMoveHold()
+ b.link=b.dutyFx=null;b.awake=b.shaken=false;b.coverGain=0
  resetCooldowns();resetOath();resetArc();clearForms();resetRage()
  b.sh.fill(0);b.block.fill(false)
  b.ailments.forEach(row=>row.length=0)
@@ -3230,7 +3350,9 @@ function backFromBattle(){
  if(b){clearEncounter();clearAppetite()}
  const test=b?.kind==='test';simulated=0;training=false
  if(test){practiceBuild=null;b=null;return lab()}
+ const ending=ravager()&&mode==='win'&&personalLearned(0)
  s.grace=8;save();roam()
+ if(ending){if(!saveOK)return saveWarning();dutyPage(5,0,true)}
 }
 const resolveLimit=20
 const resolveNow=()=>mode==='fight'&&b?b.resolve||0:0
@@ -3242,11 +3364,88 @@ const oathBarrier=(v,r=resolveNow())=>Math.round(v*(40+r)/40)
 const judgment=(n=shieldRank(),id=s.ally[0],shield=mode==='fight'?b.sh[0]:0)=>Math.round(wolfTechnique(2,n,id).d*1.75+shield*.5)
 const oathPoints=k=>k===-1?1:k===-2||k===2?3:k===0||k===1?2:0
 const defendingParty=()=>b.hp[0]>0&&(b.guard||b.bastion>0)
+const ravagerRow=['Hollowfang Ravager',4,2450,108,58,0,0,0,'Rending Claw','Frostpine pass',0,'#ffbc65']
+function ravager(){return b?.kind==='duty'}
+function frenzy(){return ravager()&&b.life<=ravagerRow[2]*.30}
+function prey(){
+ const alive=b.hp.map((h,i)=>h?i:-1).filter(i=>i>=0)
+ return alive.sort((a,z)=>b.hp[a]*cap(z)-b.hp[z]*cap(a)||(a===0?1:z===0?-1:a-z))[0]??0
+}
+function marked(){return b.mark!=null&&b.hp[b.mark]?b.mark:prey()}
+function predator(){return b.r===1||b.r%3===0}
+function ravagerMove(){return (frenzy()?'Desperate Frenzy · ':'')+(predator()?'Savage Pounce':aoe()?'Terrifying Roar':'Rending Claw')}
+function protection(){
+ if(!b?.link)return ''
+ return names[b.link.ally]+' protected · '+b.link.left+' phase'+(b.link.left===1?'':'s')
+}
+function intercessionMenu(){
+ return '<label>Guardian’s Intercession</label><p>Take 40% of one ally’s damage for two enemy phases.</p><div id=choose>'+names.map((n,i)=>!i?'':btn('<img src="'+faces[i]+'"><span>'+n+'<small>'+b.hp[i]+' / '+cap(i)+' HP</small></span>','act(7,'+i+')','',!b.hp[i])).join('')+btn('Cancel',"openCmd('ability')")+'</div>'
+}
+async function castLink(i){
+ if(!b.hp.slice(1).some(Boolean))return
+ if(i===undefined){b.picking=true;render();return}
+ if(!b.picking||!Number.isInteger(i)||i<1||i>4||!b.hp[i])return
+ b.picking=false;b.cmd='main';busy=true
+ b.msg=intercession+' · '+names[i]
+ const fight=b
+ b.dutyFx={kind:'cast',ally:i,t:performance.now()}
+ tone(392);tone(587,.48);tone(784,1.1);render()
+ await sleep(1800)
+ if(fight!==b||b.finished)return
+ b.link={ally:i,left:2};b.dutyFx=null
+ await advanceTurn(0,7)
+}
+// Apply reductions to the original hit once. Both recipients then use their own barriers.
+function splitLink(hits){
+ const i=b.link?.ally
+ if(!i||!b.hp[i]||!b.hp[0]||!hits.get(i))return
+ const taken=Math.round(hits.get(i)*.4)
+ if(!taken)return
+ const rest=hits.get(i)-taken
+ hits.set(i,rest);hits.set(0,(hits.get(0)||0)+taken)
+ return {ally:i,taken,rest}
+}
+async function intercept(cut){
+ const {ally,taken,rest}=cut
+ b.dutyFx={kind:'block',t:performance.now(),...cut}
+ b.msg='Interception · Wolf takes '+taken+' · '+names[ally]+' takes '+rest+' before barriers'
+ tone(196);tone(92,.38);tone(740,.47);render()
+ await sleep(900);b.dutyFx=null
+ const gain=Math.min(2,4-(b.coverGain??=0))
+ b.coverGain+=gain;earnResolve(gain)
+}
+async function rememberShield(i){
+ const lines=[
+  ['???','And if it reaches someone else before you kill it?'],
+  ['Wolf','Then I’ll kill it faster.'],
+  ['???','And if you can’t?'],
+  ['???','That’s what I’m here for.'],
+  ['Wolf','I wasn’t there that day. But I’m here now.']
+ ]
+ for(const [j,[who,msg]] of lines.entries()){
+  b.dutyFx={kind:'memory',j,ally:i,t:performance.now()}
+  b.msg=who+' · '+msg;render();await sleep([2600,1600,1500,1900,2200][j])
+ }
+ b.shaken=false;b.awake=true;b.resolve=20;b.reprised=false;b.link={ally:i,left:2}
+ b.msg='Resolve 20/20 · '+intercession
+ b.dutyFx={kind:'learn',ally:i,t:performance.now()}
+ tone(294);tone(370,.18);tone(440,.35);tone(587,.55);render();await sleep(1750);b.dutyFx=null
+}
+function defenseForecast(j){
+ let a=target()
+ if(!b.hp.some(Boolean))return 0
+ while(!b.hp[a])a=(a+1)%5
+ const hits=new Map(b.hp.flatMap((v,i)=>v&&(aoe()||i===a)?[[i,incoming(i)]]:[]))
+ splitLink(hits)
+ return Math.min(b.hp[j],Math.max(0,(hits.get(j)||0)-b.sh[j]))
+}
+
 function resetOath(){
  Object.assign(b,{resolve:0,oathReport:"",bastion:0,reprised:false,absorbedPoints:0,spiritUsed:false,protectorHP:0,oathFlash:null,oathFx:null,guard:false})
 }
 function earnResolve(points){
  if(!b.hp[0]||points<=0)return
+ if(b.shaken){const total=points+b.halfPoint;b.halfPoint=total%2;points=Math.floor(total/2)}
  const before=b.resolve
  b.resolve=Math.min(resolveLimit,before+points)
  if(before===b.resolve)return
@@ -3263,6 +3462,8 @@ async function receiveStrike(source,targets,magic,redirected=false){
  // Count a recipient once even when a single attack has multiple damage packets.
  const hits=new Map()
  for(const [j,d] of targets)if(d>0&&b.hp[j])hits.set(j,(hits.get(j)||0)+d)
+ const cut=splitLink(hits)
+ if(cut)await intercept(cut)
  let gains=0,hitWolf=false,protectedAllies=0,absorbed=0,lost=0,recovered=0
  for(const [j,dmg] of hits){
   if(!b.hp[j]||!(dmg>0))continue
@@ -3277,6 +3478,7 @@ async function receiveStrike(source,targets,magic,redirected=false){
   if(j===3&&!b.hp[3])resetArc()
   if(!b.hp[j]){b.regen[j]=0;b.regenPower[j]=0;if(j===4)resetHarmony()}
  }
+ if(b.link&&(!b.hp[0]||!b.hp[b.link.ally]))b.link=null
  if(!b.hp[0]){const left=b.bastion;resetOath();b.bastion=left;render();return}
  if(hitWolf&&redirected&&!magic)gains+=3
  if(hitWolf&&talent(0,13)&&!b.spiritUsed){gains++;b.spiritUsed=true}
@@ -3289,7 +3491,7 @@ async function receiveStrike(source,targets,magic,redirected=false){
  b.absorbedPoints+=earned;earnResolve(earned)
  b.oathReport=(hits.size>1?'Party':names[hits.keys().next().value]||'Miss')+' · '+absorbed+' blocked · −'+lost+' HP'+(recovered?' · Wolf +'+recovered+' HP':'')+' · Resolve '+prior+' → '+b.resolve
  b.msg=b.oathReport
- if(hitWolf&&source?.hp>0&&!b.reprised&&b.resolve>=10){
+ if(!b.shaken&&hitWolf&&source?.hp>0&&!b.reprised&&b.resolve>=10){
   b.reprised=true
   await oathAction(magic?1:0,source)
  }else render()
@@ -3299,7 +3501,7 @@ async function oathAction(kind,source){
  const counter=kind<2,wall=kind===2,d=counter?reprisalDamage():wall?0:judgment()
  const ms=[750,850,2110,2180][kind],t=performance.now()
  b.oathFx={t,ms,kind,d,r:b.resolve,targets:counter?[source.index]:b.units.filter(o=>o.hp).map(o=>o.index)}
- b.msg=oathNames[kind]+' · '+(wall?'Up to 60 barrier each':(counter?bestiary[source.id][0]:'All foes')+' −'+d)
+ b.msg=oathNames[kind]+' · '+(wall?'Up to 60 barrier each':(counter?(ravager()?ravagerRow[0]:bestiary[source.id][0]):'All foes')+' −'+d)
  if(kind===3||counter&&b.resolve===20){
   for(const offset of kind===3?[0,.16,.3]:[0])if(ac){
    const voice=ac.createOscillator(),gain=ac.createGain(),at=ac.currentTime+offset
@@ -3361,6 +3563,7 @@ const skillCooldowns=[
  [0,1,2],   // Ermagerd
  [1,0,1,2]  // Suspense
 ]
+skillCooldowns[0][7]=3
 skillCooldowns[0][6]=3
 skillCooldowns[1][3]=3
 skillCooldowns[2][3]=3
@@ -3513,6 +3716,7 @@ function cooldownBadge(i,k){
  return '<small class="skillWait">'+pixelGlyph([511,130,198,108,56,68,186,254,511])+turnCount(n)+' left</small>'
 }
 function startWild(ids,kind='wild',custom=false){
+ if(kind==='duty'&&(personalStage(0)!==4||!dutySteps[2].ready()||ids.length!==1||ids[0]!==6))return
  if(kind==='test' ? !atLabMenu() : !!testOrigin)return
  toast('');pendingFight=false;route=[];goal=null;hold=''
  if(kind!=='test')simulated=0
@@ -3521,9 +3725,14 @@ function startWild(ids,kind='wild',custom=false){
  b={j,kind,ids,cmd:'main',stock:training?[5,3,2]:s.bag.slice(),block:names.map(()=>false),hp:names.map((_,i)=>cap(i)),sh:names.map((_,i)=>Math.min(barrierCap(i),(talent(0,18)?10+level():0))),r:1,i:0,rage:0,prima:false,lilyMissed:false,hunger:0,nap:0,rest:0,restUsed:false,napStart:null,wakeStart:null,mealReport:'',napSkipped:false,regen:names.map(()=>0),picking:false,ward:0,guard:false,msg:training?'Practice · no rewards':'Choose an action.',index:0}
  resetCooldowns();resetOath();resetArc();resetHarmony();b.regenPower=names.map(()=>0);b.ailments=names.map(()=>[]);b.sanctuary=0;b.units=ids.map((id,index)=>({id,index,hp:bestiary[id][2],dot:[0,0]}))
  Object.defineProperties(b,{life:{get(){return this.units[this.index].hp},set(v){this.units[this.index].hp=v}},dot:{get(){return this.units[this.index].dot}}})
+ b.coverGain=0
+ if(kind==='duty'){
+  b.life=ravagerRow[2];b.shaken=true;b.halfPoint=0;b.mark=prey()
+  b.msg='Shaken Resolve · Half gains · No counters'
+ }
  b.i=beginRound();busy=false;fx=null;go('fight')
 }
-function currentEnemy(){return bestiary[b.ids[b.index]]}
+function currentEnemy(){return ravager()?ravagerRow:bestiary[b.ids[b.index]]}
 function aim(i){if(!b.units[i]?.hp)return;b.index=i;b.j=currentEnemy()[10]}
 function selectEnemy(i){
  if(mode!=='fight'||busy||b.finished||b.picking||b.cmd!=='main'||supportPreview||statusUI.active())return
@@ -3535,15 +3744,20 @@ function targets(){
  return '<div class=enemyline>'+b.units.map(({hp,id},i)=>btn(String.fromCharCode(65+i)+' '+bestiary[id][0]+' · '+hp,'selectEnemy('+i+')',i===b.index?'on':'',busy||!hp)).join('')+'</div>'
 }
 function outcome(win){
- let h='<label>'+b.ids.map(id=>bestiary[id][0]).join(' · ')+'</label><h1>'+(win?'Victory':'Party fallen')+'</h1>'
- h+=training?'<p>Practice complete · no changes to your journey.</p>':win?'<p>+'+b.reward+' XP'+(b.earned?' · +'+b.earned+' SP each':'')+' · '+b.coin+' gold</p>'+(b.loot?'<p>Loot · '+b.loot+'</p>':'')+(b.up?'<h2>Level '+level()+'!</h2><p>✦ '+b.revealed+' new passive skills revealed</p>'+(b.advanced?'<p>Advanced ability milestone reached · See Character Guide</p>':'')+(b.personal?'<p>Personal quests unlocked · Menu → Quests</p>':''):'')+'<p>'+(s.personalPin?names[s.personalPin-1]+' · Meet at any inn':questLine(s.track))+'</p>':'<p>Your party regroups outside the fight. No supplies lost.</p>'
+ if(win&&ravager())return '<h1>Victory</h1>'+journalSeal('Ability learned')+'<h2>'+intercession+'</h2><p>Permanent · No SP</p><p>The travelers are safe. Return with Ermagerd to the overlook.</p>'+btn('Frostpine overlook','backFromBattle()','wide gold')
+ let h='<label>'+(ravager()?ravagerRow[0]:b.ids.map(id=>bestiary[id][0]).join(' · '))+'</label><h1>'+(win?'Victory':'Party fallen')+'</h1>'
+ h+=training?'<p>Practice complete · no changes to your journey.</p>':win?'<p>+'+b.reward+' XP'+(b.earned?' · +'+b.earned+' SP each':'')+' · '+b.coin+' gold</p>'+(b.loot?'<p>Loot · '+b.loot+'</p>':'')+(b.up?'<h2>Level '+level()+'!</h2><p>✦ '+b.revealed+' new passive skills revealed</p>'+(b.advanced?'<p>Advanced ability milestone reached · See Character Guide</p>':'')+(b.personal?'<p>Personal quests unlocked · Menu → Quests</p>':''):'')+'<p>'+(dutyActive()?dutySteps[personalStage(0)-2].location:s.personalPin?names[s.personalPin-1]+' · Meet at any inn':questLine(s.track))+'</p>':'<p>Your party regroups outside the fight. No supplies lost.</p>'
  return h+btn(training?'Battle lab':'Return to map','backFromBattle()','wide gold')+(!training&&win?b.revealed?btn('Review new skills','reviewNew()','wide'):btn('Skill trees','backFromBattle();skillsPage()','wide'):!win?btn('Retry','retryBattle()','wide'):'')
 }
 function finish(win){
  if(b.finished)return
  b.finished=true;clearEncounter()
  busy=false;fx=null
- if(win&&!training&&!testOrigin&&b.kind!=='test'){
+ if(win&&ravager()&&!training&&!testOrigin&&personalStage(0)===4){
+  s.bag=b.stock.slice();s.personal[0]=5
+  if(s.personalPin===1)delete s.personalPin
+  save();tone(523);tone(784,.2)
+ }else if(win&&!training&&!testOrigin&&b.kind!=='test'&&!ravager()){
  let old=level(),sum=k=>b.ids.reduce((n,id)=>n+bestiary[id][k],0)
  b.reward=sum(5);b.coin=sum(7)
  if(b.kind==='seal'&&!s.badges.includes(b.ids[0])){s.badges.push(b.ids[0]);b.coin+=25}
@@ -3588,13 +3802,17 @@ async function advanceTurn(i,used=-1,missed=false){
  b.ticking=null
  if(!b.life)continue
  if(!b.hp.some(Boolean))return finish(false)
- let original=(b.r+1+b.index)%5;while(!b.hp[original])original=(original+1)%5
+ let original=ravager()?(predator()?marked():prey()):(b.r+1+b.index)%5;while(!b.hp[original])original=(original+1)%5
  let a=target();while(!b.hp[a])a=(a+1)%5
- b.msg=currentEnemy()[0]+' · '+currentEnemy()[8]+' → '+(aoe()?'party':names[a])
+ if(b.shaken)await rememberShield(a)
+ b.msg=currentEnemy()[0]+' · '+(ravager()?ravagerMove():currentEnemy()[8])+' → '+(aoe()?'party':names[a])
  const hits=b.hp.flatMap((hp,j)=>hp&&(aoe()||j===a)?[[j,incoming(j)]]:[])
  const blocked=hits.reduce((n,[j,d])=>n+Math.min(d,b.sh[j]),0)
  const loss=hits.reduce((n,[j,d])=>n+Math.min(b.hp[j],Math.max(0,d-b.sh[j])),0)
+ const covered=b.link&&hits.some(([j,d])=>j===b.link.ally&&Math.round(.4*d)>0)
+ if(!covered){
  let ms=mobTime();fx={i:5,a,t:performance.now(),msg:(aoe()?'Party ':'')+'−'+loss+' HP'+(blocked?' · '+blocked+' blocked':'')};tone(82);tone(65,ms*.00053);render();await sleep(ms);fx=null
+ }
  await receiveStrike(unit,hits,aoe(),!aoe()&&a===0&&original!==0)
  if(!b.hp.some(Boolean))return finish(false)
  }
@@ -3612,7 +3830,10 @@ async function advanceTurn(i,used=-1,missed=false){
  if(blooms.length){b.howlReport=b.msg='Regeneration · '+blooms.map(({j,gain})=>names[j]+' +'+gain).join(' · ');b.bloom={start:performance.now(),blooms};tone(660);render();await sleep(780);b.bloom=null}
  await endHungerRound()
  b.meditation=Math.max(0,b.meditation-1)
+ if(b.link&&--b.link.left<=0)b.link=null
+ b.coverGain=0
  b.reprised=false;b.absorbedPoints=0;b.spiritUsed=false;b.protectorHP=0;b.bastion=Math.max(0,b.bastion-1);b.block.fill(false);b.sanctuary=Math.max(0,b.sanctuary-1);for(const unit of b.units)if(unit.weaken)unit.weaken--;b.ward=Math.max(0,b.ward-1);b.guard=false;b.r++;next=beginRound()
+ if(ravager())b.mark=predator()?prey():null
  }
  if(next===2&&b.nap){
   b.i=2;b.napSkipped=true;b.msg='Keanu · Food Coma · Turn skipped';render();await sleep(680)
@@ -3648,6 +3869,7 @@ function formation(j,t){
 }
 function wildlife(g,o,t,u,active,hit,enemy,wide,target){
  let {x,y,z,p,h,id}=o
+ if(mode==='fight'&&ravager())return paintFang(g,x,y,active&&enemy?Math.floor(u*12):-1,target,hit)
  let timing=creatureTiming[p],j=0,r=0,arc=0
  const phase=(a,b)=>ease((u-a)/(b-a)),pulse=(a,b,c,d)=>phase(a,b)-phase(c,d)
  if(active&&enemy){
@@ -4019,7 +4241,7 @@ else h+='<p class=line>Select a guardian to preview bonuses or a swap.</p><div c
 else if(mode==='win'||mode==='loss')h=outcome(mode==='win')
 if($('panel').dataset.scene!==mode)$('panel').scrollTop=0
 $('panel').dataset.scene=mode
-$('log').textContent=mode==='fight'?(b.picking?(b.i===2?'Field Lunch · Select another living ally':'Spring Howl · Select a living party member'):b.msg):''
+$('log').textContent=mode==='fight'?(b.picking?(b.i===0?'Intercession · Choose an ally':b.i===2?'Field Lunch · Select another living ally':'Spring Howl · Select a living party member'):b.msg):''
 $('panel').innerHTML=h;$('caption').innerHTML='<span>'+(training?'Practice · Party Lv '+level()+' · ':testOrigin?'Preview · ':'')+capText+'</span>'
 }
 function cache(){if(s.cache||!s.ally.includes(5))return;s.cache=true;s.gold+=50;save();toast('Recovered the rings · +50 gold')}
@@ -4032,7 +4254,7 @@ function equip(j){
  s.ally=next;save();render()
 }
 function battle(j){startWild([[2],[4],[8]][j],'story')}
-const aoe=()=>b.r%2===0,enemyD=()=>aoe()?Math.round(currentEnemy()[4]*(b.sanctuary?.5:b.ward?(100-roarPercent())/100:1)):Math.round(currentEnemy()[3]*(b.units[b.index].weaken?.8:1)),target=()=>defendingParty()?0:((b.r+1+b.index)%5)
+const aoe=()=>ravager()?b.r%3===2:b.r%2===0,enemyD=()=>ravager()?Math.round((aoe()?58*(b.sanctuary?.5:b.ward?(100-roarPercent())/100:1):(predator()?155:108)*(b.units[0].weaken?.8:1))*(frenzy()?1.25:1)):aoe()?Math.round(currentEnemy()[4]*(b.sanctuary?.5:b.ward?(100-roarPercent())/100:1)):Math.round(currentEnemy()[3]*(b.units[b.index].weaken?.8:1)),target=()=>ravager()?(predator()?marked():defendingParty()?0:prey()):defendingParty()?0:((b.r+1+b.index)%5)
 const chance=(id=s.ally[1])=>Math.min(100,lilyHit(id)+(id===1?15:0)+(talent(1,8)?5:0))
 function pickAlly(){
  return '<label>Spring Howl · Choose an ally</label><h2>+'+(abilityValues(4,2).regen)+' HP per round</h2><div class=line>Heals after each of '+abilityValues(4,2).rounds+' rounds. Recasting replaces the old heal and duration.</div><div id=choose>'+names.map((n,i)=>btn('<img src="'+faces[i]+'"><span>'+n+'<small>'+(b.hp[i]?b.hp[i]+' / '+cap(i)+' HP':'Fallen')+(b.regen[i]?'<br>Replace +'+b.regenPower[i]+' × '+b.regen[i]:'')+'</small></span>','act(2,'+i+')','',!b.hp[i])).join('')+btn('Cancel',"openCmd('ability')")+'</div>'
@@ -4158,7 +4380,7 @@ function serveLunch(ally,meal){
 const attackValue=(i,burning=false,rage=currentRage())=>i===0?wolfTechnique(-1).d:attribute(i,0,s.ally[i],rage)+3+bonus(i,'basic')
 const physicalWard=()=>Math.max(b.bastion?25:0,b.sanctuary?sanctuaryPhysical():0)
 const incoming=j=>Math.max(1,Math.ceil((enemyD()-Math.floor(attribute(j,aoe()?4:1)/3)-bonus(j,'def')-2*s.equipment[j][1])*(aoe()?1:(100-physicalWard())/100)/(b.block[j]?2:1)))
-const hpAtRisk=j=>Math.min(b.hp[j],Math.max(0,incoming(j)-b.sh[j]))
+const hpAtRisk=j=>b.link?defenseForecast(j):Math.min(b.hp[j],Math.max(0,incoming(j)-b.sh[j]))
 function partyDamageRange(){
  const hits=b.hp.flatMap((hp,j)=>hp?[hpAtRisk(j)]:[])
  if(!hits.length)return '0'
@@ -4196,7 +4418,7 @@ const oathColor=r=>['#4686ca','#3882f8','#71cdff','#72ceff','#ffca55'][Math.floo
 function plates(r,fill=oathColor(r)){
  return '<span class="plates tier'+Math.floor(r/5)+'" style="--fill:'+fill+'">'+Array.from({length:20},(_,j)=>'<i'+(j<r?' class=lit':'')+'></i>').join('')+'</span>'
 }
-const counterStatus=()=>resolveNow()<10?'Locked':b.reprised?'Used':'Ready'
+const counterStatus=()=>mode==='fight'&&b.shaken?'Shaken':resolveNow()<10?'Locked':b.reprised?'Used':'Ready'
 function oathMeter(tap=true){
  const r=resolveNow(),live=mode==='fight'
  const face='<span class=oathMark>'+pixelGlyph(oathGlyph)+'</span><span class=oathTrack><strong>Resolve '+r+'/20 · '+oathState(r)+'</strong>'+plates(r)+'</span><span class=oathSide>+'+r*2.5+'% barrier<br>'+(r>=10?'⚔ ':'')+counterStatus()+'</span>'
@@ -4204,7 +4426,7 @@ function oathMeter(tap=true){
 }
 function oathInfo(){
  const r=resolveNow(),next=5+5*Math.floor(r/5),live=mode==='fight'
- const summary=live?oathMeter(false)+'<p>Barrier '+b.sh[0]+' / '+barrierCap(0)+' · Counter '+counterStatus()+' — '+(r>=10?'100% chance · '+reprisalRate(r)+'% of Shield Bash ('+reprisalDamage()+' damage) · '+(b.reprised?0:1)+'/1 left':'requires 10 Resolve')+'</p>'+
+ const summary=live?oathMeter(false)+'<p>Barrier '+b.sh[0]+' / '+barrierCap(0)+' · Counter '+counterStatus()+' — '+(b.shaken?'Restores at the first pounce':r>=10?'100% chance · '+reprisalRate(r)+'% of Shield Bash ('+reprisalDamage()+' damage) · '+(b.reprised?0:1)+'/1 left':'requires 10 Resolve')+'</p>'+
  '<p>'+(r===20?'Hold for full counters or spend 20 on a finisher.':(next-r)+' to '+oathState(next)+' · '+(20-r)+' to maximum')+'</p>':'<p>Resolve builds during combat and resets after each battle. Wolf’s barrier capacity is '+barrierCap(0)+'.</p>'
  return summary+(available('move',0,6)?'<p>Bastion Breaker spends 5 Resolve. Dropping below 10 disables Shield Reprisal.</p>':'')+(live&&b.oathReport?'<p>Last strike · '+b.oathReport+'</p>':'')+'<p>At 10, 15 and 20 Resolve, counter for '+reprisalRate(10)+'%, '+reprisalRate(15)+'% and '+reprisalRate(20)+'% of Shield Bash. Once per enemy phase, retaliate against the first attacker to damage Wolf or his barrier after reaching 10, including a hit that unlocks it. Physical, magical and group hits count. No stance required.</p>'+[9,13,14,17,18,19].filter(k=>talent(0,k)).map(k=>'<p>'+ways[0][k]+' · '+wolfEffects[k]+'</p>').join('')+
  '<details><summary>How to gain Resolve</summary><p>Shield Bash +1 · Iron Oath or Night Wall +2 · Gate Crash or Defend +3 · Items +0.</p><p>Wolf absorbs +2 · Redirect +3 · Ally absorbs +1 each · Save an ally with a barrier +5. Incoming cap +6 per enemy phase. One absorption per recipient per attack.</p></details>'
@@ -4228,8 +4450,9 @@ function inspectGauge(i){
 }
 function oathHint(k){
  const r=resolveNow()
+ if(k===7)return 'No cost'
  if(k===6)return r<5?'Requires 5 Resolve':'Resolve '+r+' → '+(r-5)
- return 'Resolve '+r+' → '+Math.min(20,r+oathPoints(k))
+ return 'Resolve '+r+' → '+Math.min(20,r+(b.shaken?Math.floor((oathPoints(k)+b.halfPoint)/2):oathPoints(k)))
 }
 function oathDetail(k){
  const wall=k===3,passive=k===5
@@ -4249,7 +4472,7 @@ function barrierPreview(value,all){
 }
 function oathGuide(){
  return '<p>Bastion · Protect allies with barriers and Last Bastion. Retaliation · Hold Resolve for counters or spend it on Judgment of the Pack. Mix both branches freely.</p>'+oathInfo()+'<p>Start at zero. Keep points through waves. Falling or leaving battle resets Resolve. Each point adds 2.5% to active barriers before the action earns points. Gear, levels and support count once. Wolf starts at 65 capacity and gains 5 per level. Allies cap at 65.</p>'+
- guideTable(['Action','Resolve'],[['Shield Bash','+1'],['Iron Oath / Night Wall','+2'],['Gate Crash / Defend','+3'],...(available('move',0,6)?[['Bastion Breaker','−5']]:[]),['Wolf absorbs / redirects','+2 / +3'],['Ally absorbs / saved','+1 each / +5']])+
+ guideTable(['Action','Resolve'],[['Shield Bash','+1'],['Iron Oath / Night Wall','+2'],['Gate Crash / Defend','+3'],...(available('move',0,6)?[['Bastion Breaker','−5']]:[]),...(available('move',0,7)?[[intercession,'+2 per interception · 4 per round']]:[]),['Wolf absorbs / redirects','+2 / +3'],['Ally absorbs / saved','+1 each / +5']])+
  '<p><b>Oath Unbroken</b> · Hold at 20 for +50% barriers and full counters, or spend a turn and all points.</p><p>Last Bastion grants up to 60 barrier each, reduces physical damage 25% and draws strikes for two phases. Judgment of the Pack spends your barrier to deal '+judgment()+' damage to each enemy with your current build.</p><p>Compare shields for Vitality and Attack. Choose Nell for survival, Oro for counter damage or Una for recovery. See Abilities for live previews.</p>'
 }
 function oathButtons(){
@@ -4258,7 +4481,7 @@ function oathButtons(){
 }
 
 function combat(){
- if(b.picking)return b.i===2?lunchOptions():pickAlly()
+ if(b.picking)return b.i===0?intercessionMenu():b.i===2?lunchOptions():pickAlly()
  let i=b.i,cmd=b.cmd,back=btn('‹ Back',"openCmd('main')",'mini')
  const title=(t)=>'<div class=row><label>'+names[i]+'　/　'+t+'</label>'+back+'</div>'
  if(cmd==='escape')return '<label>Round '+b.r+'</label><h2>Escape this battle?</h2><p>Leave without rewards. Used items are spent.</p>'+btn('Keep fighting',"openCmd('main')",'wide gold')+btn('Escape',"escapeBattle()",'wide')
@@ -4277,6 +4500,7 @@ function combat(){
  let note=['Barrier '+b.sh[0]+'/'+barrierCap(0)+' · Taunt draws strikes. Finishers at 20.','Misses build Rage. Each point adds '+ragePercent(1)+'% ATK.','At 20, sleep one turn. Wake with +'+restedPercent()+'% stats for two turns.','Burn and Blight tick before each foe acts. Recast to refresh.','Use different apes to build Harmony. Tap the meter under HP for details.'][i]
  return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+awaken+'<div class=line>'+note+'</div><div class=actionList>'+visibleMoves(i).map(k=>{
  const a=abilityValues(i,k)
+ if(i===0&&k===7)return moveButton(7,'<span>'+intercession+cooldownBadge(i,k)+'</span><small>Cover 40% · 2 phases · +2 Resolve per interception</small>','act(7)',!b.hp.slice(1).some(Boolean))
  const text=i===0&&k===6?a.d+' dmg · +'+breakerDamage(wolfTechnique(-1).d,b.sh[0]).extra+' included':a.rescue?names[a.rescue.target]+' +'+a.rescue.gain+' HP · +'+a.rescue.barrier+' barrier':i===1&&k===3?'3 × '+a.d+' · '+a.hit+'% · '+(a.hit**3/10000).toFixed(1)+'% Finale':i===2?(k===3?a.d+' dmg'+(b.hunger>=10?' · +15%':''):k===1?'Heal up to '+a.v+' / '+a.selfHeal:a.d+' dmg'+(talent(2,18)&&b.hunger<10?' · Grand Caado':talent(2,13)&&b.hunger>=10?' · Growing Appetite':''))+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit'+(b.rage<20?' · +'+rageGain(k,b.rage)+' Rage on miss':''):i===3&&k===3?' + '+lingeringDamage(b.dot)+' bonus':i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?k===6?' · '+oathHint(k):' · Taunt':''):a.v?'Heal up to '+a.v+(i===4&&talent(4,16)?' · '+emergencyHeal(a.v)+' below 30%':''):a.protection?'Shield all up to '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−'+roarPercent()+'% magic · '+a.rounds+' rounds'
  return moveButton(k,'<span>'+(advancedMoves[i].slot===k?signatureIcons[i]:'')+moveInfo(i,k)[0]+cooldownBadge(i,k)+'</span><small>'+text+(i===0?' · '+oathHint(k):i===3&&!a.locked?' · '+arcHint(k):i===4&&!a.locked?' · '+harmonyHint(k):'')+'</small>','act('+k+')',a.locked)
  }).join('')+oathButtons()+'</div><small class=baseNote>Tap a cooling skill for details. Hold any skill to inspect.</small>'
@@ -4285,6 +4509,11 @@ function combat(){
  const warning=b.ids[b.index]===8&&b.r%3===0?' · '+(b.dot[0]?'Rewind blocked':'Burn stops rewind'):''
  let range=partyDamageRange()
  let forecast=aoe()?'Magic · '+range+' HP each':'Strike · '+hpAtRisk(a)+' HP → '+names[a]
+ if(ravager())forecast=(b.shaken?'Shaken Resolve · ':'')+(predator()?'Predatory Instinct → '+names[marked()]+' · ':'')+ravagerMove()+(aoe()||predator()?'':' → '+names[a])
+ if(b.link){
+  forecast+=' · '+protection()
+  if(!aoe()&&a===b.link.ally)forecast+=' · Wolf −'+hpAtRisk(0)+' HP'
+ }
  return '<label class=forecast>Round '+b.r+' · '+forecast+(b.bastion?' · Bastion ×'+b.bastion:'')+warning+'</label>'+cards(true)+'<div class=box id=info>'+b.msg+'</div><div class=row><b>'+names[i]+(i===0?' · Barrier '+b.sh[0]+'/'+barrierCap(0):'')+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+awaken+(mustRelease()?releaseMenu():'<div class=commands>'+
  moveButton(-1,'Attack<small>'+attackValue(i,b.dot[0])+' dmg · '+accuracy(i)+'%'+(i===0?'<br>'+oathHint(-1):i===1&&b.rage<20?'<br>+'+rageGain(-1,b.rage)+' Rage on miss':i===2?'<br>'+hungerHint(-1):i===3?'<br>'+arcHint(-1):i===4?'<br>Harmony +1':'')+'</small>','common(0)')+btn('Ability<small>'+jobs[i]+'</small>',"openCmd('ability')",'gold',busy)+moveButton(-2,'Defend<small>Half damage'+(i===0?'<br>'+oathHint(-2):i===2?' · '+hungerHint(-2):i===3?'<br>'+arcHint(-2):i===4?'<br>Harmony +2':' this round')+'</small>','common(1)')+btn('Use Items<small>'+b.stock.reduce((a,x)=>a+x,0)+' remaining'+(i===2?' · '+hungerHint(-3):i===3?' · '+arcHint(-3):'')+'</small>',"openCmd('items')",'',busy)+btn('Escape',"openCmd('escape')",'',busy)+'</div>')
 }
@@ -4541,7 +4770,7 @@ function abilityValues(i,k,live=mode==='fight',primal=false){
  if(k>=0){
   let p=i===0?0:skillPower(i,k,rage)
   if(i===0&&k===6)d=breakerDamage(wolfTechnique(-1).d,live?b.sh[0]:0).d
-  else if(i===0)({d,protection}=wolfTechnique(k,shieldRank(),s.ally[0],live?resolveNow():0))
+  else if(i===0&&k!==7)({d,protection}=wolfTechnique(k,shieldRank(),s.ally[0],live?resolveNow():0))
   if(i===1){
    hit=chance()
    if(k===3)d=Math.round(attackValue(1,false,rage)*.75)
@@ -4681,6 +4910,7 @@ if(supportPreview||statusUI.active()||busy||mode!=='fight'||b.finished||!b.hp[b.
 if(!primal&&!['main','ability'].includes(b.cmd))return
 if(primal&&(b.i!==4||b.harmony!==20||b.cmd!=='primal'||b.picking))return
 if(!available(primal?'form':'move',b.i,k)||(primal&&b.i!==4)||!b.hp[b.i]||(!primal&&cooldownLeft(b.i,k)))return
+if(b.i===0&&k===7)return castLink(ally)
 if(b.i===0&&k===6&&b.resolve<5)return
 if(b.i===2&&k===1){
  const solo=b.hp.every((v,j)=>j===2||!v)
@@ -5262,6 +5492,7 @@ function breakerEffects(g,body,x,y,u,shield,front){
  g.restore()
 }
 function motion(i,skill,u){
+ if(i===0&&skill===7)return [0,34]
  if(i===0&&skill===6)return [0,13+breakerPoses[breakerFrame(u)]]
  if(i===0)return [44,order[skill][times[skill].findLastIndex(at=>at<=u)]]
  if(i===1)return [1,danceSteps[skill].findLast(([at])=>at<=u)[1]]
@@ -5300,6 +5531,7 @@ function advancedPanel(i){
 }
 function preview(k,outcome=defaultVariant[demo]){if(training||!canPreview()||!(mode==='studio'||atLabMenu())||!Number.isInteger(demo)||demo<0||demo>=5+foes.length||!Number.isInteger(k)||(demo<5?!skills[demo][k]:![0,1].includes(k)))return;
  choice=k
+ if(demo===0&&k===7){fx={i:0,k:7,a:3,t:performance.now(),d:0,msg:intercession};go('studio');return}
  const i=Math.min(5,demo),enemy=i===5?bestiary[[2,4,8][demo-5]]:null
  const a=enemy?null:abilityValues(i,k,false),d=enemy?enemy[3+k]:a.d
  const msg=enemy?(k?'Party-wide magic':enemy[8]):d?'−'+d:a.protection?'Shield +'+a.protection:a.v?'Heal +'+a.v:a.regen?'Regen ×'+a.rounds:'Magic −'+roarPercent()+'%'
@@ -5413,6 +5645,7 @@ moveCards[1][3]=['Crimson Roulette','Physical','75% of basic attack per strike',
 moveCards[4][4]=['Canopy Rescue','Healing','20% max HP','The white-handed gibbon heals the living ally with the lowest HP percentage, including Suspense. Party order breaks ties. Shares a form with Spring Howl and has its own cooldown.']
 moveCards[3][3]=['Volatile Concoction','Magic','120% MATK','Hit one enemy. Its existing Burn and Blight trigger once each at starting Instability. Only the direct hit can crit. Extra ticks preserve duration and add no Instability.']
 moveCards[2][3]=['Sizzling Caado','Hybrid','80% ATK + 80% MATK','Strike one enemy with a sword and a magical burst. Both share one critical roll. Starting at 10+ Hunger adds 15% to both hits. Gain 6 Hunger after the attack.']
+moveCards[0][7]=[intercession,'Protection','40%','Cover one other living ally for two enemy phases.']
 const moveInfo=(i,k)=>i===0&&[3,4,5].includes(k)?[k===5?'Shield Reprisal':oathNames[k-1],k===3?'Protection':'Physical']:k===-1&&i===0?['Shield Bash','Physical',24,'Drive the reinforced edge of the shield into one enemy.']:k===-1?['Attack','Physical',initialStats[i][0]+3,'Make a basic physical attack.']:k===-2?['Defend','Protection',50,'Halve incoming damage for the rest of this round.']:moveCards[i][k]
 // Nine pixels per row. Each silhouette has a bright upper edge.
 const moveArt=[
@@ -5424,6 +5657,7 @@ const moveArt=[
  [4,12,12,28,60,248,240,96,0],[0,68,170,170,16,56,124,238,68],[130,198,254,124,214,124,56,40,16],[16,56,84,146,146,84,56,16,146]
 ]
 function moveIcon(i,k){
+ if(i===0&&k===7)return pixelGlyph(oathGlyph)
  if(!i&&[3,4,5].includes(k))return pixelGlyph(k===4?oathGlyph:k===3?[341,511,511,186,186,511,495,455,455]:[257,130,68,40,16,170,198,170,257])
  if(i===0&&k===-1)return shieldIcon(shieldRank())
  if(advancedMoves[i]?.slot===k)return signatureIcons[i]
@@ -5442,6 +5676,7 @@ function pixelGlyph(rows){
 function moveDetails(i,k,combatInspect=false){
  if(![-1,-2].includes(k)&&!(i===0&&[3,4,5].includes(k))&&!available('move',i,k))return ''
  if(!i&&[3,4,5].includes(k))return oathDetail(k)
+ if(i===0&&k===7)return '<h2>'+intercession+'</h2><p>Choose one other living ally. For two enemy phases, Wolf takes 40% of their physical and magical damage after reductions. Each barrier absorbs its own share. Protection ends if either hero falls.</p><p>+2 Resolve per interception, up to 4 per round. Normal counter limit. No Taunt or Resolve cost.</p><p>Cooldown · 3 Wolf turns</p>'+(mode==='fight'?protection():'')
  const live=mode==='fight',a=abilityValues(i,k),[name,type,base,desc]=moveInfo(i,k),t=n=>talent(i,n)
  const group=i===0&&k===1||i===4&&(k===0||k===3)
  const target=i===4&&k===4?(a.rescue?names[a.rescue.target]:'Lowest HP %'):i===2&&k===1?'Keanu + one ally':k===-2?'Self':group?'All allies':i===4&&k===2?'One living ally':'One enemy'
@@ -5979,6 +6214,7 @@ Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png
  revised.forEach((i,row)=>{
   frames[i]=Array.from({length:13},(_,j)=>trimmedCell(party,j*240,row*160,240,160,120))
  })
+dutySheet=wolfSheet
 for(let j=0;j<24;j++)frames[0].push(trimmedCell(wolfSheet,j%6*192,Math.floor(j/6)*160,192,160,96))
 for(let j=0;j<24;j++)frames[1].push(trimmedCell(lilySheet,j%6*240,Math.floor(j/6)*160,240,160,120))
 for(let j=0;j<36;j++)frames[3].push(trimmedCell(mageSheet,j%6*240,Math.floor(j/6)*160,240,160,120))
@@ -6722,7 +6958,215 @@ function paintCanopy(g,q,j,pos){
  if(j===29)star(hx-28,hy-106,5,mint)
  g.restore()
 }
+// Hand-keyed cels. Reuse the battle atlas at its native foot pivot.
+let dutySheet
+const dutyCells={}
+function dutyCell(key,w,h,paint){
+ if(!dutyCells[key]){
+  const c=document.createElement('canvas');c.width=w;c.height=h
+  const g=c.getContext('2d');g.imageSmoothingEnabled=false;paint(g);dutyCells[key]=c
+ }
+ return dutyCells[key]
+}
+function dutyTint(g,kind){
+ const p=g.getImageData(0,0,g.canvas.width,g.canvas.height),d=p.data
+ for(let i=0;i<d.length;i+=4){
+  if(!d[i+3])continue
+  const r=d[i],v=d[i+1],u=d[i+2],y=Math.floor(i/4/g.canvas.width),l=Math.max(r,v,u)
+  if(kind==='fang'){
+   d[i]=l*.45;d[i+1]=l*.34;d[i+2]=l*.65
+   if(l>215){d[i]=l*.65;d[i+1]=l*.91;d[i+2]=255}
+   if(r>v*1.4&&r>90){d[i]=255;d[i+1]=70;d[i+2]=39}
+  }else if(y>79||u>r*1.25){
+   if(u>r*1.25||r>v*1.15&&v>u*2&&v>100){d[i]=l*.91;d[i+1]=l*.075;d[i+2]=l*.19}
+   else if(r>v&&v>u){d[i]=l*.26;d[i+1]=l*.27;d[i+2]=l*.34}
+  }
+ }
+ g.putImageData(p,0,0)
+}
+function dutySprite(g,a,x,y,z=1,flip=false){
+ if(!a)return
+ const w=Math.round(a.width*z),h=Math.round(a.height*z)
+ g.save();g.translate(x,y);if(flip)g.scale(-1,1)
+ g.drawImage(a,-Math.round((a.pivot??a.width/2)*z),-h,w,h);g.restore()
+}
+function dutyPixels(g,x,y,rows,pal,z=3){
+ rows.forEach((row,j)=>[...row].forEach((k,i)=>{
+  if(pal[k]){g.fillStyle=pal[k];g.fillRect(x+i*z,y+j*z,z,z)}
+ }))
+}
+function dutyLine(g,x,y,X,Y,c,z){
+ g.fillStyle=c
+ const n=Math.max(Math.abs(X-x),Math.abs(Y-y),1)
+ for(let j=0;j<=n;j+=2)g.fillRect(Math.round(x+(X-x)*j/n),Math.round(y+(Y-y)*j/n),z,z)
+}
+function dutyBurst(g,x,y,f){
+ if(f<0||f>4)return
+ const r=[4,16,30,40,49][f],w=[5,10,7,4,2][f]
+ for(const [a,b] of [[0,1],[1,0],[0,-1],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]])
+  dutyLine(g,x+a*r,y+b*r,x+a*(r+w),y+b*(r+w),'#ffe069',w)
+ g.fillStyle='#fffbe1';g.fillRect(x-w*2,y-2,w*4,4);g.fillRect(x-2,y-w*2,4,w*4)
+}
+function snowPass(g,f,dawn=false){
+ g.drawImage(dutyCell(dawn?'sun':'ice',720,450,p=>{
+  const box=(x,y,w,h,c)=>{p.fillStyle=c;p.fillRect(x,y,w,h)}
+  ;(dawn?['#725681','#dc8082','#ffb580','#ffdf9f']:['#24355b','#4c6486','#829cb7','#c4d9e2']).forEach((c,i)=>box(0,i*32,720,200,c))
+  for(let i=-4;i<=4;i++){const r=[22,22,20,16,10][Math.abs(i)];box(463-r,74+i*5,r*2,5,'#fff2c8')}
+  for(let [x,y] of [[0,84],[184,26],[355,93],[645,35],[510,107],[74,90]]){
+   for(let j=0;j<54;j++){
+    const r=Math.floor(j*1.32)*4
+    box(x-r,y+j*4,r*2,4,'#506488');box(x-r,y+j*4,r+4*(j%6),4,'#7d93b1')
+    if(j<14){box(x-r,y+j*4,r,4,'#e5eced');box(x,y+j*4,Math.max(0,r-4*(j%5)),4,'#abbfd6')}
+   }
+  }
+  for(let i=0;i<41;i++){
+   const x=i*18,h=30+(i*73%60)+(Math.abs(x-360)>200?52:0)
+   for(let j=0;j<3;j++)for(let k=0;k<h/8;k++){
+    const w=(k>>1)*3
+    box(x-w,210-h+j*(h>>2)+k*4,w*2,4,k%7===2?'#93b5ca':i%2?'#213755':'#304869')
+   }
+  }
+  box(0,207,720,243,'#98b0c9')
+  for(let j=0;j<290;j++)box(j*137%720,207+j*97%243,12+j%23*3,3+j%4,j%3?'#b1cadb':'#819ab6')
+  for(let i=0;i<2;i++)for(let j=0;j<60;j++)box(i?712-j*2:0,207+j*4,12+j*2,4,'#d4e3ec')
+ }),0,0)
+ g.fillStyle='#eefaff'
+ for(let i=0;i<67;i++)g.fillRect((i*107+f*2)%720,(i*67+f*(3+i%4))%450,3,3)
+}
+function dutyFang(j){
+ const a=beast[4][j]
+ return dutyCell('fang'+j,a.width,a.height,p=>{p.drawImage(a,0,0);dutyTint(p,'fang')})
+}
+const fangTrack=[0,1,2,3,3,4,4,6,5,7,1,0]
+function paintFang(g,x,y,j,i,hit){
+ if(motionReduced())j=-1
+ if(j>=0){
+  const [X,Y]=pos[i],r=[0,0,1,3,6,8,8,7,5,3,1,0][j]
+  x+=Math.round(((aoe()?232:X-125)-x)*r/8)
+  y+=Math.round(((aoe()?310:Y)-y)*r/8)-[0,0,5,35,54,28,0,0,20,25,10,0][j]
+  if(aoe()&&j>=5&&j<=9)for(const [a,c] of pos){
+   const h=[24,66,90,47,15][j-5]
+   for(let n=-1;n<=1;n++)for(let k=0;k<h;k+=4){
+    g.fillStyle=k%12?'#c4feff':'#71ceff';g.fillRect(a+n*22-(k>>3),c-h+k,3+(k>>2),4)
+   }
+  }
+ }
+ dutySprite(g,dutyFang(fangTrack[j]??0),x,y,1.1)
+ if(hit&&j<0&&!motionReduced())dutyBurst(g,x+65,y-100,1)
+ if(j>=5&&j<=7&&!aoe())for(let k=0;k<3;k++)dutyLine(g,x+94+k*13,y-115,x+132+k*13,y-45,'#fff8bd',5)
+}
+function crestDuty(g,x,y,z){
+ dutyPixels(g,x-z,y-z,['...gg...','.ggwwgg.','ggbbbbgg','gbbwwbbg','gbwwwwbg','gbbwwbbg','.gbwwbg.','.gbbbbg.','..gbbg..','...gg...'],{g:'#ffd56a',w:'#eaffff',b:'#195cc0'},z/4)
+}
+function oldGuard(g,x,y,flip=false){
+ const a=dutyCell('friend',192,160,p=>{
+  p.drawImage(dutySheet,960,160,192,160,0,0,192,160)
+  p.clearRect(61,62,40,38)
+  dutyPixels(p,60,63,['....mmmm....','..mmwwssmm..','.mswwsssssm.','mswsssssbbbm','mssssssbbbmm','mmgggggggggm','mkkkkkkkkkkm','.mkkkkkkkkm.','.msmbmbmbmm.','..msmbmbmm..','...msmbmm...','....mmm.....'],{m:'#12203b',w:'#e2f7ff',s:'#83aec9',b:'#355786',k:'#060b18',g:'#ffc743'},4)
+  for(const [a,c] of [[43,88],[94,139]])for(let j=0;j<4;j++){
+   p.fillStyle='#243757';p.fillRect(a+j*6,c,7,10);p.fillStyle='#8aaccc';p.fillRect(a+j*6,c,5,5)
+  }
+ })
+ a.pivot=96;dutySprite(g,a,x,y+11,1,flip)
+}
+function axeWolf(g,x,y,pose,flip=false){
+ const reach=pose>=2&&pose<=4
+ const a=dutyCell(reach?'great':'ready',192,160,p=>{
+  p.drawImage(dutySheet,reach?576:0,320,192,160,0,0,192,160);dutyTint(p,'axe')
+ })
+ g.save();g.translate(x,y);if(flip)g.scale(-1,1)
+ g.drawImage(a,-96,-148)
+ const [X,Y,h,k]=[[-60,-139,-13,-45],[79,-113,-12,-45],[-35,-161,-52,-69],[-128,-96,-52,-69],[-125,-23,-52,-69],[-76,-119,-13,-45]][pose]
+ const u=h+Math.round((h-X)*.44),v=k+Math.round((k-Y)*.44)
+ dutyLine(g,X-4,Y-4,u-4,v-4,'#100f20',9);dutyLine(g,X-2,Y-2,u-2,v-2,'#ab6a40',4)
+ dutyPixels(g,X-28,Y-26,['..k....k....k..','..wk..krk..kw..','.wssk.krk.kssw.','.wsskkrrrkkssw.','wssmmkgrgkmmssw','wssmmkgrgkmmssw','wssmmkgrgkmmssw','.wsskkrrrkkssw.','.wssk.krk.kssw.','..wk..krk..kw..','..k....k....k..'],{k:'#181527',r:'#bc1838',g:'#ffbf68',m:'#59617a',s:'#a0bbca',w:'#ecfcff'},4)
+ g.fillStyle='#282033';g.fillRect(h-7,k-5,14,11);g.fillStyle='#b21b37';g.fillRect(h-5,k-5,11,4)
+ if(pose===3||pose===4){
+  const pts=pose===3?[[0,-173],[-58,-160],[-108,-130],[-140,-88]]:[[-140,-88],[-146,-55],[-140,-26],[-112,-9]]
+  for(let j=1;j<pts.length;j++){dutyLine(g,...pts[j-1],...pts[j],'#bd1739',9);dutyLine(g,...pts[j-1],...pts[j],'#fff2be',3)}
+ }
+ g.restore()
+}
+function dutyArt(g,art,f){
+ g.save();g.imageSmoothingEnabled=false
+ const pass=art==='wagon'||art==='dawn'
+ g.translate(0,-80);snowPass(g,f,art!=='wagon');g.translate(0,80)
+ if(!pass){g.fillStyle='#54233b40';g.fillRect(0,0,640,240)}
+ if(art==='shield'){
+  for(let i=0;i<12;i++){g.fillStyle=i%2?'#582831':'#492431';g.fillRect(0,i*21,640,21)}
+  g.fillStyle='#2b1426';g.fillRect(0,0,640,80)
+  g.drawImage(dutySheet,192+26,480+61,16,71,272,10,48,213)
+  g.save();g.translate(368,0);g.scale(-1,1);g.drawImage(dutySheet,218,541,16,71,0,10,48,213);g.restore()
+  dutyLine(g,286,153,294,160,'#67372e',4)
+  dutyLine(g,288,151,296,158,'#ffedaa',2)
+  for(let i=0;i<3;i++){g.fillStyle='#d4f4ff';g.fillRect(307+i*13,222+(f+i*4)%15,4,5)}
+ }else if(art==='wagon'){
+  g.fillStyle='#4e2c2b';g.fillRect(355,102,213,78)
+  for(let i=0;i<5;i++){g.fillStyle='#a96643';g.fillRect(360,106+14*i,203,11)}
+  for(const x of [384,534])dutyPixels(g,x-25,69,['..ooo..','.o.b.o.','o..b..o','obbbbbo','o..b..o','.o.b.o.','..ooo..'],{o:'#3b2026',b:'#75412f'},8)
+  const wool={d:'#2a2036',b:'#704236',a:'#dc7442',w:'#fff1c2',s:'#d39167',g:'#34767d',h:'#75bbaa'}
+  dutyPixels(g,442,131,['....dddd....','...dggggd...','..dghhhggd..','.dhwwwwwhd..','.dsssdssbd..','..dsdssbbd..','..ddddddgd..','..daaaagggd.','.dgghggghgd.','.dghdgghdgd.','dgghdgggdgd.','dssddgggdssd','.dddbbddddd.','..dbbddbbbd.','.dddd..dddd.'],wool,5)
+  dutyPixels(g,371,181,['..dddd...............','.dbaaaddddd.....ddd..','dwaawwdgghgdddddbbd..','dssdsbdaagggaabbbbd..','.dsssbdbbaaaaabbbbd..','..ddddddddddddddddd..'],wool,5)
+  dutySprite(g,dutyFang(f%8<5?0:1),145,215,.86)
+ }else if(art==='dawn'){
+  dutySprite(g,frames[0][34],270,205);dutySprite(g,frames[3][0],415,211)
+ }else if(art==='part'){
+  axeWolf(g,270-Math.min(f,22)*6,200,5);oldGuard(g,370+Math.min(f,22)*6,200,true)
+ }else if(art==='rest'){
+  axeWolf(g,413,202,0);oldGuard(g,242,199,true)
+ }else{
+  const j=Math.min(f,21),step=[0,1,2,3,4,4,3,2,0,0,0,0,0,0,0,1,2,3,4,4,5,5][j]
+  let X=[420,429,398,343,311,311,319,364,407,419,420,420,420,420,420,420,399,359,325,325,352,390][j]
+  if(j<8)dutySprite(g,beast[1][j],j<5?155:155-(j-4)*55,196,.76)
+  if(j>=7)dutySprite(g,beast[3][fangTrack[Math.min(11,j-7)]],[-90,24,89,134,169,187,184,167,127,130,145,161,98,47,-65,-150][j-7],208,.68)
+  axeWolf(g,X,186,step)
+  oldGuard(g,[543,543,543,543,543,543,543,543,518,454,399,354,347,350,357,388,433,495,519,519,519,519][j],214)
+  dutyBurst(g,213,115,j-4);dutyBurst(g,287,161,j-12);dutyBurst(g,201,132,j-18)
+ }
+ g.restore()
+}
+function drawDuty(g,t){
+ const preview=mode==='studio',a=preview?{ally:3,t:fx.t}:b.dutyFx
+ const ms=Math.max(0,t-a.t)%(preview?3600:1e7),block=preview?ms>=1950:a.kind==='block'
+ let f=block?18+Math.min(11,Math.floor((ms-(preview?1950:0))/75)):Math.min(17,Math.floor(ms/100))
+ if(motionReduced())f=block?24:9
+ g.save();g.imageSmoothingEnabled=false
+ if(!preview&&ravager())snowPass(g,motionReduced()?0:f);else terrace(g)
+ if(a.kind==='memory'){
+  g.fillStyle='#130f24';g.fillRect(0,0,720,450)
+  g.save();g.translate(40,93);dutyArt(g,a.j<3?'rest':'duel',12);g.restore()
+ }else{
+  const n=f-18,pose=[21,5,20,19,3,6,6,6,7,7,7,19,20,5,19,19,21,21,21,20,0,1,2,19,11,20,19,18,5,21][f]
+  const x=20+([328,326,344,379,421,438,446,444,434,399,350,328][n]??328),y=45+([325,325,315,287,265,251,254,254,256,278,310,325][n]??325)
+  const j=fangTrack[n]??0,p=preview?3:currentEnemy()[1]
+  const mob=!preview&&ravager()?dutyFang(j):p>=0?beast[p][j]:frames[5+(preview?0:b.j)][[0,0,1,2,2,3,3,4,3,1,0,0][n]??0]
+  dutySprite(g,mob,20+([106,98,128,191,251,295,304,285,232,170,127,106][n]??106),45+([251,251,250,244,235,242,251,249,238,245,251,251][n]??251),.81)
+  dutySprite(g,frames[a.ally][0],574,296)
+  if(f>=3&&f<=14){
+   for(let i=0;i<20;i++){
+    const w=15+5*Math.min(5,f-3),h=Math.round(Math.sqrt(400-i*i))
+    g.fillStyle=i%4?'#ffe280':'#82eaff';for(const k of [-1,1])g.fillRect(x+k*i*4,y-6+Math.round(h*w/55),5,4)
+   }
+  }
+  dutySprite(g,frames[0][13+pose],x,y)
+  if(f>=5&&f<=12)for(let i=0;i<25;i++){
+   if(i>(f-4)*5||i<(f-9)*6)continue
+   g.fillStyle=i%2?'#8efaff':'#ffe173';g.fillRect(300+i*11,223-12*i+Math.floor(i*i*.34),8,6)
+  }
+  if(f>=9)crestDuty(g,574,125,f===9?20:16)
+  dutyBurst(g,574,124,f-10);dutyBurst(g,398,255,n-5)
+  if(a.kind==='learn'){
+   g.fillStyle='#11182be8';g.fillRect(98,50,524,55)
+   g.textAlign='center';g.fillStyle='#ffe194';g.font='bold 26px Georgia';g.fillText(intercession,360,86)
+  }
+ }
+ g.restore()
+}
+
 function draw(t){
+if(mode==='fight'&&b.dutyFx||mode==='studio'&&fx?.i===0&&fx.k===7){
+ drawDuty(ctx,t);requestAnimationFrame(draw);return
+}
 if(mode==='world'){if(panel!=='intro')paintWorld(t);requestAnimationFrame(draw);return}
 let g=ctx,P=mode==='studio',F=mode==='fight',mon=P?Math.max(0,demo-5):F?b.j:Math.min(2,s.chapter)
 const field=mode==='field'
@@ -6777,7 +7221,7 @@ if(breaking){
 if(dance||caado||potion||rescue||breaking)zoom=0
 g.save();g.imageSmoothingEnabled=false
 g.translate(360+(damaging&&!dance&&!caado&&!breaking?hit*(slam?5:3)*Math.sin(t*.15):0),225-56*zoom+(slam?hit*5*Math.cos(t*.114):e===3&&!potion?hit*[2,4,6][k]*Math.sin(t*.096):0));g.scale(1+zoom,1+zoom);g.translate(-360,-225)
-terrace(g)
+if(F&&ravager())snowPass(g,motionReduced()?0:Math.floor(t/130));else terrace(g)
 if(e===3&&!potion||e===1&&k===0||wolf&&!breaking){
  g.save();g.fillStyle=e===3?['#3d1010','#110028','#06041c'][k]:'#06091e';g.globalAlpha=pulse(.02,.35,.71,.99)*(e===3?[.45,.72,.88][k]:wolf&&k!==1?.23:.45);g.fillRect(0,0,720,450);g.restore()
 }
@@ -7074,6 +7518,7 @@ for(let i of [1,3,0,2,4])if(e!==i&&(!basic||fx.i!==i)){
  if(atRest&&(!F||b.hp[i]&&!b.block[i]&&!(i===2&&b.nap)))spirit(g,i,t)
  hero(i)
 }
+if(F&&b.link)crestDuty(g,pos[b.link.ally][0],pos[b.link.ally][1]-155,12)
 if(enemy)monster();else if(rescue)paintCanopy(g,rescue,canopyFrame(t-fx.t),pos);else if(potion)paintFlask(g,potion,flaskCel,tx,ty,pos[3]);else if(caado)paintCaado(g,caado,caadoCel,tx,ty,pos[2]);else if(dance)paintRoulette(g,dance,cel,tx,ty,pos[1]);else if(e>=0)hero(e)
 if(basic){
  hero(fx.i)

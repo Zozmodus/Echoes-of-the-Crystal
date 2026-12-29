@@ -89,8 +89,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 5I | Implemented | [Phase 5 balance reference](tests/PHASE5.md), emergency healing, mobile layouts and offline upgrades. |
 | 6 | In progress | Add five optional personal quests and their signature techniques, journal entries and character scenes. |
 | 6A | Implemented | [Personal quest journal](tests/PERSONAL.md), level 7 invitations, inn conversations, saves and reward eligibility. |
-| 6B | Review | Wolf · The Weight of Duty and Guardian’s Intercession. |
-| 6C | Planned | Lily · A Dance Unfinished and Encore. |
+| 6B | Implemented | [Wolf · The Weight of Duty](tests/DUTY.md) and Guardian’s Intercession. |
+| 6C | Review | Lily · A Dance Unfinished and Encore. |
 | 6D | Planned | Keanu · A Recipe for Disaster and Second Serving. |
 | 6E | Planned | Ermagerd · Forbidden Ink and Arcane Siphon. |
 | 6F | Planned | Suspense · The Call of Frostpine and Winds of Freedom. |
@@ -202,15 +202,21 @@ Plan roughly ten levels per chapter. Add advanced abilities at 5, 15, 25 and so 
 
 ### Phase 6 quest concepts for The Time Bandit
 
-These are playtest proposals. Start with three-turn cooldowns and tune alongside the Level 5 and 10 moves.
+Wolf’s quest is live. The other four quests are playtest proposals. Start with three-turn cooldowns and tune alongside the Level 5 and 10 moves.
 
 | Hero and quest | Story hook | Proposed reward |
 | --- | --- | --- |
-| Wolf · The Weight of Duty | A former Guild member questions the cost of protecting everyone. | Guardian’s Intercession redirects part of one ally’s damage to Wolf for two turns. Successful protection builds Resolve and follows normal counter limits. |
+| Wolf · The Weight of Duty | A dismissed Guild member in Frostpine taunts Wolf about the loss of a friend. | Guardian’s Intercession redirects 40% of one ally’s damage to Wolf for two enemy phases. Gain 2 Resolve per interception, up to 4 per round. Keep normal counter limits. |
 | Lily · A Dance Unfinished | An abandoned theatre brings back a memory. | Encore repeats the last offensive dance at reduced power, retains the 50% base hit chance and earns reduced Rage on a miss. Prevent recursive repeats. The passive name was retired in 4B.2. |
 | Keanu · A Recipe for Disaster | He recreates a legendary dish using Caado magic. | Second Serving removes 6 Hunger, restores a little personal HP and briefly raises Attack and Magic Attack. Keep Field Lunch valuable for team recovery. |
 | Ermagerd · Forbidden Ink | A forbidden grimoire reveals research into unstable energy. | Arcane Siphon deals moderate magic damage, removes 4 Instability and extends one active Burn or Blight by one round. Unavailable during forced Overload. |
 | Suspense · The Call of Frostpine | A forest spirit offers a clue about Iona. | Winds of Freedom raises party Agility by 15% for two rounds. The Siamang summons an eagle in a frame-by-frame animation. Gain 3 base Harmony. Only the ape counts toward the four-form chain. |
+
+### Wolf’s future quests
+
+Wolf fought in black and crimson with a great axe. Two separate Guild assignments ended a long partnership. Only the shield came back. Wolf carried it for years before meeting Ermagerd. Keep the friend unnamed and gender ambiguous, including in portraits, dialogue and flashbacks. Preserve the dent.
+
+Leave the last assignment and the history of the axe for later ability quests. Revisit the friends’ argument about offense and defense through a possible return to the axe. Review stance switching and its interaction with protection before introducing a playable axe.
 
 ### Future build and loadout options
 

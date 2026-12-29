@@ -45,14 +45,14 @@
  backupPage();const code=$('journey').value
  begin(440);backupPage(true);$('journey').value=code;importJourney();confirmJourney()
  ok(s.personal?.every(n=>n===2)&&s.won,'backup restore')
- const invalid=[{personal:[3,0,0,0,0]},{personal:[1]},{personalPin:3},{personal:null},{personalPin:0},{xp:819},{personal:[0,-1,0,0,0]}]
+ const invalid=[{personal:[6,0,0,0,0]},{personal:[1]},{personalPin:3},{personal:null},{personalPin:0},{xp:819},{personal:[0,-1,0,0,0]}]
  for(const fields of invalid){
   let rejected=false
   try{prepareJourney({...copy(s),...fields})}catch{rejected=true}
   ok(rejected,'bad record '+JSON.stringify(fields))
  }
  // Only the test VM supplies a final objective and a registered skill.
- const p=personalQuests[0],slot=skills[0].length
+ const p=personalQuests[0],slot=7
  p.story={slot,line:'Thank you.',steps:[{event:'return',ready:q=>q.zone===7}]}
  skills[0][slot]=[p.reward];moveCards[0][slot]=[p.reward];skillCooldowns[0][slot]=3
  ok(!available('move',0,slot)&&!personalEvent(0,'wrong'),'locked')
