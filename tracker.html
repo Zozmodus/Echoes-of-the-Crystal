@@ -806,7 +806,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./crimson-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./sentinel-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -2037,7 +2037,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6J.1A · Crimson</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6J.1B · Sentinel</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -8712,7 +8712,7 @@ function key(e){
 return {show,close,key,select,book,overview,choose,tree,guide,shieldInfo:()=>{if(hero===0)inspectShield(shieldRank())},companion:id=>inspectSupport(hero,id,true),details:()=>inspectSupport(hero,s.ally[hero]),active:()=>hero>=0}
 })()
 prepareGame()
-Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png","gibbons.png","serving-cels.png","siphon-cels.png","raise-cels.png","crimson-wolf.png",...portraitPaths].map(load)).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,gibbonSheet,riceSheet,inkAtlas,raiseAtlas,crimsonAtlas,...portraits])=>{
+Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png","gibbons.png","serving-cels.png","siphon-cels.png","raise-cels.png","crimson-wolf.png","shield-bearer.png",...portraitPaths].map(load)).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,gibbonSheet,riceSheet,inkAtlas,raiseAtlas,crimsonAtlas,guardAtlas,...portraits])=>{
  inkSheet=inkAtlas;inkMage=mageSheet;servingSheet=riceSheet;millSheet=bladeSheet
  statusGem=gem
  townArt=village
@@ -8727,7 +8727,7 @@ Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png
  revised.forEach((i,row)=>{
   frames[i]=Array.from({length:13},(_,j)=>trimmedCell(party,j*240,row*160,240,160,120))
  })
-encoreSheet=lilySheet;dutySheet=wolfSheet;crimsonSheet=crimsonAtlas
+encoreSheet=lilySheet;dutySheet=wolfSheet;crimsonSheet=crimsonAtlas;guardSheet=guardAtlas
 for(let j=0;j<24;j++)frames[0].push(trimmedCell(wolfSheet,j%6*192,Math.floor(j/6)*160,192,160,96))
 for(let j=0;j<24;j++)frames[1].push(trimmedCell(lilySheet,j%6*240,Math.floor(j/6)*160,240,160,120))
 for(let j=0;j<36;j++)frames[3].push(trimmedCell(mageSheet,j%6*240,Math.floor(j/6)*160,240,160,120))
@@ -9566,19 +9566,24 @@ function paintFang(g,x,y,j,i,hit){
 function crestDuty(g,x,y,z){
  dutyPixels(g,x-z,y-z,['...gg...','.ggwwgg.','ggbbbbgg','gbbwwbbg','gbwwwwbg','gbbwwbbg','.gbwwbg.','.gbbbbg.','..gbbg..','...gg...'],{g:'#ffd56a',w:'#eaffff',b:'#195cc0'},z/4)
 }
-function oldGuard(g,x,y,flip=false){
- const a=dutyCell('friend',192,160,p=>{
-  p.drawImage(dutySheet,960,160,192,160,0,0,192,160)
-  p.clearRect(61,62,40,38)
-  dutyPixels(p,60,63,['....mmmm....','..mmwwssmm..','.mswwsssssm.','mswsssssbbbm','mssssssbbbmm','mmgggggggggm','mkkkkkkkkkkm','.mkkkkkkkkm.','.msmbmbmbmm.','..msmbmbmm..','...msmbmm...','....mmm.....'],{m:'#12203b',w:'#e2f7ff',s:'#83aec9',b:'#355786',k:'#060b18',g:'#ffc743'},4)
-  for(const [a,c] of [[43,88],[94,139]])for(let j=0;j<4;j++){
-   p.fillStyle='#243757';p.fillRect(a+j*6,c,7,10);p.fillStyle='#8aaccc';p.fillRect(a+j*6,c,5,5)
-  }
- })
- a.pivot=96;dutySprite(g,a,x,y+11,1,flip)
+// Complete poses include the shield and cape. The run is baked into the
+// sheet. Additional distance is covered only on the advancing footfalls.
+let guardSheet
+const guardEnds=[32,43,52,59,64,69,74,79,85,92,98,104,109,114,121,125,137,143,148,152,158,167,176,207]
+const guardStart=141
+const guardContact=guardStart+guardEnds[13],guardBash=guardStart+guardEnds[19]
+function guardPose(tick){
+ const i=guardEnds.findIndex(end=>tick<guardStart+end)
+ return i<0?23:i
 }
-// End of each full drawing in 60 Hz ticks. Hold the ready stance while
-// the shield bearer intercepts. All 20 frames include the axe and effects.
+function shieldBearer(g,pose,x,y,flip=false){
+ g.save()
+ g.translate(x,y)
+ if(flip)g.scale(-1,1)
+ g.drawImage(guardSheet,pose%6*320,Math.floor(pose/6)*180,320,180,-198,-221,480,270)
+ g.restore()
+}
+// End of each complete Wolf cel in 60 Hz ticks. Hold briefly between attacks.
 const crimsonEnds=[25,31,37,43,52,64,69,75,84,94,102,109,122,127,131,138,148,156,165,188]
 function crimsonBeat(ms){
  const tick=Math.max(0,Math.floor(ms*60/1000))
@@ -9614,25 +9619,36 @@ function dutyArt(g,art,f,elapsed=null){
  }else if(art==='dawn'){
   dutySprite(g,frames[0][34],270,205);dutySprite(g,frames[3][0],415,211)
  }else if(art==='part'){
-  axeWolf(g,218,200,19);oldGuard(g,422,200,true)
+  axeWolf(g,218,200,19);shieldBearer(g,23,422,200,true)
  }else if(art==='rest'){
-  axeWolf(g,413,202,0);oldGuard(g,242,199,true)
+  axeWolf(g,413,202,0);shieldBearer(g,23,242,199,true)
  }else{
   // Still memories and reduced motion both use the moment of protection.
-  const {pose,beat:j,tick}=elapsed===null?{pose:9,beat:12,tick:120}:crimsonBeat(elapsed)
-  // Start each recoil only after its contact cel has landed.
+  const {pose,beat:j,tick}=crimsonBeat(elapsed??((guardContact+1)*1000/60))
   if(tick<100){
    const x=198+Math.min(36,Math.max(0,tick-31))-Math.max(0,tick-72)*12
    dutySprite(g,beast[1][Math.min(j,7)],x,196,.76)
   }
-  if(tick>=80&&tick<230){
-   const approach=[-76,16,78,128,171,149,122,139,173,208,235,249]
-   const x=tick<194?approach[j-8]:249-(tick-194)*10
-   dutySprite(g,beast[3][fangTrack[Math.min(11,j-8)]],x,208,.68)
+  // A second attacker recoils from the overhead swing, then lunges back
+  // while Wolf recovers. Its final recoil starts at the shield counter.
+  if(tick>=140&&tick<325){
+   const path=[-76,4,86,160,220,249,192,130,80,63,92,137]
+   const step=Math.floor((tick-140)/10)
+   let x=path[step]
+   if(tick>=guardContact)x=187
+   if(tick>=guardContact+6)x=168
+   if(tick>=guardContact+14)x=138
+   if(tick>=guardBash-10)x=150
+   if(tick>=guardBash)x=155-Math.max(0,tick-guardBash-3)*8
+   const frame=fangTrack[step<8?step:Math.min(11,step-8)]
+   dutySprite(g,beast[3][frame],x,208,.68)
   }
   axeWolf(g,378,183,pose)
-  oldGuard(g,[548,548,548,548,548,548,548,548,520,461,391,332,294,294,335,422,492,535,548,548,548,548][j],219)
-  dutyBurst(g,234,166,j-12)
+  const guard=guardPose(tick)
+  const anchor=[354,354,354,354,343,329,313,297,286][guard]??280
+  shieldBearer(g,guard,anchor,219)
+  dutyBurst(g,235,152,Math.floor((tick-guardContact)/4))
+  dutyBurst(g,200,155,Math.floor((tick-guardBash)/4))
  }
  g.restore()
 }
@@ -9647,7 +9663,7 @@ function drawDuty(g,t,sample=null){
   g.fillStyle='#130f24';g.fillRect(0,0,720,450)
   g.save();g.translate(40,93);dutyArt(g,a.j<3?'rest':'duel',12);g.restore()
  }else{
-  const n=f-18,pose=[21,5,20,19,3,6,6,6,7,7,7,19,20,5,19,19,21,21,21,20,0,1,2,19,11,20,19,18,5,21][f]
+  const n=f-18,pose=[21,5,20,19,3,6,6,6,7,7,7,19,20,5,19,19,21,21,21,20,0,1,2,19,11,11,19,18,5,21][f]
   const x=20+([328,326,344,379,421,438,446,444,434,399,350,328][n]??328),y=45+([325,325,315,287,265,251,254,254,256,278,310,325][n]??325)
   const j=fangTrack[n]??0,p=preview?3:currentEnemy()[1]
   const mob=!preview&&ravager()?dutyFang(j):p>=0?beast[p][j]:frames[5+(preview?0:b.j)][[0,0,1,2,2,3,3,4,3,1,0,0][n]??0]
