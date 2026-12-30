@@ -1,35 +1,23 @@
 ()=>{
- const assert=(test,reason)=>{if(!test)throw Error(reason)}
- const sample=tick=>crimsonBeat((tick+.1)*1000/60)
- const sequence=Array.from({length:249},(_,tick)=>sample(tick).pose)
- assert(sequence.filter((n,i)=>!i||n!==sequence[i-1]).join()===Array.from({length:20},(_,i)=>i).join(),'missing or repeated axe action')
- assert(sequence[69]===7&&sequence[191]===15,'contact timing')
- assert(sequence.slice(94,154).every(n=>n===9),'guard interruption')
- assert(sample(600).pose===19,'final hold')
- const draws=[]
- crimsonSheet={};dutySheet={};guardSheet={}
- const g={scale(){},save(){},restore(){},translate(){},fillRect(){},drawImage(...args){if(args[0]===crimsonSheet)draws.push(args)}}
- snowPass=dutySprite=dutyBurst=()=>{}
- beast.push([],[],[],[])
- for(let i=0;i<20;i++){
-  dutyArt(g,'duel',0,(sequence.indexOf(i)+.1)*1000/60)
-  const d=draws[i]
-  assert(draws.length===i+1&&d[1]===i%5*320&&d[2]===Math.floor(i/5)*180&&d[3]===320&&d[4]===180,'whole cel '+i)
+ const check=(test,message)=>{if(!test)throw Error(message)}
+ // Keep a frame for every timestamp, even with dropped draws or manual replays.
+ for(let i=0;i<228;i++)check(duetFrame((i+.25)*1000/24)===i,'duel frame '+i)
+ check(duetFrame(-100)===0&&duetFrame(9500)===227&&duetFrame(60000)===227,'bounds')
+ check(duetFrame(null)===115,'static block')
+ const draws=[],g={scale(){},translate(){},restore(){},save(){},fillRect(){},drawImage(...args){draws.push(args)}}
+ snowPass=()=>{}
+ crimsonSheet={};guardSheet={}
+ for(let i=0;i<20;i++)axeWolf(g,378,183,i)
+ for(let i=0;i<24;i++)shieldBearer(g,i,280,219)
+ for(let i=0;i<44;i++){
+  const [sheet,x,y,w,h]=draws[i],k=i<20?i:i-20,cols=i<20?5:6
+  check(sheet===(i<20?crimsonSheet:guardSheet)&&x===k%cols*320&&y===Math.floor(k/cols)*180&&w===320&&h===180,'whole pose '+i)
  }
- dutyArt(g,'duel',12)
- assert(draws.at(-1)[1]===1280&&draws.at(-1)[2]===540,'reduced motion block')
- const held=[]
- g.drawImage=(sheet,...args)=>{if(sheet===guardSheet)held.push(args)}
- for(let t=0;t<=360;t++)dutyArt(g,'duel',0,(t+.1)*1000/60)
- const guard=held.map(([x,y,w,h])=>{
-  assert(w===320&&h===180&&x%320===0&&y%180===0,'uncut guard')
-  return x/320+6*y/180
- })
- assert(guard.length===361&&guard.filter((v,i)=>!i||v!==guard[i-1]).join()===Array.from({length:24},(_,i)=>i).join(),'shield sequence')
- assert(guard[guardContact]===14&&guard[guardBash]===20,'block then bash')
- dutyArt(g,'duel',12)
- assert(held.at(-1).join()===held[guardContact].join(),'accessible brace')
  for(const art of ['part','rest'])dutyArt(g,art,12)
- assert(held.length===364,'farewell and conversation')
- return {axePoses:20,guardPoses:24}
+ check(draws.length===48,'farewell and conversation')
+ let still
+ duetImage=i=>{still=i;return {}}
+ dutyArt(g,'duel',12)
+ check(still===115,'Ravager memory must use the contact pose')
+ return {frames:228,axePoses:20,guardPoses:24}
 }

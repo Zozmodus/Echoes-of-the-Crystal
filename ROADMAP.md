@@ -114,7 +114,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6J | In review | Apply the [permanent animation standard](ANIMATION.md) to the five Level 7 quest cinematics, beginning with Wolf. |
 | 6J.1A | Implemented | Younger Wolf · 20 complete axe poses, timed impacts, offline upgrade and replay. |
 | 6J.1B | Implemented | Concealed shield bearer · 24 full-body poses for interception, brace, counter and recovery. |
-| 6J.1C | Review | Coordinate both fighters and the monsters. Match enemy lunges, impacts and recovery to the shield and axe. |
+| 6J.1C | Implemented | Axe and Shield · 228 full frames, two enemies, timed effects, shield interception and coordinated finish. |
+| 6J.1D | Review | Final farewell, separate walking departures and the returned shield. Keep the friend anonymous. |
 | 7 | Review | Design one Level 10 chapter mastery ability for each hero. Reward mastery of the character mechanic without replacing existing finishers. |
 | 8 | Planned | Balance XP pacing, loot, enemy groups and bosses using both quest-free and completionist parties. Test mobile menu size, healing gaps, burst damage and endgame difficulty. |
 | 8A | Planned | Measure battles and minutes between levels, ability use, travel, menus and animation time. Identify repeated fights needed for progression. |

@@ -35,7 +35,7 @@ The rule also covers existing assets. Track exceptions for staged replacement wh
 
 | Order | Scene | Proposed work |
 | --- | --- | --- |
-| 1 | Wolf · The Weight of Duty | Wolf’s 20 axe poses shipped in 6J.1A. The shield bearer’s 24 poses shipped in 6J.1B. Next, coordinate both fighters, the departure and the beast’s lunge. Preserve the returned shield pause. |
+| 1 | Wolf · The Weight of Duty | Wolf’s 20 axe poses shipped in 6J.1A. The shield bearer’s 24 poses shipped in 6J.1B. 6J.1C coordinates both fighters against the fox and beetle. Next, animate the farewell and separate departures. Preserve the returned shield pause. |
 | 2 | Lily · A Dance Unfinished | Replace separate limbs and mouth changes. Keep the full stumble and feet within the red-cord scene. |
 | 3 | Keanu · A Recipe for Disaster | Add distinct takeoff, tuck, apex and landing poses to the mill leap. |
 | 4 | Ermagerd · Forbidden Ink | Show strain and recovery at the crate and a deliberate turn toward the document. |

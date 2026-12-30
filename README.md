@@ -1,10 +1,10 @@
 # Sections of the Crystal
 
-[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/sentinel.html)
+[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/duet.html)
 
-**Build 6J.1B · Sentinel** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-sentinel.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+**Build 6J.1C · Axe and Shield** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-duet.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
 
-Young Wolf now uses 20 complete black-and-crimson great axe poses. His friend steps in with 24 full-body shield poses. Revisit the southern gate flashback from the quest memories and use Replay memory to watch the duel again. Reduced motion holds the shield block.
+Watch Wolf and his friend fight the fox and armored beetle at the southern gate. In Quests → Ability → Memories, revisit the gate and use Replay memory to restart the 9.5-second scene. Sound effects controls the impact audio. Reduced motion holds the shield block.
 
 Quests → Ability → Memories replays witnessed conversations without starting fights or granting rewards. Older journeys upgrade on load. Manual slots are preserved. Use the latest game for new saves and exported codes.
 
