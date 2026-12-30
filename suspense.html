@@ -788,7 +788,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./memories-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./readiness-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -2003,7 +2003,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6B.1G · Quest memories</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6B.1H · Quest verification</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -2255,7 +2255,7 @@ function announceQuest(i,event,title,detail='',count=''){
  const prior=questNotices.findIndex(n=>n.ids.includes(i))
  if(prior>=0){
   const old=questNotices[prior]
-  if(old.event===event&&old.title===title||old.event==='finish')return
+  if(old.event===event&&(event==='ready'||old.title===title)||old.event==='finish')return
   if(old.event==='discover'&&event==='update'&&entry.stage===2)return
   if(old.ids.length===1)questNotices.splice(prior,1)
   else{
@@ -4901,10 +4901,14 @@ function victoryBonuses(){
  if(b.sealGold)lines.push('Seal reward · +'+b.sealGold+' gold')
  return lines.length?'<small>'+lines.join('<br>')+'</small>':''
 }
+function victoryObjective(){
+ const step=trackedStep()
+ return step?'<p>'+[step.a.text,step.a.where].filter(Boolean).join(' · ')+'</p>':''
+}
 function outcome(win){
  if(win&&ravager()&&personalLearned(0))return '<h1>Victory</h1>'+journalSeal('Ability learned')+learnedCard(0)+'<p>The travelers are safe. Return with Ermagerd to the overlook.</p>'+btn('Frostpine overlook','backFromBattle()','wide gold')
  let h='<label>'+(ravager()?ravagerRow[0]:b.ids.map(id=>bestiary[id][0]).join(' · '))+'</label><h1>'+(win?'Victory':'Party fallen')+'</h1>'
- h+=training?'<p>Practice complete · no changes to your journey.</p>':win?'<p>+'+b.reward+' XP'+(b.earned?' · +'+b.earned+' SP each':'')+' · '+b.coin+' gold</p>'+victoryBonuses()+'<p>'+(level()<thresholds.length?(thresholds[level()]-s.xp)+' XP to Lv '+(level()+1):'Maximum level')+'</p>'+(b.loot?'<p>Loot · '+b.loot+'</p>':'')+(b.up?'<h2>Level '+level()+'!</h2><p>✦ '+b.revealed+' new passive skills revealed</p>'+(b.advanced?'<p>Advanced ability milestone reached · See Character Guide</p>':'')+activationSummary(b.activated):'')+'<p>'+(dutyActive()?dutySteps[personalStage(0)-2].location:s.personalPin?names[s.personalPin-1]+' · Meet at any inn':questLine(s.track))+'</p>':'<p>Your party regroups outside the fight. No supplies lost.</p>'
+ h+=training?'<p>Practice complete · no changes to your journey.</p>':win?'<p>+'+b.reward+' XP'+(b.earned?' · +'+b.earned+' SP each':'')+' · '+b.coin+' gold</p>'+victoryBonuses()+'<p>'+(level()<thresholds.length?(thresholds[level()]-s.xp)+' XP to Lv '+(level()+1):'Maximum level')+'</p>'+(b.loot?'<p>Loot · '+b.loot+'</p>':'')+(b.up?'<h2>Level '+level()+'!</h2><p>✦ '+b.revealed+' new passive skills revealed</p>'+(b.advanced?'<p>Advanced ability milestone reached · See Character Guide</p>':'')+activationSummary(b.activated):'')+victoryObjective():'<p>Your party regroups outside the fight. No supplies lost.</p>'
  return h+btn(training?'Battle lab':'Return to map','backFromBattle()','wide gold')+(!training&&win?b.revealed?btn('Review new skills','reviewNew()','wide'):btn('Skill trees','backFromBattle();skillsPage()','wide'):!win?btn('Retry','retryBattle()','wide'):'')
 }
 function finish(win){

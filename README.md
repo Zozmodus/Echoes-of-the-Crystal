@@ -1,8 +1,8 @@
 # Sections of the Crystal
 
-[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/memories.html)
+[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/readiness.html)
 
-**Build 6B.1G · Quest memories** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-memories.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+**Build 6B.1H · Quest verification** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-readiness.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
 
 Quests → Ability → Memories replays witnessed conversations without starting fights or granting rewards. Older journeys upgrade on load. Manual slots are preserved. Use the latest game for new saves and exported codes.
 

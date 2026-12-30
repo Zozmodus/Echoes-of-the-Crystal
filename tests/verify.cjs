@@ -11,12 +11,13 @@ assert.equal(assets.length,43)
 assert.equal(new Set(assets).size,43)
 assert(!assets.some(x=>x.startsWith('tests/')))
 assert(!shell.includes('balance.cjs')&&!shell.includes('heroStudy'))
-assert.equal(shell,read('memories.html'))
-assert.equal(worker,read('memories-worker.js'))
+assert.equal(shell,read('readiness.html'))
+assert.equal(worker,read('readiness-worker.js'))
 console.log('Shell bytes',Buffer.byteLength(shell),'Offline entries',assets.length)
 run('release')
 run('regression')
 if(!args.includes('--checks-only')){
+ run('quest-study',...(args.includes('--smoke')?['--smoke']:[]))
  const list=['final','journey','roads','economy','paths','resource','pacing','breaker','roulette','caado','concoction','canopy','phase5']
  if(args.includes('--archive'))list.push('baseline','wolf','lily','keanu','ermagerd','suspense','defense','recovery','offense','vulnerability','builds','historical')
  for(const study of list){
