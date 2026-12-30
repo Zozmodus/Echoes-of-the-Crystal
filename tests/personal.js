@@ -30,7 +30,7 @@
   ok(s.zone===7&&panel===names[town],'inn talk')
   roam();recordPersonal(town);ok(personalStage(town)===1,'dismiss')
   personalPage(town);visitPersonal(town);recordPersonal(town)
-  ok((town===0?s.personalPin===1:!s.personalPin)&&personalStage(town)===2,'preserve live Wolf pin, retire waiting openings')
+  ok((town<=1?s.personalPin===town+1:!s.personalPin)&&personalStage(town)===2,'preserve live Wolf pin, retire waiting openings')
   ok(readSlot(0).personal[town]===2,'opening saved')
  }
  begin(820);s.personal=names.map(()=>1);spawn(7,12,10)

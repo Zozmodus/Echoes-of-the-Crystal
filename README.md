@@ -1,14 +1,14 @@
 # Sections of the Crystal
 
-[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/readiness.html)
+[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/encore.html)
 
-**Build 6B.1H · Quest verification** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-readiness.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+**Build 6C · A Dance Unfinished** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-encore.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
 
 Quests → Ability → Memories replays witnessed conversations without starting fights or granting rewards. Older journeys upgrade on load. Manual slots are preserved. Use the latest game for new saves and exported codes.
 
 After earning a quest ability, open the Character Guide to review its effect and play its animation. Early rewards can be inspected in battle and activate automatically at Lv 7 for 0 SP. Reduced motion lets you step between the cast and interception.
 
-Starting at party level 5, discover companion stories through travel and conversation. Ask around for optional rumors and revisit heard clues under Quests → Ability. Wolf’s quest is playable through completion. Four other companions have opening conversations only. Existing invitations remain available at inns.
+Starting at party level 5, discover companion stories through travel and conversation. Ask around for optional rumors and revisit heard clues under Quests → Ability. Wolf and Lily have full quests. In Meridian, speak with Vela near the Exchange and choose Help Lily. If you already recorded the opening, return directly to Vela. Three companions have opening conversations only. Existing invitations remain available at inns.
 
 A stationary + beside a marker means several quests are available at that location. Visit Maren to resume discovered conversations, rest or leave.
 

@@ -788,7 +788,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./readiness-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./encore-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -962,6 +962,7 @@ const skills=[
 ]
 skills[0][7]=['Guardian’s Intercession','Protect one ally','intercession']
 skills[0][6]=['Bastion Breaker','5 Resolve · Retain barrier','bastion']
+skills[1][4]=['Encore','Repeat the last dance','encore']
 skills[1][3]=['Crimson Roulette','Three strikes · Crimson Finale','roulette']
 skills[4][4]=['Canopy Rescue','Gibbon · heal and protect','canopy']
 skills[3][3]=['Volatile Concoction','Trigger active effects · +5 Instability','concoction']
@@ -1592,9 +1593,9 @@ function enterInn(o,z){
 function marker(o){
  const {kind,id}=o
  let d,route=false
- if(kind==='performer'&&s.zone===3&&personalReady(s,1)&&!personalStage(1)){
+ if(kind==='performer'&&s.zone===3&&personalReady(s,1)&&[0,2,3,4].includes(personalStage(1))){
   const a=questState(abilityQuest(1))
-  return {kind:'ability',tracked:false,state:a.lv<a.recommended?4:0,level:a.recommended}
+  return {kind:'ability',tracked:a.tracked,state:a.lv<a.recommended?4:a.tracked?2:0,level:a.recommended}
  }
  if(kind==='inn'||kind==='rest'||kind==='quest'){
   const rows=localQuests(o)
@@ -1936,7 +1937,7 @@ function saveWarning(message=''){
 function enterWorld(){mode='world';busy=false;fx=null;pendingFight=false;hold='';goal=null;route=[];root.classList.add('explore');$('log').textContent='';layout()}
 function showDisclaimer(){
  enterWorld();panel='disclaimer'
- ui().innerHTML='<div class="disclaimer"><section aria-labelledby="disclaimerTitle"><h2 id="disclaimerTitle">Disclaimer</h2><p id="fictionNotice">All characters and events depicted in this work are fictitious. Any resemblance to actual persons, living or dead, is purely coincidental.</p><button class="go" type="button" aria-describedby="fictionNotice" onclick="acceptDisclaimer()">Continue</button></section></div>'
+ ui().innerHTML='<div class="disclaimer"><section aria-labelledby="disclaimerTitle"><h2 id="disclaimerTitle">Disclaimer</h2><p id="fictionNotice">All characters and events depicted in this work are fictitious. Any resemblance to actual persons, living or dead, is purely coincidental.</p><small>For mature audiences · Strong language and references to injury.</small><button class="go" type="button" aria-describedby="fictionNotice" onclick="acceptDisclaimer()">Continue</button></section></div>'
 }
 function acceptDisclaimer(){
  if(panel!=='disclaimer')return
@@ -2003,7 +2004,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6B.1H · Quest verification</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6C · A Dance Unfinished</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -2411,7 +2412,7 @@ function journalTarget(k){
 
 const personalQuests=[
  ['The Weight of Duty','Guardian’s Intercession','Wolf traces a dent beneath the gold trim of the shield.','This belonged to my closest friend in the Guild. I still hear that laugh every time I polish it.','Someone from the old company is taking escort work in Frostpine. Come with me to the inn?'],
- ['A Dance Unfinished','Encore','Lily taps out seven beats on the table. The eighth never comes.','They boarded up the theatre years ago. Funny how I can still hear the floorboards on that last turn.','I want to go back and finish the dance.'],
+ ['A Dance Unfinished','Encore','Lily taps out seven beats on the table. The eighth never comes.','Vela and I studied at the same dance academy. I left without saying goodbye.','Come with me to Meridian? I owe her more than a dance.'],
  ['A Recipe for Disaster','Second Serving','Keanu smooths out a flour-dusted recipe. A corner is missing.','Three pinches of salt, one spark of Caado, and then… somebody ate the instructions.','I know what it tasted like. Give me a kitchen and I can find the rest.'],
  ['Forbidden Ink','Arcane Siphon','Ermagerd slides a page away from the candle. The writing keeps moving.','That line was blank this morning. Now it describes the spell I cast yesterday.','Help me find the rest of this book before it learns anything else.'],
  ['The Call of Frostpine','Winds of Freedom','Suspense sets a pine sprig beside the lamp. Frost clings to its needles.','A forest spirit left this on my pillow. It called me by a name only Iona used.','If the spirit comes back, I want to be there to answer.']
@@ -2567,6 +2568,143 @@ const dutySteps=[
  {objective:'Cracks in the shield',location:'Mountain pass · Two steps south of Frostpine',ready:()=>s.zone===4&&Math.abs(s.x-22)+Math.abs(s.y-7)<=1}
 ]
 personalQuests[0].story={slot:7,steps:dutySteps}
+// Append new entries with stable keys. Only keys, never imported text, render in scenes.
+const lilyLines={
+ what:['What do you mean?!','question','defensive'],
+ know:['I know what I’m doing, bitch!','correction'],
+ order:['Don’t tell me what to do!','correction','defensive'],
+ lost:['I don’t fucking know!','question'],
+ hush:['Shut the fuck up!','annoyed','defensive'],
+ off:['Go fuck yourself!','annoyed'],
+ well:['Well, fuck me, I guess!','frustrated','defensive'],
+ myself:['Guess I’ll just fuck myself!','frustrated'],
+ bitch:['Fuck you, bitch!','annoyed'],
+ beings:['The beings are unfaltered!','irrational'],
+ die:['Guess I’ll just die!','frustrated'],
+ guess:['Guess I’ll just kill myself!','dark'],
+ kill:['Kill myself!','dark'],
+ touch:['I’m gonna touch you!','reserved'],
+ autism:['Guess I’m autistic!','reserved']
+}
+function lilyRetort(context,recent,preferred){
+ const pool=Object.keys(lilyLines).filter(k=>lilyLines[k].slice(1).includes(context))
+ const choices=pool.filter(k=>!recent.slice(-3).includes(k))
+ const draw=choices.length?choices:pool
+ return draw.includes(preferred)?preferred:draw[Math.floor(Math.random()*draw.length)]
+}
+const lilyActs={
+ 2:['Seven steps',[
+ ['Meridian market','A child trips on the turn. Vela claps the rhythm again.'],
+ ['Lily','You’re taking too long between turns, darling! Faster!'],
+ ['Vela','And you still think faster means better, Lily?'],
+ ['Lily','…Vela?'],
+ ['Vela','You still haven’t learned to listen, have you?'],
+ ['Lily','question','what'],
+ ['Wolf','I think you just answered her question.'],
+ ['Meridian Dance Academy · Years earlier','Seven clean steps. On the eighth, Lily’s heel catches. He hits the practice floor.'],
+ ['Instructor','Your feet are already at eight while the music’s still at seven. Slow down and—'],
+ ['Young Lily','correction','know'],
+ ['Young Lily','…Ahem. Sorry.'],
+ ['Outside the academy','Lily slams the door before the instructor can finish. A stranger presses a gilt card into his palm.'],
+ ['Stranger','One evening with our master and you’ll dance like a graduate. Bring your tuition in cash.'],
+ ['Young Vela','Does the academy know about these lessons? Remember that audition you told us about? We waited outside a bakery for two hours.'],
+ ['Young Lily','I spoke to the organizer myself! Go ahead. I’ll catch up after practice.'],
+ ['That evening','Three students return without their purses or shoes. Two need a healer. Vela cradles a bandaged wrist.'],
+ ['Instructor','Who sent you to that warehouse?'],
+ ['Young Vela','We went together.'],
+ ['Academy dormitory','Nobody gives Lily’s name. After the instructor leaves, Lily sits beside Vela.'],
+ ['Young Lily','Why didn’t you tell them?'],
+ ['Young Vela','Because I wanted to hear what you had to say first.'],
+ ['Young Lily','How was I supposed to know? He said he was a professional!'],
+ ['Young Vela','Did you ask anyone else?'],
+ ['Young Lily','…'],
+ ['Before dawn','Lily packs his shoes. At Vela’s door he raises a hand to knock, then walks away.']
+ ]],
+ 3:['The gilt card',[
+ ['Vela','One of my students brought this to class. Recognize the gold lettering?'],
+ ['Lily','Those thieves. Where are they?!'],
+ ['Vela','Wait! Do you even know which entrance they’re using?'],
+ ['Lily','question','lost'],
+ ['Ermagerd','That’s precisely why we’re asking you to wait.'],
+ ['Meridian theatre','Lily bolts through the boarded entrance. The party follows. A thief crawls out from beneath the curtain.'],
+ ['Thief','We only wanted to scare them into handing over their money! The puppet pulled the controls out of my hands!'],
+ ['The stage','A marionette towers over the students. Lily draws both blades.'],
+ ['Vela','LILY! STOP!'],
+ ['Lily','I CAN HANDLE—'],
+ ['Lily','…'],
+ ['The stage','In the tangle of strings, Lily sees a student clutching a wrist. He lowers his blades.'],
+ ['Lily','…I’m listening.'],
+ ['Vela','Those cords run under their arms. Cut the wrong one and the counterweight will drag them up. Watch the red line.'],
+ ['Vela','Seven steps. On eight, the red line goes slack. That’s when you cut.'],
+ ['Lily','One, two, three, four… five… six… seven…'],
+ ['Lily','Eight.'],
+ ['The stage','The red line falls. Vela ushers the students into the wings. The puppet turns on the party.']
+ ]],
+ 5:['One step at a time',[
+ ['Vela','Everyone’s safe. The city watch caught the thieves outside.'],
+ ['Lily','I’m sorry.'],
+ ['Vela','For today?'],
+ ['Lily','For everything. Back then, too. I should’ve checked. And I should’ve stayed.'],
+ ['Vela','Yes. You should have.'],
+ ['Lily','…'],
+ ['Vela','But you stayed this time.'],
+ ['Lily','So… would you say my dancing has improved?'],
+ ['Vela','Your listening has.'],
+ ['Lily','THAT’S NOT WHAT I ASKED!','fixed'],
+ ['Vela','One step at a time, Lily.'],
+ ['Lily','…Hmph.'],
+ ['Vela','From the top?'],
+ ['Lily','Only if you count me in.']
+ ]]
+}
+const lilyQuest=personalQuests[1]
+lilyQuest.story={slot:4,scripted:true,steps:['academy','strings','curtain'].map((event,i)=>({
+ event,zone:3,location:'Meridian · Vela by the Exchange',matches:o=>o.kind==='performer',
+ objective:['Speak with Vela','Follow Vela to the theatre','Return with Vela to face the Grand Marionette'][i],
+ ready:q=>q.zone===3
+}))}
+let lilyCursor
+function danceScene(n,j=0,replay=false){
+ if(!personalAllowed()||!Number.isInteger(n)||!lilyActs[n]||!lilyActs[n][1][j]||!Number.isInteger(j)||j<0)return
+ if(replay?personalStage(1)<(n===5?5:n+1):s.zone!==3||personalStage(1)!==n||n===5)return
+ lilyCursor={owner:s,n,j,replay}
+ const [title,lines]=lilyActs[n], [speaker,line,choice]=lines[j]
+ let words=line
+ if(choice&&choice!=='fixed'){
+  const key=n+'-'+j,old=s.lilyCues?.[key]
+  if(lilyLines[old]?.includes(line))words=lilyLines[old][0]
+  else{
+   const pick=lilyRetort(line,Object.values(s.lilyCues||{}),!replay&&line==='correction'?undefined:choice)
+   words=lilyLines[pick][0]
+   if(!replay){s.lilyCues={...s.lilyCues,[key]:pick};save()}
+  }
+ }
+ const last=j===lines.length-1,back=replay?'personalPage(1)':'roam()'
+ const next=last?(replay?back:'danceAdvance('+n+')'):'danceScene('+n+','+(j+1)+','+replay+')'
+ sheet(title,'<small>'+(replay?'Memory':'A Dance Unfinished')+' · '+(j+1)+' / '+lines.length+'</small>'+
+ '<div class=personalHead>'+(choice?'<canvas id=lilyTemper width=120 height=96 style="width:120px;image-rendering:pixelated"></canvas>':speaker.includes('Lily')?'<img src="'+portraitPaths[1]+'" alt="">':'')+'<h3>'+speaker+'</h3></div>'+
+ (n===3&&j>=15&&j<=17?'<canvas id=redCord width=360 height=125 style="width:100%;max-width:360px;image-rendering:pixelated"></canvas>':'')+
+ '<p>'+words+'</p>'+btn(last?(replay?'Return to journal':n===2?'Return to Vela':'Face the Grand Marionette'):'Next',next,'wide go'),back,'broad journal')
+ if(choice)temperPortrait($('lilyTemper'))
+ if(n===3&&j>=15&&j<=17)cordScene($('redCord'),j-15)
+}
+function danceAdvance(n){
+ if(lilyCursor?.owner!==s||lilyCursor.n!==n||lilyCursor.replay||lilyCursor.j!==lilyActs[n][1].length-1)return
+ if(!personalAllowed()||![2,3].includes(n)||panel!==lilyActs[n][0]||s.zone!==3||personalStage(1)!==n)return
+ s.personal[1]++
+ if(!storePersonal())return
+ roam();if(n===2)questUpdate(5)
+ if(n===3)startWild([6],'theatre')
+ else danceScene(3)
+}
+function danceRoute(){
+ if(!personalAllowed()||panel!=='Personal quest'||![2,3,4].includes(personalStage(1)))return
+ selectQuest(abilityQuest(1))
+ if(storePersonal()){roam();walkTracked()}
+}
+const theatreBoss=['Grand Marionette',4,2280,112,56,0,0,0,'Gilded strings','Meridian theatre',0,'#ff547a']
+function theatreFight(){return b?.kind==='theatre'}
+
 const dutyActive=()=>s.personalPin===1&&personalStage(0)>=2&&personalStage(0)<5
 function dutyDestination(){
  const n=personalStage(0)
@@ -2641,6 +2779,7 @@ function memoryButtons(i){
  const scenes=i===0?[2,3,4,5].filter(n=>witnessedDuty(n)):[]
  return '<div class=jPast><b>Memories</b><small>Replay dialogue only · No battles or rewards</small><div class=stack>'+
   btn('Opening · '+names[i],'openingMemory('+i+',0)')+
+  (i===1?[2,3,5].filter(n=>personalStage(1)>=(n===5?5:n+1)).map(n=>btn(lilyActs[n][0],'danceScene('+n+',0,true)')).join(''):'')+
   scenes.map(n=>btn(n===5?'The Weight Shared':dutySteps[n-2].objective,'dutyPage('+n+',0,true)')).join('')+'</div></div>'
 }
 function openingMemory(i,line){
@@ -2726,6 +2865,7 @@ function learnedCard(i,guide=false){
  return '<div class=earnedCard><small>'+names[i]+' · '+jobs[i]+'</small><h3>'+p.reward+'</h3><p>'+effect+'</p>'+tip+
   '<div class=earnedStats>Cooldown · '+turnCount(cd)+'<br>Permanent · 0 SP</div><b>'+state+'</b>'+
   (a.usable?'':'<small>Activates automatically at Lv '+d.useLevel+' · '+(thresholds[d.useLevel-1]-s.xp)+' XP to go</small>')+
+  (guide&&i===1?'<div class=earnedFilm>'+btn('Preview ability','previewEncore(this)','wide')+'<canvas hidden width=720 height=450 aria-label="Lily repeats a dance"></canvas></div>':'')+
   (guide&&i===0?'<div class=earnedFilm>'+btn('Preview ability','playEarned(this)','wide')+'<canvas hidden width=720 height=450 aria-label="Wolf shields Ermagerd and intercepts an attack"></canvas></div>':'')+'</div>'
 }
 function lockedReward(i){
@@ -2831,7 +2971,7 @@ function recordPersonal(i,pin=false){
 // Only an authored event in the current story can grant a technique.
 // Earned techniques persist independently of the current scene order and skill tree.
 function personalEvent(i,event){
- if(!Number.isInteger(i)||!personalAllowed()||!personalReady(s,i)||!personalPublished(i))return false
+ if(!Number.isInteger(i)||!personalAllowed()||!personalReady(s,i)||!personalPublished(i)||personalQuests[i].story.scripted)return false
  const p=personalQuests[i],step=p.story.steps[personalStage(i)-2]
  if(!step||!step.event||step.event!==event||!step.ready(s))return false
  if(personalLearned(i))return false
@@ -2899,6 +3039,10 @@ function journalEntry(d,q=s){
    past.push('Spoke to '+name)
    if(state==='waiting')summary='Opening recorded. The next part of this quest is coming in a future update.'
    else if(i!==0){
+    if(i===1){
+     past.push(...['Spoke to Vela about the academy','Helped the students escape','Defeated the Grand Marionette'].slice(0,stage-2))
+     if(done)summary='Lily waited for Vela’s count and stayed to apologize.'
+    }
     const step=personalQuests[i].story.steps[stage-2]
     if(!done&&step){text=step.objective;where=step.location}
    }
@@ -2966,7 +3110,7 @@ function journalDetail(i,recorded=false){
  if(a.text)body+='<div class=jStep><small>'+(a.tracked?'◆ Tracking':a.state==='ready'?'Ready to turn in':'Current objective')+'</small><b>'+a.text+'</b><small>'+a.where+'</small></div>'
  if(a.done)body+='<p class=success>✓ Quest complete</p>'
  if(live&&hero&&h!==0&&a.stage>=2){
-  body+='<div class=jControls>'+btn(a.tracked?'Stop tracking':'Track only','journalPin('+i+')')+btn('View map','openMap()')+'</div>'
+  body+='<div class=jControls>'+(h===1?btn(a.tracked?'Walk to Vela':'Track & walk','danceRoute()','go'):'')+btn(a.tracked?'Stop tracking':'Track only','journalPin('+i+')')+btn('View map','openMap()')+'</div>'
  }else if(live){
   const opening=hero&&a.stage<2
   const here=hero&&(opening?s.zone===7:dutySteps[a.stage-2]?.ready())
@@ -3051,6 +3195,12 @@ function interact(o){
  if(pendingFight||mode!=='world')return
  const i=o.id,z=s.zone
  if(fieldOpening(o))return
+ if(o.kind==='performer'&&z===3&&personalAllowed()){
+  const n=personalStage(1)
+  if(n===2||n===3)return danceScene(n)
+  if(n===4)return say('Vela','The students are clear. Ready to go back inside?',btn('Face the Grand Marionette','startWild([6],&quot;theatre&quot;)','go'))
+  if(n===5)return say('Vela','Seven… eight. See? You waited for me this time.')
+ }
  if(o.kind==='performer')return say('Vela','I used to dance for a full house. These days I teach the market children how to take a bow.')
  if(o.kind==='reading')return say('Reading stand','A ribbon marks a page in an old leatherbound book. The ink has faded to a pale blue.')
  if(o.kind==='grove')return say('Pine grove','Snow slips from a branch. For a moment the whole grove is perfectly still.')
@@ -3533,6 +3683,13 @@ function prepareJourney(q,local=false){
  if(local&&(!n(q.x)||!n(q.y)))q.x=q.y=999
  if(Object.keys(fresh()).some(k=>!Object.hasOwn(q,k)))throw Error()
  for(let [k,v] of Object.entries(q)){
+ if(k==='lilyCues'){
+  if(!v||typeof v!=='object'||Array.isArray(v)||Object.entries(v).some(([key,id])=>{
+   const [n,j]=key.split('-'),row=lilyActs[n]?.[1]?.[j]
+   return !/^[23]-[0-9]{1,2}$/.test(key)||typeof id!=='string'||!Object.hasOwn(lilyLines,id)||!row?.[2]||!lilyLines[id].slice(1).includes(row[1])
+  }))throw Error('Invalid dialogue cue')
+  continue
+ }
  if(k==='questAbilities')continue // Validated against completed quests below.
  if(k==='fieldOpenings'&&(!n(v,30)||(v&1)))throw Error()
  if(k==='rumors'&&!n(v,31))throw Error()
@@ -4496,8 +4653,10 @@ function backFromBattle(){
  if(b){clearEncounter();clearAppetite()}
  const test=b?.kind==='test';simulated=0;training=false
  if(test){practiceBuild=null;b=null;return lab()}
+ const curtain=theatreFight()&&mode==='win'&&personalLearned(1)
  const ending=ravager()&&mode==='win'&&personalLearned(0)
  s.grace=8;save();roam()
+ if(curtain){if(!saveOK)return saveWarning();return danceScene(5,0,true)}
  if(ending){if(!saveOK)return saveWarning();dutyPage(5,0,true)}
 }
 const resolveLimit=20
@@ -4647,7 +4806,7 @@ async function oathAction(kind,source){
  const counter=kind<2,wall=kind===2,d=counter?reprisalDamage():wall?0:judgment()
  const ms=[750,850,2110,2180][kind],t=performance.now()
  b.oathFx={t,ms,kind,d,r:b.resolve,targets:counter?[source.index]:b.units.filter(o=>o.hp).map(o=>o.index)}
- b.msg=oathNames[kind]+' · '+(wall?'Up to 60 barrier each':(counter?(ravager()?ravagerRow[0]:bestiary[source.id][0]):'All foes')+' −'+d)
+ b.msg=oathNames[kind]+' · '+(wall?'Up to 60 barrier each':(counter?(ravager()||theatreFight()?currentEnemy()[0]:bestiary[source.id][0]):'All foes')+' −'+d)
  if(kind===3||counter&&b.resolve===20){
   for(const offset of kind===3?[0,.16,.3]:[0])if(ac){
    const voice=ac.createOscillator(),gain=ac.createGain(),at=ac.currentTime+offset
@@ -4711,6 +4870,7 @@ const skillCooldowns=[
 ]
 skillCooldowns[0][7]=3
 skillCooldowns[0][6]=3
+skillCooldowns[1][4]=3
 skillCooldowns[1][3]=3
 skillCooldowns[2][3]=3
 skillCooldowns[3][3]=3
@@ -4862,6 +5022,7 @@ function cooldownBadge(i,k){
  return '<small class="skillWait">'+pixelGlyph([511,130,198,108,56,68,186,254,511])+turnCount(n)+' left</small>'
 }
 function startWild(ids,kind='wild',custom=false){
+ if(kind==='theatre'&&(!personalReady(s,1)||personalStage(1)!==4||s.zone!==3||ids.length!==1||ids[0]!==6||!(mode==='world'||mode==='loss'&&theatreFight())))return
  if(kind==='duty'&&(!personalReady(s,0)||personalStage(0)!==4||!dutySteps[2].ready()||ids.length!==1||ids[0]!==6))return
  if(kind==='test' ? !atLabMenu() : !!testOrigin)return
  toast('');pendingFight=false;route=[];goal=null;hold=''
@@ -4872,13 +5033,14 @@ function startWild(ids,kind='wild',custom=false){
  resetCooldowns();resetOath();resetArc();resetHarmony();b.regenPower=names.map(()=>0);b.ailments=names.map(()=>[]);b.sanctuary=0;b.units=ids.map((id,index)=>({id,index,hp:bestiary[id][2],dot:[0,0]}))
  Object.defineProperties(b,{life:{get(){return this.units[this.index].hp},set(v){this.units[this.index].hp=v}},dot:{get(){return this.units[this.index].dot}}})
  b.coverGain=0
+ if(kind==='theatre'){b.life=theatreBoss[2];b.msg='Grand Marionette · Watch the strings'}
  if(kind==='duty'){
   b.life=ravagerRow[2];b.shaken=true;b.halfPoint=0;b.mark=prey()
   b.msg='Shaken Resolve · Half gains · No counters'
  }
  b.i=beginRound();busy=false;fx=null;go('fight')
 }
-function currentEnemy(){return ravager()?ravagerRow:bestiary[b.ids[b.index]]}
+function currentEnemy(){return theatreFight()?theatreBoss:ravager()?ravagerRow:bestiary[b.ids[b.index]]}
 function aim(i){if(!b.units[i]?.hp)return;b.index=i;b.j=currentEnemy()[10]}
 function selectEnemy(i){
  if(mode!=='fight'||busy||b.finished||b.picking||b.cmd!=='main'||supportPreview||statusUI.active())return
@@ -4906,8 +5068,9 @@ function victoryObjective(){
  return step?'<p>'+[step.a.text,step.a.where].filter(Boolean).join(' · ')+'</p>':''
 }
 function outcome(win){
+ if(win&&theatreFight()&&personalLearned(1))return '<h1>Victory</h1>'+journalSeal('Ability learned')+learnedCard(1)+btn('Talk to Vela','backFromBattle()','wide gold')
  if(win&&ravager()&&personalLearned(0))return '<h1>Victory</h1>'+journalSeal('Ability learned')+learnedCard(0)+'<p>The travelers are safe. Return with Ermagerd to the overlook.</p>'+btn('Frostpine overlook','backFromBattle()','wide gold')
- let h='<label>'+(ravager()?ravagerRow[0]:b.ids.map(id=>bestiary[id][0]).join(' · '))+'</label><h1>'+(win?'Victory':'Party fallen')+'</h1>'
+ let h='<label>'+(ravager()||theatreFight()?currentEnemy()[0]:b.ids.map(id=>bestiary[id][0]).join(' · '))+'</label><h1>'+(win?'Victory':'Party fallen')+'</h1>'
  h+=training?'<p>Practice complete · no changes to your journey.</p>':win?'<p>+'+b.reward+' XP'+(b.earned?' · +'+b.earned+' SP each':'')+' · '+b.coin+' gold</p>'+victoryBonuses()+'<p>'+(level()<thresholds.length?(thresholds[level()]-s.xp)+' XP to Lv '+(level()+1):'Maximum level')+'</p>'+(b.loot?'<p>Loot · '+b.loot+'</p>':'')+(b.up?'<h2>Level '+level()+'!</h2><p>✦ '+b.revealed+' new passive skills revealed</p>'+(b.advanced?'<p>Advanced ability milestone reached · See Character Guide</p>':'')+activationSummary(b.activated):'')+victoryObjective():'<p>Your party regroups outside the fight. No supplies lost.</p>'
  return h+btn(training?'Battle lab':'Return to map','backFromBattle()','wide gold')+(!training&&win?b.revealed?btn('Review new skills','reviewNew()','wide'):btn('Skill trees','backFromBattle();skillsPage()','wide'):!win?btn('Retry','retryBattle()','wide'):'')
 }
@@ -4915,12 +5078,16 @@ function finish(win){
  if(b.finished)return
  b.finished=true;clearEncounter()
  busy=false;fx=null
- if(win&&ravager()&&!training&&!testOrigin&&personalStage(0)===4){
+ if(win&&theatreFight()&&!training&&!testOrigin&&personalStage(1)===4){
+  s.bag=b.stock.slice();s.personal[1]=5;grantTechnique(s,1);retireQuest(abilityQuest(1))
+  announceQuest(5,'finish',lilyQuest.title,'Encore · '+(level()>=7?'Available':'Lv 7'))
+  save();tone(523);tone(784,.2)
+ }else if(win&&ravager()&&!training&&!testOrigin&&personalStage(0)===4){
   s.bag=b.stock.slice();s.personal[0]=5;grantTechnique(s,0)
   announceQuest(4,'finish',wolfQuest,intercession+' · '+(level()>=abilityQuest(0).useLevel?'Available':'Lv '+abilityQuest(0).useLevel))
   retireQuest(abilityQuest(0))
   save();tone(523);tone(784,.2)
- }else if(win&&!training&&!testOrigin&&b.kind!=='test'&&!ravager()){
+ }else if(win&&!training&&!testOrigin&&b.kind!=='test'&&!ravager()&&!theatreFight()){
  let old=level(),sum=k=>b.ids.reduce((n,id)=>n+bestiary[id][k],0)
  Object.assign(b,battleRewards(sum(5),sum(7),s.storyPace))
  if(b.kind==='seal'&&!s.badges.includes(b.ids[0])){s.badges.push(b.ids[0]);b.sealGold=25;b.coin+=b.sealGold
@@ -4976,7 +5143,7 @@ async function advanceTurn(i,used=-1,missed=false){
  let original=ravager()?(predator()?marked():prey()):(b.r+1+b.index)%5;while(!b.hp[original])original=(original+1)%5
  let a=target();while(!b.hp[a])a=(a+1)%5
  if(b.shaken)await rememberShield(a)
- b.msg=currentEnemy()[0]+' · '+(ravager()?ravagerMove():currentEnemy()[8])+' → '+(aoe()?'party':names[a])
+ b.msg=currentEnemy()[0]+' · '+(theatreFight()&&aoe()?'Curtain Fall':ravager()?ravagerMove():currentEnemy()[8])+' → '+(aoe()?'party':names[a])
  const hits=b.hp.flatMap((hp,j)=>hp&&(aoe()||j===a)?[[j,incoming(j)]]:[])
  const blocked=hits.reduce((n,[j,d])=>n+Math.min(d,b.sh[j]),0)
  const loss=hits.reduce((n,[j,d])=>n+Math.min(b.hp[j],Math.max(0,d-b.sh[j])),0)
@@ -5040,6 +5207,7 @@ function formation(j,t){
 }
 function wildlife(g,o,t,u,active,hit,enemy,wide,target){
  let {x,y,z,p,h,id}=o
+ if(mode==='fight'&&theatreFight())return theatrePuppet(g,x,y,t,active&&enemy?Math.floor(u*12):-1,hit,target)
  if(mode==='fight'&&ravager())return paintFang(g,x,y,active&&enemy?Math.floor(u*12):-1,target,hit)
  let timing=creatureTiming[p],j=0,r=0,arc=0
  const phase=(a,b)=>ease((u-a)/(b-a)),pulse=(a,b,c,d)=>phase(a,b)-phase(c,d)
@@ -5683,6 +5851,7 @@ function combat(){
  let note=['Barrier '+b.sh[0]+'/'+barrierCap(0)+' · Taunt draws strikes. Finishers at 20.','Misses build Rage. Each point adds '+ragePercent(1)+'% ATK.','At 20, sleep one turn. Wake with +'+restedPercent()+'% stats for two turns.','Burn and Blight tick before each foe acts. Recast to refresh.','Use different apes to build Harmony. Tap the meter under HP for details.'][i]
  return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+awaken+'<div class=line>'+note+'</div><div class=actionList>'+visibleMoves(i).map(k=>{
  const a=abilityValues(i,k)
+ if(i===1&&k===4)return moveButton(4,'<span>Encore'+cooldownBadge(1,4)+'</span><small>'+(a.locked?'Use a dance first':skills[1][a.source][0]+' · '+(a.source===3?'3 × ':'')+a.d+' · '+a.hit+'%')+'</small>','act(4)',a.locked)
  if(i===0&&k===7)return moveButton(7,'<span>'+intercession+cooldownBadge(i,k)+'</span><small>Cover 40% · 2 phases · +2 Resolve per interception</small>','act(7)',!b.hp.slice(1).some(Boolean))
  const text=i===0&&k===6?a.d+' dmg · +'+breakerDamage(wolfTechnique(-1).d,b.sh[0]).extra+' included':a.rescue?names[a.rescue.target]+' +'+a.rescue.gain+' HP · +'+a.rescue.barrier+' barrier':i===1&&k===3?'3 × '+a.d+' · '+a.hit+'% · '+(a.hit**3/10000).toFixed(1)+'% Finale':i===2?(k===3?a.d+' dmg'+(b.hunger>=10?' · +15%':''):k===1?'Heal up to '+a.v+' / '+a.selfHeal:a.d+' dmg'+(talent(2,18)&&b.hunger<10?' · Grand Caado':talent(2,13)&&b.hunger>=10?' · Growing Appetite':''))+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit'+(b.rage<20?' · +'+rageGain(k,b.rage)+' Rage on miss':''):i===3&&k===3?' + '+lingeringDamage(b.dot)+' bonus':i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?k===6?' · '+oathHint(k):' · Taunt':''):a.v?'Heal up to '+a.v+(i===4&&talent(4,16)?' · '+emergencyHeal(a.v)+' below 30%':''):a.protection?'Shield all up to '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−'+roarPercent()+'% magic · '+a.rounds+' rounds'
  return moveButton(k,'<span>'+(advancedMoves[i].slot===k?signatureIcons[i]:'')+moveInfo(i,k)[0]+cooldownBadge(i,k)+'</span><small>'+text+(i===0?' · '+oathHint(k):i===3&&!a.locked?' · '+arcHint(k):i===4&&!a.locked?' · '+harmonyHint(k):'')+'</small>','act('+k+')',a.locked)
@@ -5692,6 +5861,7 @@ function combat(){
  const warning=b.ids[b.index]===8&&b.r%3===0?' · '+(b.dot[0]?'Rewind blocked':'Burn stops rewind'):''
  let range=partyDamageRange()
  let forecast=aoe()?'Magic · '+range+' HP each':'Strike · '+hpAtRisk(a)+' HP → '+names[a]
+ if(theatreFight())forecast=(aoe()?'Curtain Fall · ':'Gilded Strings · ')+forecast
  if(ravager())forecast=(b.shaken?'Shaken Resolve · ':'')+(predator()?'Predatory Instinct → '+names[marked()]+' · ':'')+ravagerMove()+(aoe()||predator()?'':' → '+names[a])
  if(b.link){
   forecast+=' · '+protection()
@@ -5768,6 +5938,7 @@ const currentRage=()=>mode==='fight'&&b?b.rage:0
 const ragePercent=r=>r*(talent(1,19)?4:2.5)
 const primaReady=()=>mode==='fight'&&b?.prima&&talent(1,14)
 function resetRage(){
+ delete b.lastDance
  b.rage=0;b.prima=false;b.rageFlash=null;b.lilyReport=''
 }
 // All rolls use the opening stats. The only guaranteed hit is the earned finale.
@@ -5803,6 +5974,69 @@ function rouletteSettle(q){
  if(healing)heal(1,healing)
  b.msg=b.lilyReport=(played.length===4?'Crimson Finale':(attempts.length-misses)+' / '+attempts.length+' hits')+' · '+q.total+' damage'+(missed?' · +'+q.gain+' Rage':'')
 }
+const encoreTimes=[0,90,150,230,320,400,460,520,580,640,700,760,820,880,940,1000,1060,1290,1360,1440,1540,1640,1740,1850,1960,2040,2110,2180,2250,2320,2390,2490,2580,2650,2740,2810]
+function encoreValues(live){
+ const source=live?b.lastDance:undefined,ready=[0,1,2,3].includes(source)
+ const v=abilityValues(1,ready?source:0,live)
+ return {...v,source,locked:!ready,d:ready?Math.round(v.d*.7):0,finale:Math.round(v.finale*.7)}
+}
+function repriseGain(source,misses,r,first){
+ if(!misses)return 0
+ const full=source===3?rouletteGain(misses,0,first):rageGain(source,0,first)
+ return Math.min(20-r,Math.round(full/2))
+}
+async function performEncore(){
+ const a=encoreValues(true),k=a.source
+ const fight=b,unit=b.units[b.index]
+ const hit=k!==3&&rollPercent(a.hit),crit=hit&&rollPercent(moveCrit(1,k))
+ const q=k===3?roulettePlan(a):{strikes:[{crit,damage:hit?(crit?criticalDamage(1,a.d):a.d):0}]}
+ const action=fx={i:1,k:4,t:performance.now(),encore:q,source:k,d:0}
+ const wait=ms=>sleep(Math.max(0,action.t+ms-performance.now()))
+ b.msg='Encore · '+skills[1][k][0];render()
+ let hits=0,misses=0,critical=false
+ for(const [j,h] of q.strikes.entries()){
+  await wait(encoreTimes[19+j])
+  if(fight!==b||fx!==action||b.finished)return
+  if(!unit.hp)break
+  h.dealt=Math.min(unit.hp,h.damage)
+  if(h.dealt){
+   strikeFoe(unit,h.damage,1);action.d+=h.dealt;hits++;critical||=h.crit
+  }else misses++
+  tone(h.dealt?523+j*100:147)
+  b.msg='Encore · '+(h.dealt?'−'+h.dealt:'Miss');render()
+ }
+ const gain=repriseGain(k,misses,b.rage,!b.lilyMissed)
+ b.prima=hits>0&&talent(1,14)
+ if(critical&&talent(1,10))heal(1,10)
+ if(hits&&b.rage>=15&&talent(1,17))heal(1,8)
+ if(misses){
+  b.lilyMissed=true;b.rage+=gain
+  if(talent(1,15))shield(1,8)
+ }
+ b.lilyReport=b.msg='Encore · '+(hits?action.d+' damage':'Miss')+(gain?' · +'+gain+' Rage':'')
+ render();await wait(2900)
+ if(fight!==b||fx!==action||b.finished)return
+ fx=null
+ await advanceTurn(1,4,false)
+}
+function previewEncore(button){
+ if(!personalLearned(1)||!statusUI.active())return
+ const c=button.nextElementSibling,token=c.token=(c.token||0)+1
+ c.hidden=false
+ const source=c.source=((c.source??-1)+1)%4
+ button.textContent='Next · '+skills[1][(source+1)%4][0]
+ const start=performance.now(),context=c.getContext('2d')
+ let last=-1
+ function tick(t){
+  if(c.token!==token||!c.isConnected||!statusUI.active()||!c.closest('details')?.open)return
+  const f=motionReduced()?23:encoreTimes.findLastIndex(ms=>ms<=t-start)
+  if(f!==last){drawEncore(context,f,source,true,true);last=f}
+  if(f<35&&!motionReduced())requestAnimationFrame(tick)
+ }
+ tick(start)
+ c.parentElement.scrollIntoView({block:'nearest'})
+}
+
 async function playRoulette(){
  const fight=b,unit=b.units[b.index],q=roulettePlan(abilityValues(1,3,true))
  const action=fx={i:1,k:3,t:performance.now(),d:q.total,roulette:q}
@@ -5946,6 +6180,7 @@ async function playCaado(){
 }
 
 function abilityValues(i,k,live=mode==='fight',primal=false){
+ if(i===1&&k===4)return encoreValues(live)
  const rage=live?b.rage:0,burn=live&&b.dot[0]>0,hunger=live?b.hunger:0
  const t=n=>talent(i,n)
  let blade=0,burst=0,d=0,v=0,protection=0,rounds=0,regen=0,hit=100,partyShield=0,selfHeal=0,partyHeal=0
@@ -6093,6 +6328,7 @@ if(supportPreview||statusUI.active()||busy||mode!=='fight'||b.finished||!b.hp[b.
 if(!primal&&!['main','ability'].includes(b.cmd))return
 if(primal&&(b.i!==4||b.harmony!==20||b.cmd!=='primal'||b.picking))return
 if(!available(primal?'form':'move',b.i,k)||(primal&&b.i!==4)||!b.hp[b.i]||(!primal&&cooldownLeft(b.i,k)))return
+if(b.i===1&&k===4&&encoreValues(true).locked)return
 if(b.i===0&&k===7)return castLink(ally)
 if(b.i===0&&k===6&&b.resolve<5)return
 if(b.i===2&&k===1){
@@ -6110,6 +6346,8 @@ busy=true;b.cmd='main'
 if(b.i===4&&k===4)return playCanopy()
 if(b.i===3&&k===3)return playFlask()
 if(b.i===2&&k===3)return playCaado()
+if(b.i===1&&k===4)return performEncore()
+if(b.i===1)b.lastDance=k
 if(b.i===1&&k===3)return playRoulette()
 const i=b.i,values=abilityValues(i,k,true,primal)
 let {d,v,protection,rounds,partyShield,selfHeal,partyHeal}=values
@@ -6488,7 +6726,7 @@ function commandPaint(g,f,u,source,tx,ty,phase,pulse,hit){
   g.strokeText(f.msg,A,B);g.fillText(f.msg,A,B)})
 }
 
-const frames=[],normalParty=[[351,339],[463,259],[455,416],[610,259],[610,416]],duration=(i,k)=>i===4&&k===4?canopyMs:i===3&&k===3?flaskMs:i===2&&k===3?caadoMs:i===1&&k===3?1900:i===0&&k===6?1250:[[1980,2710,2570],[2010,2180,2400],[2110,2610,2670],[2450,2590,3050],[2740,2050,3567,2490],[1320]][i][i===5?0:k],contact=(e,k)=>e===4&&k===4?canopyStarts[17]/canopyMs:e===3&&k===3?flaskStarts[15]/flaskMs:e===2&&k===3?caadoStarts[8]/caadoMs:e===1&&k===3?480/1900:e===0&&k===6?.504:[[.49,.676,.535],[.49,.58,.47],[.51,.728,.661],[.604,.654,.677],[.581,.58,.6,.58],[.53]][e]?.[e===5?0:k]??.53
+const frames=[],normalParty=[[351,339],[463,259],[455,416],[610,259],[610,416]],duration=(i,k)=>i===1&&k===4?2900:i===4&&k===4?canopyMs:i===3&&k===3?flaskMs:i===2&&k===3?caadoMs:i===1&&k===3?1900:i===0&&k===6?1250:[[1980,2710,2570],[2010,2180,2400],[2110,2610,2670],[2450,2590,3050],[2740,2050,3567,2490],[1320]][i][i===5?0:k],contact=(e,k)=>e===1&&k===4?1440/2900:e===4&&k===4?canopyStarts[17]/canopyMs:e===3&&k===3?flaskStarts[15]/flaskMs:e===2&&k===3?caadoStarts[8]/caadoMs:e===1&&k===3?480/1900:e===0&&k===6?.504:[[.49,.676,.535],[.49,.58,.47],[.51,.728,.661],[.604,.654,.677],[.581,.58,.6,.58],[.53]][e]?.[e===5?0:k]??.53
 let demo=0,choice=0,pos=normalParty,layoutIndex=0
 const order=[[1,28,2,29,3,30,4,31,5,6,32,8,32,9],[10,33,11,12,34,35,13,36,15,37,17,18],[19,38,20,21,39,22,40,23,41,24,25,26,42,27]]
 const times=[[0,.038,.08,.144,.191,.247,.302,.369,.421,.482,.563,.616,.798,.886],[0,.047,.096,.177,.233,.273,.313,.363,.404,.593,.665,.866],[0,.064,.114,.188,.257,.314,.398,.444,.497,.529,.601,.702,.783,.894]]
@@ -6714,6 +6952,7 @@ function advancedPanel(i){
 }
 function preview(k,outcome=defaultVariant[demo]){if(training||!canPreview()||!(mode==='studio'||atLabMenu())||!Number.isInteger(demo)||demo<0||demo>=5+foes.length||!Number.isInteger(k)||(demo<5?!skills[demo][k]:![0,1].includes(k)))return;
  choice=k
+ if(demo===1&&k===4){fx={i:1,k:4,source:0,t:performance.now(),encore:{},d:1,msg:'Encore'};go('studio');return}
  if(demo===0&&k===7){fx={i:0,k:7,a:3,t:performance.now(),d:0,msg:intercession};go('studio');return}
  const i=Math.min(5,demo),enemy=i===5?bestiary[[2,4,8][demo-5]]:null
  const a=enemy?null:abilityValues(i,k,false),d=enemy?enemy[3+k]:a.d
@@ -6824,6 +7063,7 @@ const moveCards=[
  [['Banana Toss','Healing',27,'Take chimp form and restore HP to all living allies.'],['Briar Grip','Physical',30,'Take orangutan form and crush one foe.'],['Spring Howl','Healing',22,'Take white-handed gibbon form and restore HP after each enemy phase. Recasting refreshes the duration.'],['Silverback Roar','Utility',40,'Take silverback form to reduce incoming party magic damage for three rounds.']]
 ]
 moveCards[0][6]=['Bastion Breaker','Physical','140% of Shield Bash','Spend 5 Resolve to strike one enemy. Add 25% of current barrier, rounded down to a maximum of 25 damage. Keep the barrier. No Taunt or Resolve gain.']
+moveCards[1][4]=['Encore','Physical','70% of the last dance','Repeat your last offensive dance this battle at 70% power. Roll again with 50% base accuracy. Misses grant half Rage, rounded up. No extra cooldown on the original dance.']
 moveCards[1][3]=['Crimson Roulette','Physical','75% of basic attack per strike','Three independent strikes. Land all three for Crimson Finale, a guaranteed fourth strike at 100% of basic attack damage. Gain 2 Rage per miss after the dance. Each passive triggers at most once.']
 moveCards[4][4]=['Canopy Rescue','Healing','20% max HP','The white-handed gibbon heals the living ally with the lowest HP percentage, including Suspense. Party order breaks ties. Shares a form with Spring Howl and has its own cooldown.']
 moveCards[3][3]=['Volatile Concoction','Magic','120% MATK','Hit one enemy. Its existing Burn and Blight trigger once each at starting Instability. Only the direct hit can crit. Extra ticks preserve duration and add no Instability.']
@@ -6873,9 +7113,11 @@ function moveDetails(i,k,combatInspect=false){
   add('Cooldown',turns?turnCount(turns):'None')
   if(remaining)add('Ready after',names[i]+' takes '+turnCount(remaining))
   if(i===1&&k===3)notes.push('Two turns if all three miss. Each strike can critically hit. Damage uses starting Rage. Skipped strikes after a knockout grant no bonuses.')
+  else if(i===1&&k===4)notes.push(a.locked?'Use an offensive dance first.':'Repeating '+skills[1][a.source][0]+'. Fixed three-turn cooldown.')
   else if(turns&&i===1)notes.push('A miss shortens this dance’s cooldown by one turn. You can use it again next turn.')
  }
  if(k===-2)add('Reduction','50%')
+ else if(i===1&&k===4&&a.locked)add('Power','70% of the last dance')
  else if(i===4&&k===4){
   add('Healing',canopyPercent(live?harmonyNow():0)+'% of target max HP')
   add('Barrier','Up to 15')
@@ -6933,7 +7175,13 @@ function moveDetails(i,k,combatInspect=false){
  if(i===1){
   add('Attack before Rage',attribute(1,0,s.ally[1],0))
   add('Current Attack',attribute(1,0,s.ally[1],a.rage))
-  if(k===3){
+  if(k===4){
+   add('Source',a.locked?'No dance yet':skills[1][a.source][0])
+   if(!a.locked&&a.source===3){
+    add('Repeated strikes','3 × '+a.d+' · Finale '+a.finale)
+    add('Rage on 1 / 2 / 3 misses',[1,2,3].map(m=>repriseGain(3,m,a.rage,!b.lilyMissed)).join(' / '))
+   }else if(!a.locked)add('Rage on miss','+'+repriseGain(a.source,1,a.rage,!b.lilyMissed))
+  }else if(k===3){
    add('Finale chance',(100*(a.hit/100)**3).toFixed(1)+'%')
    add('Finale damage',a.finale+' · crit '+criticalDamage(1,a.finale))
    add('Perfect, no crits',a.d*3+a.finale)
@@ -7284,7 +7532,7 @@ function guide(){
  const gearLine='<p>'+[0,1].map(j=>(i===0&&j===0?'':tiers[s.equipment[i][j]]+' ')+gearName(i,j)).join(' · ')+' · '+sup[s.ally[i]][0]+'</p>'
  const cooldowns='<p>A one-turn cooldown means you must take one other turn before using the skill again. Attack, Defend and items all count. Sleep counts, while a knockout pauses recovery. New battles reset every cooldown.</p>'+
   guideTable(['Ability','Cooldown'],visibleMoves(i).map(k=>[moveInfo(i,k)[0],skillCooldowns[i][k]?turnCount(skillCooldowns[i][k]):'None']))+
-  (i===1?'<p>Missing a dance shortens its cooldown by one turn. '+(available('move',1,3)?'For Crimson Roulette, all three strikes must miss.':'')+' After a miss you can retry Silk Pirouette next turn and keep the Rage you gained.</p>':'')
+  (i===1?'<p>Missing a dance shortens its cooldown by one turn.'+(personalLearned(1)?' Encore always takes three turns.':'')+' '+(available('move',1,3)?'For Crimson Roulette, all three strikes must miss.':'')+' After a miss you can retry Silk Pirouette next turn and keep the Rage you gained.</p>':'')
  const contents=summary+section('Advanced ability · Lv '+advancedLevel+(level()>=advancedLevel?' ✓':''),advancedGuide(i))+section(personalLearned(i)?'Quest ability · '+personalQuests[i].reward:'Personal quest · From Lv '+abilityQuest(i).minimum,personalGuide(i),personalLearned(i))+section('Unique mechanics',mechanicGuide(i)+gearLine,true)+section('Ability cooldowns',cooldowns)+section('Playstyles & recommended attributes',styles)+section('Support synergies','<p>Tap a companion for a read-only comparison.</p>'+companions)+section('Combat tips & combinations','<p>'+g.tip+'</p>')+section('Party synergies',pairs)
  const shortcuts='<div class=guideLinks>'+btn('View abilities','statusUI.book()')+(mode==='world'?btn('Skill tree · '+s.sp[i]+' SP','statusUI.tree()'):'')+'</div>'
  page.innerHTML=statusNav('guide')+'<div class=guideScroll tabindex="0" style="--accent:'+g.color+'">'+portrait+'<div class=guideContent>'+contents+shortcuts+'</div></div>'
@@ -7397,7 +7645,7 @@ Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png
  revised.forEach((i,row)=>{
   frames[i]=Array.from({length:13},(_,j)=>trimmedCell(party,j*240,row*160,240,160,120))
  })
-dutySheet=wolfSheet
+encoreSheet=lilySheet;dutySheet=wolfSheet
 for(let j=0;j<24;j++)frames[0].push(trimmedCell(wolfSheet,j%6*192,Math.floor(j/6)*160,192,160,96))
 for(let j=0;j<24;j++)frames[1].push(trimmedCell(lilySheet,j%6*240,Math.floor(j/6)*160,240,160,120))
 for(let j=0;j<36;j++)frames[3].push(trimmedCell(mageSheet,j%6*240,Math.floor(j/6)*160,240,160,120))
@@ -8346,6 +8594,265 @@ function drawDuty(g,t,sample=null){
  g.restore()
 }
 
+// Encore cels. Grounded foot anchors, independent elbows, wrists and knife points.
+// Shared ink and head detail come from Lily's existing sprite sheet.
+let encoreSheet,stageCache
+function lilyArt(g){
+const box=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),w,h)}
+const line=(x,y,u,v,col,w=1)=>{let n=Math.max(Math.abs(u-x),Math.abs(v-y),1);for(let i=0;i<=n;i++)box(x+(u-x)*i/n,y+(v-y)*i/n,w,w,col)}
+const oval=(x,y,w,h,col)=>{for(let j=-h;j<=h;j++){let r=Math.round(w*Math.sqrt(1-j*j/h/h));box(x-r,y+j,2*r+1,1,col)}}
+const gold='#ffcd79',cream='#fff6d4',ink='#130e26',pink='#ff6383'
+function star(x,y,n,col){box(x-n,y,2*n+1,1,col);box(x,y-n,1,2*n+1,col);box(x,y,1,1,cream)}
+function label(t,y,size,col){g.fillStyle=col;g.textAlign='center';g.font='bold '+size+'px Georgia,serif';g.fillText(t,192,y)}
+function stage(){
+ box(0,0,384,216,ink)
+ for(let i=0;i<6;i++)box(0,30+i*19,384,20,['#18132f','#231a40','#302451','#42325d','#594066','#805064'][i])
+ for(let x=13;x<384;x+=52){
+ box(x,29,4,110,'#25193c');box(x+4,29,1,110,'#73506e')
+ for(let i=0;i<24;i++)box(x+5+i,35+Math.round(17*(1-Math.sqrt(1-(i-23)**2/529))),1,1,'#85627c')
+ }
+ for(let i=0;i<62;i++)star((i*67)%384,36+(i*47)%82,i%4?0:1,'#e79983')
+ for(let i=0;i<64;i++){let x=i*7%384,h=i*29%25;box(x,132-h,10,h,'#231a38');box(x+2,135-h,1,2,'#f19958')}
+ box(0,130,384,11,'#271935');box(0,130,384,2,'#b87a65')
+ for(let j=0;j<8;j++){
+ let y=141+j*7;box(0,y,384,6,['#603345','#723d4a','#854553','#914e54','#864550','#733a4e','#52263f','#391d39'][j])
+ box(0,y,384,1,'#b36a59');for(let x=(j%3)*29;x<384;x+=88)line(x,y,x+(x-192)/45,y+6,'#361930')
+ }
+ for(let r of [0,1]){
+ for(let y=0;y<178;y++){
+ let w=y<112?Math.round(27+62*Math.sqrt(1-(y/112)**2)):28+Math.floor((y-112)*.36)
+ for(let x=0;x<w;x++)box(r?383-x:x,y,1,1,['#300f2a','#4d1231','#721537','#951c3a','#ad2b42','#761938'][Math.floor(x*30/w)%6])
+ for(let t of [0,4])box(r?383-w+t:w-t,y,2,1,t?'#9f493d':gold)
+ }
+ for(let j=0;j<3;j++)box(r?353:0,109+j*3,31,2,j===1?gold:'#ae6635')
+ }
+ box(0,0,384,30,ink);box(0,29,384,1,'#ad704c')
+ label('E N C O R E',21,18,cream)
+ for(let x of [115,269]){star(x,14,4,gold);box(x===115?35:278,14,71,1,'#b06c51')}
+ for(let x=12;x<384;x+=30){oval(x,188,6,3,'#5e3039');oval(x,188,3,2,gold);box(x-2,187,5,1,cream)}
+ box(0,192,384,24,ink)
+}
+function puppet(k){
+ let t=[0,1,2,2,1,0,-1,-1][k%8],x=97-([0,6,10,9,7,4,2,1][k-19]||0),y=101+t
+ oval(97,164,34,4,'#391a34')
+ for(let s of [-1,1]){
+ let hand=x+37*s,hy=y+2+4*t*s
+ line(hand,hy,97+49*s,30,'#f1b56b');line(x+s*10,y-14,97+s*13,30,'#e1a367')
+ for(let [a,b,u,v] of [[x+8*s,y+21,x+15*s,y+35],[x+15*s,y+35,x+12*s,y+49],[x+12*s,y+49,x+21*s,y+51],[x+11*s,y,x+23*s,y+12],[x+23*s,y+12,hand,hy]]){
+ line(a-3,b-3,u-3,v-3,ink,7);line(a-2,b-2,u-2,v-2,'#b87144',5);line(a,b,u,v,gold,2);oval(a,b,4,4,ink);oval(a,b,3,3,'#cb7d40');box(a-1,b-2,2,2,cream)
+ }
+ oval(hand,hy,5,5,'#ebc69a');box(hand-3,hy-3,5,3,cream)
+ }
+ oval(x,y+9,14,18,ink);oval(x,y+9,12,16,'#ba1f46')
+ for(let j=0;j<15;j++){let w=12+j;box(x-w,y+13+j,w*2,1,j>12?gold:'#781439');box(x-w+5,y+13+j,5,1,'#da2549');box(x+4,y+13+j,6,1,'#a4193c')}
+ for(let j=0;j<5;j++)oval(x-16+j*8,y-3-Math.abs(j-2)*2,6,6,j%2?gold:'#fae2ac')
+ star(x,y+8,5,cream)
+ x-=k>=19&&k<=22?5:0
+ oval(x,y-25,18,20,ink);oval(x,y-25,16,18,'#b38079');oval(x+1,y-27,14,16,'#ffedc3')
+ for(let s of [-1,1]){
+ let a=x+6*s;line(a-3*s,y-26,a+4*s,y-30,ink,3);box(a,y-26,2,3,'#fa164e');box(a,y-23,1,4,'#a45655')
+ line(x,y-40,x+s*15,y-48,'#68163c',7);line(x,y-41,x+s*19,y-47,'#db294b',3);oval(x+s*20,y-45,3,3,gold)
+ }
+ line(x-4,y-17,x+2,y-15,ink);line(x+2,y-15,x+8,y-19,ink)
+ line(x-9,y-39,x-4,y-35,'#855867');line(x-4,y-35,x-6,y-32,'#855867')
+}
+const poses=[0,0,16,10,10,18,17,4,5,6,7,8,9,11,12,13,13,1,4,2,3,14,15,12,1,8,7,6,5,9,10,10,16,17,0,0]
+const xs=[295,295,295,295,295,295,295,294,291,289,287,285,284,284,282,283,283,252,200,153,150,150,151,158,182,228,259,283,295,295,295,295,295,295,295,295]
+const ys=[170,170,170,170,170,170,170,169,166,163,162,164,167,169,170,170,170,153,139,143,161,170,170,170,151,140,143,153,166,170,170,170,170,170,170,170]
+const accents={
+ // elbow, wrist, tip relative to each shoulder
+ 2:[-2,10,6,13,17,6, 6,9,-4,13,-14,6],
+ 5:[-5,9,-10,6,-16,-3, 6,9,-3,12,-13,7],
+ 6:[-7,6,-12,-2,-13,-14, 8,6,15,4,26,-3],
+ 13:[-6,8,-15,8,-27,12, 7,4,13,-4,19,-15],
+ 14:[-7,6,-13,3,-26,1, 8,8,14,3,25,-4],
+ 15:[-5,8,-11,6,-23,2, 8,10,12,6,22,-1],
+ 16:[-4,8,-9,4,-20,-3, 9,10,12,5,22,-2],
+ 22:[-8,4,-15,4,-28,-1, 6,10,-4,12,-15,8],
+ 23:[-9,1,-15,-3,-25,-11, 6,5,13,-2,22,-11],
+ 32:[-2,10,4,13,15,11, 9,9,13,15,22,21],
+ 33:[-3,9,-2,15,-6,26, 8,5,0,-5,0,-5]
+}
+function stance(x,y,j,arms){
+ const low=j>=13&&j<=16,hip=y-(low?11:15),chest=hip-16,lean=low?-5:0
+ function limb(a,b,c,d,w,base,lit){
+  for(const [r,col] of [[w,ink],[w-2,base],[w-5,lit]])line(a-(r>>1),b-(r>>1),c-(r>>1),d-(r>>1),col,r)
+ }
+ for(const s of [-1,1]){
+  const knee=x+s*(low?13:8),foot=x+s*(low?17:9)
+  limb(x+s*5,hip,knee,hip+5,11,'#452132','#633441')
+  limb(knee,hip+5,foot,y-4,8,'#411c19','#833c1c')
+  box(foot-4,y-6,8,2,gold);box(foot-6,y-2,10,3,ink);box(foot-5,y-3,7,2,'#b56b2f')
+ }
+ oval(x,hip-4,13,8,'#311524')
+ const cx=x+lean
+ oval(cx,chest+8,14,12,ink);oval(cx,chest+8,13,11,'#ad1631')
+ oval(cx-3,chest+8,9,11,'#542333')
+ // The embroidery, cravat and cuffs stay attached to the chest on low holds.
+ line(cx+3,chest+1,cx+9,chest+14,'#ee992a',2)
+ line(cx+5,chest+1,cx+11,chest+13,'#72102b')
+ line(cx-10,chest+4,cx-11,chest+13,'#ffbd44')
+ for(let h=5;h<16;h+=4){box(cx-5,chest+h,2,2,'#a64a28');box(cx-5,chest+h,1,1,cream)}
+ for(let s of [-1,1]){
+  oval(cx-3+s*3,chest+1,3,2,'#7c0e31')
+  box(cx-4+s*3,chest,3,2,'#ff3355')
+  line(cx+s*11,chest+8,cx+s*15,chest+15,'#d82732',2)
+ }
+ box(cx-4,chest,2,3,gold)
+ for(const s of [-1,1]){
+  const a=cx+s*11,b=chest+3,[e,f,w,h,u,v]=arms.slice(s<0?0:6)
+  limb(a,b,a+e,b+f,10,'#aa1630','#e13a39')
+  limb(a+e,b+f,a+w,b+h,8,'#ab3923','#ed752d')
+  line(a+e-2,b+f-1,a+e+1,b+f-1,gold,2)
+  if(u!==w){
+   line(a+w,b+h,a+u,b+v,ink,3);line(a+w,b+h,a+u,b+v,'#b29cb3',2);line(a+w,b+h,a+u,b+v,cream)
+  }
+  oval(a+w,b+h,4,4,ink);oval(a+w,b+h,3,3,'#e79751');box(a+w-2,b+h-2,4,2,'#ffda8b')
+ }
+ g.drawImage(encoreSheet,99,60,38,34,cx-11,chest-15,19,17)
+ if(j===33){box(cx+3,chest-8,6,4,'#ffbd69');star(cx-5,chest-7,3,cream)}
+}
+function body(k,ghost,source=0,hit=true){
+ if(k<0||!encoreSheet)return
+ let n=poses[k],x=xs[k],y=ys[k]
+ g.globalAlpha=ghost||1
+ if(k>=17&&k<=25){
+  const steps=[[1,4,2,3,14,15,12,1,8],[4,5,6,7,8,9,11,4,5],[8,7,9,5,6,7,8,9,1],[1,4,3,9,14,15,11,1,8]]
+  n=steps[source][k-17]
+  if(source===1)y+= [6,13,9,-1,-5,-3,0,3,6][k-17]
+  if(source===2)y+=[-4,-7,-8,-16,-18,-15,-11,-5,0][k-17]
+  if(source===3)x+=[0,0,0,4,-5,7,-2,0,0][k-17]
+  if(!hit&&k>=21&&k<=23){x-=10;n=[13,20,12][k-21]}
+ }
+ if(k===23&&hit&&source>0){
+  // Waltz opens the arms, Pirouette holds a high fifth, Roulette crosses the blades.
+  stance(x,y,k,[null,[-7,3,-14,8,-26,12, 7,2,15,0,28,-3],
+   [-6,-6,-2,-13,6,-22, 6,-6,2,-13,-6,-22],
+   [1,9,10,11,19,2, -2,8,-10,11,-21,1]][source])
+ }else if(accents[k]&&(k!==22&&k!==23||hit&&source===0))stance(x,y,k,accents[k])
+ else g.drawImage(encoreSheet,n%6*240,Math.floor(n/6)*160,240,160,x-60,y-80,120,80)
+ g.globalAlpha=1
+}
+const bloom=[
+['..r..','.phd.','drprd','.ddd.'],
+['..r.rr..','.phrrhp.','drpdrprd','drrpdrdd','.drrrdd.','..ddd...'],
+['...rr.rrr...','..rphrrphr..','.phrrddrrhp.','drdrphprdrdr','rprdrdrphrpd','drprrrrddprd','.drpdddrrrd.','..drrrrrdd..','....ddd.....'],
+['...rrr...rrr...','..rphprrrphpr..','.rprrrppprrrpr.','rhrdrphhhprdrhr','prdrprdddrrrdrp','rprdrdhprrdrprd','drprrrdrrdrprrd','rdrrprddrrprdrr','dprdrpppprdrprd','.dprrddddrrprd.','..drrppppprdd..','....drrrrrd....','......ddd......']]
+function rose(x,y,n){
+ let a=bloom[n]
+ a.forEach((l,j)=>[...l].forEach((v,i)=>{if(v!=='.')box(x+3*i-Math.floor(l.length*1.5),y+3*j-Math.floor(a.length*1.5),3,3,({d:'#870d44',r:'#eb1142',p:'#ff7684',h:'#ffe7ae'})[v])}))
+}
+function petal(x,y,n){
+ const a=[['...p','..pr','.prr','rrd.'],['.pp.','prr.','rrd.','.d..'],['.prrr','rrdd.'],['p...','rp..','rrp.','.ddr']][n%4]
+ a.forEach((l,j)=>[...l].forEach((v,i)=>{if(v!=='.')box(x+i,y+j,1,1,v==='p'?'#ffad9f':v==='r'?'#ff315e':'#a9104c')}))
+}
+const slashes=[
+[[175,68],[147,73],[125,82]],
+[[171,71],[145,76],[115,91],[88,111],[66,135],[57,151]],
+[[144,80],[113,93],[87,114],[64,142],[55,163]],
+[[106,103],[81,123],[60,149],[55,162]],
+[[74,135],[60,154],[55,163]]]
+function flourish(k,source,hit,showPuppet){
+ if(showPuppet)puppet(hit?k:0)
+ oval(xs[k],165,ys[k]<160?22:33,4,'#421d35')
+ if(k>=7&&k<=29&&!motionReduced()){body(k-3,.18,source,hit);body(k-2,.33,source,hit)}
+ body(k,0,source,hit)
+ if(k>=5&&k<=18)for(let i=0;i<9;i++){
+ let t=k-5-i%4;if(t<0)continue
+ let x=xs[k]+[38,30,12,-12,-32,-43,-38,-24,0,25,40,47,43,31][(t+i*3)%14]
+ petal(x,164-t*6-i*3,k+i)
+ }
+ if(k>=18&&k<=22){
+ const a=slashes[k-18].map(([x,y])=>[x,source===1?107+Math.round((y-107)*.32):source===2||source===3&&k%2?209-y:y])
+ for(let [offset,color,w] of [[-7,pink,2],[0,'#be1045',9],[0,pink,6],[0,cream,3],[10,gold,1]])
+ for(let i=1;i<a.length;i++){
+ let [x,y]=a[i-1],[u,v]=a[i]
+ line(x+offset,y,u+offset,v,color,w)
+ }
+ if(hit&&(k===19||k===20)){star(99,108,29,cream);star(99,108,19,gold);line(81,90,117,126,cream,2)}
+ }
+ if(hit&&k>=20&&k<=27)rose(94,104-[0,3,7,11,14,16,19,22][k-20],[0,1,2,3,3,3,2,1][k-20])
+ if(k>=20&&k<34)for(let j=0;j<19;j++){
+ const t=k-20-j%3;if(t<0||t>11)continue
+ let x=95+((j*61)%21-9)*t,y=106-((j*19)%17)*t+Math.floor(t*t*.74)
+ if(y<48||y>172)continue
+ if(j%4)petal(x,y,t+j);else star(x,y,1+(t+j)%3,gold)
+ }
+ if(!hit&&k>=20&&k<=24){
+  if(k===20)rose(94,102,0)
+  if(k>20)for(let i=0;i<6;i++)petal(94+(i*3-8)*(k-20),102+(i%3-1)*5*(k-20),i+k)
+  g.font='bold 15px monospace';g.fillStyle=ink;g.fillText('Miss',85,82)
+  g.fillStyle=cream;g.fillText('Miss',85,81)
+ }
+}
+return {flourish,stage,puppet,body,line,star,box,oval}
+}
+function theatreBackdrop(g){
+ if(!stageCache){
+  stageCache=document.createElement('canvas');stageCache.width=384;stageCache.height=216
+  const c=stageCache.getContext('2d')
+  lilyArt(c).stage()
+ }
+ g.drawImage(stageCache,0,31,384,161,0,0,720,450)
+}
+function theatrePuppet(g,x,y,t,j,hit,target){
+ const step=motionReduced()?0:j<0?Math.floor(t/145)%8:[0,1,2,2,3,4,5,6,7,6,5,4][j]||0
+ const thrust=j<0||motionReduced()?0:[0,0,-6,-10,0,25,58,65,42,20,7,0][j]||0
+ g.save();g.translate(x-194+thrust,y-328);g.scale(2,2)
+ const a=lilyArt(g);a.line(48,0,48,31,'#f1b56b');a.line(146,0,146,31,'#f1b56b')
+ a.puppet(hit>.4?20:step)
+ if(thrust>20)for(const i of aoe()?[0,1,2,3,4]:[target]){
+  const [u,v]=pos[i];a.line(134,102,Math.round((u-x+194-thrust)/2),Math.round((v-y+260)/2),'#ff5a6a',2)
+ }
+ g.restore()
+}
+function drawEncore(g,j,source,hit,preview){
+ if(motionReduced())j=j<19?16:j<28?23:32
+ g.save();g.imageSmoothingEnabled=false
+ if(preview)theatreBackdrop(g)
+ g.translate(0,32);g.scale(1.875,2)
+ lilyArt(g).flourish(j,source,hit,preview)
+ g.restore()
+}
+function cordScene(c,k){
+ const g=c.getContext('2d'),a=lilyArt(g)
+ g.fillStyle='#23122e';g.fillRect(0,0,360,125)
+ g.save();g.translate(0,-39);a.puppet(k)
+ a.body([16,19,23][k])
+ a.line(15,90,k===0?310:109,[110,131,154][k],'#ff3559',2)
+ if(k){a.line(117,130,335,150,'#ff3559',2);a.star(113,130,k===1?9:3,'#fff5cf')}
+ g.restore()
+}
+function temperPortrait(c){
+ const g=c.getContext('2d'),{box,oval,line,body}=lilyArt(g)
+ g.imageSmoothingEnabled=false
+ const paint=f=>{
+  g.clearRect(0,0,120,96);g.save();g.translate(-188,-77+(f===1?3:0))
+  body([13,16,14,15][f]);g.restore()
+  g.save();g.scale(2,2)
+  oval(16,25,16,21,'#210f24');oval(16,25,14,17,'#ffb273')
+  for(let i=0;i<5;i++)oval(6+5*i,11-Math.min(i,2),5,5,i%2?'#39192b':'#201126')
+  for(let s of [-1,1]){
+   const x=15+s*6
+   oval(x,27,5,3,'#f06b5d');box(x-5,19,11,6,'#57242a');box(x-4,20,9,4,'#fff3b5');box(x-1,20,2,4,'#271222')
+   line(x-4*s,19,x+4*s,15,'#251026',2)
+  }
+  oval(15,33,6,f===1?5:4,'#591432');box(11,30,9,2,'#fff2ca');box(12,35,6,2,'#fc6071')
+  line(8,29,15,27,'#271122',2);line(15,27,21,29,'#271122',2);oval(15,40,4,2,'#341527')
+  const r=[2,4,5,3][f]
+  for(const s of [-1,1])for(const v of [-1,1]){
+   line(31+s,9+v*r,31+s,9+v,'#ff3844',2);line(31+s,9+v,31+s*r,9+v,'#ff3844',2)
+  }
+  g.restore()
+ }
+ paint(0)
+ if(!motionReduced()){
+  const start=performance.now()
+  const tick=t=>{if(c.isConnected&&t-start<500){paint(Math.min(3,Math.floor((t-start)/115)));requestAnimationFrame(tick)}}
+  requestAnimationFrame(tick)
+ }
+}
+
 function draw(t){
 paintQuestNotice(t)
 if(mode==='fight'&&b.dutyFx||mode==='studio'&&fx?.i===0&&fx.k===7){
@@ -8402,10 +8909,10 @@ if(breaking){
  ;[tx,ty]=fx.anchor??=[Math.round(tx),Math.max(91,Math.round(ty))]
  hit=j===7&&!motionReduced()?1:0
 }
-if(dance||caado||potion||rescue||breaking)zoom=0
+if(fx?.encore||dance||caado||potion||rescue||breaking)zoom=0
 g.save();g.imageSmoothingEnabled=false
 g.translate(360+(damaging&&!dance&&!caado&&!breaking?hit*(slam?5:3)*Math.sin(t*.15):0),225-56*zoom+(slam?hit*5*Math.cos(t*.114):e===3&&!potion?hit*[2,4,6][k]*Math.sin(t*.096):0));g.scale(1+zoom,1+zoom);g.translate(-360,-225)
-if(F&&ravager())snowPass(g,motionReduced()?0:Math.floor(t/130));else terrace(g)
+if(F&&theatreFight())theatreBackdrop(g);else if(F&&ravager())snowPass(g,motionReduced()?0:Math.floor(t/130));else terrace(g)
 if(e===3&&!potion||e===1&&k===0||wolf&&!breaking){
  g.save();g.fillStyle=e===3?['#3d1010','#110028','#06041c'][k]:'#06091e';g.globalAlpha=pulse(.02,.35,.71,.99)*(e===3?[.45,.72,.88][k]:wolf&&k!==1?.23:.45);g.fillRect(0,0,720,450);g.restore()
 }
@@ -8703,7 +9210,15 @@ for(let i of [1,3,0,2,4])if(e!==i&&(!basic||fx.i!==i)){
  hero(i)
 }
 if(F&&b.link)crestDuty(g,pos[b.link.ally][0],pos[b.link.ally][1]-155,12)
-if(enemy)monster();else if(rescue)paintCanopy(g,rescue,canopyFrame(t-fx.t),pos);else if(potion)paintFlask(g,potion,flaskCel,tx,ty,pos[3]);else if(caado)paintCaado(g,caado,caadoCel,tx,ty,pos[2]);else if(dance)paintRoulette(g,dance,cel,tx,ty,pos[1]);else if(e>=0)hero(e)
+if(e===1&&fx?.encore){
+ const j=Math.max(0,encoreTimes.findLastIndex(ms=>ms<=t-fx.t))
+ const travel=[0,.33,.72,1,1,1,1,1,1,.64,.32,0][j-16]||0
+ const x=pos[1][0]+(tx+375-pos[1][0])*travel
+ const y=pos[1][1]+(Math.max(225,Math.min(402,ty+113))-pos[1][1])*travel
+ g.save();g.translate(Math.round(x-553),Math.round(y-372))
+ drawEncore(g,j,fx.source,fx.d>0,false)
+ g.restore()
+}else if(enemy)monster();else if(rescue)paintCanopy(g,rescue,canopyFrame(t-fx.t),pos);else if(potion)paintFlask(g,potion,flaskCel,tx,ty,pos[3]);else if(caado)paintCaado(g,caado,caadoCel,tx,ty,pos[2]);else if(dance)paintRoulette(g,dance,cel,tx,ty,pos[1]);else if(e>=0)hero(e)
 if(basic){
  hero(fx.i)
  commandPaint(g,fx,u,source,tx,ty,phase,pulse,hit)
@@ -8719,7 +9234,7 @@ if(F&&b.bloom){
  g.strokeText(txt,x,y-97-p*31);g.fillText(txt,x,y-97-p*31);g.restore()
  }}
 
-if(e>=0&&!dance&&!caado&&!potion&&!rescue&&!breaking){
+if(e>=0&&!fx?.encore&&!dance&&!caado&&!potion&&!rescue&&!breaking){
 let color=enemy?['#ff9253','#cb8bff','#ffcc60'][mon]:colors[e]
 function sparks(x,y,v,col,count=20){
  if(v<=0||v>=1)return

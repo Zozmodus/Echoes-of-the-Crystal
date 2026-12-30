@@ -20,7 +20,7 @@ assert.equal(html,read('../rage.html'),'Rage release link differs')
 assert.equal(html,read('../hunger.html'),'Hunger release link differs')
 assert.equal(html,read('../overload.html'),'Overload release link differs')
 assert.equal(html,read('../awakening.html'),'Awakening release link differs')
-for(const name of ['duty','synergy','canopy','concoction','caado','roulette','breaker','wolf','lily','keanu','ermagerd','suspense','edges','turns','lab','chapter']){
+for(const name of ['encore','duty','synergy','canopy','concoction','caado','roulette','breaker','wolf','lily','keanu','ermagerd','suspense','edges','turns','lab','chapter']){
  const watchdog=setTimeout(()=>{throw Error(name+' combat checks stalled')},30000)
  vm.runInNewContext(source+'\n;('+read(name+'.js')+')()',environment(),{filename:name+'.js'})
   .then(result=>console.log('PASS',name,result))
@@ -28,7 +28,7 @@ for(const name of ['duty','synergy','canopy','concoction','caado','roulette','br
   .finally(()=>clearTimeout(watchdog))
 }
 assert.equal(html,read('../pacing.html'),'Pacing release link differs')
-assert.ok(html.includes('Build 6B.1H')&&html.includes('./readiness-worker.js'))
+assert.ok(html.includes('Build 6C')&&html.includes('./encore-worker.js'))
 const hp=vm.runInNewContext(source+'\n;bestiary.map(row=>row[2]).join(",")',environment())
 assert.equal(hp,'83,162,540,221,1020,449,568,720,1900,3050','Encounter HP drift')
 assert.equal(html,read('../resources.html'),'Resource release link differs')

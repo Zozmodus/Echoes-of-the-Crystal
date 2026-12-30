@@ -39,7 +39,7 @@
   if(stage===4){s.passSeen=true;ok(entry(4).text.includes('travelers')&&writeSlot(1)&&readSlot(1).passSeen,'retry')}
  }
  ok(journalRows('done').length===2&&entry(4).done&&!entry(4).usable,'early win')
- s.personal[1]=2;ok(entry(5).state==='waiting'&&!entry(5).text,'opening only')
+ s.personal[1]=2;ok(entry(5).state==='active'&&entry(5).text.includes('Vela'),'Lily follow-up')
  s.badges=[9];ok(entry(3).past[0].includes('sky')&&entry(3).text.includes('brass'),'seal order')
  s.badges.push(5);ok(entry(3).done&&!entry(3).text&&entry(3).past.length===2,'both seals')
  ok(entry(3).reward.includes('25 bonus gold')&&!entry(3).reward.includes('SP'),'fixed seal bonus')

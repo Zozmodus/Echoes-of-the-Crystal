@@ -104,8 +104,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6B.1F | Implemented | Earned ability cards, preview playback, locked inspection and grouped activation results. Preserve automatic activation and scripted exceptions from 6B.1B. |
 | 6B.1G | Implemented | Migrate Wolf and existing quests. Preserve earned rewards, old progress and replay access. |
 | 6B.1H | Implemented | Test both paces, early battles at levels 5–6, later completion, saves and mobile navigation. |
-| 6C | Review | Lily · A Dance Unfinished and Encore. |
-| 6D | Planned | Keanu · A Recipe for Disaster and Second Serving. |
+| 6C | Implemented | Lily · A Dance Unfinished and Encore. |
+| 6D | Review | Keanu · A Recipe for Disaster and Second Serving. |
 | 6E | Planned | Ermagerd · Forbidden Ink and Arcane Siphon. |
 | 6F | Planned | Suspense · The Call of Frostpine and Winds of Freedom. |
 | 6G | Planned | Review scenes, dialogue and frame-by-frame learning sequences. |
@@ -241,12 +241,12 @@ Plan roughly ten levels per chapter. Add advanced abilities at 5, 15, 25 and so 
 
 ### Phase 6 quest concepts for The Time Bandit
 
-Wolf’s quest is live. The other four quests are playtest proposals. Start with three-turn cooldowns and tune alongside the Level 5 and 10 moves.
+Wolf and Lily are live. Three quests remain proposals. Start with three-turn cooldowns and tune alongside the Level 5 and 10 moves.
 
 | Hero and quest | Story hook | Proposed reward |
 | --- | --- | --- |
 | Wolf · The Weight of Duty | A dismissed Guild member in Frostpine taunts Wolf about the loss of a friend. | Guardian’s Intercession redirects 40% of one ally’s damage to Wolf for two enemy phases. Gain 2 Resolve per interception, up to 4 per round. Keep normal counter limits. |
-| Lily · A Dance Unfinished | An abandoned theatre brings back a memory. | Encore repeats the last offensive dance at reduced power, retains the 50% base hit chance and earns reduced Rage on a miss. Prevent recursive repeats. The passive name was retired in 4B.2. |
+| Lily · A Dance Unfinished | An abandoned theatre brings back a memory. | Encore repeats the last offensive dance at 70% power with a fixed three-turn cooldown, retains the 50% base hit chance and earns reduced Rage on a miss. Prevent recursive repeats. The passive name was retired in 4B.2. |
 | Keanu · A Recipe for Disaster | He recreates a legendary dish using Caado magic. | Second Serving removes 6 Hunger, restores a little personal HP and briefly raises Attack and Magic Attack. Keep Field Lunch valuable for team recovery. |
 | Ermagerd · Forbidden Ink | A forbidden grimoire reveals research into unstable energy. | Arcane Siphon deals moderate magic damage, removes 4 Instability and extends one active Burn or Blight by one round. Unavailable during forced Overload. |
 | Suspense · The Call of Frostpine | A forest spirit offers a clue about Iona. | Winds of Freedom raises party Agility by 15% for two rounds. The Siamang summons an eagle in a frame-by-frame animation. Gain 3 base Harmony. Only the ape counts toward the four-form chain. |
@@ -621,3 +621,5 @@ Reserve Second Serving for a personal quest. Explore Caado Fusion, Elemental Cui
 ### Quest options for future chapters
 
 Consider archiving and favorites as the journal grows. Explore quest chains, prerequisites, regional completion, Guild boards and optional repeatable monster contracts. Review warnings for missable story content and a key item inventory during dungeon design. Keep character ability quests recoverable.
+
+Every new ability needs original character-specific pose frames in addition to any shared idle or transition frames. Keep weapon trails, roses and effects on discrete pixel cels.
