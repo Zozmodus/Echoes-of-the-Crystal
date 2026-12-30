@@ -806,7 +806,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./learn-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./teamwork-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -2037,7 +2037,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6G · Lessons Learned</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6H · Teamwork</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -5153,7 +5153,7 @@ function forecastValues(i,rows,lv,r){
    if(!primal&&k>=0){
     const turns=skillCooldowns[i][k]
     v['Cooldown in turns']=turns
-    if(i===1&&turns)v['Cooldown on miss']=Math.max(0,turns-1)
+    if(i===1&&k!==4&&turns)v['Cooldown on miss']=Math.max(0,turns-1)
    }
    if(a.v)v.Healing=a.v
    if(a.protection)v.Barrier=a.protection
@@ -5170,10 +5170,21 @@ function forecastValues(i,rows,lv,r){
      if(r>=5)v['Resolve after']=r-5
      v['Damage at full barrier']=breakerDamage(wolfTechnique(-1).d,barrierCap(0)).d
     }else if(k===7){
-     v['Redirect %']=40;v['Enemy phases']=2;v['Resolve per interception']=2
+     v['Redirect %']=40;v['Enemy phases']=2;v['Resolve per interception']=2;v['Interception Resolve limit per round']=4
     }else v['Resolve after']=Math.min(20,r+oathPoints(k))
    }
    if(i===1){
+    // Forecast an Encore for each possible source without recording a dance.
+    if(k===4){
+     v['Power %']=70
+     for(const source of visibleMoves(1).filter(n=>n<4)){
+      const label=skills[1][source][0],repeat=encoreValues(true,source)
+      v[label+(source===3?' per strike':' damage')]=repeat.d
+      if(source===3)v['Repeated finale']=repeat.finale
+      v[label+' Rage after one miss']=r+repriseGain(source,1,r,!r)
+     }
+     return
+    }
     if(k===3){
      v['Finale chance %']=Math.round((a.hit/100)**3*1000)/10
      v['Finale damage']=a.finale;v['All hits without crits']=a.d*3+a.finale
@@ -5184,12 +5195,19 @@ function forecastValues(i,rows,lv,r){
    }
    if(i===2){
     v['Hunger after']=hungerPreview(k,r).after
+    if(k===4){
+     v['Self heal']=a.selfHeal
+     v['Boosted actions']=2
+     v['Boosted Attack']=Math.round(attribute(2,0)*1.15)
+     v['Boosted Magic Attack']=Math.round(attribute(2,3)*1.15)
+    }
     if(k===3){v['Physical strike']=a.blade;v['Magic burst']=a.burst;v['Hunger bonus %']=r>=10?15:0}
     if(k===-1)v['Self heal']=t(9)?6:0
     if(k===1){v['Self heal']=a.selfHeal;v['Barrier per diner']=a.partyShield}
    }
    if(i===3){
     v['Instability after']=Math.max(0,Math.min(20,r+arcDelta(k)))
+    if(k===4)v['Effect extension in rounds']=1
     if(k===0||k===2){v['First tick after cast']=tickForecast(k);v['Instability after first tick']=arcClamp(v['Instability after']+1)}
     if(k===3){
      v['With Burn']=mixFlask([1,0],a.d).total;v['With Blight']=mixFlask([0,1],a.d).total
@@ -5198,7 +5216,10 @@ function forecastValues(i,rows,lv,r){
     if(k===1){b.dot[0]=1;v['Against Burn']=abilityValues(i,k,true).d;b.dot[0]=0}
    }
    if(i===4){
-    if(k===5)v['Revival HP %']=30
+    if(k===5){
+     v['Revival HP %']=30
+     names.slice(0,4).forEach((name,j)=>v[name+' HP restored']=raiseAmount(j))
+    }
     if(k===4){v['Target max HP %']=canopyPercent(r);v['Barrier limit']=15}
     v['Harmony after']=primal?0:harmonyStep(k).value
     if(k===0||k===3)v['Barrier each']=a.partyShield
@@ -5233,7 +5254,7 @@ function forecastHTML(k,r=0){
  let notes=''
  if(r!==20||i!==2&&i!==3)notes+='<p class="baseNote">'+[
   'Barrier shows the amount offered. Wolf can hold '+barrierCap(0,lv)+' and each ally '+barrierCap(1,lv)+'. Counters require a hit and trigger once per round.',
-  'Damage assumes a hit. A miss builds Rage and shortens dance cooldowns by one turn. Crit after dance requires a successful dance.',
+  'A missed dance builds Rage.'+(available('move',1,3)?' Crimson Roulette needs three misses to shorten its cooldown.':'')+(available('move',1,4)?' Encore keeps its three-turn cooldown. Its power and Rage depend on the dance repeated.':''),
   'Hunger is shown immediately after the action. At 20, Food Coma starts. Healing stops at maximum HP.'+(s.ally[2]===2?' Oro removes 2 at the end of even rounds while awake.':''),
   'First tick assumes one enemy and one effect. Later damage scales with Instability. Each active effect adds 1 per round across the battlefield.',
   'Harmony assumes a fresh chain. Healing is limited by missing HP. Awakening spends all 20 points. Howl of Renewal heals once immediately and twice later.'
@@ -7000,8 +7021,8 @@ function rouletteSettle(q){
  b.msg=b.lilyReport=(played.length===4?'Crimson Finale':(attempts.length-misses)+' / '+attempts.length+' hits')+' · '+q.total+' damage'+(missed?' · +'+q.gain+' Rage':'')
 }
 const encoreTimes=[0,90,150,230,320,400,460,520,580,640,700,760,820,880,940,1000,1060,1290,1360,1440,1540,1640,1740,1850,1960,2040,2110,2180,2250,2320,2390,2490,2580,2650,2740,2810]
-function encoreValues(live){
- const source=live?b.lastDance:undefined,ready=[0,1,2,3].includes(source)
+function encoreValues(live,source=live?b.lastDance:undefined){
+ const ready=[0,1,2,3].includes(source)
  const v=abilityValues(1,ready?source:0,live)
  return {...v,source,locked:!ready,d:ready?Math.round(v.d*.7):0,finale:Math.round(v.finale*.7)}
 }
@@ -8087,7 +8108,7 @@ function paintRest(g,x,y,t){
 const statusFaces=[],statusGuardians=[]
 let statusGem
 function openStatus(i=s.leader){if(!supportPreview&&(mode==='world'||mode==='fight'&&!busy))statusUI.show(i)}
-const moveTypes={Physical:'#ff9786',Magic:'#d3acff',Healing:'#89efac',Protection:'#86c4ff',Hybrid:'#ffb16a',Utility:'#ffdb83'}
+const moveTypes={Self:'#ffcd80',Revival:'#9af2df',Physical:'#ff9786',Magic:'#d3acff',Healing:'#89efac',Protection:'#86c4ff',Hybrid:'#ffb16a',Utility:'#ffdb83'}
 const moveCards=[
  [['Iron Oath','Physical',26,'Charge behind the shield and draw single strikes for the rest of this round.'],['Night Wall','Protection',18,'Plant the shield to raise a barrier for every living ally and draw single strikes this round.'],['Gate Crash','Physical',50,'Channel spectral wolves through the shield, charge one foe and gain a barrier. Draw single strikes this round.']],
  [['Rose Jeté','Physical',84,'Leap into a spinning strike.'],['Ribbon Waltz','Physical',16,'A light strike that builds the most Rage on a miss.'],['Silk Pirouette','Physical',115,'Spin through the target.']],
@@ -8116,6 +8137,9 @@ const moveArt=[
  [4,12,12,28,60,248,240,96,0],[0,68,170,170,16,56,124,238,68],[130,198,254,124,214,124,56,40,16],[16,56,84,146,146,84,56,16,146]
 ]
 function moveIcon(i,k){
+ if(i===1&&k===4)return pixelGlyph([68,204,476,510,511,510,476,204,68])
+ if(i===2&&k===4)return pixelGlyph([40,80,40,124,511,254,124,56,124])
+ if(i===3&&k===4)return pixelGlyph([124,130,289,313,297,285,258,132,120])
  if(i===4&&k===5)return pixelGlyph([16,56,16,146,471,254,56,16,16])
  if(i===0&&k===7)return pixelGlyph(oathGlyph)
  if(!i&&[3,4,5].includes(k))return pixelGlyph(k===4?oathGlyph:k===3?[341,511,511,186,186,511,495,455,455]:[257,130,68,40,16,170,198,170,257])
@@ -8288,7 +8312,7 @@ function moveDetails(i,k,combatInspect=false){
    }
    if(b.meditation)add('Meditation',b.meditation+' enemy phases left')
   }
-  if(k!==3)notes.push('Ticks use Instability when the foe acts. Earlier enemies can raise it. Recasting refreshes the effect.'+(a.burn?' This target is burning.':''))
+  if(k!==3&&k!==4)notes.push('Ticks use Instability when the foe acts. Earlier enemies can raise it. Recasting refreshes the effect.'+(a.burn?' This target is burning.':''))
  }
  if(i===4){
   if(k===0&&t(16))add('Below 30% HP',emergencyHeal(a.v)+' HP per injured ally')
@@ -8304,7 +8328,7 @@ function moveDetails(i,k,combatInspect=false){
   }
   if(k!==5)notes.push('Animal forms last for the action. Ordinary healing stops at max HP and cannot revive allies.')
  }
- const lock=a.locked?'<p>Requires 5 Resolve · You have '+resolveNow()+'</p>':''
+ const lock=i===0&&a.locked?'<p>Requires 5 Resolve · You have '+resolveNow()+'</p>':''
  return '<h2 style="color:'+moveTypes[type]+'">'+(advanced?signatureIcons[i]:'')+name+' <small>'+type+(i===0&&k>=0&&k!==6?' · Taunt':'')+'</small></h2>'+(combatInspect&&live?combatResourceMeter(i):'')+lock+'<p>'+notes[0]+'</p><dl>'+rows.join('')+'</dl><p class=mechanic>'+notes.slice(1).join(' ')+'</p><small>'+sup[s.ally[i]][0]+' · '+spiritsData[s.ally[i]].passive+' · '+(live?'Round '+b.r:'Opening values')+'</small>'
 }
 
@@ -8411,7 +8435,8 @@ function mechanicGuide(i){
  if(i===1){
   const r=a.rage
   return '<p>Start at zero. Only missed attacks and dances add Rage. Hits preserve it. KO clears Rage and Prima Donna. The first miss bonus is once per battle, even after revival. Each point adds '+ragePercent(1)+'% Attack after equipment and support, up to '+ragePercent(20)+'%. Battle end clears it.</p>'+
-  table(['On a miss','Base','First miss','Next miss'],[-1,...visibleMoves(1)].map((k,j)=>[title(k),'+'+ragePerMiss[j],'+'+rageGain(k,0,true),'+'+rageGain(k,r)]))+
+  table(['On a miss','Base','First miss','Next miss'],[-1,...visibleMoves(1)].filter(k=>k!==4).map(k=>[title(k),'+'+ragePerMiss[k+1],'+'+rageGain(k,0,true),'+'+rageGain(k,r)]))+
+  (available('move',1,4)?'<p>Encore repeats your last dance at 70% power. Misses give half the usual Rage, rounded up. Its cooldown stays at three turns.</p>':'')+
   '<p>Next miss includes learned bonuses and the 20-point cap. Basic accuracy is '+accuracy(1)+'% and dance accuracy is '+a.hit+'%. More accuracy means fewer chances to build Rage.</p>'+
   table(['Rage','Bonus','Attack'],[0,5,10,15,20].map(n=>[n,'+'+ragePercent(n)+'%',attribute(1,0,s.ally[1],n)]))+
   '<p>Precision · Pair Pip with accurate dances and critical hits. Frustration · Pair Oro with Ribbon Waltz to build Rage on misses. Tavi offers Agility and Luck for mixed paths. Critical damage is '+criticalDamage(1,100)+'%.</p>'+
@@ -8426,11 +8451,12 @@ function mechanicGuide(i){
   }))+'<p>Even a miss costs Hunger. '+(s.ally[2]===2?'Oro removes 2 more at the end of even rounds while awake. ':'')+'Field Lunch heals Keanu for up to '+b1.selfHeal+' HP and one living ally for '+b1.v+' HP. He can eat alone if no allies are standing.</p>'+
   [9,11,15,16,17,18,19].filter(k=>talent(2,k)).map(k=>'<p>'+ways[2][k]+' · '+keanuEffects[k]+'</p>').join('')
  }
- if(i===3)return (live?arcInfo(false):arcGuide())+'<p>Burn and Blight can affect the same enemy. Each ticks before that enemy acts. Recasting refreshes its duration. Dark Star gets extra damage against a burning foe without consuming Burn.</p>'+
+ if(i===3)return (live?arcInfo(false):arcGuide())+
+ (available('move',3,4)?'<p>Arcane Siphon removes up to 4 Instability after striking. It extends the shorter active effect by one round. Burn wins ties. At 20, release first.</p>':'')+'<p>Burn and Blight can affect the same enemy. Each ticks before that enemy acts. Recasting refreshes its duration. Dark Star gets extra damage against a burning foe without consuming Burn.</p>'+
  table(['Effect','Source','Base','Solo first tick'],[0,1].map(k=>[k?'Blight':'Burn',title(2*k),(k?28:17)+' × 3',tickForecast(2*k)+' · '+moves[2*k].rounds+' rounds']))+
  '<p>Later ticks scale with Instability. At current Instability both effects together deal '+lingeringDamage([1,1])+' per tick. Dark Star deals '+b1.d+' damage '+(b1.burn?'against this burning target.':'before the Burn bonus.')+'</p>'
  return harmonyGuide()+'<p>Each form lasts one action. Regeneration and magical protection persist. Ordinary heals cannot revive fallen allies. Recasting refreshes the duration.</p>'+
- table(['Form','Ability','Current effect'],[['Chimpanzee',title(0),'Heal all · '+a.v+' HP'],['Orangutan',title(1),b1.d+' physical damage'],['Gibbon',title(2),c.regen+' HP × '+c.rounds+' rounds'],['Silverback',title(3),'−'+roarPercent()+'% magic damage · '+d.rounds+' rounds'],...(available('move',4,4)?[['Gibbon',title(4),canopyPercent(live?harmonyNow():0)+'% max HP · up to 15 barrier']]:[])])+
+ table(['Form','Ability','Current effect'],[['Chimpanzee',title(0),'Heal all · '+a.v+' HP'],['Orangutan',title(1),b1.d+' physical damage'],['Gibbon',title(2),c.regen+' HP × '+c.rounds+' rounds'],['Silverback',title(3),'−'+roarPercent()+'% magic damage · '+d.rounds+' rounds'],...(available('move',4,4)?[['Gibbon',title(4),canopyPercent(live?harmonyNow():0)+'% max HP · up to 15 barrier']]:[]),...(available('move',4,5)?[['Siamang',title(5),'Revive one fallen ally at 30% HP. Acts next round.']]:[])])+
  [7,10,11,16,17].filter(k=>talent(4,k)).map(k=>'<p>'+ways[4][k]+' · '+suspenseEffects[k]+'</p>').join('')+'<p>Spring Howl heals one ally after each enemy phase.'+(live?' Ward remaining · '+b.ward+' rounds. '+regenSummary():'')+'</p>'
 }
 

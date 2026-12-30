@@ -1,13 +1,13 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=name=>fs.readFileSync(__dirname+'/../'+name,'utf8')
-const html=read('time-bandit.html'),src=read('learn-worker.js')
+const html=read('time-bandit.html'),src=read('teamwork-worker.js')
 const scope='https://example.test/game/',prefix='echoes-'+scope+'-'
 const files=JSON.parse(src.match(/const files=(.+)/)[1])
-const old=prefix+'raise-6f-1',partial=prefix+'branch-4c6-1'
+const old=prefix+'learn-6g-1',partial=prefix+'branch-4c6-1'
 const db=new Map()
 assert.equal(read('sw.js'),src)
-assert.ok(src.includes("prefix+'learn-6g-1'"))
-assert.ok(read('update-learn.html').includes('./learn-worker.js'))
+assert.ok(src.includes("prefix+'teamwork-6h-1'"))
+assert.ok(read('update-teamwork.html').includes('./teamwork-worker.js'))
 let writes=0,fetches=0,limit=Infinity,stale=false
 const caches={
  keys:async()=>[...db.keys()],delete:async k=>db.delete(k),
@@ -29,7 +29,7 @@ function start(){
   fetches++
   if(url.pathname.endsWith('expressions.png'))return new Response('expressions.png')
   if(url.pathname.endsWith('inn.html'))return new Response('"Ermagerd"')
-  if(url.pathname.endsWith('.html'))return new Response(stale?html.replace('Build 6G','Build 4E.4F'):html)
+  if(url.pathname.endsWith('.html'))return new Response(stale?html.replace('Build 6H','Build 4E.4F'):html)
   if(url.pathname.endsWith('.webmanifest'))return new Response(JSON.stringify({name:'Sections of the Crystal',short_name:'Sections'}))
   return new Response(url.pathname)
  }
