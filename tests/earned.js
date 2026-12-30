@@ -16,8 +16,8 @@
    b.awake=true
    ok(available('move',0,7)===(xp>=820)&&!personalLearned(0),'scripted use only')
    finish(true)
-   const reward=outcome(true)
-   ok(reward.includes('Ability learned')&&reward.includes('0 SP')&&reward.includes('40%')&&reward.includes('3 turns'),'reward')
+   ok(!outcome(true).includes(intercession),'no victory spoiler');const reward=learnedCard(0)
+   ok(reward.includes(intercession)&&reward.includes('0 SP')&&reward.includes('40%')&&reward.includes('3 turns'),'reward')
    ok(reward.includes('Activates automatically')===early&&!reward.includes('Quest abilities activated'),'no duplicate')
    ok(reward.includes('Available in battle')===!early,'current availability')
    ok(personalGuide(0).includes('Preview ability')&&!personalGuide(1).includes('Preview ability'),'guide ownership')

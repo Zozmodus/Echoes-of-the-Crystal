@@ -30,8 +30,8 @@ async()=>{
  ok(!b.link&&b.r===3&&predator(),'expires')
  b.life=0;await advanceTurn(b.i)
  ok(mode==='win'&&personalLearned(0)&&personalLearned(0,readSlot(0))&&s.xp===820,'victory')
- backFromBattle();ok(panel===wolfQuest&&dutyCursor.n===5,'ending')
- dutyScenes[5].forEach((_,j)=>dutyNext(5,j))
+ backFromBattle();ok(panel===wolfQuest&&lessonCursor.i===0,'ending')
+ lessonRows(0).forEach(()=>nextLesson(lessonCursor.id))
  ok(panel==='Personal quest','journal')
  roam();startWild([0]);b.i=0;b.order=[0,1,2,3,4]
  await act(7);await act(7,0);ok(b.picking&&!b.link,'no self target')

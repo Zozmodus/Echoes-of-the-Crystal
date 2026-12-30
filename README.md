@@ -1,8 +1,8 @@
 # Sections of the Crystal
 
-[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/raise.html)
+[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/learn.html)
 
-**Build 6F · The Call of Frostpine** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-raise.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+**Build 6G · Lessons Learned** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-learn.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
 
 Quests → Ability → Memories replays witnessed conversations without starting fights or granting rewards. Older journeys upgrade on load. Manual slots are preserved. Use the latest game for new saves and exported codes.
 
@@ -27,3 +27,5 @@ Gold crystals mark the main story, yellow exclamation marks indicate side quests
 Choose Standard for the original battle rewards or Story for 150% battle XP and gold. Change the pace in Menu → Options outside battle. Each save retains its own pace.
 
 [Wolf’s quest](tests/DUTY.md) · [Personal quests](tests/PERSONAL.md) · [Phase 5 results](tests/PHASE5.md) · [Party synergies](tests/SYNERGY.md) · [Advanced ability review](tests/PRESENTATION.md) · [Canopy Rescue](tests/CANOPY.md) · [Volatile Concoction](tests/CONCOCTION.md) · [Sizzling Caado](tests/CAADO.md) · [Crimson Roulette](tests/ROULETTE.md) · [Bastion Breaker](tests/BREAKER.md) · [Advanced ability checks](tests/ADVANCED.md) · [Phase 4 checks](tests/PHASE4.md) · [Development roadmap](ROADMAP.md)
+
+Personal quest victories save immediately. The finale resumes at your last line. Replay the finale, learning animation or victory pose from Quests → Ability → Memories. Early rewards activate at level 7.
