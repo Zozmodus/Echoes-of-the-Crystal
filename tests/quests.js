@@ -29,7 +29,7 @@
     const a=state(4+i)
     ok(a.eligible===(xp>=440)&&a.recommended===7&&!a.usable,'discovery')
    }
-   personalPage(0);visitPersonal(0)
+   interact(optionsHere().find(o=>o.kind==="inn"))
    ok(state(4).state===(xp<440?'locked':'active'),'start')
    if(xp<440)continue
    s.personal[0]=5;delete s.personalPin

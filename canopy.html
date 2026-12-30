@@ -775,7 +775,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./shared-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./rumors-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1254,6 +1254,7 @@ function makeLand(z){
  road(4,12,20,12);road(4,7,4,12);road(20,7,20,12)
 
  if(z===1){area(2,2,19,2,'water');area(2,4,1,3,'water');area(13,9,1,3,'water')}
+ if(z===2)add(15,12,'grove','Pine grove',4)
  if(z===2){for(let i=6;i<19;i++)if(i!==11&&i!==12)put(i,10,i%3?'pine':'peak')}
  if(z===3){area(21,2,1,5,'water');area(21,9,1,5,'water');area(2,14,8,3,'water')}
  house(4,6,0,'Inn','inn')
@@ -1270,6 +1271,8 @@ function makeLand(z){
  if(big){
  area(22,3,8,14,'stone');road(12,14,28,14,2);road(25,3,25,16,2)
  for(let i=0;i<4;i++)house(24+4*(i%2),6+6*Math.floor(i/2),8+i,['Blades','Plate','Elixirs','Produce'][i],'shop',i,3.6)
+ person(14,14,1,'Vela','performer',6,0)
+ add(9,13,'reading','Reading stand',3)
  house(16,17,5,'Exchange','exchange',0,3)
  person(26,8,3,'Luz','trade',6);person(24,14,0,'Rook','trade',7)
  add(12,18,'exit','Asterfall',0)
@@ -1360,6 +1363,10 @@ function walk(d,t){
  stepLength=s.fast?127:187;stepStart=t;stepNum++
  trail.unshift({x,y,d});trail.length=6;s.x=x;s.y=y
  s.steps++;s.grace=Math.max(0,s.grace-1)
+ if(!goal&&!route.length&&s.zone===2&&personalReady(s,4)&&!personalStage(4)){
+  const grove=land.objs.find(o=>o.kind==='grove'&&o.x===x&&o.y===y)
+  if(grove&&fieldOpening(grove))return
+ }
  if(!(s.steps%5))save()
  if(isWild()&&s.grace===0&&s.rate&&!goal?.kind?.includes('exit')&&!near()&&Math.random()<(isRoad()?.064:.095)*s.rate){
  goal=null;route=[];pendingFight=true
@@ -1455,7 +1462,7 @@ function sharedMenu(o,restore=false){
   return btn('<canvas width="24" height="24" aria-hidden="true"></canvas><span><small>'+questKinds[d.kind]+' · Lv '+a.recommended+level+'</small><b>'+journalTitle(d)+'</b><small class=jFlag>'+(mark.tracked?'◆ Tracked · ':'')+flag+'</small></span><strong aria-hidden="true">›</strong>','chooseLocal('+questBook.indexOf(d)+')','jCard '+d.kind+(mark.tracked?' pinned':''))
  }).join('')
  const restButton=inn?btn('Rest · Restore 2 potions if low','rest()','go'):''
- const services=inn?btn('Talk to Maren','talkAtInn()')+btn('Step outside','stepOutside()'):''
+ const services=inn?rumorButton()+btn('Talk to Maren','talkAtInn()')+btn('Step outside','stepOutside()'):''
  sheet(o.label,'<div class="jCount">Party Lv '+level()+'<span>'+rows.length+' quest'+(rows.length===1?'':'s')+'</span></div><div class=jRows>'+restButton+body+services+'</div>','roam()','journal sharedPlace')
  ui().querySelectorAll('.sharedPlace canvas').forEach((c,i)=>c.getContext('2d').drawImage(markerCell(rows[i].mark,0),0,0))
  ui().querySelector('.sharedPlace').scrollTop=sharedScroll
@@ -1481,16 +1488,85 @@ function chooseLocal(index){
  if(row.action==='talk')return personalTalk(row.d.hero,'returnLocal()')
  questNPC(row.d.k,'returnLocal()')
 }
+// Rumors are optional clues, independent of the quest log and tracker.
+// Index order follows the party. Old journeys without a rumor mask know none.
+const whispers=[
+ [0,'Travelers say a shield bearer has been sitting by the fire at the inns lately.'],
+ [3,'A retired performer in Meridian still counts music in eights. Listen near the Exchange.'],
+ [1,'Someone at Saffron Mill is trying to put a torn recipe back together. The mill wheel hasn’t stopped all week.'],
+ [3,'West of Meridian’s Hour Gate, a book lies open on a reading stand. Its pages turn even on a still day.'],
+ [2,'At the southern edge of the pines in Frostpine, the snow holds a second set of footprints.']
+]
+function canHear(i){
+ return personalReady(s,i)&&!personalStage(i)&&!(s.rumors&(1<<i))
+}
+function nextWhisper(){
+ const town=s.zone===7?s.homeTown:s.zone
+ const local=whispers.findIndex(([z],i)=>z===town&&canHear(i))
+ return local>=0?local:whispers.findIndex((_,i)=>canHear(i))
+}
+function rumorButton(){
+ return nextWhisper()<0?'':btn('Ask about rumors','hearRumor()')
+}
+function hearRumor(){
+ const i=nextWhisper()
+ if(!personalAllowed()||i<0||!panel)return
+ const back=panel==='Maren'&&s.zone===7?'returnLocal()':'roam()'
+ if(back==='returnLocal()')rememberLocal()
+ s.rumors=(s.rumors||0)|(1<<i)
+ if(!storePersonal())return
+ say('Word of mouth','“'+whispers[i][1]+'”',btn('Done',back,'go')+'<small>Clue saved in Quests → Ability. Your tracked quest is unchanged.</small>',back)
+}
+function journalRumors(){
+ const clues=whispers.flatMap(([,text],i)=>personalReady(s,i)&&!personalStage(i)&&(s.rumors&(1<<i))?['<p>'+text+'</p>']:[])
+ return clues.length?'<div class=jPast><b>Rumors heard</b>'+clues.join('')+'</div>':''
+}
+function beginDiscovery(i){
+ if(!personalAllowed()||!Number.isInteger(i)||!personalReady(s,i)||personalStage(i))return false
+ s.personal??=names.map(()=>0)
+ s.personal[i]=1
+ if(s.rumors)s.rumors&=~(1<<i)
+ announceQuest(4+i,'discover',personalQuests[i].title,names[i]+' · Recommended Lv. '+abilityQuest(i).recommended)
+ return true
+}
+function fieldHero(o){
+ if(s.zone===1&&o.kind==='house'&&o.label==='Mill')return 2
+ if(s.zone===3&&o.kind==='performer')return 1
+ if(s.zone===3&&o.kind==='reading')return 3
+ if(s.zone===2&&o.kind==='grove')return 4
+ return -1
+}
+function fieldOpening(o){
+ const i=fieldHero(o)
+ if(i<0||!personalAllowed()||!personalReady(s,i)||!optionsHere().includes(o))return false
+ if(!personalStage(i)){
+  if(!beginDiscovery(i))return false
+  if(!storePersonal())return true
+ }else if(!innInvitation(i)||i===2)return false
+ companionOffer(i)
+ return true
+}
+// Hand-set pixels. These landmarks are ordinary scenery before discovery.
+function discoveryArt(rect,x,y,book,f){
+ function stamp(rows,colors){
+  rows.forEach((line,j)=>[...line].forEach((key,k)=>{
+   if(colors[key])rect(x-14+k*2,y-rows.length*2+2*j,2,2,colors[key])
+  }))
+ }
+ if(book){
+  stamp(['.....kkkk.....','..kkkbbbbkkk..','kkwwwykkwwwykk','kbwywwyywywwbk','kbwbbwywbbwybk','kbwwwwyywwwwbk','kbwbbwywbbwybk','kbwwwwyywwwwbk','kkbbbyrrybbbkk','..kkkbrbbkkk..','.....krbk.....','.....kbbk.....','....kbyybk....','...kkkkkkkk...'],{k:'#1d1631',b:'#884422',y:'#e5ab54',w:'#fff4c8',r:'#ce385a'})
+ }else{
+  for(const [u,v] of [[-22,-6],[-17,-10],[-22,-15],[-17,-20]]){rect(x+u,y+v,3,4,'#658295');rect(x+u,y+v+3,3,2,'#eefaff')}
+  stamp(['......kk......','.....kwwk.....','....kwggwk....','...kwggggwk...','....kgdgdk....','...kwggggwk...','..kwggdgddwk..','...kkdgdkkk...','..kwwwggwwk...','.kwgggdgddwk..','kkddddgddddkk.','.....kbbk.....','...wwwwwwww...'],{k:'#102536',w:'#ebffff',g:'#36867a',d:'#15514b',b:'#9e6435'})
+ }
+ const flash=[0,1,2,3,2,1,0,0][f]
+ if(flash){rect(x+10,y-26,2,2,'#fff2ad');if(flash>1)rect(x+8,y-26,6,2,'#fffbd0');if(flash===3)rect(x+10,y-28,2,6,'white')}
+}
 function enterInn(o,z){
  const directed=requestedInn?.owner===s&&requestedInn.hero===s.personalPin-1&&innInvitation(requestedInn.hero)
  requestedInn=null
  s.homeTown=z
- const discover=personalAllowed()&&!directed&&personalReady(s,0)&&!personalStage(0)
- if(discover){
-  s.personal??=names.map(()=>0)
-  s.personal[0]=1
-  announceQuest(4,'discover',wolfQuest,'Wolf · Recommended Lv. '+abilityQuest(0).recommended)
- }
+ const discover=!directed&&beginDiscovery(0)
  relocate(7,12,10)
  if(discover)return personalTalk(0)
  const desk=optionsHere().find(p=>p.kind==='rest'),rows=localQuests(desk)
@@ -1502,6 +1578,10 @@ function enterInn(o,z){
 function marker(o){
  const {kind,id}=o
  let d,route=false
+ if(kind==='performer'&&s.zone===3&&personalReady(s,1)&&!personalStage(1)){
+  const a=questState(abilityQuest(1))
+  return {kind:'ability',tracked:false,state:a.lv<a.recommended?4:0,level:a.recommended}
+ }
  if(kind==='inn'||kind==='rest'||kind==='quest'){
   const rows=localQuests(o)
   if(!rows.length)return null
@@ -1683,13 +1763,16 @@ function paintWorld(t){
   continue
  }
  if(o.art>=0)sprite(atlas[o.art],x,y,o.size*30)
- if(o.kind==='chest'){
+ if(o.kind==='reading'||o.kind==='grove'){
+  const hero=fieldHero(o)
+  discoveryArt(rect,x,y,o.kind==='reading',personalReady(s,hero)&&!personalStage(hero)?frame:0)
+ }else if(o.kind==='chest'){
  let open=s.opened.includes(o.id);rect(x-14,y-20,28,20,'#352237');rect(x-12,y-18,24,16,open?'#59434d':'#c15b32');rect(x-12,y-12,24,3,open?'#27162b':'#ffce69');rect(x-2,y-13,5,6,'#ffe8ac')
  }else if(o.kind==='herb'){for(let k=-1;k<=1;k++)oval(x+k*6,y-8-Math.abs(k)*5,5,8,'#b6ffe4')}
  else if(o.kind==='boss'||o.kind==='hunt'){let id=o.kind==='hunt'?0:o.id===9?6:3;sprite(beast[id][0],x,y,41)}
  else if(o.art<0){oval(x,y-6,17,7,'#122445');oval(x,y-8,14,5,'#74f3ef')}
  const top=y-(o.size?o.size*29:32)
- if(o.kind!=='chest'||!s.opened.includes(o.id))labels.push(()=>tag(o.label,x,top,m?'#ffda6d':'#fff1cc',isRoad()?13:14))
+ if(o.kind!=='reading'&&o.kind!=='grove'&&(o.kind!=='chest'||!s.opened.includes(o.id)))labels.push(()=>tag(o.label,x,top,m?'#ffda6d':'#fff1cc',isRoad()?13:14))
  if(m)icon(o,m,x,top-28)
  }
  for(let o of npcs){
@@ -1840,7 +1923,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6B.1D.4 · Shared quests</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6B.1E · Quest discovery</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -2363,11 +2446,12 @@ function sideOffer(i,who,back='roam()'){
 function companionOffer(i,back='roam()'){
  const d=abilityQuest(i),p=personalQuests[i],live=personalPublished(i)
  const label=['Accompany Wolf','Help Lily','Help Keanu','Investigate with Ermagerd','Accompany Suspense'][i]
+ const scene=s.zone===7?p.scene:({1:'Vela counts seven steps on the cobbles. Lily freezes before the eighth.',2:'The miller hands Keanu a flour-dusted recipe with a corner missing.',3:'Ermagerd leans over the reading stand. The ink begins to move.',4:'Suspense lifts a pine sprig from a trail of tiny footprints.'}[i]||p.scene)
  const objective=live?p.story.steps[0].location:'Opening conversation only · More coming later'
  const actions=live?offerActions(label,'recordPersonal',i,back):
   '<div class=stack>'+btn(label+' · Record opening','recordPersonal('+i+',false)','go')+btn('Maybe later',back)+'</div>'
  sheet(names[i],'<div class=offerBody><div><div class=personalHead><img alt="" src="'+portraitPaths[i]+'"><h3>'+p.title+'</h3></div>'+offerLevel(d)+
- '<p>'+p.scene+'</p><p>“'+p.line+'”</p><p>“'+p.request+'”</p></div><div class=actions><div class=jStep><small>'+(live?'Next stop':'Availability')+'</small><b>'+objective+'</b></div>'+
+ '<p>'+scene+'</p><p>“'+p.line+'”</p><p>“'+p.request+'”</p></div><div class=actions><div class=jStep><small>'+(live?'Next stop':'Availability')+'</small><b>'+objective+'</b></div>'+
  '<div class=jReward><small>'+(live?'Reward':'Planned reward')+'</small>New ability for '+names[i]+' · Usable from Lv '+d.useLevel+' after completion</div>'+actions+'</div></div>',back,'broad personal journal offer')
 }
 function questLabel(d){
@@ -2510,6 +2594,7 @@ function personalStatus(i){
 }
 function personalGuide(i){
  if(!personalReady(s,i))return '<p>Companion invitations open at party level '+abilityQuest(i).minimum+'.</p>'
+ if(!personalStage(i))return '<p>Explore with your companions. Innkeepers may have a lead.</p>'
  const p=personalQuests[i]
  return '<p>'+p.title+' · '+questLabel(abilityQuest(i))+'<br>'+personalStatus(i)+'</p><small>'+(personalLearned(i)?p.reward+' · '+rewardStatus(i):'Menu → Quests → Ability')+'</small>'
 }
@@ -2542,9 +2627,7 @@ function storePersonal(){
 
 function visitPersonal(i){
  if(!personalAllowed()||panel!=='Personal quest'||!personalReady(s,i)||!Number.isInteger(i)||!personalQuests[i]||personalStage(i)>=2)return
- s.personal??=names.map(()=>0)
- if(!personalStage(i))announceQuest(4+i,'discover',personalQuests[i].title,names[i]+' · Recommended Lv. '+abilityQuest(i).recommended)
- s.personal[i]=1
+ if(!innInvitation(i))return
  if(s.zone!==7){selectQuest(abilityQuest(i));requestedInn={owner:s,hero:i}}
  if(!storePersonal())return
  if(s.zone===7)return personalTalk(i)
@@ -2560,7 +2643,7 @@ function personalTalk(i,back='roam()'){
  companionOffer(i,back)
 }
 function recordPersonal(i,pin=false){
- if(!personalAllowed()||!Number.isInteger(i)||!names[i]||panel!==names[i]||s.zone!==7||!personalReady(s,i)||!innInvitation(i))return
+ if(!personalAllowed()||!Number.isInteger(i)||!names[i]||panel!==names[i]||!personalReady(s,i)||!innInvitation(i))return
  s.personal[i]=2
  if(personalPublished(i)){
   if(pin)selectQuest(abilityQuest(i))
@@ -2624,14 +2707,14 @@ function journalEntry(d,q=s){
   reward='25 bonus gold per seal · Once per seal'
  }else{
   const i=d.hero,name=names[i]
-  if(!a.eligible)return {...a,text:'Reach party level '+d.minimum,where:'',past,reward:'',summary:''}
+  if(!a.eligible||!stage)return {...a,text:a.eligible?'':'Reach party level '+d.minimum,where:'',past,reward:'',summary:''}
   reward=done?personalQuests[i].reward:'New ability for '+name
   if(stage<2){
    text='Talk to '+name+' at an inn'
    where=q.zone===7?'Inside this inn':q.zone===0?'Bellwater · Copper Kettle':q.zone<4?titles[q.zone]+' · Inn':'Any town inn'
    summary=personalPublished(i)?'Take a moment to catch up with '+name+'.':'Only the opening conversation is available so far.'
   }else{
-   past.push('Spoke to '+name+' at an inn')
+   past.push('Spoke to '+name)
    if(state==='waiting')summary='Opening recorded. The next part of this quest is coming in a future update.'
    else if(i===0){
     past.push(...['Met Wolf at Frostpine Inn','Accompanied Wolf to the southern gate','Protected the stranded travelers'].slice(0,stage-2))
@@ -2651,7 +2734,7 @@ let journalFilter='all',journalScroll=0
 function journalRows(filter){
  return questBook.filter(d=>{
   const a=questState(d)
-  return a.eligible&&(filter==='done'?a.done:filter==='all'||filter===d.kind)
+  return a.eligible&&(d.kind!=='ability'||a.stage>0)&&(filter==='done'?a.done:filter==='all'||filter===d.kind)
  }).sort((x,y)=>{
   const rank=d=>{const a=questState(d);return a.tracked?0:a.done?6:a.state==='ready'?1:a.state==='active'?2:a.state==='waiting'?5:3}
   return rank(x)-rank(y)
@@ -2674,8 +2757,9 @@ function quests(filter='all',restore=false){
  if(!restore)journalScroll=0
  const rows=journalRows(filter)
  const tabs=journalFilters.map(([key,label])=>'<button aria-pressed="'+(key===filter)+'" onclick="quests(\''+key+'\')">'+label+'</button>').join('')
- const empty=filter==='ability'?'Companion invitations open at party level '+personalLevel+'.':'No completed quests yet.'
- const body='<div class=jTabs role=group aria-label="Quest categories">'+tabs+'</div><div class=jCount>Party Lv '+journeyLevel(s)+' <span>'+rows.length+' '+(rows.length===1?'entry':'entries')+'</span></div><div class=jRows>'+(rows.map(journalCard).join('')||'<p>'+empty+'</p>')+'</div>'
+ const clues=filter==='ability'?journalRumors():''
+ const empty=filter==='ability'?(personalReady()?'Ask an innkeeper about rumors or explore with your companions.':'Companion invitations open at party level '+personalLevel+'.'):'No completed quests yet.'
+ const body='<div class=jTabs role=group aria-label="Quest categories">'+tabs+'</div><div class=jCount>Party Lv '+journeyLevel(s)+' <span>'+rows.length+' '+(rows.length===1?'entry':'entries')+'</span></div><div class=jRows>'+((rows.map(journalCard).join('')+clues)||'<p>'+empty+'</p>')+'</div>'
  sheet('Quest journal',body,'openMenu()','broad journal')
  const el=ui().querySelector('.journal')
  if(el)el.scrollTop=journalScroll
@@ -2688,6 +2772,7 @@ function journalOpen(i){
 function journalDetail(i,recorded=false){
  const d=questBook[i]
  if(!personalAllowed()||!d||!Number.isInteger(i))return
+ if(d.kind==='ability'&&!personalStage(d.hero))return
  const a=journalEntry(d),hero=d.kind==='ability',h=d.hero
  const live=a.eligible&&!a.done&&a.state!=='waiting'
  let body=(recorded?journalSeal('Opening saved'):'')+'<div class="jHead '+d.kind+'">'+journalIcon(d)+'<div><small>'+questLabel(d)+'</small><h3>'+journalTitle(d)+'</h3></div></div>'
@@ -2709,13 +2794,10 @@ function journalDetail(i,recorded=false){
 function journalPin(i){
  if(!personalAllowed()||!Number.isInteger(i)||!questBook[i])return
  const d=questBook[i],a=questState(d),hero=d.kind==='ability'
+ if(hero&&!personalStage(d.hero))return
  if(panel!==(hero?'Personal quest':'Quest details')||!a.eligible||a.done||a.state==='waiting')return
  if(a.tracked)stopTracking()
  else{
-  if(hero){
-   s.personal??=names.map(()=>0)
-   s.personal[d.hero]||=1
-  }
   selectQuest(d)
  }
  if(storePersonal())journalDetail(i)
@@ -2780,6 +2862,10 @@ function stepOutside(){return s.homeTown?relocate(s.homeTown,4,7):relocate(0,12,
 function interact(o){
  if(pendingFight||mode!=='world')return
  const i=o.id,z=s.zone
+ if(fieldOpening(o))return
+ if(o.kind==='performer')return say('Vela','I used to dance for a full house. These days I teach the market children how to take a bow.')
+ if(o.kind==='reading')return say('Reading stand','A ribbon marks a page in an old leatherbound book. The ink has faded to a pale blue.')
+ if(o.kind==='grove')return say('Pine grove','Snow slips from a branch. For a moment the whole grove is perfectly still.')
  if(o.kind==='pass'){if(personalStage(0)===4&&dutySteps[2].ready())dutyPage(4,0);return}
  if(o.kind==='exit'&&s.zone===2&&personalStage(0)===3&&!dutyActive()){
   if(!dutySteps[1].ready())return seek(o)
@@ -2795,7 +2881,7 @@ function interact(o){
  if(o.kind==='door')return stepOutside()
  if(o.kind==='rest')return sharedMenu(o)
  if(o.kind==='trade')return say(o.label,i?'I can tell a forged coin by its echo. A real one rings twice in Meridian. A Caado card rings until you pay it.':'Try the produce stall. The fruit’s a day older than the price tags, so everything costs five less.')
- if(o.kind==='guide')return say(o.label,i?'If the sky starts singing, duck. The wyrm is charging its breath.':'East across the bridge, then turn north for Frostpine. Bring a coat.')
+ if(o.kind==='guide')return say(o.label,i?'If the sky starts singing, duck. The wyrm is charging its breath.':'East across the bridge, then turn north for Frostpine. Bring a coat.',rumorButton())
  if(o.kind==='market')return say('Nell','The green roof is the apothecary. If you need moonmint, ask Mira by the forge.')
  if(o.kind==='farm')return say('Orchard Farm','Take the south road to Asterfall. The lanterns east of the oak mark the bridge.')
  if(o.kind==='chat'||o.kind==='house'){
@@ -2811,7 +2897,7 @@ function interact(o){
  }
  if(town===0&&o.kind==='house'&&s.chapter>0&&!s.won)return say(who,'My needle jumped when that bridge bell broke. Eleven years of rust, gone in a blink.')
  if(town===2&&i===2&&s.chapter>=2&&!s.won)return say(who,'I found one brass feather in the nest. Hold it to your ear and you can hear the market bells of Meridian.')
- return say(who,s.won?returned[town][i]:p[1])
+ return say(who,s.won?returned[town][i]:p[1],o.kind==='chat'&&z!==7?rumorButton():'')
  }
  if(o.kind==='quest'){
   const rows=localQuests(o)
@@ -3245,7 +3331,7 @@ function prepareJourney(q,local=false){
  // Older saves kept the previous regular quest underneath a personal pin.
  const history=Array.isArray(q.questHistory)?q.questHistory:null
  if(!history)delete q.questHistory
- const model={...fresh(),seenOffers:0,manualTracking:false,personal:[],personalPin:0,passSeen:false,unread:[],stamp:0,bread:false,delivered:false,paid:false,honey:false,homeTown:0,owned:names.map(()=>[[],[]])}
+ const model={...fresh(),rumors:0,seenOffers:0,manualTracking:false,personal:[],personalPin:0,passSeen:false,unread:[],stamp:0,bread:false,delivered:false,paid:false,honey:false,homeTown:0,owned:names.map(()=>[[],[]])}
  let n=(v,max=1000000000)=>Number.isInteger(v)&&v>=0&&v<=max
  const before=JSON.stringify([q.sp,q.nodes,q.talent,q.unread])
  if(!Array.isArray(q.talent)||q.talent.length!==5||!q.talent.every(Array.isArray))throw Error()
@@ -3256,6 +3342,7 @@ function prepareJourney(q,local=false){
  if(local&&(!n(q.x)||!n(q.y)))q.x=q.y=999
  if(Object.keys(fresh()).some(k=>!Object.hasOwn(q,k)))throw Error()
  for(let [k,v] of Object.entries(q)){
+ if(k==='rumors'&&!n(v,31))throw Error()
  if(k==='seenOffers'&&!n(v,3))throw Error()
  if(k==='questHistory')continue // String identifiers are filtered after progress validation.
  if(!Object.hasOwn(model,k)||typeof v!==typeof model[k])throw Error()

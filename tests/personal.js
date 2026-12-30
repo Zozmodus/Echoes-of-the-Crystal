@@ -11,7 +11,7 @@
   const old=JSON.stringify(s)
   quests();personalList()
   for(let i=0;i<5;i++){
-   personalPage(i);ok(panel==='Personal quest','details')
+   personalPage(i);ok(panel==='Quest journal','undiscovered details hidden')
    if(xp<440)visitPersonal(i)
    ok(!personalLearned(i)&&!personalEvent(i,'finish'),'unpublished quest')
   }
@@ -22,6 +22,7 @@
   begin(820);spawn(town,...(town?[12,town===3?16:11]:[12,14]))
   const inn=optionsHere().find(o=>o.kind==='inn')
   ok(inn&&pathTo(inn.x,inn.y),'reachable inn '+town)
+  s.personal=names.map((_,i)=>Number(i===town))
   personalPage(town);visitPersonal(town)
   ok(s.personalPin===town+1&&personalStage(town)===1,'pin')
   ok(readSlot(0).personalPin===town+1,'autosave')
@@ -32,7 +33,7 @@
   ok((town===0?s.personalPin===1:!s.personalPin)&&personalStage(town)===2,'preserve live Wolf pin, retire waiting openings')
   ok(readSlot(0).personal[town]===2,'opening saved')
  }
- begin(820);spawn(7,12,10)
+ begin(820);s.personal=names.map(()=>1);spawn(7,12,10)
  const before=JSON.stringify([s.sp,s.talent,s.quests,s.gold,s.bag,s.track])
  for(const i of [4,0,3,1,2]){
   personalPage(i);visitPersonal(i);recordPersonal(i);recordPersonal(i)

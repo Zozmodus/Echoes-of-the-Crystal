@@ -14,14 +14,14 @@
  s.won=true;ok(entry(2).past.length===4&&!entry(2).text,'ferry complete')
  s.won=false;s.chapter=0;s.xp=440;reconcileSkills(s)
  const initial=JSON.stringify(s)
- for(const [f,n] of [['all',9],['main',1],['side',2],['ability',5],['special',1],['done',0]]){
+ for(const [f,n] of [['all',4],['main',1],['side',2],['ability',0],['special',1],['done',0]]){
   quests(f);ok(journalRows(f).length===n,f)
  }
  ok(JSON.stringify(s)===initial,'filters read only')
  quests();journalOpen(2);journalPin(2)
  ok(s.track===4&&targetZone()===-1&&readSlot(0).track===4,'untrack persisted')
  journalPin(2);ok(s.track===2,'track again')
- takeQuest(0);personalPage(0);journalPin(4)
+ takeQuest(0);interact(optionsHere().find(o=>o.kind==="inn"));personalPage(0);journalPin(4)
  ok(s.personalPin===1&&personalStage(0)===1&&!entry(0).tracked,'single pin')
  spawn(4,7,16);roam()
  for(const id of [7,10,12]){

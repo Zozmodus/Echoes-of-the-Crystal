@@ -1,8 +1,10 @@
 # Sections of the Crystal
 
-[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/shared.html)
+[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/rumors.html)
 
-**Build 6B.1D.4 · Shared quests** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-shared.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+**Build 6B.1E · Quest discovery** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-rumors.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+
+Starting at party level 5, discover companion stories through travel and conversation. Ask around for optional rumors and revisit heard clues under Quests → Ability. Wolf’s quest is playable through completion. Four other companions have opening conversations only. Existing invitations remain available at inns.
 
 A stationary + beside a marker means several quests are available at that location. Visit Maren to resume discovered conversations, rest or leave.
 

@@ -23,7 +23,7 @@
  ok(mark('inn').kind==='ability','Frostpine')
  interact(obj('inn'));ok(panel===wolfQuest,'resume unpinned')
  begin(820)
- personalPage(1);visitPersonal(1);interact(obj('inn'))
+ s.personal=[0,1,0,0,0];personalPage(1);visitPersonal(1);interact(obj('inn'))
  ok(panel===names[1]&&!personalStage(0),'other companion takes priority')
  begin(0)
  ok(mark('story').kind==='main'&&mark('story').state===4&&mark('story').tracked,'early story')
