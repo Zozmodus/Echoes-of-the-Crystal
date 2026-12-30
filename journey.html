@@ -772,7 +772,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./history-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./chimes-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1749,7 +1749,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6B.1D.3B · Quest tracking</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6B.1D.3C · Quest chimes</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -1913,10 +1913,79 @@ function paintStepIcons(step){
  ui().querySelectorAll('.stepGlyph:not(.localIcon)').forEach(c=>c.getContext('2d').drawImage(markerCell(step.mark,0),0,0))
 }
 // Notices are transient. Only confirmed changes enqueue them, never loading or drawing a quest.
+const questAudioKey='sections.questAudio',questTimeKey='sections.questTime'
+let questAudio=true,longNotices=false,questVoice=null
+try{
+ questAudio=localStorage.getItem(questAudioKey)!=='off'
+ longNotices=localStorage.getItem(questTimeKey)==='extended'
+}catch{}
+function notificationOptions(){
+ sheet('Quest notifications','<div class=stack>'+
+  btn('Quest chimes · '+(questAudio?'On':'Off')+'<small>'+(ac?'Uses the game sound setting.':'Turn on Sound effects to hear chimes.')+'</small>','noticeSetting(true)')+
+  btn('Banner duration · '+(longNotices?'Extended':'Standard')+'<small>Show each message for '+(longNotices?'4–6':'2.5–3.5')+' seconds.</small>','noticeSetting(false)')+
+  '</div><p>Counts update quietly until the objective is complete. Reduced motion keeps banners still.</p>','prefs()')
+}
+function noticeSetting(audio){
+ if(audio){questAudio=!questAudio;if(!questAudio)stopQuestVoice()}
+ else longNotices=!longNotices
+ notificationOptions()
+ try{
+  if(audio)localStorage.setItem(questAudioKey,questAudio?'on':'off')
+  else localStorage.setItem(questTimeKey,longNotices?'extended':'standard')
+ }catch{toast('Notification setting applies to this session')}
+}
+// MIDI pitches, note offsets and total duration in seconds, matching the preview.
+const questScores={
+ discover:[[72,76,79],[0,.15,.3],.65],
+ accept:[[76,79],[0,.1],.30],
+ update:[[74,76],[0,.15],.35],
+ ready:[[76,79,84],[0,.125,.25],.55],
+ finish:[[72,76,79,84],[0,.15,.3,.55],1.1],
+ ability:[[69,76,83,88],[0,.125,.275,.45],.9]
+}
+const questSounds=new Map()
+function questClip(key){
+ if(questSounds.has(key))return questSounds.get(key)
+ const [notes,on,d]=questScores[key],crystal=key==='ability',rate=48000
+ const buffer=ac.createBuffer(1,Math.round(rate*d),rate),a=buffer.getChannelData(0)
+ notes.forEach((n,j)=>{
+ const start=Math.round(on[j]*rate),end=Math.min(a.length,Math.round(((on[j+1]??d)+(crystal?.19:.075))*rate))
+ for(let k=start;k<end;k++){
+ const t=(k-start)/rate,u=(k-start)/(end-start),x=2*Math.PI*440*2**((n-69)/12)*t
+ let tri=0
+ for(let m=1;m<=11;m+=2)tri+=.81*Math.sin(m*x)*(-1)**((m-1)/2)/(m*m)
+ const wave=crystal?.67*tri+.29*Math.sin(x)+.16*Math.sin(2.01*x)*Math.exp(-10*t):tri
+ a[k]+=.32*wave*Math.min(1,t/.005)*Math.exp(-3.4*u)*Math.min(1,(1-u)*9)*2**((76-n)/40)
+ }
+ })
+ questSounds.set(key,buffer)
+ return buffer
+}
+function stopQuestVoice(){
+ if(questVoice){
+  const v=questVoice;questVoice=null
+  try{v.stop()}catch{}
+ }
+}
+function soundNotice(n){
+ if(n.sounded)return
+ n.sounded=true
+ stopQuestVoice()
+ if(!questAudio||!ac||ac.state!=='running')return
+ try{
+  const key=n.event==='discover'&&n.kind==='ability'?'ability':n.event
+  const voice=ac.createBufferSource(),gain=ac.createGain()
+  voice.buffer=questClip(key);gain.gain.value=.8
+  voice.connect(gain);gain.connect(ac.destination)
+  voice.onended=()=>{if(questVoice===voice)questVoice=null;voice.disconnect();gain.disconnect()}
+  voice.start();questVoice=voice
+ }catch{stopQuestVoice()} // Audio support must never block a quest or the world loop.
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopQuestVoice()})
 const questNotices=[]
 let noticeOwner,noticeLast=null,noticeDrawn=null
 function resetNotices(){
- questNotices.length=0;noticeOwner=s;noticeLast=noticeDrawn=null
+ stopQuestVoice();questNotices.length=0;noticeOwner=s;noticeLast=noticeDrawn=null
 }
 function announceQuest(i,event,title,detail='',count=''){
  if(training||testOrigin||!s.started)return
@@ -1939,7 +2008,7 @@ function announceQuest(i,event,title,detail='',count=''){
   const group=questNotices.find(n=>n.event==='ready'&&!n.elapsed)
   if(group){group.ids.push(i);return}
  }
- const duration={finish:3500,ready:3000,discover:3000,accept:2500,update:2500}[event]
+ const duration=longNotices?{finish:6000,ready:5000,discover:5000,accept:4000,update:4000}[event]:{finish:3500,ready:3000,discover:3000,accept:2500,update:2500}[event]
  const rank=i===2?0:({finish:1,discover:2,ready:3,accept:4,update:5})[event]
  questNotices.push({ids:[i],event,heading:headers[event],title:title||d.title,detail,count,kind:d.kind,elapsed:0,duration,rank})
  questNotices.sort((a,b)=>(a.elapsed?-1:a.rank)-(b.elapsed?-1:b.rank))
@@ -1961,18 +2030,22 @@ function paintQuestNotice(t){
  if(!questNotices.length&&canvas.hidden)return
  const n=questNotices[0]
  if(!n||mode!=='world'||panel||pendingFight||training||testOrigin||document.hidden||statusUI.active()||supportPreview){
+  stopQuestVoice()
   if(!canvas.hidden)canvas.hidden=true
   noticeLast=noticeDrawn=null
   return
  }
  if(noticeLast!==null&&noticeDrawn?.n===n)n.elapsed+=Math.min(100,Math.max(0,t-noticeLast))
  noticeLast=t
+ if(noticeDrawn?.n!==n)stopQuestVoice()
+ if(!ac||!questAudio)n.sounded=true
  const still=motionReduced(),end=n.event==='finish',last=end?11:7
  const close=n.elapsed<n.duration?0:1+Math.floor((n.elapsed-n.duration)/100)
  if(close>3||still&&close){
   questNotices.shift();canvas.hidden=true;noticeDrawn=noticeLast=null;return
  }
  const f=still?last:Math.min(last,Math.floor(n.elapsed/(end?100:125)))
+ if(f>=3&&!close)soundNotice(n)
  if(noticeDrawn?.n===n&&noticeDrawn.f===f&&noticeDrawn.close===close&&noticeDrawn.size===n.ids.length)return
  noticeDrawn={n,f,close,size:n.ids.length}
  const info=n.ids.length>1?{...n,title:n.ids.length+' objectives complete',detail:'Quest Guide updated.',count:''}:n
@@ -2185,6 +2258,12 @@ function offerActions(label,fn,i){
  btn(label,fn+'('+i+',false)',active?'go':'')+btn('Maybe later','roam()')+'</div>'
 }
 function sideOffer(i,who){
+ // Let immediate acceptance supersede discovery while the offer panel is open.
+ if(!(s.seenOffers&(1<<i))&&!training&&!testOrigin){
+  s.seenOffers=(s.seenOffers||0)|(1<<i)
+  announceQuest(i,'discover',qname[i],who+' · Bellwater')
+  save()
+ }
  const d=questBook[i],a=journalEntry(d)
  const objective=complete(i)?'Return to '+who:(i?'Defeat Dewdrops':'Gather moonmint')+' · '+(i?s.kills:s.found.length)+'/3'
  sheet(who,'<div class=offerBody><div><h3>'+d.title+'</h3>'+offerLevel(d)+'<p>“'+(i?'Three Dewdrops chewed clean through my nets. Find Slime Bank on the road north of Bellwater.':'Our night watch has a cough. Could you gather three sprigs of moonmint on the east road?')+'”</p>'+
@@ -2396,7 +2475,7 @@ function recordPersonal(i,pin=false){
   if(pin)selectQuest(abilityQuest(i))
   questUpdate(4+i)
  }else retireQuest(abilityQuest(i))
- if(storePersonal()){tone(659,.12);personalPage(i,true)}
+ if(storePersonal())personalPage(i,true)
 }
 // Only an authored event in the current story can grant a technique.
 // The completed stage is the sole persistent entitlement, independent of the skill tree.
@@ -2697,7 +2776,7 @@ function questNPC(i){
  return say(who,i?'That’s all three! I stitched a feather inside your purse for luck.':'I can smell the mint from here. Here’s what I owe you.',btn('Collect reward','claim('+i+')','go'))
 }
 function takeQuest(i,pin=false){if(!Number.isInteger(i)||s.quests[i]!==0||!questState(questBook[i]).eligible)return;s.quests[i]=1;if(pin)selectQuest(questBook[i]);save();roam();if(complete(i))questCountDone(i);else announceQuest(i,'accept',qname[i],journalEntry(questBook[i]).requirements[0].label)}
-function claim(i){if(!complete(i)||s.quests[i]!==1)return;s.quests[i]=2;s.gold+=i?85:60;s.bag[i?2:0]+=i?1:2;retireQuest(questBook[i]);save();tone(880);roam();announceQuest(i,'finish',qname[i],i?'85 gold · Dawn Feather':'60 gold · Potion ×2')}
+function claim(i){if(!complete(i)||s.quests[i]!==1)return;s.quests[i]=2;s.gold+=i?85:60;s.bag[i?2:0]+=i?1:2;retireQuest(questBook[i]);save();roam();announceQuest(i,'finish',qname[i],i?'85 gold · Dawn Feather':'60 gold · Potion ×2')}
 const treasure=[[45,0,2],[65,2,1],[80,1,2],[130,2,2],[100,1,3],[120,2,2],[145,1,3],[200,2,3]]
 function chest(i){if(s.opened.includes(i))return toast('Empty chest')
  let [gold,n,qty]=treasure[i];s.opened.push(i);s.gold+=gold;s.bag[n]+=qty;save();tone(523);tone(784,.14);say('Treasure found',gold+' gold and '+qty+' × '+bag[n][0]+'.')}
@@ -2997,7 +3076,7 @@ function toggleMotion(){
  prefs()
  try{localStorage.setItem(motionKey,calmUI?'1':'0')}catch{toast('Motion preference applies to this session')}
 }
-function prefs(){sheet('Options','<div class=stack>'+btn('Adventure Pace · '+paceName(s)+'<small>'+paceLabel(s.storyPace)+'</small>','pacePage()')+btn('Quest tracking · '+(s.manualTracking?'Manual':'Smart'),'trackingOptions()')+btn('Quest tracker · '+trackerMode,'trackerOptions()')+btn('Motion · '+(calmUI?'Reduced':motionReduced()?'System (reduced)':'System'),'toggleMotion()')+btn('Walking · '+(s.fast?'Fast':'Normal'),'s.fast=!s.fast;save();prefs()')+btn('Wild encounters · '+(s.rate===1?'Normal':s.rate?'Half':'Off'),'s.rate=s.rate===1?.5:s.rate?0:1;save();prefs()')+btn('Sound effects · '+(ac?'On':'Off'),'music();prefs()')+btn(immersive?'Exit fullscreen':'Fullscreen landscape','toggleWide();prefs()')+'</div><small>Tap a tile, building or traveler. Arrow keys or WASD also work. M opens the menu and Space interacts. Scripted battles remain available with wild encounters off.</small>')}
+function prefs(){sheet('Options','<div class=stack>'+btn('Adventure Pace · '+paceName(s)+'<small>'+paceLabel(s.storyPace)+'</small>','pacePage()')+btn('Quest tracking · '+(s.manualTracking?'Manual':'Smart'),'trackingOptions()')+btn('Quest tracker · '+trackerMode,'trackerOptions()')+btn('Quest notifications','notificationOptions()')+btn('Motion · '+(calmUI?'Reduced':motionReduced()?'System (reduced)':'System'),'toggleMotion()')+btn('Walking · '+(s.fast?'Fast':'Normal'),'s.fast=!s.fast;save();prefs()')+btn('Wild encounters · '+(s.rate===1?'Normal':s.rate?'Half':'Off'),'s.rate=s.rate===1?.5:s.rate?0:1;save();prefs()')+btn('Sound effects · '+(ac?'On':'Off'),'music();prefs()')+btn(immersive?'Exit fullscreen':'Fullscreen landscape','toggleWide();prefs()')+'</div><small>Tap a tile, building or traveler. Arrow keys or WASD also work. M opens the menu and Space interacts. Scripted battles remain available with wild encounters off.</small>')}
 function exitAsk(){say('Return to title?','Save your journey and leave the world. You can close the browser tab from the title screen.',btn('Save and exit','exitSafe()','go'),'openMenu()')}
 function exitSafe(){save();if(saveOK)showTitleScreen();else say('Storage unavailable','Export a journey code first if you need to keep your progress.',btn('Export journey','backupPage()')+btn('Leave without saving','showTitleScreen()'),'openMenu()')}
 function slots(fromTitle=false){
@@ -3083,7 +3162,7 @@ function prepareJourney(q,local=false){
  // Older saves kept the previous regular quest underneath a personal pin.
  const history=Array.isArray(q.questHistory)?q.questHistory:null
  if(!history)delete q.questHistory
- const model={...fresh(),manualTracking:false,personal:[],personalPin:0,passSeen:false,unread:[],stamp:0,bread:false,delivered:false,paid:false,honey:false,homeTown:0,owned:names.map(()=>[[],[]])}
+ const model={...fresh(),seenOffers:0,manualTracking:false,personal:[],personalPin:0,passSeen:false,unread:[],stamp:0,bread:false,delivered:false,paid:false,honey:false,homeTown:0,owned:names.map(()=>[[],[]])}
  let n=(v,max=1000000000)=>Number.isInteger(v)&&v>=0&&v<=max
  const before=JSON.stringify([q.sp,q.nodes,q.talent,q.unread])
  if(!Array.isArray(q.talent)||q.talent.length!==5||!q.talent.every(Array.isArray))throw Error()
@@ -3094,6 +3173,7 @@ function prepareJourney(q,local=false){
  if(local&&(!n(q.x)||!n(q.y)))q.x=q.y=999
  if(Object.keys(fresh()).some(k=>!Object.hasOwn(q,k)))throw Error()
  for(let [k,v] of Object.entries(q)){
+ if(k==='seenOffers'&&!n(v,3))throw Error()
  if(k==='questHistory')continue // String identifiers are filtered after progress validation.
  if(!Object.hasOwn(model,k)||typeof v!==typeof model[k])throw Error()
  if(typeof v==='number'&&!(n(v,1e14)||k==='rate'&&v===.5))throw Error()
@@ -4789,7 +4869,7 @@ let s,mode='home',sel=0,line=0,b=null,fx=null,busy=false,ac,saveOK=true
 const fresh=()=>({...defaults(),storyPace:false,saveVersion:saveFormat,wolfTree:1,lilyTree:1,keanuTree:1,ermagerdTree:1,suspenseTree:1,chapter:0,xp:0,sp:[2,2,2,2,2],nodes:[4,4,4,4,4],ally:[0,1,2,3,4],cache:false,won:false})
 s=fresh();reconcileSkills(s)
 function save(){if(s.started)writeSlot(0)}
-function music(){if(ac){ac.close();ac=null}else{ac=new AudioContext();tone(523);tone(784,.12)}$('sound').innerText=ac?'Sound on':'Sound off'}
+function music(){if(ac){stopQuestVoice();ac.close();ac=null}else{ac=new AudioContext();tone(523);tone(784,.12)}$('sound').innerText=ac?'Sound on':'Sound off'}
 function tone(f,d=0){if(!ac)return;let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+d;o.type='triangle';o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.13,t);g.gain.exponentialRampToValueAtTime(.001,t+.32);o.start(t);o.stop(t+.33)}
 const level=()=>simulated||thresholds.filter(v=>v<=s.xp).length,has=(i,k)=>k===2||!!(s.nodes[i]&(1<<k))
 const initialStats=[[21,24,9,10,16,10],[18,10,24,7,10,21],[17,13,16,17,12,15],[7,9,12,26,22,14],[13,14,11,21,20,11]]

@@ -1,8 +1,10 @@
 # Sections of the Crystal
 
-[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/history.html)
+[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/chimes.html)
 
-**Build 6B.1D.3B · Quest tracking** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-history.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+**Build 6B.1D.3C · Quest chimes** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-chimes.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+
+Enable Sound effects to hear quest chimes. Menu → Options → Quest notifications controls chimes and banner duration on this device. Reduced motion shows static banners.
 
 Accept keeps your current objective. Accept & Track switches it without moving the party. Menu → Options → Quest tracking lets you select Smart or Manual per journey. Smart resumes the most recent available objective on completion, falling back to an unfinished main story. Stop tracking clears the five-entry history and leaves progress intact.
 

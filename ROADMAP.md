@@ -98,8 +98,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6B.1D.2 | Implemented | Compact, expanded or hidden tracker and current-step directions on local maps and the atlas. |
 | 6B.1D.3A | Implemented | Silent counting, one live tracker and grouped pixel quest notices after play resumes. |
 | 6B.1D.3B | Implemented | Acceptance options, previous quests and tracking resumption. |
-| 6B.1D.3C | Review | Notification preferences, audio and accessibility review. |
-| 6B.1D.4 | Proposed | Multiple quests at one location. |
+| 6B.1D.3C | Implemented | Six quest chimes, device preferences, extended banners and reduced motion. |
+| 6B.1D.4 | Review | Multiple quests at one location. |
 | 6B.1E | Planned | Natural triggers, deliberate introductions and optional rumors. Allow discovery from level 5 near level 7 regions. |
 | 6B.1F | Planned | Expand earned ability previews and notifications. Preserve automatic activation and scripted exceptions from 6B.1B. |
 | 6B.1G | Planned | Migrate Wolf and existing quests. Preserve earned rewards, old progress and replay access. |
