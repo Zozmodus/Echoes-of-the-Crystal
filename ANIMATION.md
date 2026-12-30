@@ -1,0 +1,44 @@
+# Permanent animation standard
+
+Every new or revised animation in Sections of the Crystal follows the frame-by-frame pixel art standard. Use Keanu’s revised Second Serving for coordinated full-body acting and Suspense’s eagle for creature movement. Keep the simpler silhouettes of map sprites readable at their own scale.
+
+The rule also covers existing assets. Track exceptions for staged replacement when reviewing older scenes. Reusing a legacy sprite in a new sequence requires checking it against this standard.
+
+## How to draw motion
+
+- Draw the entire visible pose for each change of action. Plan the line of movement from the planted foot through hips, shoulders, hands and face. For creatures, follow the spine, paws, wings and tail. A still pose can hold for several frames.
+- Keep the silhouette, anatomy, palette, pixel size and anchor consistent across frames. Draw changes of angle, foreshortening and expression directly into the cel. Never pivot, stretch, warp or interpolate separate body parts. For portraits, swap complete expression cels.
+- Keep props in the grip from anticipation through contact and recovery. Draw the weapon angle and hand placement together. Animate released props, shadows and effects on the same discrete timeline.
+- Place art on whole pixels at the native scene resolution with nearest-neighbor rendering. Keep the pixel grid stable during camera movement and resizing. Use discrete pixel frames for light, motion trails, impacts and scenery. Whole sprites may travel between positions with poses appropriate to the motion.
+- Give each ability original character-specific poses. Shared idle and transition frames are fine. Choose frame counts for clarity, personality and timing. Holds, still illustrations and quiet pauses are intentional tools.
+
+## Coverage and checks
+
+| Area | Review at game scale |
+| --- | --- |
+| Cutscenes, dialogue, flashbacks, memories and previews | Check entrances, reactions, expression changes, prop transfers, framing and the final pose while awaiting input. |
+| Combat, transformations and summons | Check attacks, defense, items, abilities, hit reactions, knockouts, revivals and victory poses. Match hits and healing to the visible contact frame. |
+| Enemies, mini-bosses and bosses | Check full silhouettes through idle, telegraph, attack, stagger, phase change and defeat. Keep warnings readable and large sprites in bounds. |
+| Party leaders, followers and every walking map sprite | Test every supported direction, starts, stops, turns, stairs and transitions. Match stride to travel so planted feet stay grounded. |
+| Every NPC, animal and companion | Check idle, work, interaction and travel loops. Draw complete gait or wingbeat poses, including takeoff and landing where applicable. |
+| Towns, interiors, dungeons, overworld and every other map | Check doors, chests, traps, puzzles, water, fire, foliage, weather and moving scenery. Verify loop seams, layering, collision and interaction timing. |
+| Effects and animated game art throughout the UI | Check slashes, roses, spells, particles, markers, icons and transitions for discrete pixel frames and clean transparency. |
+
+## Before release
+
+1. Inspect the full sequence frame by frame, then at normal speed. Check contact, weight, grip, foot planting, recovery and the loop boundary. Catch stray pixels, clipping, unwanted backgrounds and detached parts.
+2. Test in context on a small landscape phone layout and at other supported sizes. Check camera movement, foreground overlap and dialogue panels. Confirm equivalent rendering wherever the animation is replayed.
+3. Test reduced motion, manual advance and skip where supported. Preserve readable key poses, battle cues, timing, controls and quest outcomes.
+4. Record the scenes checked, representative frames, remaining exceptions and the next repair in the phase review. Resolve regressions in changed sequences before release.
+
+## Phase 6J · Level 7 cinematic review
+
+| Order | Scene | Proposed work |
+| --- | --- | --- |
+| 1 | Wolf · The Weight of Duty | Redraw the great axe and shield exchange, give both fighters proper departures and refine the beast’s lunge. Preserve the returned shield pause. |
+| 2 | Lily · A Dance Unfinished | Replace separate limbs and mouth changes. Keep the full stumble and feet within the red-cord scene. |
+| 3 | Keanu · A Recipe for Disaster | Add distinct takeoff, tuck, apex and landing poses to the mill leap. |
+| 4 | Ermagerd · Forbidden Ink | Show strain and recovery at the crate and a deliberate turn toward the document. |
+| 5 | Suspense · The Call of Frostpine | Redraw the Hollow Warden’s reach and bottle handoff. Retain the complete eagle wingbeat. |
+
+Review each proposed revision before replacing the corresponding game art. The table records planned repairs.

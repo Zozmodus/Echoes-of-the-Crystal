@@ -111,6 +111,7 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6G | Implemented | Five checkpointed finales, portrait expressions, learning sequences and victory memories. |
 | 6H | Implemented | Paired quest ability trials, skill forecasts and combat guide corrections. See TEAMWORK.md. |
 | 6I | Implemented | Chapter routes, checkpoint recovery, mobile layout and offline migration. See HOMECOMING.md. |
+| 6J | In review | Apply the [permanent animation standard](ANIMATION.md) to the five Level 7 quest cinematics, beginning with Wolf. |
 | 7 | Review | Design one Level 10 chapter mastery ability for each hero. Reward mastery of the character mechanic without replacing existing finishers. |
 | 8 | Planned | Balance XP pacing, loot, enemy groups and bosses using both quest-free and completionist parties. Test mobile menu size, healing gaps, burst damage and endgame difficulty. |
 | 8A | Planned | Measure battles and minutes between levels, ability use, travel, menus and animation time. Identify repeated fights needed for progression. |
@@ -621,7 +622,7 @@ Keanu earns Second Serving at Saffron Mill. Explore Caado Fusion, Elemental Cuis
 
 Consider archiving and favorites as the journal grows. Explore quest chains, prerequisites, regional completion, Guild boards and optional repeatable monster contracts. Review warnings for missable story content and a key item inventory during dungeon design. Keep character ability quests recoverable.
 
-Use the approved Second Serving sequence as the game-wide standard for all new and revised animations. Author complete poses on a consistent pixel grid. Coordinate weight, face, shoulders, elbows, hands and props in every cel. Preserve anatomy, weapon grips and grounded feet. No separately pivoted or stretched limbs. Use held frames and integer pixel placement for trails, steam, slashes, roses and spells. Check contact frames, recovery, small screens and reduced motion. Revisit older art during its scheduled polish pass.
+Follow the [permanent animation standard](ANIMATION.md) across the game. Use Second Serving as the full-body pose reference. Review older sequences in stages and record remaining exceptions.
 
 Suspense is the oldest and most cautious companion. He follows procedure until someone needs help, speaks plainly about right and wrong, and lets a deadpan joke pass without explanation. He loses interest in little curiosities but stays focused on a rescue. Keep Iona’s story for later. Use complete pixel poses for companions, including each of the eagle’s twelve wingbeat frames.
 

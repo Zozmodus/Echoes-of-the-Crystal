@@ -33,3 +33,7 @@ Personal quest victories save immediately. The finale resumes at your last line.
 See [Phase 6H battle comparisons](TEAMWORK.md) for the optional quest trials, forecast checks and test commands.
 
 [Chapter One route validation](HOMECOMING.md) covers both paces, interrupted finales and recovery.
+
+## Art direction
+
+[Permanent animation standard](ANIMATION.md) covers frame-by-frame pixel art, review checks and the Phase 6J cinematic polish plan.
