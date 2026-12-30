@@ -30,7 +30,7 @@
   ok(s.zone===7&&panel===names[town],'inn talk')
   roam();recordPersonal(town);ok(personalStage(town)===1,'dismiss')
   personalPage(town);visitPersonal(town);recordPersonal(town)
-  ok((town<=1?s.personalPin===town+1:!s.personalPin)&&personalStage(town)===2,'preserve live Wolf pin, retire waiting openings')
+  ok((town<=2?s.personalPin===town+1:!s.personalPin)&&personalStage(town)===2,'preserve live Wolf pin, retire waiting openings')
   ok(readSlot(0).personal[town]===2,'opening saved')
  }
  begin(820);s.personal=names.map(()=>1);spawn(7,12,10)
@@ -46,7 +46,7 @@
  backupPage();const code=$('journey').value
  begin(440);backupPage(true);$('journey').value=code;importJourney();confirmJourney()
  ok(s.personal?.every(n=>n===2)&&s.won,'backup restore')
- const invalid=[{personal:[6,0,0,0,0]},{personal:[1]},{personalPin:3},{personal:null},{personalPin:0},{xp:439},{personal:[0,-1,0,0,0]}]
+ const invalid=[{personal:[6,0,0,0,0]},{personal:[1]},{personalPin:4},{personal:null},{personalPin:0},{xp:439},{personal:[0,-1,0,0,0]}]
  for(const fields of invalid){
   let rejected=false
   try{prepareJourney({...copy(s),...fields})}catch{rejected=true}
