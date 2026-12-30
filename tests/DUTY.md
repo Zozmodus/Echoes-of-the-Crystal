@@ -7,7 +7,7 @@ From level 5 (440 XP), with level 7 recommended, open Menu → Quests → Abilit
 3. Find the overturned wagon two tiles south of Frostpine. The Hollowfang Ravager marks a vulnerable target and ignores Taunt on Savage Pounce. Shaken Resolve halves gains, carrying fractions forward, and blocks counters until Wolf remembers the shield. The first intervention grants full Resolve and covers the marked ally automatically.
 4. Win to earn Guardian’s Intercession. Normal use requires level 7 (820 XP). Defeat restores supplies. Escape spends used items. Both leave the encounter available. Victory consumes used items and grants the technique without spending SP or advancing the chapter. The journal can replay the inn meeting, gate and overlook.
 
-The 18 casting cels and 12 interception cels use Wolf’s existing action atlas with discrete shield and impact effects. The flashback reuses the braced shield stance, conceals the friend’s face, and adds a black and crimson armor palette and great axe. The Ravager uses a separate palette and attack timing on the Rimefang atlas.
+The 18 casting cels and 12 interception cels use Wolf’s existing action atlas with discrete shield and impact effects. The flashback preserves the concealed shield bearer. Build 6J.1A uses a separate 5 × 4 atlas of complete 320 × 180 young Wolf cels including the axe, trails and snow. The brace interrupts the action for one second before the overhead strike. The farewell holds a still tableau pending the walking pass. The Ravager uses a separate palette and attack timing on the Rimefang atlas.
 
 ## Checks
 

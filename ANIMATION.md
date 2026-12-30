@@ -35,10 +35,10 @@ The rule also covers existing assets. Track exceptions for staged replacement wh
 
 | Order | Scene | Proposed work |
 | --- | --- | --- |
-| 1 | Wolf · The Weight of Duty | Redraw the great axe and shield exchange, give both fighters proper departures and refine the beast’s lunge. Preserve the returned shield pause. |
+| 1 | Wolf · The Weight of Duty | Wolf’s 20 axe poses shipped in 6J.1A. Next, draw the shield bearer’s interception, then coordinate both fighters, the departure and the beast’s lunge. Preserve the returned shield pause. |
 | 2 | Lily · A Dance Unfinished | Replace separate limbs and mouth changes. Keep the full stumble and feet within the red-cord scene. |
 | 3 | Keanu · A Recipe for Disaster | Add distinct takeoff, tuck, apex and landing poses to the mill leap. |
 | 4 | Ermagerd · Forbidden Ink | Show strain and recovery at the crate and a deliberate turn toward the document. |
 | 5 | Suspense · The Call of Frostpine | Redraw the Hollow Warden’s reach and bottle handoff. Retain the complete eagle wingbeat. |
 
-Review each proposed revision before replacing the corresponding game art. The table records planned repairs.
+Review each proposed revision before replacing the corresponding game art. The table distinguishes completed and planned repairs.

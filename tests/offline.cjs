@@ -1,13 +1,13 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=name=>fs.readFileSync(__dirname+'/../'+name,'utf8')
-const html=read('time-bandit.html'),src=read('homecoming-worker.js')
+const html=read('time-bandit.html'),src=read('crimson-worker.js')
 const scope='https://example.test/game/',prefix='echoes-'+scope+'-'
 const files=JSON.parse(src.match(/const files=(.+)/)[1])
-const old=prefix+'teamwork-6h-1',partial=prefix+'branch-4c6-1'
+const old=prefix+'homecoming-6i-1',partial=prefix+'branch-4c6-1'
 const db=new Map()
 assert.equal(read('sw.js'),src)
-assert.ok(src.includes("prefix+'homecoming-6i-1'"))
-assert.ok(read('update-homecoming.html').includes('./homecoming-worker.js'))
+assert.ok(src.includes("prefix+'crimson-6j1a-1'"))
+assert.ok(read('update-crimson.html').includes('./crimson-worker.js'))
 let writes=0,fetches=0,limit=Infinity,stale=false
 const caches={
  keys:async()=>[...db.keys()],delete:async k=>db.delete(k),
@@ -27,9 +27,9 @@ function start(){
  const self={registration:{scope},addEventListener:(k,f)=>events[k]=f,skipWaiting(){},clients:{claim(){},matchAll:async()=>[]}}
  async function fetch(url){
   fetches++
-  if(url.pathname.endsWith('expressions.png'))return new Response('expressions.png')
+  if(url.pathname.endsWith('crimson-wolf.png'))return new Response('crimson-wolf.png')
   if(url.pathname.endsWith('inn.html'))return new Response('"Ermagerd"')
-  if(url.pathname.endsWith('.html'))return new Response(stale?html.replace('Build 6I','Build 4E.4F'):html)
+  if(url.pathname.endsWith('.html'))return new Response(stale?html.replace('Build 6J.1A','Build 4E.4F'):html)
   if(url.pathname.endsWith('.webmanifest'))return new Response(JSON.stringify({name:'Sections of the Crystal',short_name:'Sections'}))
   return new Response(url.pathname)
  }
@@ -43,8 +43,8 @@ async function run(){
  await clean.activate(wait)
  assert.equal(db.size,1)
  db.clear()
- db.set(old,new Map(files.filter(k=>k!=='expressions.png').map(k=>[scope+k,new Response(k)])))
- db.set(partial,new Map(files.slice(0,12).map(k=>[scope+k,new Response(k)])))
+ db.set(old,new Map(files.filter(k=>k!=='crimson-wolf.png').map(k=>[scope+k,new Response(k)])))
+ db.set(partial,new Map(files.slice(1,13).map(k=>[scope+k,new Response(k)])))
  stale=true
  await assert.rejects(start().install(wait),/Stale game/)
  assert.equal(db.get(old).size,files.length-1)

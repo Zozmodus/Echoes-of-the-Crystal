@@ -10,6 +10,9 @@ for(const f of aliases){
 const workers=entries.filter(f=>f.endsWith('-worker.js')||f==='skills-cache.js'||f==='sw.js')
 for(const f of workers)assert(read(f).equals(worker),'worker mismatch '+f)
 const assets=JSON.parse(src.match(/const files=(.+)/)[1])
+const atlas=read('crimson-wolf.png')
+assert(assets.includes('crimson-wolf.png'))
+assert.deepEqual([atlas.readUInt32BE(16),atlas.readUInt32BE(20)],[1600,720])
 let bytes=0
 for(const f of assets){
  const data=read(f)

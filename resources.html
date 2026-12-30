@@ -806,7 +806,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./homecoming-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./crimson-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -2037,7 +2037,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6I · Homecoming</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6J.1A · Crimson</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -3732,8 +3732,9 @@ function dutyPage(n,j,replay=false){
   const c=$('dutyArt')
   const loop=t=>{
    if(dutyCursor!==cursor||panel!==wolfQuest||!c.isConnected)return
-   const frame=Math.floor((t-cursor.t)/105)
-   dutyArt(c.getContext('2d'),art,motionReduced()?art==='duel'?12:0:Math.max(0,frame))
+   const elapsed=Math.max(0,t-cursor.t),frame=Math.floor(elapsed/105)
+   if(motionReduced())dutyArt(c.getContext('2d'),art,art==='duel'?12:0)
+   else dutyArt(c.getContext('2d'),art,frame,elapsed)
    if(!motionReduced()&&frame<60)requestAnimationFrame(loop)
   }
   requestAnimationFrame(loop)
@@ -8711,7 +8712,7 @@ function key(e){
 return {show,close,key,select,book,overview,choose,tree,guide,shieldInfo:()=>{if(hero===0)inspectShield(shieldRank())},companion:id=>inspectSupport(hero,id,true),details:()=>inspectSupport(hero,s.ally[hero]),active:()=>hero>=0}
 })()
 prepareGame()
-Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png","gibbons.png","serving-cels.png","siphon-cels.png","raise-cels.png",...portraitPaths].map(load)).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,gibbonSheet,riceSheet,inkAtlas,raiseAtlas,...portraits])=>{
+Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png","gibbons.png","serving-cels.png","siphon-cels.png","raise-cels.png","crimson-wolf.png",...portraitPaths].map(load)).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,gibbonSheet,riceSheet,inkAtlas,raiseAtlas,crimsonAtlas,...portraits])=>{
  inkSheet=inkAtlas;inkMage=mageSheet;servingSheet=riceSheet;millSheet=bladeSheet
  statusGem=gem
  townArt=village
@@ -8726,7 +8727,7 @@ Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png
  revised.forEach((i,row)=>{
   frames[i]=Array.from({length:13},(_,j)=>trimmedCell(party,j*240,row*160,240,160,120))
  })
-encoreSheet=lilySheet;dutySheet=wolfSheet
+encoreSheet=lilySheet;dutySheet=wolfSheet;crimsonSheet=crimsonAtlas
 for(let j=0;j<24;j++)frames[0].push(trimmedCell(wolfSheet,j%6*192,Math.floor(j/6)*160,192,160,96))
 for(let j=0;j<24;j++)frames[1].push(trimmedCell(lilySheet,j%6*240,Math.floor(j/6)*160,240,160,120))
 for(let j=0;j<36;j++)frames[3].push(trimmedCell(mageSheet,j%6*240,Math.floor(j/6)*160,240,160,120))
@@ -9471,7 +9472,7 @@ function paintCanopy(g,q,j,pos){
  g.restore()
 }
 // Hand-keyed cels. Reuse the battle atlas at its native foot pivot.
-let dutySheet
+let dutySheet,crimsonSheet
 const dutyCells={}
 function dutyCell(key,w,h,paint){
  if(!dutyCells[key]){
@@ -9480,19 +9481,14 @@ function dutyCell(key,w,h,paint){
  }
  return dutyCells[key]
 }
-function dutyTint(g,kind){
+function tintRavager(g){
  const p=g.getImageData(0,0,g.canvas.width,g.canvas.height),d=p.data
  for(let i=0;i<d.length;i+=4){
   if(!d[i+3])continue
-  const r=d[i],v=d[i+1],u=d[i+2],y=Math.floor(i/4/g.canvas.width),l=Math.max(r,v,u)
-  if(kind==='fang'){
-   d[i]=l*.45;d[i+1]=l*.34;d[i+2]=l*.65
-   if(l>215){d[i]=l*.65;d[i+1]=l*.91;d[i+2]=255}
-   if(r>v*1.4&&r>90){d[i]=255;d[i+1]=70;d[i+2]=39}
-  }else if(y>79||u>r*1.25){
-   if(u>r*1.25||r>v*1.15&&v>u*2&&v>100){d[i]=l*.91;d[i+1]=l*.075;d[i+2]=l*.19}
-   else if(r>v&&v>u){d[i]=l*.26;d[i+1]=l*.27;d[i+2]=l*.34}
-  }
+  const r=d[i],v=d[i+1],u=d[i+2],l=Math.max(r,v,u)
+  d[i]=l*.45;d[i+1]=l*.34;d[i+2]=l*.65
+  if(l>215){d[i]=l*.65;d[i+1]=l*.91;d[i+2]=255}
+  if(r>v*1.4&&r>90){d[i]=255;d[i+1]=70;d[i+2]=39}
  }
  g.putImageData(p,0,0)
 }
@@ -9547,7 +9543,7 @@ function snowPass(g,f,dawn=false){
 }
 function dutyFang(j){
  const a=beast[4][j]
- return dutyCell('fang'+j,a.width,a.height,p=>{p.drawImage(a,0,0);dutyTint(p,'fang')})
+ return dutyCell('fang'+j,a.width,a.height,p=>{p.drawImage(a,0,0);tintRavager(p)})
 }
 const fangTrack=[0,1,2,3,3,4,4,6,5,7,1,0]
 function paintFang(g,x,y,j,i,hit){
@@ -9581,25 +9577,20 @@ function oldGuard(g,x,y,flip=false){
  })
  a.pivot=96;dutySprite(g,a,x,y+11,1,flip)
 }
-function axeWolf(g,x,y,pose,flip=false){
- const reach=pose>=2&&pose<=4
- const a=dutyCell(reach?'great':'ready',192,160,p=>{
-  p.drawImage(dutySheet,reach?576:0,320,192,160,0,0,192,160);dutyTint(p,'axe')
- })
- g.save();g.translate(x,y);if(flip)g.scale(-1,1)
- g.drawImage(a,-96,-148)
- const [X,Y,h,k]=[[-60,-139,-13,-45],[79,-113,-12,-45],[-35,-161,-52,-69],[-128,-96,-52,-69],[-125,-23,-52,-69],[-76,-119,-13,-45]][pose]
- const u=h+Math.round((h-X)*.44),v=k+Math.round((k-Y)*.44)
- dutyLine(g,X-4,Y-4,u-4,v-4,'#100f20',9);dutyLine(g,X-2,Y-2,u-2,v-2,'#ab6a40',4)
- dutyPixels(g,X-28,Y-26,['..k....k....k..','..wk..krk..kw..','.wssk.krk.kssw.','.wsskkrrrkkssw.','wssmmkgrgkmmssw','wssmmkgrgkmmssw','wssmmkgrgkmmssw','.wsskkrrrkkssw.','.wssk.krk.kssw.','..wk..krk..kw..','..k....k....k..'],{k:'#181527',r:'#bc1838',g:'#ffbf68',m:'#59617a',s:'#a0bbca',w:'#ecfcff'},4)
- g.fillStyle='#282033';g.fillRect(h-7,k-5,14,11);g.fillStyle='#b21b37';g.fillRect(h-5,k-5,11,4)
- if(pose===3||pose===4){
-  const pts=pose===3?[[0,-173],[-58,-160],[-108,-130],[-140,-88]]:[[-140,-88],[-146,-55],[-140,-26],[-112,-9]]
-  for(let j=1;j<pts.length;j++){dutyLine(g,...pts[j-1],...pts[j],'#bd1739',9);dutyLine(g,...pts[j-1],...pts[j],'#fff2be',3)}
- }
- g.restore()
+// End of each full drawing in 60 Hz ticks. Hold the ready stance while
+// the shield bearer intercepts. All 20 frames include the axe and effects.
+const crimsonEnds=[25,31,37,43,52,64,69,75,84,94,102,109,122,127,131,138,148,156,165,188]
+function crimsonBeat(ms){
+ const tick=Math.max(0,Math.floor(ms*60/1000))
+ const time=tick-Math.max(0,Math.min(60,tick-93))
+ const pose=crimsonEnds.findIndex(end=>time<end)
+ return {pose:pose<0?19:pose,beat:Math.min(21,Math.floor(tick/10)),tick}
 }
-function dutyArt(g,art,f){
+function axeWolf(g,x,y,pose){
+ // Native floor at (158,147). Charge travel is already in the drawing.
+ g.drawImage(crimsonSheet,pose%5*320,Math.floor(pose/5)*180,320,180,x-237,y-221,480,270)
+}
+function dutyArt(g,art,f,elapsed=null){
  g.save();g.imageSmoothingEnabled=false
  const pass=art==='wagon'||art==='dawn'
  g.translate(0,-80);snowPass(g,f,art!=='wagon');g.translate(0,80)
@@ -9623,17 +9614,25 @@ function dutyArt(g,art,f){
  }else if(art==='dawn'){
   dutySprite(g,frames[0][34],270,205);dutySprite(g,frames[3][0],415,211)
  }else if(art==='part'){
-  axeWolf(g,270-Math.min(f,22)*6,200,5);oldGuard(g,370+Math.min(f,22)*6,200,true)
+  axeWolf(g,218,200,19);oldGuard(g,422,200,true)
  }else if(art==='rest'){
   axeWolf(g,413,202,0);oldGuard(g,242,199,true)
  }else{
-  const j=Math.min(f,21),step=[0,1,2,3,4,4,3,2,0,0,0,0,0,0,0,1,2,3,4,4,5,5][j]
-  let X=[420,429,398,343,311,311,319,364,407,419,420,420,420,420,420,420,399,359,325,325,352,390][j]
-  if(j<8)dutySprite(g,beast[1][j],j<5?155:155-(j-4)*55,196,.76)
-  if(j>=7)dutySprite(g,beast[3][fangTrack[Math.min(11,j-7)]],[-90,24,89,134,169,187,184,167,127,130,145,161,98,47,-65,-150][j-7],208,.68)
-  axeWolf(g,X,186,step)
-  oldGuard(g,[543,543,543,543,543,543,543,543,518,454,399,354,347,350,357,388,433,495,519,519,519,519][j],214)
-  dutyBurst(g,213,115,j-4);dutyBurst(g,287,161,j-12);dutyBurst(g,201,132,j-18)
+  // Still memories and reduced motion both use the moment of protection.
+  const {pose,beat:j,tick}=elapsed===null?{pose:9,beat:12,tick:120}:crimsonBeat(elapsed)
+  // Start each recoil only after its contact cel has landed.
+  if(tick<100){
+   const x=198+Math.min(36,Math.max(0,tick-31))-Math.max(0,tick-72)*12
+   dutySprite(g,beast[1][Math.min(j,7)],x,196,.76)
+  }
+  if(tick>=80&&tick<230){
+   const approach=[-76,16,78,128,171,149,122,139,173,208,235,249]
+   const x=tick<194?approach[j-8]:249-(tick-194)*10
+   dutySprite(g,beast[3][fangTrack[Math.min(11,j-8)]],x,208,.68)
+  }
+  axeWolf(g,378,183,pose)
+  oldGuard(g,[548,548,548,548,548,548,548,548,520,461,391,332,294,294,335,422,492,535,548,548,548,548][j],219)
+  dutyBurst(g,234,166,j-12)
  }
  g.restore()
 }
