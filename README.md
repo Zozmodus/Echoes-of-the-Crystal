@@ -1,8 +1,10 @@
 # Sections of the Crystal
 
-[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/chimes.html)
+[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/shared.html)
 
-**Build 6B.1D.3C · Quest chimes** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-chimes.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+**Build 6B.1D.4 · Shared quests** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-shared.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+
+A stationary + beside a marker means several quests are available at that location. Visit Maren to resume discovered conversations, rest or leave.
 
 Enable Sound effects to hear quest chimes. Menu → Options → Quest notifications controls chimes and banner duration on this device. Reduced motion shows static banners.
 

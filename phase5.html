@@ -745,6 +745,9 @@ html.calmUI *,html.calmUI *::before,html.calmUI *::after{animation:none!importan
  #worldUI .offer :is(.jStep,.jReward){padding:5px 8px;margin:4px 0}
  #worldUI .offer :is(.jStep,.jReward) small{display:inline;margin-right:6px}
 }
+#worldUI .sharedPlace canvas{width:36px;height:36px;image-rendering:pixelated}
+#worldUI .sharedPlace .jCard{min-height:54px;overflow-wrap:anywhere}
+#worldUI .sharedPlace .jRows>button{min-height:44px}
 </style>
 
 <main><header><span class=brand>✦ Sections of the Crystal</span><div class=tools><button class=mini id=sound onclick="music()">Sound off</button><button class=mini id=expand onclick="toggleWide()"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>Fullscreen</span></button></div></header><div id=stage><canvas width=720 height=450 id=c></canvas><div id=caption></div></div><section id=panel>Gathering the party…</section><nav id=nav></nav><div id=log aria-live=polite></div><div id=supportDialog role=dialog aria-modal=true aria-labelledby=spiritName hidden></div><div id=heroStatus hidden role=dialog aria-modal=true aria-label="Character status"><div id=abilityPage hidden></div><div id=statusPage><canvas id=statusCanvas width=1200 height=700></canvas><canvas id=statusTall width=640 height=1490></canvas><div id=tallKeys></div><div id=statusKeys></div></div></div><div id=notice role=status></div><div id="worldUI"></div><canvas id="questBanner" width="416" height="108" hidden role="status"></canvas></main>
@@ -772,7 +775,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./chimes-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./shared-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1210,7 +1213,7 @@ function villageMap(){
  g.imageSmoothingEnabled=false
  list.forEach(o=>{
   const m=marker(o),x=o.x*30+15,y=o.y*30+20
-  if(m)g.drawImage(markerCell(m,0),x-36,y-36,72,72)
+  if(m)g.drawImage(markerCell(m,0),x-36,y-36,m.multiple?102:72,72)
   else dot(x,y,14,'#fff0a9')
  })
  dot(s.x*30+15,s.y*30+20,21,'#39dfff')
@@ -1384,7 +1387,7 @@ function screenPoint(ev,canvas=$('c')){
 $('c').addEventListener('pointerdown',ev=>{
  if(mode!=='world'||panel||pendingFight)return
  let [u,v]=screenPoint(ev),x=(u+cam[0])/30,y=(v+cam[1])/30
- const hit=markerHits.find(h=>Math.abs(h.x-u)<=17&&Math.abs(h.y-v)<=17&&present(h.o)&&marker(h.o))
+ const hit=markerHits.find(h=>u>=h.x-17&&u<=h.x+(h.more?24:17)&&Math.abs(h.y-v)<=17&&present(h.o)&&marker(h.o))
  if(hit)return seek(hit.o)
  let target=townHit(x*30,y*30)
  if(target)return seek(target)
@@ -1413,16 +1416,98 @@ function mapStep(t){
  }}
  }
 }
-// Resolve one journal objective per location. Only route hints require a pin.
+// The map and interaction sheet resolve the same actionable entries. A route
+// through a door is not a second quest at the person standing beside it.
+function localQuests(o){
+ const inn=o.kind==='inn'||o.kind==='rest',town=s.zone===7?s.homeTown:s.zone
+ const ids=new Set(o.questIds||[])
+ if(o.kind==='quest')ids.add(questBook[o.id]?.id)
+ const rows=[]
+ for(const d of questBook){
+  let action
+  if(d.kind==='ability'){
+   if(!inn)continue
+   if(innInvitation(d.hero))action='talk'
+   else if(d.hero===0&&personalStage(0)===2&&town===2)action='meet'
+   else continue
+  }else if(d.kind==='side'&&ids.has(d.id))action='side'
+  else continue
+  const a=questState(d)
+  if(!a.eligible||a.done||a.state==='waiting')continue
+  const ready=a.state==='ready',progress=action==='side'&&a.state==='active'
+  const tracked=a.tracked&&!progress
+  const rank=tracked?0:ready?1:progress?6:({main:2,ability:3,special:4,side:5})[d.kind]
+  const state=ready?3:a.lv<a.recommended?4:tracked?2:progress?1:0
+  rows.push({d,a,action,rank,mark:{kind:d.kind,tracked,state,level:a.recommended}})
+ }
+ return rows.sort((x,y)=>x.rank-y.rank)
+}
+let sharedPlace=null,sharedScroll=0,requestedInn=null
+function sharedMenu(o,restore=false){
+ if(!personalAllowed()||!optionsHere().includes(o))return
+ if(!restore)sharedScroll=0
+ sharedPlace=o
+ const inn=o.kind==='rest',rows=localQuests(o)
+ const body=rows.map(({d,a,action,mark})=>{
+  const flag=action==='meet'?'Meet Wolf':action==='talk'?(personalPublished(d.hero)?'Talk to '+names[d.hero]:'Opening conversation only'):
+   a.state==='ready'?'Claim reward':a.state==='active'?'In progress':'Available'
+  const level=mark.state===4?' · Challenging':''
+  return btn('<canvas width="24" height="24" aria-hidden="true"></canvas><span><small>'+questKinds[d.kind]+' · Lv '+a.recommended+level+'</small><b>'+journalTitle(d)+'</b><small class=jFlag>'+(mark.tracked?'◆ Tracked · ':'')+flag+'</small></span><strong aria-hidden="true">›</strong>','chooseLocal('+questBook.indexOf(d)+')','jCard '+d.kind+(mark.tracked?' pinned':''))
+ }).join('')
+ const restButton=inn?btn('Rest · Restore 2 potions if low','rest()','go'):''
+ const services=inn?btn('Talk to Maren','talkAtInn()')+btn('Step outside','stepOutside()'):''
+ sheet(o.label,'<div class="jCount">Party Lv '+level()+'<span>'+rows.length+' quest'+(rows.length===1?'':'s')+'</span></div><div class=jRows>'+restButton+body+services+'</div>','roam()','journal sharedPlace')
+ ui().querySelectorAll('.sharedPlace canvas').forEach((c,i)=>c.getContext('2d').drawImage(markerCell(rows[i].mark,0),0,0))
+ ui().querySelector('.sharedPlace').scrollTop=sharedScroll
+}
+function returnLocal(){
+ if(sharedPlace&&optionsHere().includes(sharedPlace))sharedMenu(sharedPlace,true)
+ else roam()
+}
+function rememberLocal(){
+ sharedScroll=ui().querySelector('.sharedPlace')?.scrollTop||0
+}
+function talkAtInn(){
+ rememberLocal()
+ say('Maren','Soup, blankets, and directions. Beds are on the house for ferry hands.','','returnLocal()')
+}
+function chooseLocal(index){
+ const o=sharedPlace
+ if(!o||panel!==o.label||!personalAllowed()||!optionsHere().includes(o))return
+ const row=localQuests(o).find(r=>r.d===questBook[index])
+ if(!row)return returnLocal()
+ rememberLocal()
+ if(row.action==='meet')return dutyPage(2,0)
+ if(row.action==='talk')return personalTalk(row.d.hero,'returnLocal()')
+ questNPC(row.d.k,'returnLocal()')
+}
+function enterInn(o,z){
+ const directed=requestedInn?.owner===s&&requestedInn.hero===s.personalPin-1&&innInvitation(requestedInn.hero)
+ requestedInn=null
+ s.homeTown=z
+ const discover=personalAllowed()&&!directed&&personalReady(s,0)&&!personalStage(0)
+ if(discover){
+  s.personal??=names.map(()=>0)
+  s.personal[0]=1
+  announceQuest(4,'discover',wolfQuest,'Wolf · Recommended Lv. '+abilityQuest(0).recommended)
+ }
+ relocate(7,12,10)
+ if(discover)return personalTalk(0)
+ const desk=optionsHere().find(p=>p.kind==='rest'),rows=localQuests(desk)
+ if(rows.length>1)return sharedMenu(desk)
+ if(rows[0]?.action==='meet')return dutyPage(2,0)
+ if(directed)return personalTalk(s.personalPin-1)
+}
+
 function marker(o){
  const {kind,id}=o
  let d,route=false
- if(dutyActive()&&['door','travel','pass','inn','exit','rest'].includes(kind)&&o===dutyDestination())d=abilityQuest(0)
- else if(kind==='inn'||kind==='rest'){
-  const hero=s.personalPin?s.personalPin-1:0
-  if(personalStage(hero)===1)d=abilityQuest(hero)
-  else if(!s.personalPin&&personalStage(0)===2&&(s.zone===2||s.zone===7&&s.homeTown===2))d=abilityQuest(0)
- }else if(kind==='quest')d=questBook[id]
+ if(kind==='inn'||kind==='rest'||kind==='quest'){
+  const rows=localQuests(o)
+  if(!rows.length)return null
+  return {...rows[0].mark,multiple:rows.length>1}
+ }
+ if(dutyActive()&&['door','travel','pass','exit'].includes(kind)&&o===dutyDestination())d=abilityQuest(0)
  else if(kind==='hunt'||kind==='herb'){
   if(!present(o))return null
   d=questBook[kind==='hunt'?1:0]
@@ -1446,7 +1531,7 @@ function marker(o){
 function markerLabel(o){
  const m=marker(o)
  if(!m)return ''
- return questKinds[m.kind]+
+ return (m.multiple?'Multiple quests · ':'')+questKinds[m.kind]+
   (m.tracked?' · Tracked':'')+(['',' · In progress','',' · Turn in',' · Lv '+m.level][m.state])+' · '
 }
 // Build each pixel cel on first use. Use the same art for the town overview.
@@ -1457,8 +1542,8 @@ const forms=[
 ['.......a.......','......aha......','......aha......','.....ahhra.....','.....ahhra.....','...aahhwrraa...','.aahhwwwrrrsaa.','ahhhwwwwwhrrssa','.aarhhwwwrrsaa.','...aasrrrsaa...','.....asrsa.....','.....asrsa.....','......ara......','......asa......','.......a.......'],
 ['.......a.......','......aha......','.....ahwra.....','..aaahr.rraaa..','..ahr.....hra..','..ar...h...ra..','.ah...hwh...ra.','ahwr.hwwwr.rwra','.ar...rhr...sa.','..ar...s...sa..','..arr.....rsa..','..aaars.ssaaa..','.....asrsa.....','......asa......','.......a.......']]
 const pal=[['#9d481d','#ec8e25','#ffca43','#fff3a0'],['#b6630d','#f9b51b','#ffdc20','#fff891'],['#5426aa','#8941da','#be75ff','#f0c0ff'],['#075c83','#0aa8c8','#33ebed','#a8fff6']]
-function tile(k,s,f,tracked){
- let c=document.createElement('canvas');c.width=c.height=24
+function tile(k,s,f,tracked,multiple){
+ let c=document.createElement('canvas');c.width=multiple?34:24;c.height=24
  const p=c.getContext('2d'),px=(x,y,col,w=1,h=1)=>{p.fillStyle=col;p.fillRect(x,y,w,h)}
  const rows=forms[k],a=pal[k],dy=k===1?[0,-1,-2,-2,-2,-1,0,0][f]:0
  const ox=Math.floor((24-rows[0].length)/2),oy=Math.floor((24-rows.length)/2)+dy
@@ -1502,12 +1587,18 @@ function tile(k,s,f,tracked){
  }
  if(s===3)badge([[10,17],[11,18],[12,19],[13,20],[14,19],[15,18],[16,17],[17,16],[18,15],[19,14],[20,13],[21,12]],'#21e883','#d9ffb5')
  if(s===4)badge([[14,6],[15,5],[16,4],[17,3],[18,2],[19,3],[20,4],[21,5],[22,6]],'#ff383e','#ffe0ad')
+ if(multiple){
+  // Keep the plus outside the animated cel and clear of level and tracking badges.
+  px(27,1,5,9,edge);px(25,3,9,5,edge)
+  px(28,2,3,7,'#ffd372');px(26,4,7,3,'#ffd372')
+  px(29,2,1,6,hi);px(26,5,6,1,hi)
+ }
  return c
 }
  const cache=new Map(),types={main:0,side:1,ability:2,special:3}
  return (m,frame)=>{
-  const k=types[m.kind],key=((k*5+m.state)*2+Number(m.tracked))*8+frame
-  if(!cache.has(key))cache.set(key,tile(k,m.state,frame,m.tracked))
+  const k=types[m.kind],key=(m.multiple?320:0)+((k*5+m.state)*2+Number(m.tracked))*8+frame
+  if(!cache.has(key))cache.set(key,tile(k,m.state,frame,m.tracked,m.multiple))
   return cache.get(key)
  }
 })()
@@ -1582,7 +1673,7 @@ function paintWorld(t){
  function icon(o,m,x,y){
   if(x<cam[0]-12||x>cam[0]+732||y<cam[1]-12||y>cam[1]+462)return
   x=Math.round(x);y=Math.max(cam[1]+12,Math.round(y))
-  markerHits.push({o,x:x-cam[0],y:y-cam[1]})
+  markerHits.push({o,more:m.multiple,x:x-cam[0],y:y-cam[1]})
   icons.push(()=>g.drawImage(markerCell(m,frame),x-12,y-12))
  }
  for(let o of objs.filter(present)){
@@ -1749,7 +1840,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6B.1D.3C · Quest chimes</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6B.1D.4 · Shared quests</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -2252,12 +2343,12 @@ function offerLevel(d){
  const color=gap>=2?'#ff9995':gap===1?'#ffcc77':'#91efc1'
  return '<small>'+questKinds[d.kind]+' · Recommended Lv '+recommended+' · <span class=partyLevel>Party Lv '+lv+'</span></small><b style="color:'+color+'">'+label+'</b>'
 }
-function offerActions(label,fn,i){
+function offerActions(label,fn,i,back='roam()'){
  const active=resumable(selectedQuest())
  return '<div class="stack questChoices">'+btn(label+' & Track',fn+'('+i+',true)',active?'':'go')+
- btn(label,fn+'('+i+',false)',active?'go':'')+btn('Maybe later','roam()')+'</div>'
+ btn(label,fn+'('+i+',false)',active?'go':'')+btn('Maybe later',back)+'</div>'
 }
-function sideOffer(i,who){
+function sideOffer(i,who,back='roam()'){
  // Let immediate acceptance supersede discovery while the offer panel is open.
  if(!(s.seenOffers&(1<<i))&&!training&&!testOrigin){
   s.seenOffers=(s.seenOffers||0)|(1<<i)
@@ -2267,17 +2358,17 @@ function sideOffer(i,who){
  const d=questBook[i],a=journalEntry(d)
  const objective=complete(i)?'Return to '+who:(i?'Defeat Dewdrops':'Gather moonmint')+' · '+(i?s.kills:s.found.length)+'/3'
  sheet(who,'<div class=offerBody><div><h3>'+d.title+'</h3>'+offerLevel(d)+'<p>“'+(i?'Three Dewdrops chewed clean through my nets. Find Slime Bank on the road north of Bellwater.':'Our night watch has a cough. Could you gather three sprigs of moonmint on the east road?')+'”</p>'+
- '</div><div class=actions><div class=jStep><small>Objective</small><b>'+objective+'</b></div><div class=jReward><small>Known rewards</small>'+a.reward+'</div>'+offerActions('Accept','takeQuest',i)+'</div></div>','roam()','journal offer')
+ '</div><div class=actions><div class=jStep><small>Objective</small><b>'+objective+'</b></div><div class=jReward><small>Known rewards</small>'+a.reward+'</div>'+offerActions('Accept','takeQuest',i,back)+'</div></div>',back,'journal offer')
 }
-function companionOffer(i){
+function companionOffer(i,back='roam()'){
  const d=abilityQuest(i),p=personalQuests[i],live=personalPublished(i)
  const label=['Accompany Wolf','Help Lily','Help Keanu','Investigate with Ermagerd','Accompany Suspense'][i]
  const objective=live?p.story.steps[0].location:'Opening conversation only · More coming later'
- const actions=live?offerActions(label,'recordPersonal',i):
-  '<div class=stack>'+btn(label+' · Record opening','recordPersonal('+i+',false)','go')+btn('Maybe later','roam()')+'</div>'
+ const actions=live?offerActions(label,'recordPersonal',i,back):
+  '<div class=stack>'+btn(label+' · Record opening','recordPersonal('+i+',false)','go')+btn('Maybe later',back)+'</div>'
  sheet(names[i],'<div class=offerBody><div><div class=personalHead><img alt="" src="'+portraitPaths[i]+'"><h3>'+p.title+'</h3></div>'+offerLevel(d)+
  '<p>'+p.scene+'</p><p>“'+p.line+'”</p><p>“'+p.request+'”</p></div><div class=actions><div class=jStep><small>'+(live?'Next stop':'Availability')+'</small><b>'+objective+'</b></div>'+
- '<div class=jReward><small>'+(live?'Reward':'Planned reward')+'</small>New ability for '+names[i]+' · Usable from Lv '+d.useLevel+' after completion</div>'+actions+'</div></div>','roam()','broad personal journal offer')
+ '<div class=jReward><small>'+(live?'Reward':'Planned reward')+'</small>New ability for '+names[i]+' · Usable from Lv '+d.useLevel+' after completion</div>'+actions+'</div></div>',back,'broad personal journal offer')
 }
 function questLabel(d){
  const {lv,recommended,done}=questState(d),gap=recommended-lv
@@ -2454,7 +2545,7 @@ function visitPersonal(i){
  s.personal??=names.map(()=>0)
  if(!personalStage(i))announceQuest(4+i,'discover',personalQuests[i].title,names[i]+' · Recommended Lv. '+abilityQuest(i).recommended)
  s.personal[i]=1
- if(s.zone!==7)selectQuest(abilityQuest(i))
+ if(s.zone!==7){selectQuest(abilityQuest(i));requestedInn={owner:s,hero:i}}
  if(!storePersonal())return
  if(s.zone===7)return personalTalk(i)
  roam()
@@ -2464,9 +2555,9 @@ function visitPersonal(i){
 function innInvitation(i){
  return personalStage(i)===1
 }
-function personalTalk(i){
+function personalTalk(i,back='roam()'){
  if(!personalAllowed()||!personalReady(s,i)||s.zone!==7||!innInvitation(i))return
- companionOffer(i)
+ companionOffer(i,back)
 }
 function recordPersonal(i,pin=false){
  if(!personalAllowed()||!Number.isInteger(i)||!names[i]||panel!==names[i]||s.zone!==7||!personalReady(s,i)||!innInvitation(i))return
@@ -2665,7 +2756,7 @@ function openMap(){
  const maps=land.riverside?'<div class="stack two">'+btn('Town view','villageMap()','go')+btn('World atlas','atlasPage()')+'</div>':btn('World atlas','atlasPage()')
  const rows=list.map((o,i)=>{
   const m=marker(o),type={chat:'Resident',quest:'Resident',shop:'Merchant',exit:'Leave',travel:'Travel',chest:s.opened.includes(o.id)?'Opened':'Treasure',boss:'Guardian'}[o.kind]||'Visit'
-  return btn((m?'<canvas class="stepGlyph localIcon" width="24" height="24" data-place="'+i+'" aria-hidden="true"></canvas>':'')+o.label+'<small>'+(m?markerLabel(o):'')+type+'</small>','goPlace('+i+')')
+  return btn((m?'<canvas class="stepGlyph localIcon" style="width:'+(m.multiple?34:24)+'px" width="'+(m.multiple?34:24)+'" height="24" data-place="'+i+'" aria-hidden="true"></canvas>':'')+o.label+'<small>'+(m?markerLabel(o):'')+type+'</small>','goPlace('+i+')')
  })
  sheet(currentPlace()+'  /  Map',directionCard(step)+maps+'<small>Choose a destination to walk there. Roads outside town can trigger battles.</small><div class="stack two">'+rows.join('')+'</div>','roam()','broad')
  paintStepIcons(step)
@@ -2700,21 +2791,9 @@ function interact(o){
  }
  if(o.kind==='travel'){let n=locationOf(i);return n===0?relocate(0,23,28):n>=5?relocate(n,3,16):relocate(n,12,n===3?16:11)}
  if(o.kind==='exit'){let [x,y]=locs[z<4?z:z-1];return relocate(4,x,y)}
- if(o.kind==='inn'){
-  s.homeTown=z
-  const discover=personalAllowed()&&!s.personalPin&&personalReady(s,0)&&!personalStage(0)
-  if(discover){
-   s.personal??=names.map(()=>0)
-   s.personal[0]=1
-   announceQuest(4,'discover',wolfQuest,'Wolf · Recommended Lv. '+abilityQuest(0).recommended)
-  }
-  relocate(7,12,10)
-  if((!s.personalPin||s.personalPin===1)&&personalStage(0)===2&&z===2)return dutyPage(2,0)
-  if(discover||s.personalPin)personalTalk((s.personalPin||1)-1)
-  return
- }
+ if(o.kind==='inn')return enterInn(o,z)
  if(o.kind==='door')return stepOutside()
- if(o.kind==='rest')return say('Maren','Soup, blankets, and directions. Beds are on the house for ferry hands.',(innInvitation((s.personalPin||1)-1)?btn('Talk to '+names[(s.personalPin||1)-1],'personalTalk('+((s.personalPin||1)-1)+')','go'):personalStage(0)===2&&s.homeTown===2?btn('Meet Wolf','dutyPage(2,0)'):'')+btn('Rest · Restore 2 potions if low',"rest()",'go')+btn('Step outside','stepOutside()'))
+ if(o.kind==='rest')return sharedMenu(o)
  if(o.kind==='trade')return say(o.label,i?'I can tell a forged coin by its echo. A real one rings twice in Meridian. A Caado card rings until you pay it.':'Try the produce stall. The fruit’s a day older than the price tags, so everything costs five less.')
  if(o.kind==='guide')return say(o.label,i?'If the sky starts singing, duck. The wyrm is charging its breath.':'East across the bridge, then turn north for Frostpine. Bring a coat.')
  if(o.kind==='market')return say('Nell','The green roof is the apothecary. If you need moonmint, ask Mira by the forge.')
@@ -2734,7 +2813,11 @@ function interact(o){
  if(town===2&&i===2&&s.chapter>=2&&!s.won)return say(who,'I found one brass feather in the nest. Hold it to your ear and you can hear the market bells of Meridian.')
  return say(who,s.won?returned[town][i]:p[1])
  }
- if(o.kind==='quest')return questNPC(i)
+ if(o.kind==='quest'){
+  const rows=localQuests(o)
+  if(rows.length>1)return sharedMenu(o)
+  return questNPC(rows[0]?.d.k??i)
+ }
  if(o.kind==='herb'){if(s.quests[0]!==1||s.found.includes(i)||![7,10,12].includes(i))return;s.found.push(i);save();roam();if(complete(0))questCountDone(0);return}
  if(o.kind==='hunt')return startWild([0,0,0].slice(0,3-s.kills))
  if(o.kind==='chest')return chest(i)
@@ -2768,12 +2851,12 @@ function sellReport(){
 function challenge(i){if(mode!=='world'||pendingFight||testOrigin||![5,9].includes(i))return;startWild(i===5?[5,3]:[i],'seal')}
 function birthdayHint(){toast(s.won?'Tess is at Bellwater ferry.':'Visit Bellwater ferry after the rescue.')}
 function rest(){s.bag[0]=Math.max(s.bag[0],2);save();roam();toast('Rested · Battle HP refills at every encounter.')}
-function questNPC(i){
+function questNPC(i,back='roam()'){
  let who=i?'Garr':'Mira',q=s.quests[i]
- if(!q)return sideOffer(i,who)
+ if(!q)return sideOffer(i,who,back)
  if(q===2)return say(who,i?'Fresh nets, fresh trout. Stop by at dawn.':'They drank the entire pot. Even the sergeant.')
- if(!complete(i))return say(who,questLine(i),btn('Show the way','track('+i+')','go'))
- return say(who,i?'That’s all three! I stitched a feather inside your purse for luck.':'I can smell the mint from here. Here’s what I owe you.',btn('Collect reward','claim('+i+')','go'))
+ if(!complete(i))return say(who,questLine(i),btn('Show the way','track('+i+')','go'),back)
+ return say(who,i?'That’s all three! I stitched a feather inside your purse for luck.':'I can smell the mint from here. Here’s what I owe you.',btn('Collect reward','claim('+i+')','go'),back)
 }
 function takeQuest(i,pin=false){if(!Number.isInteger(i)||s.quests[i]!==0||!questState(questBook[i]).eligible)return;s.quests[i]=1;if(pin)selectQuest(questBook[i]);save();roam();if(complete(i))questCountDone(i);else announceQuest(i,'accept',qname[i],journalEntry(questBook[i]).requirements[0].label)}
 function claim(i){if(!complete(i)||s.quests[i]!==1)return;s.quests[i]=2;s.gold+=i?85:60;s.bag[i?2:0]+=i?1:2;retireQuest(questBook[i]);save();roam();announceQuest(i,'finish',qname[i],i?'85 gold · Dawn Feather':'60 gold · Potion ×2')}
