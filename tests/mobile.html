@@ -226,7 +226,7 @@ $('start').onclick=async()=>{
  peakHeap=peakNodes=0;$('start').disabled=true;errors=0;$('sizes').replaceChildren();$('times').replaceChildren()
  $('result').textContent='Loading menu'
  try{
-  const url=new URL('../serving.html',location.href)
+  const url=new URL('../siphon.html',location.href)
   const res=await fetch(url,{cache:'no-store'})
   if(!res.ok)throw Error('Game page unavailable')
   let text=await res.text()

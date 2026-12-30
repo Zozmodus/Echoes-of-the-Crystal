@@ -27,7 +27,7 @@
     if(i!==0){interact(o);ok(!questNotices.length,'no repeated announcement');roam()}
     s.homeTown=z;spawn(7,12,10);personalTalk(i);recordPersonal(i)
     ok(personalStage(i)===2&&!personalLearned(i)&&!s.personalPin,'resume at inn')
-    if(i===1)ok(questState(abilityQuest(i)).state==='active'&&journalEntry(abilityQuest(i)).text.includes('Vela'),'Lily resumes');else if(i===2)ok(questState(abilityQuest(i)).state==='active'&&journalEntry(abilityQuest(i)).text.includes('Elio'),'Keanu resumes');else if(i>2)ok(questState(abilityQuest(i)).state==='waiting','opening only')
+    if(i===1)ok(questState(abilityQuest(i)).state==='active'&&journalEntry(abilityQuest(i)).text.includes('Vela'),'Lily resumes');else if(i===2)ok(questState(abilityQuest(i)).state==='active'&&journalEntry(abilityQuest(i)).text.includes('Elio'),'Keanu resumes');else if(i===3)ok(questState(abilityQuest(i)).state==='active'&&journalEntry(abilityQuest(i)).text.includes('reading stand'),'Ermagerd resumes');else if(i>3)ok(questState(abilityQuest(i)).state==='waiting','opening only')
    }
   }
   freshAt(440,pace,3)

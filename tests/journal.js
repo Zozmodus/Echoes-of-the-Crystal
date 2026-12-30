@@ -43,7 +43,7 @@
  s.badges=[9];ok(entry(3).past[0].includes('sky')&&entry(3).text.includes('brass'),'seal order')
  s.badges.push(5);ok(entry(3).done&&!entry(3).text&&entry(3).past.length===2,'both seals')
  ok(entry(3).reward.includes('25 bonus gold')&&!entry(3).reward.includes('SP'),'fixed seal bonus')
- ok(!journalCard(abilityQuest(3)).includes('Available'),'unfinished story marked')
+ ok(!journalCard(abilityQuest(4)).includes('Available'),'unfinished story marked')
  let invalid=false
  try{prepareJourney({...s,personal:[2,0,0,0,0],passSeen:true})}catch{invalid=true}
  ok(invalid,'no future pass event')

@@ -106,8 +106,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6B.1H | Implemented | Test both paces, early battles at levels 5–6, later completion, saves and mobile navigation. |
 | 6C | Implemented | Lily · A Dance Unfinished and Encore. |
 | 6D | Implemented | Keanu · A Recipe for Disaster and Second Serving. |
-| 6E | Review | Ermagerd · Forbidden Ink and Arcane Siphon. |
-| 6F | Planned | Suspense · The Call of Frostpine and Winds of Freedom. |
+| 6E | Implemented | Ermagerd · Forbidden Ink and Arcane Siphon. |
+| 6F | Review | Suspense · The Call of Frostpine and Winds of Freedom. |
 | 6G | Planned | Review scenes, dialogue and frame-by-frame learning sequences. |
 | 6H | Planned | Test signature techniques, passives, equipment and party balance. |
 | 6I | Planned | Verify optional and completed paths, mobile play and offline updates. |
@@ -241,14 +241,14 @@ Plan roughly ten levels per chapter. Add advanced abilities at 5, 15, 25 and so 
 
 ### Phase 6 quest concepts for The Time Bandit
 
-Wolf, Lily and Keanu are live. Two quests remain proposals. Start with three-turn cooldowns and tune alongside the Level 5 and 10 moves.
+Wolf, Lily, Keanu and Ermagerd are live. Suspense is under review. Start with three-turn cooldowns and tune alongside the Level 5 and 10 moves.
 
 | Hero and quest | Story hook | Proposed reward |
 | --- | --- | --- |
 | Wolf · The Weight of Duty | A dismissed Guild member in Frostpine taunts Wolf about the loss of a friend. | Guardian’s Intercession redirects 40% of one ally’s damage to Wolf for two enemy phases. Gain 2 Resolve per interception, up to 4 per round. Keep normal counter limits. |
 | Lily · A Dance Unfinished | An abandoned theatre brings back a memory. | Encore repeats the last offensive dance at 70% power with a fixed three-turn cooldown, retains the 50% base hit chance and earns reduced Rage on a miss. Prevent recursive repeats. The passive name was retired in 4B.2. |
 | Keanu · A Recipe for Disaster | He recreates a legendary dish using Caado magic. | Second Serving removes up to 6 Hunger, restores 10% of maximum HP and raises Attack and Magic Attack by 15% for two actions. Three-turn cooldown. Keep Field Lunch valuable for team recovery. |
-| Ermagerd · Forbidden Ink | A forbidden grimoire reveals research into unstable energy. | Arcane Siphon deals moderate magic damage, removes 4 Instability and extends one active Burn or Blight by one round. Unavailable during forced Overload. |
+| Ermagerd · Forbidden Ink | Professor Aldren stole Ermagerd’s research. An unsafe demonstration puts everyone at risk. | Arcane Siphon deals 125% MATK, removes up to 4 Instability and extends the shortest active Burn or Blight by one round. Burn wins ties. Three-turn cooldown. Unavailable during forced Overload. |
 | Suspense · The Call of Frostpine | A forest spirit offers a clue about Iona. | Winds of Freedom raises party Agility by 15% for two rounds. The Siamang summons an eagle in a frame-by-frame animation. Gain 3 base Harmony. Only the ape counts toward the four-form chain. |
 
 ### Wolf’s future quests
@@ -435,12 +435,11 @@ The normal rotation is Cinder Ink → Slow Eclipse → Dark Star → release. Wi
 
 Keep Arcane Echo as a later cooldown experiment alongside the new spells, gear and talents below. Test whether the three-spell sequence into a forced release already gives enough recovery.
 
-Explore Ritual Magic, grimoire collection, elemental mastery, spell combinations and Forbidden Research. Test Mana Barrier and Chain Reaction against multi-enemy encounters. Consider Living Grimoire alongside Arcane Siphon for the personal quest, plus support affinity and weapon mastery. Keep the 20-point cap, mandatory release and Cataclysm recoil intact. Reserve Arcane Discipline for later testing.
+Explore Ritual Magic, grimoire collection, elemental mastery, spell combinations and Forbidden Research. Test Mana Barrier and Chain Reaction against multi-enemy encounters. Explore support affinity and weapon mastery. Keep the 20-point cap, mandatory release and Cataclysm recoil intact. Reserve Arcane Discipline for later testing.
 
 | Future spell | Effect | Instability |
 | --- | --- | ---: |
 | Frost Script | Magic damage and lower enemy Agility | +4 |
-| Arcane Siphon | Damage and stabilization | −4 |
 | Meteor Manuscript | Heavy damage to all foes | +9 |
 | Spellbinding | Extend both effects by one round | +3 |
 | Black Hole | Single-target damage scaling with Instability | +6 |
@@ -623,6 +622,8 @@ Keanu earns Second Serving at Saffron Mill. Explore Caado Fusion, Elemental Cuis
 Consider archiving and favorites as the journal grows. Explore quest chains, prerequisites, regional completion, Guild boards and optional repeatable monster contracts. Review warnings for missable story content and a key item inventory during dungeon design. Keep character ability quests recoverable.
 
 Use the approved Second Serving sequence as the game-wide standard for all new and revised animations. Author complete poses on a consistent pixel grid. Coordinate weight, face, shoulders, elbows, hands and props in every cel. Preserve anatomy, weapon grips and grounded feet. No separately pivoted or stretched limbs. Use held frames and integer pixel placement for trails, steam, slashes, roses and spells. Check contact frames, recovery, small screens and reduced motion. Revisit older art during its scheduled polish pass.
+
+Ermagerd helps people even when the physical work is difficult. Let his generosity cost him something, let him push back, and have him ask his friends for help when diplomacy fails. He can rescue a person and still insist on restitution. Keep the dry humor and his quiet support for friends.
 
 Keep Lily’s crush on Keanu one-sided. He can exasperate Lily and still be the one Lily listens to. Show mutual friendship, respect refusals and let Lily learn to listen to others. Keanu is athletic, distractible, playful and easily tempted by money. Give him time to focus, work hard and quietly help people. Keep short sword, Caados and rice consistent.
 
