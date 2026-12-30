@@ -1,8 +1,10 @@
 # Sections of the Crystal
 
-[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/rumors.html)
+[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/earned.html)
 
-**Build 6B.1E · Quest discovery** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-rumors.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+**Build 6B.1F · Earned abilities** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-earned.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+
+After earning a quest ability, open the Character Guide to review its effect and play its animation. Early rewards can be inspected in battle and activate automatically at Lv 7 for 0 SP. Reduced motion lets you step between the cast and interception.
 
 Starting at party level 5, discover companion stories through travel and conversation. Ask around for optional rumors and revisit heard clues under Quests → Ability. Wolf’s quest is playable through completion. Four other companions have opening conversations only. Existing invitations remain available at inns.
 

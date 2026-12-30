@@ -748,6 +748,19 @@ html.calmUI *,html.calmUI *::before,html.calmUI *::after{animation:none!importan
 #worldUI .sharedPlace canvas{width:36px;height:36px;image-rendering:pixelated}
 #worldUI .sharedPlace .jCard{min-height:54px;overflow-wrap:anywhere}
 #worldUI .sharedPlace .jRows>button{min-height:44px}
+ .earnedCard,.earnedLock{margin:9px 0;padding:11px;border:1px solid #8268b1;border-left:3px solid #d5a5ff;border-radius:6px;background:#141e39;overflow-wrap:anywhere;color:#fff2d6;text-align:left;line-height:1.36}
+.earnedCard h3{color:#ffdb8b;margin:4px 0;font-size:1.18em}
+.earnedCard small,.earnedLock small{display:block;color:#ccd9fa;margin:4px 0}
+.earnedCard p{margin:7px 0}
+.earnedCard b{color:#95eed8}
+.earnedStats{margin:8px 0;padding:6px 0;border-block:1px solid #435576;color:#f1d7ff}
+.earnedLock{padding:0}
+.earnedLock summary{padding:10px;color:#ebd1ff;cursor:pointer;font-weight:700}
+.earnedLock .earnedCard{margin:0;border:0}
+.earnedFilm canvas{width:min(100%,720px,calc(155cqh - 225px));height:auto;margin:8px auto 0;image-rendering:pixelated}
+.earnedFilm canvas:not([hidden]){display:block}
+.earnedFilm button{min-height:44px}
+.earnedLock .earnedCard h3{display:none}
 </style>
 
 <main><header><span class=brand>✦ Sections of the Crystal</span><div class=tools><button class=mini id=sound onclick="music()">Sound off</button><button class=mini id=expand onclick="toggleWide()"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>Fullscreen</span></button></div></header><div id=stage><canvas width=720 height=450 id=c></canvas><div id=caption></div></div><section id=panel>Gathering the party…</section><nav id=nav></nav><div id=log aria-live=polite></div><div id=supportDialog role=dialog aria-modal=true aria-labelledby=spiritName hidden></div><div id=heroStatus hidden role=dialog aria-modal=true aria-label="Character status"><div id=abilityPage hidden></div><div id=statusPage><canvas id=statusCanvas width=1200 height=700></canvas><canvas id=statusTall width=640 height=1490></canvas><div id=tallKeys></div><div id=statusKeys></div></div></div><div id=notice role=status></div><div id="worldUI"></div><canvas id="questBanner" width="416" height="108" hidden role="status"></canvas></main>
@@ -775,7 +788,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./rumors-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./earned-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1923,7 +1936,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6B.1E · Quest discovery</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6B.1F · Earned abilities</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -2204,8 +2217,7 @@ function paintQuestNotice(t){
  if(!questNotices.length&&canvas.hidden)return
  const n=questNotices[0]
  if(!n||mode!=='world'||panel||pendingFight||training||testOrigin||document.hidden||statusUI.active()||supportPreview){
-  stopQuestVoice()
-  if(!canvas.hidden)canvas.hidden=true
+  if(!canvas.hidden){stopQuestVoice();canvas.hidden=true}
   noticeLast=noticeDrawn=null
   return
  }
@@ -2592,7 +2604,63 @@ function personalStatus(i){
  if(n<2)return n===0?(personalPublished(i)?'Invitation available':'Opening only'):s.zone===7?'Ready to talk':'Meet at any inn'
  return personalPublished(i)?journalEntry(d).text:'Opening complete · More to come'
 }
+// The journal is the only source of ownership. Inspecting a reward never
+// grants a move, spends SP or adds a temporary move to the command list.
+function learnedCard(i,guide=false){
+ if(!personalLearned(i))return ''
+ const d=abilityQuest(i),a=questState(d),p=personalQuests[i],k=p.story.slot
+ const left=d.useLevel-a.lv,cd=skillCooldowns[i][k]
+ const state=a.usable?'Available in battle':('Lv '+a.lv+' · '+left+' level'+(left===1?'':'s')+' remaining')
+ const effect=i===0?'Choose another living ally. For two enemy phases, Wolf takes 40% of their physical and magical damage after reductions.':moveCards[i][k][3]
+ const tip=i===0?'<p>Each interception grants 2 Resolve, up to 4 per round. No Resolve cost.</p>'+
+  (guide?'<p>Watch the enemy forecast. Cover a wounded ally before a heavy strike and shield Wolf first if his HP is low. Each barrier absorbs its own share. Protection ends if either hero falls.</p>':''):''
+ return '<div class=earnedCard><small>'+names[i]+' · '+jobs[i]+'</small><h3>'+p.reward+'</h3><p>'+effect+'</p>'+tip+
+  '<div class=earnedStats>Cooldown · '+turnCount(cd)+'<br>Permanent · 0 SP</div><b>'+state+'</b>'+
+  (a.usable?'':'<small>Activates automatically at Lv '+d.useLevel+' · '+(thresholds[d.useLevel-1]-s.xp)+' XP to go</small>')+
+  (guide&&i===0?'<div class=earnedFilm>'+btn('Preview ability','playEarned(this)','wide')+'<canvas hidden width=720 height=450 aria-label="Wolf shields Ermagerd and intercepts an attack"></canvas></div>':'')+'</div>'
+}
+function lockedReward(i){
+ if(!personalLearned(i)||available('move',i,personalQuests[i].story.slot))return ''
+ return '<details class=earnedLock ontoggle="if(this.open)this.scrollIntoView({block:&quot;nearest&quot;})"><summary>'+personalQuests[i].reward+'<small>Locked · Lv '+abilityQuest(i).useLevel+' · Tap to inspect</small></summary>'+learnedCard(i)+'</details>'
+}
+function activationSummary(rewards){
+ if(!rewards?.length)return ''
+ const rows=rewards.map(i=>{
+  const name=personalQuests[i].reward
+  return '<div><b>'+names[i]+'</b> · '+name+'</div>'
+ }).join('')
+ return '<div class=earnedCard role=status><h3>Quest abilities activated</h3>'+rows+'<small>Now available in battle · 0 SP</small></div>'
+}
+// Render on an isolated canvas. Only elapsed time is passed to the combat
+// renderer. No lab scene, battle command, combat RNG or saved party is used.
+function playEarned(button){
+ if(!personalLearned(0)||!statusUI.active()||!button.isConnected)return
+ const c=button.nextElementSibling,context=c.getContext('2d')
+ const token=c.playToken=(c.playToken||0)+1
+ c.hidden=false
+ const active=()=>c.isConnected&&c.playToken===token&&statusUI.active()&&c.closest('details')?.open
+ const paint=ms=>drawDuty(context,ms,{ally:3,t:0})
+ if(motionReduced()){
+  c.block=!c.block
+  paint(c.block?2300:900)
+  button.textContent=c.block?'Show shield cast':'Show interception'
+ }else{
+  button.textContent='Replay ability'
+  let start,last=-1
+  const tick=t=>{
+   if(!active())return
+   start??=t
+   const ms=Math.min(2900,t-start)
+   const frame=ms<1950?Math.min(17,Math.floor(ms/100)):18+Math.min(11,Math.floor((ms-1950)/75))
+   if(frame!==last){paint(ms);last=frame}
+   if(ms<2900&&!motionReduced())requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
+ }
+ c.parentElement.scrollIntoView({block:'nearest',behavior:'instant'})
+}
 function personalGuide(i){
+ if(personalLearned(i))return learnedCard(i,true)
  if(!personalReady(s,i))return '<p>Companion invitations open at party level '+abilityQuest(i).minimum+'.</p>'
  if(!personalStage(i))return '<p>Explore with your companions. Innkeepers may have a lead.</p>'
  const p=personalQuests[i]
@@ -2660,7 +2728,7 @@ function personalEvent(i,event){
  s.personal[i]++
  if(personalLearned(i))retireQuest(abilityQuest(i))
  if(storePersonal()&&personalLearned(i)){
-  sheet('Ability learned',journalSeal('Technique learned')+'<div class=personalHead><img alt="" src="'+portraitPaths[i]+'"><h3>'+p.reward+'</h3></div><p>'+names[i]+' · “'+p.story.line+'”</p><small>Permanent · '+rewardStatus(i)+'</small>','roam()','broad personal')
+  sheet('Ability learned',journalSeal('Technique learned')+'<div class=personalHead><img alt="" src="'+portraitPaths[i]+'"><h3>'+p.reward+'</h3></div><p>'+names[i]+' · “'+p.story.line+'”</p>'+learnedCard(i),'roam()','broad personal')
  }
  return true
 }
@@ -4703,9 +4771,9 @@ function victoryBonuses(){
  return lines.length?'<small>'+lines.join('<br>')+'</small>':''
 }
 function outcome(win){
- if(win&&ravager())return '<h1>Victory</h1>'+journalSeal('Ability learned')+'<h2>'+intercession+'</h2><p>Permanent · '+rewardStatus(0)+'</p><p>The travelers are safe. Return with Ermagerd to the overlook.</p>'+btn('Frostpine overlook','backFromBattle()','wide gold')
+ if(win&&ravager()&&personalLearned(0))return '<h1>Victory</h1>'+journalSeal('Ability learned')+learnedCard(0)+'<p>The travelers are safe. Return with Ermagerd to the overlook.</p>'+btn('Frostpine overlook','backFromBattle()','wide gold')
  let h='<label>'+(ravager()?ravagerRow[0]:b.ids.map(id=>bestiary[id][0]).join(' · '))+'</label><h1>'+(win?'Victory':'Party fallen')+'</h1>'
- h+=training?'<p>Practice complete · no changes to your journey.</p>':win?'<p>+'+b.reward+' XP'+(b.earned?' · +'+b.earned+' SP each':'')+' · '+b.coin+' gold</p>'+victoryBonuses()+'<p>'+(level()<thresholds.length?(thresholds[level()]-s.xp)+' XP to Lv '+(level()+1):'Maximum level')+'</p>'+(b.loot?'<p>Loot · '+b.loot+'</p>':'')+(b.up?'<h2>Level '+level()+'!</h2><p>✦ '+b.revealed+' new passive skills revealed</p>'+(b.advanced?'<p>Advanced ability milestone reached · See Character Guide</p>':'')+(b.activated?.length?'<p>Now available · '+b.activated.join(' · ')+'</p>':''):'')+'<p>'+(dutyActive()?dutySteps[personalStage(0)-2].location:s.personalPin?names[s.personalPin-1]+' · Meet at any inn':questLine(s.track))+'</p>':'<p>Your party regroups outside the fight. No supplies lost.</p>'
+ h+=training?'<p>Practice complete · no changes to your journey.</p>':win?'<p>+'+b.reward+' XP'+(b.earned?' · +'+b.earned+' SP each':'')+' · '+b.coin+' gold</p>'+victoryBonuses()+'<p>'+(level()<thresholds.length?(thresholds[level()]-s.xp)+' XP to Lv '+(level()+1):'Maximum level')+'</p>'+(b.loot?'<p>Loot · '+b.loot+'</p>':'')+(b.up?'<h2>Level '+level()+'!</h2><p>✦ '+b.revealed+' new passive skills revealed</p>'+(b.advanced?'<p>Advanced ability milestone reached · See Character Guide</p>':'')+activationSummary(b.activated):'')+'<p>'+(dutyActive()?dutySteps[personalStage(0)-2].location:s.personalPin?names[s.personalPin-1]+' · Meet at any inn':questLine(s.track))+'</p>':'<p>Your party regroups outside the fight. No supplies lost.</p>'
  return h+btn(training?'Battle lab':'Return to map','backFromBattle()','wide gold')+(!training&&win?b.revealed?btn('Review new skills','reviewNew()','wide'):btn('Skill trees','backFromBattle();skillsPage()','wide'):!win?btn('Retry','retryBattle()','wide'):'')
 }
 function finish(win){
@@ -4731,13 +4799,15 @@ function finish(win){
  }
  b.loot=drops.map((n,j)=>n?bag[j][0]+' × '+n:'').filter(Boolean).join(' · ')
  s.gold+=b.coin;s.xp+=b.reward;s.bag=b.stock.slice();b.personal=old<personalLevel&&level()>=personalLevel
- b.activated=personalQuests.filter((p,i)=>old<abilityQuest(i).useLevel&&questState(abilityQuest(i)).usable).map(p=>p.reward)
+ b.activated=personalQuests.flatMap((p,i)=>old<abilityQuest(i).useLevel&&questState(abilityQuest(i)).usable?[i]:[])
  b.advanced=old<advancedLevel&&level()>=advancedLevel;b.up=level()>old;if(b.up)b.revealed=revealTiers(old,level());b.earned=spBudget[level()]-spBudget[old];reconcileSkills(s)
  if(b.kind==='story'&&s.chapter<3){s.chapter++;questUpdate(2)}
  const hunting=s.quests[1]===1&&!complete(1)
  b.ids.forEach(id=>{s.counts[id]++;if(id===0&&s.quests[1]===1)s.kills=Math.min(3,s.kills+1)})
  if(hunting&&complete(1))questCountDone(1)
- save();tone(523);tone(659,.15);tone(784,.3)
+ save()
+ if(b.activated.length&&questAudio)soundNotice({event:'finish'})
+ else{tone(523);tone(659,.15);tone(784,.3)}
  }
  clearAppetite();go(win?'win':'loss')
 }
@@ -5481,7 +5551,7 @@ function combat(){
  if(i===0&&k===7)return moveButton(7,'<span>'+intercession+cooldownBadge(i,k)+'</span><small>Cover 40% · 2 phases · +2 Resolve per interception</small>','act(7)',!b.hp.slice(1).some(Boolean))
  const text=i===0&&k===6?a.d+' dmg · +'+breakerDamage(wolfTechnique(-1).d,b.sh[0]).extra+' included':a.rescue?names[a.rescue.target]+' +'+a.rescue.gain+' HP · +'+a.rescue.barrier+' barrier':i===1&&k===3?'3 × '+a.d+' · '+a.hit+'% · '+(a.hit**3/10000).toFixed(1)+'% Finale':i===2?(k===3?a.d+' dmg'+(b.hunger>=10?' · +15%':''):k===1?'Heal up to '+a.v+' / '+a.selfHeal:a.d+' dmg'+(talent(2,18)&&b.hunger<10?' · Grand Caado':talent(2,13)&&b.hunger>=10?' · Growing Appetite':''))+' · '+hungerHint(k):a.d?a.d+' damage'+(i===1?' · '+a.hit+'% hit'+(b.rage<20?' · +'+rageGain(k,b.rage)+' Rage on miss':''):i===3&&k===3?' + '+lingeringDamage(b.dot)+' bonus':i===3&&k!==1?' · '+(k?'Blight':'Burn'):i===0?k===6?' · '+oathHint(k):' · Taunt':''):a.v?'Heal up to '+a.v+(i===4&&talent(4,16)?' · '+emergencyHeal(a.v)+' below 30%':''):a.protection?'Shield all up to '+a.protection:a.regen?a.regen+' HP × '+a.rounds+' rounds':'−'+roarPercent()+'% magic · '+a.rounds+' rounds'
  return moveButton(k,'<span>'+(advancedMoves[i].slot===k?signatureIcons[i]:'')+moveInfo(i,k)[0]+cooldownBadge(i,k)+'</span><small>'+text+(i===0?' · '+oathHint(k):i===3&&!a.locked?' · '+arcHint(k):i===4&&!a.locked?' · '+harmonyHint(k):'')+'</small>','act('+k+')',a.locked)
- }).join('')+oathButtons()+'</div><small class=baseNote>Tap a cooling skill for details. Hold any skill to inspect.</small>'
+ }).join('')+oathButtons()+lockedReward(i)+'</div><small class=baseNote>Tap a cooling skill for details. Hold any skill to inspect.</small>'
  }
  let a=target();if(b.hp.some(Boolean))while(!b.hp[a])a=(a+1)%5
  const warning=b.ids[b.index]===8&&b.r%3===0?' · '+(b.dot[0]?'Rewind blocked':'Burn stops rewind'):''
@@ -7080,7 +7150,7 @@ function guide(){
  const cooldowns='<p>A one-turn cooldown means you must take one other turn before using the skill again. Attack, Defend and items all count. Sleep counts, while a knockout pauses recovery. New battles reset every cooldown.</p>'+
   guideTable(['Ability','Cooldown'],visibleMoves(i).map(k=>[moveInfo(i,k)[0],skillCooldowns[i][k]?turnCount(skillCooldowns[i][k]):'None']))+
   (i===1?'<p>Missing a dance shortens its cooldown by one turn. '+(available('move',1,3)?'For Crimson Roulette, all three strikes must miss.':'')+' After a miss you can retry Silk Pirouette next turn and keep the Rage you gained.</p>':'')
- const contents=summary+section('Advanced ability · Lv '+advancedLevel+(level()>=advancedLevel?' ✓':''),advancedGuide(i))+section('Personal quest · From Lv '+abilityQuest(i).minimum,personalGuide(i))+section('Unique mechanics',mechanicGuide(i)+gearLine,true)+section('Ability cooldowns',cooldowns)+section('Playstyles & recommended attributes',styles)+section('Support synergies','<p>Tap a companion for a read-only comparison.</p>'+companions)+section('Combat tips & combinations','<p>'+g.tip+'</p>')+section('Party synergies',pairs)
+ const contents=summary+section('Advanced ability · Lv '+advancedLevel+(level()>=advancedLevel?' ✓':''),advancedGuide(i))+section(personalLearned(i)?'Quest ability · '+personalQuests[i].reward:'Personal quest · From Lv '+abilityQuest(i).minimum,personalGuide(i),personalLearned(i))+section('Unique mechanics',mechanicGuide(i)+gearLine,true)+section('Ability cooldowns',cooldowns)+section('Playstyles & recommended attributes',styles)+section('Support synergies','<p>Tap a companion for a read-only comparison.</p>'+companions)+section('Combat tips & combinations','<p>'+g.tip+'</p>')+section('Party synergies',pairs)
  const shortcuts='<div class=guideLinks>'+btn('View abilities','statusUI.book()')+(mode==='world'?btn('Skill tree · '+s.sp[i]+' SP','statusUI.tree()'):'')+'</div>'
  page.innerHTML=statusNav('guide')+'<div class=guideScroll tabindex="0" style="--accent:'+g.color+'">'+portrait+'<div class=guideContent>'+contents+shortcuts+'</div></div>'
  $('heroStatus').scrollTop=0
@@ -8103,8 +8173,8 @@ function dutyArt(g,art,f){
  }
  g.restore()
 }
-function drawDuty(g,t){
- const preview=mode==='studio',a=preview?{ally:3,t:fx.t}:b.dutyFx
+function drawDuty(g,t,sample=null){
+ const preview=!!sample||mode==='studio',a=sample||(preview?{ally:3,t:fx.t}:b.dutyFx)
  const ms=Math.max(0,t-a.t)%(preview?3600:1e7),block=preview?ms>=1950:a.kind==='block'
  let f=block?18+Math.min(11,Math.floor((ms-(preview?1950:0))/75)):Math.min(17,Math.floor(ms/100))
  if(motionReduced())f=block?24:9
