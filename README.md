@@ -1,8 +1,8 @@
 # Sections of the Crystal
 
-[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/teamwork.html)
+[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/homecoming.html)
 
-**Build 6H · Teamwork** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-teamwork.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+**Build 6I · Homecoming** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-homecoming.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
 
 Quests → Ability → Memories replays witnessed conversations without starting fights or granting rewards. Older journeys upgrade on load. Manual slots are preserved. Use the latest game for new saves and exported codes.
 
@@ -31,3 +31,5 @@ Choose Standard for the original battle rewards or Story for 150% battle XP and 
 Personal quest victories save immediately. The finale resumes at your last line. Replay the finale, learning animation or victory pose from Quests → Ability → Memories. Early rewards activate at level 7.
 
 See [Phase 6H battle comparisons](TEAMWORK.md) for the optional quest trials, forecast checks and test commands.
+
+[Chapter One route validation](HOMECOMING.md) covers both paces, interrupted finales and recovery.

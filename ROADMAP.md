@@ -110,8 +110,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6F | Implemented | Suspense · The Call of Frostpine and Raise These Children. |
 | 6G | Implemented | Five checkpointed finales, portrait expressions, learning sequences and victory memories. |
 | 6H | Implemented | Paired quest ability trials, skill forecasts and combat guide corrections. See TEAMWORK.md. |
-| 6I | Review | Verify optional and completed paths, mobile play and offline updates. |
-| 7 | Planned | Design one Level 10 chapter mastery ability for each hero. Reward mastery of the character mechanic without replacing existing finishers. |
+| 6I | Implemented | Chapter routes, checkpoint recovery, mobile layout and offline migration. See HOMECOMING.md. |
+| 7 | Review | Design one Level 10 chapter mastery ability for each hero. Reward mastery of the character mechanic without replacing existing finishers. |
 | 8 | Planned | Balance XP pacing, loot, enemy groups and bosses using both quest-free and completionist parties. Test mobile menu size, healing gaps, burst damage and endgame difficulty. |
 | 8A | Planned | Measure battles and minutes between levels, ability use, travel, menus and animation time. Identify repeated fights needed for progression. |
 | 8B | Planned | Test XP and gold independently using the paired rates below. Evaluate 8–12 Story and 11–17 Standard encounters between levels 5 and 7. |

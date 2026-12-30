@@ -806,7 +806,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./teamwork-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./homecoming-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1965,7 +1965,7 @@ function writeSlot(k){
  }
 }
 function saveWarning(message=''){
- say('Progress not saved',message+'This journey is only in memory. Check available storage or export a code before closing the game.',btn('Export journey','backupPage()','go')+btn('Continue temporarily',s.pendingLesson?'continueLesson()':'roam()'))
+ say('Progress not saved',message+'This journey is only in memory. Check available storage or export a code before closing the game.',btn('Export journey','backupPage()','go')+btn('Continue temporarily',s.pendingLesson?'continueLesson()':'roam()'),s.pendingLesson?'continueLesson()':'roam()')
 }
 function enterWorld(){mode='world';busy=false;fx=null;pendingFight=false;hold='';goal=null;route=[];root.classList.add('explore');$('log').textContent='';layout()}
 function showDisclaimer(){
@@ -2037,7 +2037,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6H · Teamwork</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6I · Homecoming</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -3481,7 +3481,9 @@ function nextLesson(id,delta=1){
  }
  if(kind==='story'){
   s.pendingLesson=[i,j+delta]
-  if(!storePersonal())return
+  // After the player chooses temporary play, keep retrying without a modal on every line.
+  const warned=!saveOK
+  if(!writeSlot(0)&&!warned)return saveWarning()
  }
  showLesson(i,j+delta,kind)
 }
@@ -3494,6 +3496,7 @@ function showLesson(i,j=0,kind='story'){
  const title=row?[wolfQuest,lilyActs[5][0],kitchenActs[6][0],inkActs[6][0],pineActs[7][0]][i]:kind==='pose'?'Victory pose':story?'Ability learned':'Ability memory'
  lessonCursor={owner:s,id,i,j,kind,title}
  const next=btn(last?'Return to journal':row?'Next':'Continue','nextLesson('+id+')','wide go')
+ const unsaved=story&&!saveOK?'<small role=status>Temporary · Not saved</small>':''
  const previous=story?(j?btn('‹ Previous','nextLesson('+id+',-1)'):''):btn('‹ Memories','personalPage('+i+')')
  toast('');panel=title;hold='';goal=null;route=[]
  if(row){
@@ -3501,7 +3504,7 @@ function showLesson(i,j=0,kind='story'){
   const picture=art==='dawn'||art==='read'||art==='bill'||art==='call'||art==='milk'
   const words=art==='angry'?lilyLines[line][0].toUpperCase():line
   ui().innerHTML='<section class="sheet broad journal epilogue"><div class=lineup><h2>'+title+'</h2>'+previous+'</div>'+
-   '<small>'+(story?'Finale':'Memory')+' · '+(j+1)+' / '+rows.length+'</small>'+
+   unsaved+'<small>'+(story?'Finale':'Memory')+' · '+(j+1)+' / '+rows.length+'</small>'+
    (picture?'<canvas id=storyArt width='+(i===0?640:320)+' height='+[240,0,0,122,136][i]+'></canvas>':'')+
    '<div class=personalHead>'+lessonFace(who,lessonMood(i,j,who,art))+'<div><b>'+who+'</b><p>'+words+'</p></div></div>'+next+'</section>'
   const c=$('storyArt')
@@ -3516,7 +3519,7 @@ function showLesson(i,j=0,kind='story'){
  ui().innerHTML='<section class="sheet lesson"><div class=lessonStage><strong>✦ '+title+' ✦</strong>'+
   '<canvas id=lessonFilm width=320 height=180 aria-label="'+['Wolf raises his shield','Lily completes the eighth step','Keanu shares a steaming bowl of rice','Ermagerd returns the ink to his book','A Siamang and an eagle bring a father back'][i]+'"></canvas>'+
   (!pose?btn(motionReduced()?'Next pose':'Replay','playLesson('+id+',true)'):'')+'</div><div class=lessonDetails>'+
-  (pose?'<h2>'+names[i]+'</h2><p>'+personalQuests[i].reward+'</p>':learnedCard(i))+
+  unsaved+(pose?'<h2>'+names[i]+'</h2><p>'+personalQuests[i].reward+'</p>':learnedCard(i))+
   '<div class=lineup>'+(single?'':previous)+next+'</div></div></section>'
  if(!pose)soundNotice({event:'finish'})
  playLesson(id)
@@ -4539,12 +4542,16 @@ function toggleMotion(){
 function prefs(){sheet('Options','<div class=stack>'+btn('Adventure Pace · '+paceName(s)+'<small>'+paceLabel(s.storyPace)+'</small>','pacePage()')+btn('Quest tracking · '+(s.manualTracking?'Manual':'Smart'),'trackingOptions()')+btn('Quest tracker · '+trackerMode,'trackerOptions()')+btn('Quest notifications','notificationOptions()')+btn('Motion · '+(calmUI?'Reduced':motionReduced()?'System (reduced)':'System'),'toggleMotion()')+btn('Walking · '+(s.fast?'Fast':'Normal'),'s.fast=!s.fast;save();prefs()')+btn('Wild encounters · '+(s.rate===1?'Normal':s.rate?'Half':'Off'),'s.rate=s.rate===1?.5:s.rate?0:1;save();prefs()')+btn('Sound effects · '+(ac?'On':'Off'),'music();prefs()')+btn(immersive?'Exit fullscreen':'Fullscreen landscape','toggleWide();prefs()')+'</div><small>Tap a tile, building or traveler. Arrow keys or WASD also work. M opens the menu and Space interacts. Scripted battles remain available with wild encounters off.</small>')}
 function exitAsk(){say('Return to title?','Save your journey and leave the world. You can close the browser tab from the title screen.',btn('Save and exit','exitSafe()','go'),'openMenu()')}
 function exitSafe(){save();if(saveOK)showTitleScreen();else say('Storage unavailable','Export a journey code first if you need to keep your progress.',btn('Export journey','backupPage()')+btn('Leave without saving','showTitleScreen()'),'openMenu()')}
+function journeyMilestone(q){
+ if(q.pendingLesson)return ' · Finale in progress'
+ return q.won?' · Chapter complete':''
+}
 function slots(fromTitle=false){
  if(training||testOrigin)return
  const inGame=!fromTitle&&!!land&&s.started&&panel!=='title'&&panel!=='Load game'
  sheet(inGame?'Save & load':'Load game','<small>'+(saveOK?'Saves stay in this browser.':'Local storage unavailable.')+'</small>'+records.map((key,k)=>{
  let entry=readRecord(key),v=entry?.q
- return '<div class=shelf><b>'+(k?'Slot '+k:'Autosave')+'</b><small>'+(v?titles[v.zone]+' · Lv '+thresholds.filter(x=>x<=v.xp).length+' · '+paceName(v)+' · '+new Date(v.stamp).toLocaleString():entry?'Unreadable':'Empty')+'</small><div class=lineup>'+(k&&inGame?btn('Save','manual('+k+')'):'')+(v?btn('Load','loadSlot('+k+')'):'')+'</div></div>'
+ return '<div class=shelf><b>'+(k?'Slot '+k:'Autosave')+'</b><small>'+(v?titles[v.zone]+' · Lv '+thresholds.filter(x=>x<=v.xp).length+' · '+paceName(v)+journeyMilestone(v)+' · '+new Date(v.stamp).toLocaleString():entry?'Unreadable':'Empty')+'</small><div class=lineup>'+(k&&inGame?btn('Save','manual('+k+')'):'')+(v?btn('Load','loadSlot('+k+')'):'')+'</div></div>'
  }).join('')+(readRecord(recoveryKey)?.q?btn('Review recovery save','reviewRecovery()','wide'):'')+'<div class="stack two">'+(inGame?btn('Export journey','backupPage()'):'')+btn('Import journey','backupPage(true)')+'</div>',inGame?'openMenu()':'showTitleScreen()')
 }
 function manual(k){
@@ -4574,7 +4581,7 @@ function backupPage(load=false){
  let inGame=panel==='Save & load'||panel==='Progress not saved'||!!land&&s.started
  let h=load?'<p>Paste a journey code below. Importing replaces only the autosave. Your manual slots stay intact.</p>':'<p>Copy this journey code into your notes before switching phones or opening a new build.</p>'
  h+='<textarea spellcheck="false" id="journey" aria-label="Journey code" '+(load?'':'readonly')+'></textarea><div class=stack>'+btn(load?'Preview journey':'Copy journey code',load?'importJourney()':'copyJourney()','go')+'</div>'
- sheet(load?'Import journey':'Export journey',h,inGame?'openMenu()':'showTitleScreen()')
+ sheet(load?'Import journey':'Export journey',h,!load&&s.pendingLesson?'continueLesson()':inGame?'openMenu()':'showTitleScreen()')
  if(!load)$('journey').value='AST1.'+btoa(JSON.stringify(packedJourney(s)))
 }
 async function copyJourney(){
@@ -4594,7 +4601,7 @@ function previewJourney(entry,recovery){
  if(testOrigin||training)return
  const {q,moved,reset}=entry,home=panel==='Load game'||!land||!s.started
  pendingJourney={entry,recovery,home}
- const detail='<p>Chapter I · The Time Bandit<br>'+titles[q.zone]+' · Party Lv '+journeyLevel(q)+' · '+paceName(q)+'<br>'+q.gold+' gold · '+q.quests.filter(v=>v===2).length+' of 2 side quests complete</p>'
+ const detail='<p>Chapter I · The Time Bandit<br>'+titles[q.zone]+' · Party Lv '+journeyLevel(q)+' · '+paceName(q)+journeyMilestone(q)+'<br>'+q.gold+' gold · '+q.quests.filter(v=>v===2).length+' of 2 side quests complete</p>'
  sheet(recovery?'Review recovery':'Review journey',detail+(recovery&&q.stamp?'<small>Saved '+new Date(q.stamp).toLocaleString()+'</small>':'')+
  (moved?'<p>Arrival moved to a safe tile in this area.</p>':'')+(reset.length?'<p>Free skill reset for '+reset.join(', ')+'.</p>':'')+
  '<p>This replaces the autosave. A readable autosave becomes your recovery save. Manual slots stay intact.</p><div class=stack>'+
@@ -4911,15 +4918,16 @@ function resumeJourney({q,changed,reset,moved,migrate},replace=false,success='')
  if(testOrigin||training)return
  protectNext=replace||migrate
  dutyCursor=null;sharedPlace=null;requestedInn=null
- s=q;resetNotices();sel=q.leader;spawn();roam();save()
+ s=q;lessonCursor=null;resetNotices();sel=q.leader;spawn();roam();save()
+ const resume=s.pendingLesson?'continueLesson()':'roam()'
  const arrival=moved?'Moved to a safe arrival point in '+titles[q.zone]+'. ':''
  if(!saveOK)return saveWarning(arrival+(reset.length?'SP refunded for '+reset.join(', ')+'. ':''))
  if(reset.length){
   const invalid=reset.filter(name=>!changed.includes(name))
   const note=changed.map(name=>name+'’s skills have been redesigned. Invest returned SP in '+(name==='Wolf'?'Bastion or Retaliation':name==='Keanu'?'Caado Mastery or Bottomless Appetite':name==='Ermagerd'?'Arcane Destruction or Forbidden Knowledge':name==='Suspense'?'Wild Healer or Beast Guardian':'Precision or Frustration')+'. ').join('')
-  say('Skill points refunded',arrival+note+(invalid.length?invalid.join(', ')+' received a free reset for an invalid build. ':'')+'You have '+spBudget[level()]+' SP per reset hero. Core moves are permanent.',btn('Review skills','sel='+names.indexOf(reset[0])+';skillsPage()','go'))
+  say('Skill points refunded',arrival+note+(invalid.length?invalid.join(', ')+' received a free reset for an invalid build. ':'')+'You have '+spBudget[level()]+' SP per reset hero. Core moves are permanent.',s.pendingLesson?btn('Resume finale',resume,'go'):btn('Review skills','sel='+names.indexOf(reset[0])+';skillsPage()','go'),resume)
  }
- else if(moved)say('Location recovered',arrival,btn('Continue','roam()','go'))
+ else if(moved)say('Location recovered',arrival,btn(s.pendingLesson?'Resume finale':'Continue',resume,'go'),resume)
  else if(s.pendingLesson)continueLesson()
  else if(success)toast(success)
 }
