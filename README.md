@@ -1,8 +1,10 @@
 # Sections of the Crystal
 
-[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/notices.html)
+[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/history.html)
 
-**Build 6B.1D.3A · Quest notifications** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-notices.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+**Build 6B.1D.3B · Quest tracking** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-history.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+
+Accept keeps your current objective. Accept & Track switches it without moving the party. Menu → Options → Quest tracking lets you select Smart or Manual per journey. Smart resumes the most recent available objective on completion, falling back to an unfinished main story. Stop tracking clears the five-entry history and leaves progress intact.
 
 One tracked quest shows live counts. All accepted quests progress silently until an objective is complete. Quest banners wait for exploration to resume.
 

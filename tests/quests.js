@@ -11,7 +11,7 @@
  ok(new Set(questBook.map(d=>d.kind)).size===4,'four categories')
  for(let i=0;i<2;i++){
   ok(state(i).state==='available','side offer')
-  takeQuest(i);ok(state(i).tracked&&state(i).state==='active','tracking')
+  takeQuest(i,true);ok(state(i).tracked&&state(i).state==='active','tracking')
   if(i===0)s.found=[7,10,12];else s.kills=3
   ok(state(i).state==='ready','turn in')
   s.track=3;claim(i);const gold=s.gold;claim(i);track(i)

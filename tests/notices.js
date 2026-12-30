@@ -5,7 +5,7 @@
  const begin=storyPace=>{s={...fresh(),started:true,storyPace};reconcileSkills(s);spawn();roam();resetNotices()}
  for(const pace of [false,true]){
   begin(pace)
-  takeQuest(0);ok(questNotices.length===1&&questNotices[0].event==='accept','accepted')
+  takeQuest(0,true);ok(questNotices.length===1&&questNotices[0].event==='accept','accepted')
   resetNotices()
   spawn(4,5,16)
   for(const id of [7,10,12]){

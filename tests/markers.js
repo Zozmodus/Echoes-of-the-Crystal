@@ -32,7 +32,7 @@
  s.chapter=3;ok(!mark('story')&&mark('boat').kind==='main','ferry')
  s.won=true;ok(!mark('boat'),'completed')
  ok(mark('quest',0).state===0,'available')
- takeQuest(0);ok(mark('quest',0).state===1&&mark('exit').kind==='side','collection route')
+ takeQuest(0,true);ok(mark('quest',0).state===1&&mark('exit').kind==='side','collection route')
  spawn(4,5,16);ok(mark('herb').state===2,'herb')
  s.found=[7,10,12];ok(!obj('herb')&&mark('travel',0).tracked,'return route')
  spawn(0,12,14);ok(mark('quest',0).state===3&&mark('quest',0).tracked,'turn in')

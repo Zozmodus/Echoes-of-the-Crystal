@@ -97,8 +97,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6B.1D.1 | Implemented | Tappable 24 px quest markers, status badges and natural inn discovery for Wolf. |
 | 6B.1D.2 | Implemented | Compact, expanded or hidden tracker and current-step directions on local maps and the atlas. |
 | 6B.1D.3A | Implemented | Silent counting, one live tracker and grouped pixel quest notices after play resumes. |
-| 6B.1D.3B | Review | Acceptance options, previous quests and tracking resumption. |
-| 6B.1D.3C | Planned | Notification preferences, audio and accessibility review. |
+| 6B.1D.3B | Implemented | Acceptance options, previous quests and tracking resumption. |
+| 6B.1D.3C | Review | Notification preferences, audio and accessibility review. |
 | 6B.1D.4 | Proposed | Multiple quests at one location. |
 | 6B.1E | Planned | Natural triggers, deliberate introductions and optional rumors. Allow discovery from level 5 near level 7 regions. |
 | 6B.1F | Planned | Expand earned ability previews and notifications. Preserve automatic activation and scripted exceptions from 6B.1B. |
@@ -617,3 +617,7 @@ Explore Shattering Bastion for temporary Defense reduction, Spectral Bastion for
 Use a single 18-frame Sizzling Caado sequence at every Hunger level. The bowl and number communicate Hunger. Keep the normal sleep transition after resolution. Condition-specific animation remains an option for other techniques.
 
 Reserve Second Serving for a personal quest. Explore Caado Fusion, Elemental Cuisine, Overcooked, Midnight Feast, Master Chef’s Gambit and joint techniques with Lily or Ermagerd in future expansions.
+
+### Quest options for future chapters
+
+Consider archiving and favorites as the journal grows. Explore quest chains, prerequisites, regional completion, Guild boards and optional repeatable monster contracts. Review warnings for missable story content and a key item inventory during dungeon design. Keep character ability quests recoverable.
