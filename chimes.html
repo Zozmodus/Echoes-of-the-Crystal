@@ -788,7 +788,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./siphon-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./raise-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -965,6 +965,7 @@ skills[0][6]=['Bastion Breaker','5 Resolve · Retain barrier','bastion']
 skills[2][4]=['Second Serving','Self · Recovery and offense','serving']
 skills[1][4]=['Encore','Repeat the last dance','encore']
 skills[1][3]=['Crimson Roulette','Three strikes · Crimson Finale','roulette']
+skills[4][5]=['Raise These Children','Siamang · revive one ally','raise']
 skills[4][4]=['Canopy Rescue','Gibbon · heal and protect','canopy']
 skills[3][4]=['Arcane Siphon','Extend one effect · −4 Instability','siphon']
 skills[3][3]=['Volatile Concoction','Trigger active effects · +5 Instability','concoction']
@@ -1511,7 +1512,7 @@ const whispers=[
  [3,'A retired performer in Meridian still counts music in eights. Listen near the Exchange.'],
  [1,'Someone at Saffron Mill is trying to put a torn recipe back together. The mill wheel hasn’t stopped all week.'],
  [3,'West of Meridian’s Hour Gate, a book lies open on a reading stand. Its pages turn even on a still day.'],
- [2,'At the southern edge of the pines in Frostpine, the snow holds a second set of footprints.']
+ [2,'Three children have been watching the path by the pine grove in Frostpine.']
 ]
 function canHear(i){
  return personalReady(s,i)&&!personalStage(i)&&!(s.rumors&(1<<i))
@@ -1595,6 +1596,10 @@ function enterInn(o,z){
 function marker(o){
  const {kind,id}=o
  let d,route=false
+ if(s.zone===2&&pineQuest.story.steps[personalStage(4)-2]?.matches(o)){
+  const a=questState(abilityQuest(4))
+  return {kind:'ability',tracked:a.tracked,state:a.lv<a.recommended?4:a.tracked?2:0,level:a.recommended}
+ }
  if(s.zone===3&&inkQuest.story.steps[personalStage(3)-2]?.matches(o)){
   const a=questState(abilityQuest(3))
   return {kind:'ability',tracked:a.tracked,state:a.lv<a.recommended?4:a.tracked?2:0,level:a.recommended}
@@ -1856,7 +1861,7 @@ const companionKeys=[
  ['ermagerd_hidden','ermagerd_invitation','ermagerd_opening'],
  ['suspense_hidden','suspense_invitation','suspense_opening']
 ]
-const rewardKeys=['wolf_intercession','lily_encore','keanu_second_serving','ermagerd_arcane_siphon','suspense_winds_of_freedom']
+const rewardKeys=['wolf_intercession','lily_encore','keanu_second_serving','ermagerd_arcane_siphon','suspense_raise_these_children']
 // A recorded introduction always points to the first published objective.
 // Later scenes use event IDs. The terminal ID stays fixed when scenes are added.
 function storyKeys(i){
@@ -2014,7 +2019,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6E · Forbidden Ink</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6F · The Call of Frostpine</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -2425,7 +2430,7 @@ const personalQuests=[
  ['A Dance Unfinished','Encore','Lily taps out seven beats on the table. The eighth never comes.','Vela and I studied at the same dance academy. I left without saying goodbye.','Come with me to Meridian? I owe her more than a dance.'],
  ['A Recipe for Disaster','Second Serving','Keanu smooths out a flour-dusted recipe. A corner is missing.','I know that handwriting. That’s Elio’s grandmother’s recipe for Hearth Rice.','Let’s see if Elio still has that old ledger at the mill.'],
  ['Forbidden Ink','Arcane Siphon','Ermagerd slides a page away from the candle. The writing keeps moving.','That line was blank this morning. Now it describes the spell I cast yesterday.','Help me find the rest of this book before it learns anything else.'],
- ['The Call of Frostpine','Winds of Freedom','Suspense sets a pine sprig beside the lamp. Frost clings to its needles.','A forest spirit left this on my pillow. It called me by a name only Iona used.','If the spirit comes back, I want to be there to answer.']
+ ['The Call of Frostpine','Raise These Children','Suspense sets down his cup.','Three children in Frostpine have been waiting four days for their father. The guard took a report. Nobody went looking.','Come with me to the pine grove. I’d like to hear it from them.']
 ].map(([title,reward,scene,line,request])=>({title,reward,scene,line,request,story:null}))
 // Stable journal IDs. Progress is derived from the original journey fields so
 // old saves, recovery records and the current HUD share one source of truth.
@@ -2544,7 +2549,7 @@ function sideOffer(i,who,back='roam()'){
 }
 function openingText(i,field){
  const p=personalQuests[i]
- return !field?p.scene:({1:'Vela counts seven steps on the cobbles. Lily freezes before the eighth.',2:'The miller hands Keanu a flour-dusted recipe with a corner missing.',3:'Ermagerd leans over the reading stand. The ink begins to move.',4:'Suspense lifts a pine sprig from a trail of tiny footprints.'}[i]||p.scene)
+ return !field?p.scene:({1:'Vela counts seven steps on the cobbles. Lily freezes before the eighth.',2:'The miller hands Keanu a flour-dusted recipe with a corner missing.',3:'Ermagerd leans over the reading stand. The ink begins to move.',4:'Three children are arguing at the edge of the pines. Suspense stops to listen.'}[i]||p.scene)
 }
 function companionOffer(i,back='roam()'){
  const d=abilityQuest(i),p=personalQuests[i],live=personalPublished(i)
@@ -3045,6 +3050,367 @@ function inkPreview(button){
  }else requestAnimationFrame(tick)
 }
 
+const pineQuest=personalQuests[4]
+pineQuest.story={scripted:true,slot:5,steps:['children','dairy','witness','trail','warden'].map((event,j)=>{
+ const place=j===1?'Lodge':j===2?'House':'Pine grove'
+ return {event,zone:2,location:'Frostpine · '+place,matches:o=>place==='Pine grove'?o.kind==='grove':o.kind==='house'&&o.label===place,
+ objective:['Speak with the children in the pine grove','Ask the dairy merchant at the Lodge','Ask the neighbor at the House','Follow the tracks in the pine grove','Return to the grove and free the captives'][j]}
+})}
+const pineActs={
+ 2:['Four days for milk',[
+ ['Oldest child','He said he’d be back before dinner!'],
+ ['Middle child','Maybe the store was closed.'],
+ ['Youngest child','It’s been four days!'],
+ ['Suspense','Excuse me. Is everything all right?'],
+ ['Oldest child','Our father went out to get some milk and hasn’t come back.'],
+ ['The party','For a moment the only sound is the snow slipping off a branch.'],
+ ['Lily','Oh, honey…'],
+ ['Keanu','Should we tell them?'],
+ ['Wolf','No.'],
+ ['Suspense','Have you told the town guard?'],
+ ['Middle child','They said they’d look into it.'],
+ ['Suspense','Four days ago?'],
+ ['Middle child','Yes.'],
+ ['Suspense','Well, that’s unacceptable.'],
+ ['Lily','Let’s go find him!'],
+ ['Suspense','Absolutely not.'],
+ ['Lily',lilyLines.what[0]],
+ ['Suspense','We don’t know his route, what he carried or whether the area is safe. I’d prefer to avoid becoming another group of people someone has to go looking for.'],
+ ['Suspense','Who’s looking after you?'],
+ ['Youngest child','Auntie. She says to come inside when the lamps come on.'],
+ ['Suspense','Go on home to her. We’ll start with the person who sold him the milk.'],
+ ['Oldest child','The dairy cart stops at the Lodge. He always buys the one with the blue cap.']
+ ]],
+ 3:['The blue cap',[
+ ['Dairy merchant','Three little ones? Yes, he was here. Paid for a bottle, then asked for a bit of twine.'],
+ ['Suspense','What for?'],
+ ['Dairy merchant','An eagle came down hard by the pines. He wanted to splint its wing.'],
+ ['Keanu','So he actually bought the milk.'],
+ ['Dairy merchant','Ask at the house down the road. His neighbor was hanging out the washing when he left.'],
+ ['Suspense','Thank you. One more thing. Do you have any of the blue ones left?']
+ ]],
+ 4:['A line in the snow',[
+ ['Neighbor','He went past with the bottle under his arm. I saw him kneel beside that bird. Then the roots started moving.'],
+ ['Wolf','Which way did they go?'],
+ ['Neighbor','Toward the pine grove. Haven’t seen a hare or heard a bird there since.'],
+ ['Suspense','And the guard?'],
+ ['Neighbor','They’re waiting for a permit. I told them about the roots. Twice.'],
+ ['Suspense','They could at least have posted a lookout. Please tell the children’s aunt where we’re going.'],
+ ['Ermagerd','Rope, blankets, lanterns. Anything else?'],
+ ['Suspense','A second rope. You’ll thank me when you’re my age.']
+ ]],
+ 5:['Emergency exemption',[
+ ['Pine grove','Boot prints turn sharply off the path. Beside them, an eagle’s wing has brushed a long line in the snow.'],
+ ['Suspense','Oh! A frostcap mushroom. These are actually quite fascinating. You see, their reproductive cycle…'],
+ ['Suspense','…Never mind.'],
+ ['Keanu','What about its reproductive cycle?'],
+ ['Suspense','I’ve lost interest.'],
+ ['Trail sign','RESTRICTED AREA · ENTRY PROHIBITED WITHOUT AUTHORIZATION'],
+ ['Suspense','We’ll need to obtain a permit.'],
+ ['Lily','ARE YOU FUCKING SERIOUS?!'],
+ ['Suspense','There are procedures for these things.'],
+ ['Beyond the sign','“Help!” The voice barely carries. Suspense steps over the rope without breaking stride.'],
+ ['Wolf','What about the permit?'],
+ ['Suspense','Emergency exemption.'],
+ ['Ermagerd','Is that an actual exemption?'],
+ ['Suspense','It is now.'],
+ ['Deep in the grove','Roots hold a man against a pine. Cages sway above him. A black Siamang reaches through the bars toward an injured eagle.','cage'],
+ ['Father','Please… my children…'],
+ ['Suspense','They’re safe. Quite worried about you, though.'],
+ ['Father','I tried to free the eagle. I only went out to get some milk.'],
+ ['Keanu','He actually did go out for milk.'],
+ ['Lily',lilyLines.well[0]],
+ ['Suspense','The roots are draining him. Ermagerd, I need your help. Wolf, keep those things away from us.'],
+ ['Wolf','Understood.'],
+ ['Suspense','And Lily? Please, for once in your life, wait until I tell you to do something.'],
+ ['Lily',lilyLines.order[0]],
+ ['Keanu','Just wait, Lily.'],
+ ['Lily','…Fine.'],
+ ['Suspense','Now! Cut the cage loose. I’ve got the rope.'],
+ ['The Hollow Warden','The cage lands softly. Behind it, an ancient trunk splits open. Two eyes shine through the bark.','warden']
+ ]],
+ 7:['A second bottle',[
+ ['Pine grove','The roots release their hold. The animals scatter. The father crumples into the snow.'],
+ ['Suspense','Stay with me.'],
+ ['Ermagerd','Suspense…'],
+ ['Suspense','Give me a moment.'],
+ ['Pine grove','The glow from his staff fades. The man’s chest is still.'],
+ ['Wolf','Suspense.'],
+ ['Suspense','I said give me a moment.'],
+ ['Pine grove','The Siamang lays a hand beside the man’s heart. The eagle settles nearby. Tiny lights circle among the trees.'],
+ ['Suspense','There. The Warden took his life, but it’s still here.'],
+ ['Suspense','Iona always said that life has a rather interesting way of finding its way back.'],
+ ['Suspense','You don’t get to leave just yet. You’ve got three children waiting for you.'],
+ ['Pine grove','Suspense takes the shape of a Siamang. His call carries through the pines. The eagle sweeps the scattered lights back to the father.','call'],
+ ['Father','Hhh—!'],
+ ['Suspense','Good.'],
+ ['Suspense','Now get up and raise these children.'],
+ ['Back in Frostpine','Three children race down the steps. Their father drops to his knees and catches all three.'],
+ ['Oldest child','We thought you weren’t coming back!'],
+ ['Father','I’m sorry. I’m so sorry.'],
+ ['Youngest child','Did you get the milk?'],
+ ['Father','…Shit.'],
+ ['Suspense','I bought another one before we left town.','milk'],
+ ['Wolf','You knew?'],
+ ['Suspense','I like to be prepared.'],
+ ['Keanu','That was a pretty incredible spell. What are you going to call it?'],
+ ['Suspense','Raise These Children.'],
+ ['Ermagerd','That’s a rather unusual name for a resurrection spell.'],
+ ['Suspense','Well, if any of you die, I’ll be raising a bunch of children anyway.'],
+ ['Lily','The fuck did he just say?'],
+ ['Wolf','He’s not wrong.']
+ ]]
+}
+let pineCursor
+function pineScene(n,j=0,replay=false){
+ if(!personalAllowed()||!Number.isInteger(n)||!Number.isInteger(j)||!pineActs[n]?.[1][j])return
+ if(replay?personalStage(4)<(n===7?7:n+1):s.zone!==2||n===7||personalStage(4)!==n)return
+ const [title,lines]=pineActs[n],[who,line,art]=lines[j],last=j===lines.length-1
+ pineCursor={owner:s,n,j,replay}
+ const back=replay?'personalPage(4)':'roam()',next=last?(replay?back:'pineNext('+n+')'):'pineScene('+n+','+(j+1)+','+replay+')'
+ const actor=names.indexOf(who)
+ sheet(title,'<small>'+(replay?'Memory':pineQuest.title)+' · '+(j+1)+' / '+lines.length+'</small><div class=personalHead>'+
+ (actor>=0?'<img alt="" src="'+portraitPaths[actor]+'">':'')+'<h3>'+who+'</h3></div>'+
+ (art?'<canvas id=pineFilm width=320 height=136 style="width:100%;max-width:320px;image-rendering:pixelated"></canvas>':'')+
+ '<p>'+line+'</p>'+btn(!last?'Next':replay?'Return to journal':['','','Visit the Lodge','Ask the neighbor','Follow the tracks','Face the Hollow Warden'][n],next,'wide go'),back,'broad journal')
+ if(art)pineIllustration($('pineFilm'),art)
+}
+function pineNext(n){
+ const c=pineCursor
+ if(!personalAllowed()||!c||s!==c.owner||c.replay||n!==c.n||s.zone!==2||personalStage(4)!==n||panel!==pineActs[n][0]||c.j!==pineActs[n][1].length-1)return
+ pineCursor=null;s.personal[4]++
+ if(!storePersonal())return
+ roam()
+ if(n===5)startWild([6],'warden')
+ else questUpdate(8)
+}
+function wardenFight(){return b?.kind==='warden'}
+function wardenRow(){
+ const move=['Binding Roots','Withering Wind','Crushing Branch','Life Extraction','Ancient Bark'][(b.r-1)%5]
+ return ['Hollow Warden',4,2210,move==='Crushing Branch'?132:83,move==='Life Extraction'?41:46,0,0,0,move,'Frostpine',0,'#9affe3']
+}
+function raiseAmount(i){return Math.max(1,Math.round(cap(i)*.30))}
+function raiseMenu(){
+ return '<label>Raise These Children · Fallen allies</label><p>Rejoins next round. Cooldowns are preserved.</p><div id=choose>'+names.slice(0,4).map((name,i)=>b.hp[i]?'':btn('<img src="'+faces[i]+'"><span>'+name+'<small>Return with '+raiseAmount(i)+' HP</small></span>','act(5,'+i+')')).join('')+btn('Cancel',"openCmd('ability')")+'</div>'
+}
+async function raiseChild(i){
+ if((b.picking&&b.picking!=='raise')||!b.hp.slice(0,4).includes(0))return
+ if(i===undefined){b.picking='raise';$('panel').scrollTop=0;render();return}
+ if(b.picking!=='raise'||!Number.isInteger(i)||i<0||i>=4||b.hp[i]!==0)return
+ b.picking=false;b.cmd='main';busy=true
+ const fight=b,action=fx={i:4,k:5,raise:true,a:i,t:performance.now(),d:0}
+ const wait=ms=>sleep(Math.max(0,action.t+ms-performance.now()))
+ b.msg='Suspense · Raise These Children · '+names[i];tone(294);tone(440,.35);render()
+ await wait(1120)
+ if(b!==fight||fx!==action||b.finished)return
+ tone(392);tone(587,.14);tone(784,.26)
+ await wait(2324)
+ if(b!==fight||fx!==action||b.finished)return
+ b.hp[i]=raiseAmount(i)
+ b.order=b.order.filter(j=>j!==i)
+ b.block[i]=false
+ earnHarmony(5)
+ b.formReport=b.msg='Siamang · '+names[i]+' returns with '+b.hp[i]+' HP · Acts next round'
+ tone(659);tone(831,.12);tone(988,.24);render()
+ await wait(3472)
+ if(b!==fight||fx!==action||b.finished)return
+ fx=null;await advanceTurn(4,5)
+}
+function raisePreview(button){
+ if(!personalLearned(4)||!statusUI.active())return
+ const c=button.nextElementSibling,token=c.token=(c.token||0)+1,start=performance.now()
+ const ally=Number(button.previousElementSibling.value)
+ c.hidden=false
+ let last=-1
+ function tick(t){
+  if(!c.isConnected||token!==c.token||!statusUI.active()||!c.closest('details')?.open)return
+  const j=Math.max(0,Math.min(123,Math.floor((t-start)/50)))
+  if(j!==last){revivalFilm.paint(c.getContext('2d'),j,ally);last=j}
+  if(j<123&&!motionReduced())requestAnimationFrame(tick)
+ }
+ if(motionReduced()){
+  c.step=((c.step??-1)+1)%8;revivalFilm.paint(c.getContext('2d'),[15,30,44,58,79,87,95,112][c.step],ally);button.textContent='Next pose'
+ }else requestAnimationFrame(tick)
+}
+// The Warden's crown, shoulders, hands and roots share a single pose index.
+function drawWarden(g,x,y,t,j,hit){
+ const still=motionReduced(),n=still?0:j<0?Math.floor(t/155)%6:j+6
+ const [lean,rise,reach,lift]=[[0,0,0,0],[0,1,0,1],[1,2,1,2],[1,2,1,1],[0,1,1,0],[0,0,0,-1],[-1,0,-1,2],[-3,1,-2,4],[-4,2,-3,7],[-4,3,-4,10],[-1,3,-1,11],[4,1,4,7],[7,-2,8,0],[6,-3,8,-4],[4,-2,5,-5],[2,-1,3,-3],[1,0,1,-1],[0,0,0,0]][n]
+ const dark='#16172b',wood='#653942',bark='#a55e42',edge='#e79d5a',ice='#c3fff1',fire=hit?'#fff3cc':'#64ffae'
+ g.save();g.translate(Math.round(x),Math.round(y));g.scale(3,3)
+ const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
+ function limb(x,y,u,v,w,c){
+  const steps=Math.max(1,Math.abs(x-u),Math.abs(y-v))
+  for(let i=0;i<=steps;i++)box(Math.round(x+(u-x)*i/steps)-w,Math.round(y+(v-y)*i/steps)-w,2*w+1,2*w+1,c)
+ }
+ function branch(x,y,u,v,w){limb(x,y,u,v,w,dark);limb(x,y,u,v,w-1,wood);limb(x-1,y-1,u-1,v-1,Math.max(0,w-2),bark);limb(x,y-w+1,u,v-w+1,0,edge)}
+ for(let d of [-1,1]){
+  for(let i=0;i<3;i++){
+   branch(lean,-17,d*(5+i*6),-7,4)
+   branch(d*(5+i*6),-7,d*(9+i*10),-2-i,2)
+  }
+  const X=lean+d*11,Y=-44-rise,A=X+d*11+reach,B=Y+7-lift,C=A+d*6+reach,D=B+14-lift
+  branch(X,Y,A,B,6);branch(A,B,C,D,5)
+  for(let i=-1;i<=1;i++)branch(C+i*3,D,C+i*4+2,D+7-Math.abs(i)*2,2)
+  branch(X,Y,X+d*9,Y-10,3);branch(X+d*9,Y-10,X+d*9,Y-18,2)
+  for(let i=0;i<3;i++){
+   let a=X+d*(2+i*5),b=Y-4+i
+   box(a-6,b,12,7,dark);box(a-5,b,10,4,'#20705c');box(a-4,b-1,8,2,ice)
+  }
+ }
+ branch(0,-16,lean,-37-rise,11)
+ for(let d of [-1,1])branch(d*5,-15,lean+d*10,-40-rise,3)
+ g.translate(lean,-rise)
+ for(let d of [-1,1]){
+  branch(d*6,-51,d*12,-64,3);branch(d*12,-64,d*10,-73,2);branch(d*12,-64,d*19,-67,2)
+  branch(d*19,-67,d*22,-73,1)
+ }
+ box(-10,-59,21,19,dark);box(-8,-60,17,16,wood);box(-5,-46,11,8,dark)
+ for(let d of [-1,1]){
+  branch(d*10,-57,d*2,-53,2)
+  box(d*5-3,-51,6,3,fire);box(d*5-1,-51,2,2,'#fffbd6')
+  branch(d*8,-46,d*5,-40,2)
+ }
+ for(let i=-7;i<=7;i++){const w=7-Math.abs(i);box(-w,-28+i,w*2+1,1,dark);if(w>=2)box(2-w,-28+i,2*w-3,1,fire)}
+ box(-1,-31,3,7,ice)
+ if(b?.bark&&wardenFight())for(let d of [-1,1])branch(d*12,-40,d*4,-20,3)
+ g.restore()
+}
+function pineIllustration(c,art){
+ if(!raiseSheet)return
+ const g=c.getContext('2d'),start=performance.now()
+ g.imageSmoothingEnabled=false
+ function frame(t){
+  if(!c.isConnected)return
+  const f=motionReduced()?22:Math.min(35,Math.floor((t-start)/95))
+  g.save();g.scale(320/720,136/450);snowPass(g,f);g.restore()
+  if(art==='warden'){
+   g.save();g.scale(.55,.55);drawWarden(g,285,242,t,-1,false);g.restore()
+  }else if(art==='milk'){
+   g.drawImage(raiseSheet,0,256,200,128,10,0,200,128)
+   const y=51-[0,2,4,6,7,6,4,2][f%8]
+   g.fillStyle='#15375a';g.fillRect(199,y,38,62);g.fillRect(208,y-14,20,19)
+   g.fillStyle='#fef5dc';g.fillRect(202,y+3,32,56);g.fillRect(211,y-10,14,16)
+   g.fillStyle='#498fee';g.fillRect(206,y-17,24,8);g.fillRect(202,y+22,32,14)
+  }else{
+   const calling=art==='call'
+   const ape=calling?[1,2,6,3,5,4,5,4,3,6][Math.min(9,Math.floor(f/3))]:1
+   const cel=(id,x,y)=>g.drawImage(raiseSheet,id%8*200,256+Math.floor(id/8)*128,200,128,x-100,y-64,200,128)
+   cel(10+ape,241,63)
+   cel(58+(calling?f%12:7),calling?Math.max(72,203-f*5):78,calling?58:75)
+   if(!calling){
+    g.fillStyle='#292034';for(let i=0;i<10;i++)g.fillRect(16+i*32,7,5,119)
+    for(let j of [6,118])g.fillRect(12,j,300,8)
+   }else for(let i=0;i<18;i++){
+    g.fillStyle=i%2?'#ffd16c':'#baffe3';g.fillRect(25+(i*29+f*3)%256,22+(i*53+f*4)%105,3,3)
+   }
+  }
+  if(!motionReduced()&&f<35)requestAnimationFrame(frame)
+ }
+ requestAnimationFrame(frame)
+}
+let raiseSheet
+const revivalFilm=(()=>{
+const W=400,H=224,T=Math.PI*2,{round:R,sin,cos}=Math
+let b,cream=0xfff9ce,gold=0xffc45c,black=0x101024,mint=0x67ffd0,green=0x10cc90
+const clamp=x=>Math.min(1,Math.max(0,x))
+function p(x,y,c,a=1){x=R(x);y=R(y);if(x<0||x>=W||y<0||y>=H)return;let i=(y*W+x)*3;for(let j=0;j<3;j++)b[i+j]=R(b[i+j]*(1-a)+a*(c>>(16-j*8)&255))}
+function line(x,y,X,Y,c,a=1){let n=Math.max(1,Math.ceil(Math.max(Math.abs(X-x),Math.abs(Y-y))));for(let i=0;i<=n;i++)p(x+(X-x)*i/n,y+(Y-y)*i/n,c,a)}
+function oval(x,y,w,h,c,a=1){for(let j=-R(h);j<=R(h);j++){let l=R(w*Math.sqrt(Math.max(0,1-(j/h)**2)));line(x-l,y+j,x+l,y+j,c,a)}}
+function ring(x,y,w,h,c,a=1){for(let i=0;i<520;i++)p(x+cos(i*T/520)*w,y+sin(i*T/520)*h,c,a)}
+function glow(x,y,r,c,a){for(let j=1;j<=10;j++)oval(x,y,r*j/10,r*j/10,c,a*.15)}
+function star(x,y,r,c=cream){line(x-r,y,x+r,y,c);line(x,y-r-1,x,y+r+1,c);if(r>2)oval(x,y,1,1,0xffffff)}
+function leaf(x,y,n){let d=n%2?1:-1;for(let k=-3;k<=3;k++){line(x+k,y+k*d,x+k,y+k*d+R(4-k*k/3),0x19865e);p(x+k,y+k*d-1,n%3?mint:gold)}}
+
+ const keys=["s14","s20","s21","s22","s28","s29","s30","s31","s32","s33","a0","a1","a2","a3","a4","a5","a6","a7","w0","w1","w2","w3","w8","w12","d0","d11","d16","d20","l0","e0","l1","e1","l2","e2","l3","e3","l8","e8","l11","e11","l12","e12","k0","k7","k8","k9","k11","k19","y12","y19","y20","y22","m0","m11","m12","m19","m23","m32"]
+ let pixels,base,screen,ctx,image
+ function init(sheet){
+  raiseSheet=sheet
+  const temp=document.createElement('canvas')
+  temp.width=sheet.width;temp.height=sheet.height
+  const c=temp.getContext('2d',{willReadFrequently:true})
+  c.drawImage(sheet,0,0)
+  pixels=c.getImageData(0,0,temp.width,temp.height).data
+  screen=document.createElement('canvas');screen.width=W;screen.height=H
+  ctx=screen.getContext('2d');image=ctx.createImageData(W,H);image.data.fill(255)
+  b=base=new Uint8Array(W*H*3);blit(0,0,0,0,W,H)
+  apeIcons[5]=crop(sheet,460,421,49,49,false).toDataURL()
+ }
+ function blit(x,y,u,v,w,h,shade=1){
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+   const m=4*((v+j)*1600+u+i)
+   if(pixels[m+3]<128||x+i<0||x+i>=W||y+j<0||y+j>=H)continue
+   const n=3*((y+j)*W+x+i)
+   for(let l=0;l<3;l++)b[n+l]=pixels[m+l]*shade
+  }
+ }
+ function show(id,x,y,shade=1){
+  const n=keys.indexOf(id)
+  blit(x-100,y-124,n%8*200,256+128*Math.floor(n/8),200,128,shade)
+ }
+ function eagle(x,y,k){
+  const n=keys.length+k
+  blit(x-100,y-64,n%8*200,256+128*Math.floor(n/8),200,128)
+ }
+ let pose=[[8,'s14'],[11,'s20'],[14,'s21'],[18,'s30'],[21,'s31'],[24,'s21'],[27,'a1'],[30,'a0'],[33,'a2'],[36,'a6'],[40,'a3'],[44,'a5'],[50,'a4'],[54,'a5'],[59,'a4'],[63,'a3'],[69,'a6'],[74,'a2'],[79,'a0'],[83,'a1'],[87,'s31'],[91,'s32'],[96,'s33'],[101,'s32'],[106,'s28'],[110,'s29'],[115,'s20'],[125,'s14']]
+ let recovery=[[83,'w12'],[89,'d11'],[93,'d0'],[97,'w2'],[101,'d16'],[105,'w1'],[125,'w0']]
+
+ const paths=[recovery,
+ [[83,'l12'],[87,'l8'],[92,'y20'],[96,'l2'],[100,'y22'],[105,'l1'],[125,'l0']],
+ [[83,'k7'],[88,'k11'],[93,'k7'],[97,'k8'],[101,'k9'],[105,'k19'],[125,'k19']],
+ [[83,'e12'],[88,'m23'],[92,'e2'],[97,'m11'],[101,'m12'],[106,'e1'],[125,'m0']]]
+ function paint(g,t,ally=0){
+ if(!base)return
+ b=base.slice()
+ let s=pose.find(([end])=>t<end)[1],w=paths[ally].find(([end])=>t<end)[1],rev=t>=83
+ let a=clamp((t-10)/13)*clamp((105-t)/12),heal=clamp((t-58)/19)*clamp((112-t)/17)
+ for(let i=0;i<32;i++)p((i*37+t*.15)%400,38+(i*31+125-t*.23)%125,cream,.53)
+ oval(303,173,48,7,black,.78);oval(96,174,rev?45:67,7,black,.8)
+ if(a){glow(302,130,64,green,a*.6);for(let r of [51,44])ring(302,171,r,r*.23,mint,a)}
+ if(heal){glow(96,147,70,green,heal);for(let r of [70,61,54])ring(96,170,r,r*.25,r===61?gold:mint,heal)
+ for(let i=0;i<12;i++)star(96+65*cos(i*T/12+t*.045),170+16*sin(i*T/12+t*.045),1,gold)}
+ show(w,96,174,rev?1:.64+heal*.36)
+ show(s,302,174)
+ for(let u of [24,83]){
+ let q=(t-u)/12;if(Math.abs(q)>=1)continue
+ let intensity=1-Math.abs(q)
+ for(let j=0;j<26;j++){let angle=j*2.72+t*.32;leaf(302+cos(angle)*(50-Math.abs(q)*18),173-((j*13+t*4)%119),j)}
+ glow(302,128,60,mint,intensity)
+ for(let j=0;j<52;j++){let x=302+((j*37+t*2)%81)-40,y=69+((j*17-t*5+620)%106);if(j<52*intensity){line(x,y,x+2,y+8,mint,intensity*.6);leaf(x,y,j);if(j%4===0)star(x,y,2,cream)}}
+ }
+ for(let start of [41,46,51]){let q=(t-start)/19;if(q<0||q>1)continue
+ let x=279-141*q,y=98-16*q
+ for(let k of [0,2])ring(x,y,5+24*q+k,9+39*q+k,k?mint:cream,1-q*.8)
+ for(let j=0;j<5;j++)star(x+(5+24*q)*sin(j*1.26+t*.2),y+(9+39*q)*cos(j*1.26+t*.2),1,mint)
+ }
+ if(t>=45&&t<101){
+ let q=clamp((t-45)/24),v=clamp((t-81)/15)
+ let X=R(475-368*(1-(1-q)**2)-191*v*v),Y=R(82+7*q-8*v-((t>=49&&t<58)?[4,9,14,17,16,13,10,6,3][t-49]:0)+[2,3,3,2,0,-2,-4,-5,-4,-3,-1,0][(t-45)%12])
+ for(let j=1;j<=17;j++){let i=(t*3+j*9)%57;star(X+i+11,Y+6+sin(j+t*.12)*i*.29,1,j%3?gold:mint)}
+ if(t>=63&&t<=91){
+ for(let i=0;i<24;i++){let f=((t-63)*.088+i*.077)%1;if(f>(t-63)*.088)continue
+ let x=X+(96-X)*f+24*sin(6*f+i*2.7)*sin(f*3.14),y=Y+12+(161-Y-12)*f
+ if(i%3)star(x,y,1+i%2,i%2?cream:mint);else leaf(x,y,i)}
+ }
+ glow(X,Y,37,gold,.45);eagle(X,Y,(t-45)%12)
+ }
+ if(t>=80&&t<99){let q=(t-80)/19;glow(95,147,59,0xffffbc,1-q)
+ for(let i=0;i<15;i++){let x=96+cos(i*2.4)*(30+q*40),y=160-q*(46+42*sin(i*2)**2);star(x,y,R(3*(1-q)),i%2?cream:mint)}}
+ if(t>92&&t<117){let y=66-R((t-93)*.50);glow(96,y,18,green,.6);for(let j=-2;j<3;j++){line(89,y+j,103,y+j,mint);line(96+j,y-7,96+j,y+7,mint)}star(96,y,3,cream)}
+
+ blit(0,194,420,21*ally,94,20)
+ blit(86,194,530,rev?21:0,90,20)
+ for(let i=0;i<4;i++){line(69,214+i,175,214+i,0x44364a);if(rev)line(69,214+i,69+32*clamp((t-82)/7),214+i,i===0?cream:green)}
+
+ for(let i=0,j=0;i<b.length;i+=3,j+=4){
+  image.data[j]=b[i];image.data[j+1]=b[i+1];image.data[j+2]=b[i+2]
+ }
+ ctx.putImageData(image,0,0)
+ g.save();g.imageSmoothingEnabled=false;g.fillStyle='#070d19';g.fillRect(0,0,720,450);g.drawImage(screen,0,23,720,404);g.restore()
+ }
+ return {init,paint}
+})()
+
 const dutyActive=()=>s.personalPin===1&&personalStage(0)>=2&&personalStage(0)<5
 function dutyDestination(){
  const n=personalStage(0)
@@ -3119,6 +3485,7 @@ function memoryButtons(i){
  const scenes=i===0?[2,3,4,5].filter(n=>witnessedDuty(n)):[]
  return '<div class=jPast><b>Memories</b><small>Replay dialogue only · No battles or rewards</small><div class=stack>'+
   btn('Opening · '+names[i],'openingMemory('+i+',0)')+
+  (i===4?[2,3,4,5,7].filter(n=>personalStage(4)>=(n===7?7:n+1)).map(n=>btn(pineActs[n][0],'pineScene('+n+',0,true)')).join(''):'')+
   (i===3?[2,3,4,6].filter(n=>personalStage(3)>=(n===6?6:n+1)).map(n=>btn(inkActs[n][0],'inkScene('+n+',0,true)')).join(''):'')+
   (i===2?[2,3,4,6].filter(n=>personalStage(2)>=(n===6?6:n+1)).map(n=>btn(kitchenActs[n][0],'kitchenScene('+n+',0,true)')).join(''):'')+
   (i===1?[2,3,5].filter(n=>personalStage(1)>=(n===5?5:n+1)).map(n=>btn(lilyActs[n][0],'danceScene('+n+',0,true)')).join(''):'')+
@@ -3207,6 +3574,7 @@ function learnedCard(i,guide=false){
  return '<div class=earnedCard><small>'+names[i]+' · '+jobs[i]+'</small><h3>'+p.reward+'</h3><p>'+effect+'</p>'+tip+
   '<div class=earnedStats>Cooldown · '+turnCount(cd)+'<br>Permanent · 0 SP</div><b>'+state+'</b>'+
   (a.usable?'':'<small>Activates automatically at Lv '+d.useLevel+' · '+(thresholds[d.useLevel-1]-s.xp)+' XP to go</small>')+
+  (guide&&i===4?'<div class=earnedFilm><select aria-label="Revive in preview" style="min-height:44px;width:100%;background:#14223b;color:white;font:inherit">'+names.slice(0,4).map((name,i)=>'<option value="'+i+'">Revive '+name+'</option>').join('')+'</select>'+btn('Preview ability','raisePreview(this)','wide')+'<canvas hidden width=720 height=450 aria-label="Siamang and eagle revive the selected ally"></canvas></div>':'')+
   (guide&&i===3?'<div class=earnedFilm>'+btn('Preview ability','inkPreview(this)','wide')+'<canvas hidden width=720 height=450 aria-label="Ermagerd reverses the flow of ink into his spellbook"></canvas></div>':'')+
   (guide&&i===2?'<div class=earnedFilm>'+btn('Preview ability','servingPreview(this)','wide')+'<canvas hidden width=720 height=450 aria-label="Keanu conjures a rice bowl with a golden Caado"></canvas></div>':'')+
   (guide&&i===1?'<div class=earnedFilm>'+btn('Preview ability','previewEncore(this)','wide')+'<canvas hidden width=720 height=450 aria-label="Lily repeats a dance"></canvas></div>':'')+
@@ -3310,7 +3678,7 @@ function recordPersonal(i,pin=false){
   if(pin)selectQuest(abilityQuest(i))
   questUpdate(4+i)
  }else retireQuest(abilityQuest(i))
- if(storePersonal()){if(i===3&&s.zone===3)return inkScene(2);if(i===2&&s.zone===1)return kitchenScene(2);personalPage(i,true)}
+ if(storePersonal()){if(i===4&&s.zone===2)return pineScene(2);if(i===3&&s.zone===3)return inkScene(2);if(i===2&&s.zone===1)return kitchenScene(2);personalPage(i,true)}
 }
 // Only an authored event in the current story can grant a technique.
 // Earned techniques persist independently of the current scene order and skill tree.
@@ -3394,6 +3762,10 @@ function journalEntry(d,q=s){
     if(i===3){
      past.push(...['Helped the scholar and recognized the diagrams','Recovered the notebooks','Cleared the demonstration','Defeated the Living Grimoire'].slice(0,stage-2))
      if(done)summary='Ermagerd saved Aldren, reclaimed his work and sent a bill.'
+    }
+    if(i===4){
+     past.push(...['Heard the children’s account','Checked the dairy cart','Spoke to the neighbor','Found the captives','Defeated the Hollow Warden'].slice(0,stage-2))
+     if(done)summary='Suspense brought the children’s father home. He remembered the milk.'
     }
     const step=personalQuests[i].story.steps[stage-2]
     if(!done&&step){text=step.objective;where=step.location}
@@ -3566,6 +3938,12 @@ function interact(o){
   if(n===6)return say('Reading stand','The corrected paper credits Ermagerd. Someone has underlined his name twice.')
  }
  if(o.kind==='reading')return say('Reading stand','A ribbon marks a page in an old leatherbound book. The ink has faded to a pale blue.')
+ if(z===2&&o.kind==='grove'&&personalAllowed()&&optionsHere().includes(o)){
+  const n=personalStage(4)
+  if(n===2||n===5)return pineScene(n)
+  if(n===6)return say('Suspense','We have two ropes and a plan. Ready to free them?',btn('Face the Hollow Warden','startWild([6],&quot;warden&quot;)','go'))
+  if(n===7)return say('Pine grove','An eagle circles the treetops. Three children wave from the path.')
+ }
  if(o.kind==='grove')return say('Pine grove','Snow slips from a branch. For a moment the whole grove is perfectly still.')
  if(o.kind==='pass'){if(personalStage(0)===4&&dutySteps[2].ready())continueDuty(4);return}
  if(o.kind==='exit'&&s.zone===2&&personalStage(0)===3&&!dutyActive()){
@@ -3593,6 +3971,10 @@ function interact(o){
  ['Two sets of tracks came up from the river this morning. Both human. For once.','Iona says his bees remembered him. He met their great-great-grandchildren.','The old aviary’s full of swallows. No clocks, just birds.','The ice is melting off those wolves. All that’s left is wet fur.'],
  ['The market only opened once today. We still sold everything.','I made Iona a new scarf. He says the old one fits. It really doesn’t.','We ran out of yesterday. Nobody’s complaining.','Thirteen floors. I climbed them myself. On the roof there’s a river.']
  ]
+ if(z===2&&personalAllowed()&&optionsHere().includes(o)&&pineQuest.story.steps[personalStage(4)-2]?.matches(o)){
+  const n=personalStage(4)
+  return say(who,s.won?returned[town][i]:p[1],btn(n===3?'Ask the dairy merchant':'Ask about the missing father','pineScene('+n+')','go'))
+ }
  if(town===1&&o.kind==='house'&&o.label==='Bakehouse'){
  return say('Sella',s.bread?'That loaf is for sharing, Keanu. I’m looking at you.':'The little girl who ordered this birthday loaf would be grown by now. If you see her on the ferry, give it to her.',(millTarget(o)?btn('Ask about smoked salt','kitchenScene(3)','go'):'')+(s.bread?'':btn('Take a birthday loaf','s.bread=true;save();roam();birthdayHint()','go')))
  }
@@ -4605,6 +4987,7 @@ function forecastValues(i,rows,lv,r){
     if(k===1){b.dot[0]=1;v['Against Burn']=abilityValues(i,k,true).d;b.dot[0]=0}
    }
    if(i===4){
+    if(k===5)v['Revival HP %']=30
     if(k===4){v['Target max HP %']=canopyPercent(r);v['Barrier limit']=15}
     v['Harmony after']=primal?0:harmonyStep(k).value
     if(k===0||k===3)v['Barrier each']=a.partyShield
@@ -5016,11 +5399,13 @@ function backFromBattle(){
  if(b){clearEncounter();clearAppetite()}
  const test=b?.kind==='test';simulated=0;training=false
  if(test){practiceBuild=null;b=null;return lab()}
+ const reunion=wardenFight()&&mode==='win'&&personalLearned(4)
  const invoice=inkFight()&&mode==='win'&&personalLearned(3)
  const supper=gluttonFight()&&mode==='win'&&personalLearned(2)
  const curtain=theatreFight()&&mode==='win'&&personalLearned(1)
  const ending=ravager()&&mode==='win'&&personalLearned(0)
  s.grace=8;save();roam()
+ if(reunion){if(!saveOK)return saveWarning();return pineScene(7,0,true)}
  if(invoice){if(!saveOK)return saveWarning();return inkScene(6,0,true)}
  if(supper){if(!saveOK)return saveWarning();return kitchenScene(6,0,true)}
  if(curtain){if(!saveOK)return saveWarning();return danceScene(5,0,true)}
@@ -5126,6 +5511,7 @@ function earnResolve(points){
 }
 function strikeFoe(unit,amount,i){
  if(!unit.hp)return
+ if(wardenFight()&&b.bark){const absorbed=Math.min(b.bark,amount);amount-=absorbed;b.bark-=absorbed}
  unit.hp=Math.max(0,unit.hp-amount)
  if(!unit.hp){unit.slayer=i;unit.dropChance=dropRate(i)}
 }
@@ -5173,7 +5559,7 @@ async function oathAction(kind,source){
  const counter=kind<2,wall=kind===2,d=counter?reprisalDamage():wall?0:judgment()
  const ms=[750,850,2110,2180][kind],t=performance.now()
  b.oathFx={t,ms,kind,d,r:b.resolve,targets:counter?[source.index]:b.units.filter(o=>o.hp).map(o=>o.index)}
- b.msg=oathNames[kind]+' · '+(wall?'Up to 60 barrier each':(counter?(ravager()||theatreFight()||gluttonFight()||inkFight()?currentEnemy()[0]:bestiary[source.id][0]):'All foes')+' −'+d)
+ b.msg=oathNames[kind]+' · '+(wall?'Up to 60 barrier each':(counter?(ravager()||theatreFight()||gluttonFight()||inkFight()||wardenFight()?currentEnemy()[0]:bestiary[source.id][0]):'All foes')+' −'+d)
  if(kind===3||counter&&b.resolve===20){
   for(const offset of kind===3?[0,.16,.3]:[0])if(ac){
    const voice=ac.createOscillator(),gain=ac.createGain(),at=ac.currentTime+offset
@@ -5243,13 +5629,14 @@ skillCooldowns[1][3]=3
 skillCooldowns[2][3]=3
 skillCooldowns[3][4]=3
 skillCooldowns[3][3]=3
+skillCooldowns[4][5]=5
 skillCooldowns[4][4]=3
 function resetCooldowns(){
  b.cooldowns=skills.map(row=>row.map(()=>0))
  b.recovered=skills.map(()=>[])
 }
 // Natural Harmony belongs to the encounter, never the save slot.
-const apeNames=['Chimpanzee','Orangutan','Gibbon','Silverback']
+const apeNames=['Chimpanzee','Orangutan','Gibbon','Silverback',,'Siamang']
 const primalNames=['Miracle Banquet','Jungle Judgment','Howl of Renewal','Sanctuary of the Wild']
 const ancientForms=['Golden Chimpanzee','Ancient Orangutan','Moonlight Gibbon','Elder Silverback']
 const harmonyNow=()=>mode==='fight'&&b?b.harmony:0
@@ -5277,6 +5664,7 @@ function harmonyHint(k){
 function harmonyMeter(){
  const n=harmonyNow(),color=n===20?'#ffd566':'#65e7a4'
  const icons=apeNames.map((name,k)=>{
+  if(k===5&&!personalLearned(4)&&!b.chain.includes(k))return ''
   const rank=b.chain.indexOf(k)+1
   return '<span class="apeIcon'+(rank?' chosen':'')+'" title="'+name+'" aria-label="'+name+' '+(rank||'unused')+'"><img alt="" src="'+apeIcons[k]+'">'+(rank||'')+'</span>'
  }).join('')
@@ -5286,7 +5674,7 @@ function harmonyGuide(){
  return '<p>Start at zero. Each point adds 1.5% healing and 1% Attack. At 20, keep +30% healing and +20% Attack or spend one turn and all Harmony on Primal Awakening. Falling or ending battle resets the meter and chain.</p>'+
  '<p>Attack +1, Defend +2, items +0. All preserve the chain. Banana Toss +2, each other form +3. Change to an unused form for +2, with another +3 on the third and +4 on the fourth. Repeating any used form restarts the chain at that form without losing points.</p>'+
  '<p>Try Spring Howl → Silverback Roar → Banana Toss → Briar Grip for 3 → 8 → 15 → 20. The numbers on the portraits show your order.</p>'+
- '<p>Awakening uses full bonuses, then clears the meter and chain. It advances normal cooldowns independently. All four core forms are permanent. Healing affects living allies only.</p>'+
+ '<p>Awakening uses full bonuses, then clears the meter and chain. It advances normal cooldowns independently. All four core forms are permanent. Ordinary heals affect living allies only.</p>'+
  primalNames.map((name,k)=>!available('form',4,k)?'':'<p><b>'+ancientForms[k]+' · '+name+'</b><br>'+[
  banquetPercent()+'% Banana Toss healing, 15 barrier and one removable ailment cleared per ally. Food Coma stays.',
  '250% Briar Grip damage. Weaken one foe’s physical strikes by 20% for two enemy phases and recover 20% of HP dealt.',
@@ -5366,6 +5754,8 @@ function applyApe(k,ally,values,primal,damage,crit=false){
 }
 function groveStatus(){
  const effects=[]
+ if(b.bark)effects.push('Bark · '+b.bark+' barrier')
+ if(Number.isInteger(b.rooted))effects.push('Roots · '+names[b.rooted]+' −6 AGI')
  if(b.sanctuary)effects.push('Sanctuary ×'+b.sanctuary)
  if(b.ward)effects.push('Roar ×'+b.ward)
  if(b.units[b.index].weaken)effects.push('Weak ×'+b.units[b.index].weaken)
@@ -5392,6 +5782,7 @@ function cooldownBadge(i,k){
  return '<small class="skillWait">'+pixelGlyph([511,130,198,108,56,68,186,254,511])+turnCount(n)+' left</small>'
 }
 function startWild(ids,kind='wild',custom=false){
+ if(kind==='warden'&&(!personalReady(s,4)||personalStage(4)!==6||s.zone!==2||ids.length!==1||ids[0]!==6||!(mode==='world'||mode==='loss'&&wardenFight())))return
  if(kind==='ink'&&(!personalReady(s,3)||personalStage(3)!==5||s.zone!==3||ids.length!==1||ids[0]!==6||!(mode==='world'||mode==='loss'&&inkFight())))return
  if(kind==='glutton'&&(!personalReady(s,2)||personalStage(2)!==5||s.zone!==1||ids.length!==1||ids[0]!==6||!(mode==='world'||mode==='loss'&&gluttonFight())))return
  if(kind==='theatre'&&(!personalReady(s,1)||personalStage(1)!==4||s.zone!==3||ids.length!==1||ids[0]!==6||!(mode==='world'||mode==='loss'&&theatreFight())))return
@@ -5405,6 +5796,7 @@ function startWild(ids,kind='wild',custom=false){
  resetCooldowns();resetOath();resetArc();resetHarmony();b.regenPower=names.map(()=>0);b.ailments=names.map(()=>[]);b.sanctuary=0;b.units=ids.map((id,index)=>({id,index,hp:bestiary[id][2],dot:[0,0]}))
  Object.defineProperties(b,{life:{get(){return this.units[this.index].hp},set(v){this.units[this.index].hp=v}},dot:{get(){return this.units[this.index].dot}}})
  b.coverGain=0
+ if(kind==='warden'){b.life=wardenRow()[2];b.msg='Break the Warden’s hold. Shields reduce its life drain.'}
  if(kind==='ink'){b.charge=0;b.exposed=false;b.inkHP=b.life=inkRow()[2];b.msg='It copies damaging spells. Overflow every third round. Strike the exposed pages!'}
  if(kind==='glutton'){b.life=gluttonRow()[2];b.msg='The Glutton feeds on the millstone each round. Finish quickly!'}
  if(kind==='theatre'){b.life=theatreBoss[2];b.msg='Grand Marionette · Watch the strings'}
@@ -5414,7 +5806,7 @@ function startWild(ids,kind='wild',custom=false){
  }
  b.i=beginRound();busy=false;fx=null;go('fight')
 }
-function currentEnemy(){return inkFight()?inkRow():gluttonFight()?gluttonRow():theatreFight()?theatreBoss:ravager()?ravagerRow:bestiary[b.ids[b.index]]}
+function currentEnemy(){return wardenFight()?wardenRow():inkFight()?inkRow():gluttonFight()?gluttonRow():theatreFight()?theatreBoss:ravager()?ravagerRow:bestiary[b.ids[b.index]]}
 function aim(i){if(!b.units[i]?.hp)return;b.index=i;b.j=currentEnemy()[10]}
 function selectEnemy(i){
  if(mode!=='fight'||busy||b.finished||b.picking||b.cmd!=='main'||supportPreview||statusUI.active())return
@@ -5442,11 +5834,12 @@ function victoryObjective(){
  return step?'<p>'+[step.a.text,step.a.where].filter(Boolean).join(' · ')+'</p>':''
 }
 function outcome(win){
+ if(win&&wardenFight()&&personalLearned(4))return '<h1>Victory</h1>'+journalSeal('Ability learned')+learnedCard(4)+btn('Check on the father','backFromBattle()','wide go')
  if(win&&inkFight()&&personalLearned(3))return '<h1>Victory</h1>'+journalSeal('Ability learned')+learnedCard(3)+btn('Return to the archive','backFromBattle()','wide go')
  if(win&&gluttonFight()&&personalLearned(2))return '<h1>Victory</h1>'+journalSeal('Ability learned')+learnedCard(2)+btn('Join the meal','backFromBattle()','wide gold')
  if(win&&theatreFight()&&personalLearned(1))return '<h1>Victory</h1>'+journalSeal('Ability learned')+learnedCard(1)+btn('Talk to Vela','backFromBattle()','wide gold')
  if(win&&ravager()&&personalLearned(0))return '<h1>Victory</h1>'+journalSeal('Ability learned')+learnedCard(0)+'<p>The travelers are safe. Return with Ermagerd to the overlook.</p>'+btn('Frostpine overlook','backFromBattle()','wide gold')
- let h='<label>'+(ravager()||theatreFight()||gluttonFight()||inkFight()?currentEnemy()[0]:b.ids.map(id=>bestiary[id][0]).join(' · '))+'</label><h1>'+(win?'Victory':'Party fallen')+'</h1>'
+ let h='<label>'+(ravager()||theatreFight()||gluttonFight()||inkFight()||wardenFight()?currentEnemy()[0]:b.ids.map(id=>bestiary[id][0]).join(' · '))+'</label><h1>'+(win?'Victory':'Party fallen')+'</h1>'
  h+=training?'<p>Practice complete · no changes to your journey.</p>':win?'<p>+'+b.reward+' XP'+(b.earned?' · +'+b.earned+' SP each':'')+' · '+b.coin+' gold</p>'+victoryBonuses()+'<p>'+(level()<thresholds.length?(thresholds[level()]-s.xp)+' XP to Lv '+(level()+1):'Maximum level')+'</p>'+(b.loot?'<p>Loot · '+b.loot+'</p>':'')+(b.up?'<h2>Level '+level()+'!</h2><p>✦ '+b.revealed+' new passive skills revealed</p>'+(b.advanced?'<p>Advanced ability milestone reached · See Character Guide</p>':'')+activationSummary(b.activated):'')+victoryObjective():'<p>Your party regroups outside the fight. No supplies lost.</p>'
  return h+btn(training?'Battle lab':'Return to map','backFromBattle()','wide gold')+(!training&&win?b.revealed?btn('Review new skills','reviewNew()','wide'):btn('Skill trees','backFromBattle();skillsPage()','wide'):!win?btn('Retry','retryBattle()','wide'):'')
 }
@@ -5454,7 +5847,11 @@ function finish(win){
  if(b.finished)return
  b.finished=true;clearEncounter()
  busy=false;fx=null
- if(win&&inkFight()&&!training&&!testOrigin&&personalStage(3)===5){
+ if(win&&wardenFight()&&!training&&!testOrigin&&personalStage(4)===6){
+  s.bag=b.stock.slice();s.personal[4]=7;grantTechnique(s,4);retireQuest(abilityQuest(4))
+  announceQuest(8,'finish',pineQuest.title,'Raise These Children · '+(level()>=7?'Available':'Lv 7'))
+  save();tone(523);tone(784,.2)
+ }else if(win&&inkFight()&&!training&&!testOrigin&&personalStage(3)===5){
   s.bag=b.stock.slice();s.personal[3]=6;grantTechnique(s,3);retireQuest(abilityQuest(3))
   announceQuest(7,'finish',inkQuest.title,'Arcane Siphon · '+(level()>=7?'Available':'Lv 7'))
   save();tone(523);tone(784,.2)
@@ -5471,7 +5868,7 @@ function finish(win){
   announceQuest(4,'finish',wolfQuest,intercession+' · '+(level()>=abilityQuest(0).useLevel?'Available':'Lv '+abilityQuest(0).useLevel))
   retireQuest(abilityQuest(0))
   save();tone(523);tone(784,.2)
- }else if(win&&!training&&!testOrigin&&b.kind!=='test'&&!ravager()&&!theatreFight()&&!gluttonFight()&&!inkFight()){
+ }else if(win&&!training&&!testOrigin&&b.kind!=='test'&&!ravager()&&!theatreFight()&&!gluttonFight()&&!inkFight()&&!wardenFight()){
  let old=level(),sum=k=>b.ids.reduce((n,id)=>n+bestiary[id][k],0)
  Object.assign(b,battleRewards(sum(5),sum(7),s.storyPace))
  if(b.kind==='seal'&&!s.badges.includes(b.ids[0])){s.badges.push(b.ids[0]);b.sealGold=25;b.coin+=b.sealGold
@@ -5547,7 +5944,18 @@ async function advanceTurn(i,used=-1,missed=false){
  if(!covered){
  let ms=mobTime();fx={i:5,a,t:performance.now(),msg:(aoe()?'Party ':'')+'−'+loss+' HP'+(blocked?' · '+blocked+' blocked':'')};tone(82);tone(65,ms*.00053);render();await sleep(ms);fx=null
  }
+ const healthBefore=b.hp.reduce((sum,h)=>sum+h,0)
  await receiveStrike(unit,hits,aoe(),!aoe()&&a===0&&original!==0)
+ if(wardenFight()&&unit.hp){
+  b.rooted=null;b.bark=0
+  if(b.r%5===1&&b.hp[a])b.rooted=a
+  if(b.r%5===0)b.bark=130
+  if(b.r%5===4){
+   const lost=Math.max(0,healthBefore-b.hp.reduce((sum,h)=>sum+h,0))
+   const gain=Math.min(wardenRow()[2]-unit.hp,Math.floor(lost/2))
+   unit.hp+=gain;b.msg='Life Extraction · Warden +'+gain+' HP';render();await sleep(470)
+  }
+ }
  if(!b.hp.some(Boolean))return finish(false)
  }
  if(!b.units.some(o=>o.hp))return finish(true)
@@ -5607,6 +6015,7 @@ function formation(j,t){
 }
 function wildlife(g,o,t,u,active,hit,enemy,wide,target){
  let {x,y,z,p,h,id}=o
+ if(mode==='fight'&&wardenFight())return drawWarden(g,x,y,t,active&&enemy?Math.min(11,Math.floor(u*12)):-1,hit)
  if(mode==='fight'&&inkFight())return drawInk(g,x,y,t,active&&enemy?Math.min(11,Math.floor(u*12)):-1,hit)
  if(mode==='fight'&&gluttonFight())return drawGlutton(g,x,y,t,active&&enemy?Math.min(11,Math.floor(u*12)):-1,hit)
  if(mode==='fight'&&theatreFight())return theatrePuppet(g,x,y,t,active&&enemy?Math.floor(u*12):-1,hit,target)
@@ -5825,6 +6234,7 @@ function attribute(i,j,id=s.ally[i],rage=currentRage(),rank=shieldRank(),arc=arc
  const passives=i===0?wolfStats:i===1?lilyStats:i===2?keanuStats:i===3?ermagerdStats:suspenseStats
  const bonusStat=passives?skillRows()[i].reduce((sum,k)=>sum+(passives[k]?.[j]||0),0):0
  const value=initialStats[i][j]+(i===0?wolfShields[rank].stats[j]:0)+bonusStat+(spiritsData[id]?.stats[j]||0)+growth
+ if(j===2&&mode==='fight'&&b?.rooted===i)return Math.max(0,value-6)
  if(i===4&&j===0)return Math.round(value*(100+harmonyNow())/100)
  if(i===3&&mode==='fight'&&b){
   if(j===3)return Math.round(value*(40+arc)/40)
@@ -5995,8 +6405,8 @@ else h+='<p class=line>Select a guardian to preview bonuses or a swap.</p><div c
 else if(mode==='win'||mode==='loss')h=outcome(mode==='win')
 if($('panel').dataset.scene!==mode)$('panel').scrollTop=0
 $('panel').dataset.scene=mode
-$('log').textContent=mode==='fight'?(b.picking?(b.i===0?'Intercession · Choose an ally':b.i===2?'Field Lunch · Select another living ally':'Spring Howl · Select a living party member'):b.msg):''
-$('panel').innerHTML=h;$('caption').innerHTML=fx?.serving||fx?.siphon?'':'<span>'+(training?'Practice · Party Lv '+level()+' · ':testOrigin?'Preview · ':'')+capText+'</span>'
+$('log').textContent=mode==='fight'?(b.picking?(b.picking==='raise'?'Raise These Children · Select a fallen ally':b.i===0?'Intercession · Choose an ally':b.i===2?'Field Lunch · Select another living ally':'Spring Howl · Select a living party member'):b.msg):''
+$('panel').innerHTML=h;$('caption').innerHTML=fx?.raise||fx?.serving||fx?.siphon?'':'<span>'+(training?'Practice · Party Lv '+level()+' · ':testOrigin?'Preview · ':'')+capText+'</span>'
 }
 function cache(){if(s.cache||!s.ally.includes(5))return;s.cache=true;s.gold+=50;save();toast('Recovered the rings · +50 gold')}
 function equip(j){
@@ -6008,7 +6418,7 @@ function equip(j){
  s.ally=next;save();render()
 }
 function battle(j){startWild([[2],[4],[8]][j],'story')}
-const aoe=()=>inkFight()?b.r%3===0:ravager()?b.r%3===2:b.r%2===0,enemyD=()=>ravager()?Math.round((aoe()?58*(b.sanctuary?.5:b.ward?(100-roarPercent())/100:1):(predator()?155:108)*(b.units[0].weaken?.8:1))*(frenzy()?1.25:1)):aoe()?Math.round(currentEnemy()[4]*(b.sanctuary?.5:b.ward?(100-roarPercent())/100:1)):Math.round(currentEnemy()[3]*(b.units[b.index].weaken?.8:1)),target=()=>ravager()?(predator()?marked():defendingParty()?0:prey()):defendingParty()?0:((b.r+1+b.index)%5)
+const aoe=()=>wardenFight()?[2,4].includes(b.r%5):inkFight()?b.r%3===0:ravager()?b.r%3===2:b.r%2===0,enemyD=()=>ravager()?Math.round((aoe()?58*(b.sanctuary?.5:b.ward?(100-roarPercent())/100:1):(predator()?155:108)*(b.units[0].weaken?.8:1))*(frenzy()?1.25:1)):aoe()?Math.round(currentEnemy()[4]*(b.sanctuary?.5:b.ward?(100-roarPercent())/100:1)):Math.round(currentEnemy()[3]*(b.units[b.index].weaken?.8:1)),target=()=>ravager()?(predator()?marked():defendingParty()?0:prey()):defendingParty()?0:((b.r+1+b.index)%5)
 const chance=(id=s.ally[1])=>Math.min(100,lilyHit(id)+(id===1?15:0)+(talent(1,8)?5:0))
 function pickAlly(){
  return '<label>Spring Howl · Choose an ally</label><h2>+'+(abilityValues(4,2).regen)+' HP per round</h2><div class=line>Heals after each of '+abilityValues(4,2).rounds+' rounds. Recasting replaces the old heal and duration.</div><div id=choose>'+names.map((n,i)=>btn('<img src="'+faces[i]+'"><span>'+n+'<small>'+(b.hp[i]?b.hp[i]+' / '+cap(i)+' HP':'Fallen')+(b.regen[i]?'<br>Replace +'+b.regenPower[i]+' × '+b.regen[i]:'')+'</small></span>','act(2,'+i+')','',!b.hp[i])).join('')+btn('Cancel',"openCmd('ability')")+'</div>'
@@ -6235,7 +6645,7 @@ function oathButtons(){
 }
 
 function combat(){
- if(b.picking)return b.i===0?intercessionMenu():b.i===2?lunchOptions():pickAlly()
+ if(b.picking)return b.picking==='raise'?raiseMenu():b.i===0?intercessionMenu():b.i===2?lunchOptions():pickAlly()
  let i=b.i,cmd=b.cmd,back=btn('‹ Back',"openCmd('main')",'mini')
  const title=(t)=>'<div class=row><label>'+names[i]+'　/　'+t+'</label>'+back+'</div>'
  if(cmd==='escape')return '<label>Round '+b.r+'</label><h2>Escape this battle?</h2><p>Leave without rewards. Used items are spent.</p>'+btn('Keep fighting',"openCmd('main')",'wide gold')+btn('Escape',"escapeBattle()",'wide')
@@ -6254,6 +6664,10 @@ function combat(){
  let note=['Barrier '+b.sh[0]+'/'+barrierCap(0)+' · Taunt draws strikes. Finishers at 20.','Misses build Rage. Each point adds '+ragePercent(1)+'% ATK.','At 20, sleep one turn. Wake with +'+restedPercent()+'% stats for two turns.','Burn and Blight tick before each foe acts. Recast to refresh.','Use different apes to build Harmony. Tap the meter under HP for details.'][i]
  return title('Ability · Hold to inspect')+'<div class=row><b>ATK '+attribute(i,0)+' · MATK '+attribute(i,3)+'</b>'+stats+'</div>'+(i===0?oathMeter():combatResourceMeter(i))+awaken+'<div class=line>'+note+'</div><div class=actionList>'+visibleMoves(i).map(k=>{
  const a=abilityValues(i,k)
+ if(i===4&&k===5){
+  const can=b.hp.slice(0,4).includes(0)
+  return moveButton(k,'<span>Raise These Children'+cooldownBadge(4,k)+'</span><small>'+(can?'Revive · 30% HP · '+harmonyHint(k):'No fallen allies')+'</small>','act(5)',!can)
+ }
  if(i===3&&k===4)return moveButton(4,'<span>Arcane Siphon'+cooldownBadge(3,4)+'</span><small>'+a.d+' damage · '+extendLabel(b.dot)+' · '+arcHint(4)+'</small>','act(4)',mustRelease())
  if(i===2&&k===4)return moveButton(4,'<span>Second Serving'+cooldownBadge(2,4)+'</span><small>Self +'+a.selfHeal+' HP · '+hungerHint(4)+' · ATK & MATK +15% ×2</small>','act(4)')
  if(i===1&&k===4)return moveButton(4,'<span>Encore'+cooldownBadge(1,4)+'</span><small>'+(a.locked?'Use a dance first':skills[1][a.source][0]+' · '+(a.source===3?'3 × ':'')+a.d+' · '+a.hit+'%')+'</small>','act(4)',a.locked)
@@ -6266,6 +6680,7 @@ function combat(){
  const warning=b.ids[b.index]===8&&b.r%3===0?' · '+(b.dot[0]?'Rewind blocked':'Burn stops rewind'):''
  let range=partyDamageRange()
  let forecast=aoe()?'Magic · '+range+' HP each':'Strike · '+hpAtRisk(a)+' HP → '+names[a]
+ if(wardenFight())forecast=wardenRow()[8]+' · '+forecast
  if(inkFight())forecast=(b.exposed?'Exposed +100 · ':'')+'Charge '+b.charge+'/3 · '+inkRow()[8]+' · '+forecast
  if(gluttonFight())forecast='Feeding '+gluttonTier()+'/5 · '+(aoe()?'Boil Over · ':'Iron Gnash · ')+forecast
  if(theatreFight())forecast=(aoe()?'Curtain Fall · ':'Gilded Strings · ')+forecast
@@ -6331,8 +6746,9 @@ async function resolveAction(ms,beat,damage,apply){
   action.mealMeter={after:hungerPreview(k,b.hunger).after,lunch:k===1}
  }
  if(damage||apply){
-  unit.hp=Math.max(0,unit.hp-damage)
-  if(!unit.hp){unit.slayer=action.i;unit.dropChance=dropRate(action.i)}
+  if(wardenFight())strikeFoe(unit,damage,action.i)
+  else unit.hp=Math.max(0,unit.hp-damage)
+  if(!wardenFight()&&!unit.hp){unit.slayer=action.i;unit.dropChance=dropRate(action.i)}
   render()
  }
  await sleep(Math.max(0,action.t+ms-performance.now()))
@@ -6736,6 +7152,8 @@ if(supportPreview||statusUI.active()||busy||mode!=='fight'||b.finished||!b.hp[b.
 if(!primal&&!['main','ability'].includes(b.cmd))return
 if(primal&&(b.i!==4||b.harmony!==20||b.cmd!=='primal'||b.picking))return
 if(!available(primal?'form':'move',b.i,k)||(primal&&b.i!==4)||!b.hp[b.i]||(!primal&&cooldownLeft(b.i,k)))return
+if(b.i===4&&k===5&&!primal)return raiseChild(ally)
+if(b.picking==='raise')return
 if(b.i===1&&k===4&&encoreValues(true).locked)return
 if(b.i===0&&k===7)return castLink(ally)
 if(b.i===0&&k===6&&b.resolve<5)return
@@ -7136,7 +7554,7 @@ function commandPaint(g,f,u,source,tx,ty,phase,pulse,hit){
   g.strokeText(f.msg,A,B);g.fillText(f.msg,A,B)})
 }
 
-const frames=[],normalParty=[[351,339],[463,259],[455,416],[610,259],[610,416]],duration=(i,k)=>i===3&&k===4?3000:i===2&&k===4?3000:i===1&&k===4?2900:i===4&&k===4?canopyMs:i===3&&k===3?flaskMs:i===2&&k===3?caadoMs:i===1&&k===3?1900:i===0&&k===6?1250:[[1980,2710,2570],[2010,2180,2400],[2110,2610,2670],[2450,2590,3050],[2740,2050,3567,2490],[1320]][i][i===5?0:k],contact=(e,k)=>e===1&&k===4?1440/2900:e===4&&k===4?canopyStarts[17]/canopyMs:e===3&&k===3?flaskStarts[15]/flaskMs:e===2&&k===3?caadoStarts[8]/caadoMs:e===1&&k===3?480/1900:e===0&&k===6?.504:[[.49,.676,.535],[.49,.58,.47],[.51,.728,.661],[.604,.654,.677],[.581,.58,.6,.58],[.53]][e]?.[e===5?0:k]??.53
+const frames=[],normalParty=[[351,339],[463,259],[455,416],[610,259],[610,416]],duration=(i,k)=>i===4&&k===5?3472:i===3&&k===4?3000:i===2&&k===4?3000:i===1&&k===4?2900:i===4&&k===4?canopyMs:i===3&&k===3?flaskMs:i===2&&k===3?caadoMs:i===1&&k===3?1900:i===0&&k===6?1250:[[1980,2710,2570],[2010,2180,2400],[2110,2610,2670],[2450,2590,3050],[2740,2050,3567,2490],[1320]][i][i===5?0:k],contact=(e,k)=>e===1&&k===4?1440/2900:e===4&&k===4?canopyStarts[17]/canopyMs:e===3&&k===3?flaskStarts[15]/flaskMs:e===2&&k===3?caadoStarts[8]/caadoMs:e===1&&k===3?480/1900:e===0&&k===6?.504:[[.49,.676,.535],[.49,.58,.47],[.51,.728,.661],[.604,.654,.677],[.581,.58,.6,.58],[.53]][e]?.[e===5?0:k]??.53
 let demo=0,choice=0,pos=normalParty,layoutIndex=0
 const order=[[1,28,2,29,3,30,4,31,5,6,32,8,32,9],[10,33,11,12,34,35,13,36,15,37,17,18],[19,38,20,21,39,22,40,23,41,24,25,26,42,27]]
 const times=[[0,.038,.08,.144,.191,.247,.302,.369,.421,.482,.563,.616,.798,.886],[0,.047,.096,.177,.233,.273,.313,.363,.404,.593,.665,.866],[0,.064,.114,.188,.257,.314,.398,.444,.497,.529,.601,.702,.783,.894]]
@@ -7362,6 +7780,7 @@ function advancedPanel(i){
 }
 function preview(k,outcome=defaultVariant[demo]){if(training||!canPreview()||!(mode==='studio'||atLabMenu())||!Number.isInteger(demo)||demo<0||demo>=5+foes.length||!Number.isInteger(k)||(demo<5?!skills[demo][k]:![0,1].includes(k)))return;
  choice=k
+ if(demo===4&&k===5){fx={i:4,k:5,a:0,raise:true,t:performance.now(),d:0,msg:'Raise These Children'};go('studio');return}
  if(demo===3&&k===4){fx={i:3,k:4,siphon:true,t:performance.now(),d:0,msg:'Arcane Siphon'};go('studio');return}
  if(demo===2&&k===4){fx={i:2,k:4,serving:true,t:performance.now(),d:0,msg:'Second Serving'};go('studio');return}
  if(demo===1&&k===4){fx={i:1,k:4,source:0,t:performance.now(),encore:{},d:1,msg:'Encore'};go('studio');return}
@@ -7478,6 +7897,7 @@ moveCards[0][6]=['Bastion Breaker','Physical','140% of Shield Bash','Spend 5 Res
 moveCards[2][4]=['Second Serving','Self','10% max HP','Restore 10% of Keanu’s max HP, remove up to 6 Hunger and gain 15% Attack and Magic Attack for his next two actions. No ally target.']
 moveCards[1][4]=['Encore','Physical','70% of the last dance','Repeat your last offensive dance this battle at 70% power. Roll again with 50% base accuracy. Misses grant half Rage, rounded up. No extra cooldown on the original dance.']
 moveCards[1][3]=['Crimson Roulette','Physical','75% of basic attack per strike','Three independent strikes. Land all three for Crimson Finale, a guaranteed fourth strike at 100% of basic attack damage. Gain 2 Rage per miss after the dance. Each passive triggers at most once.']
+moveCards[4][5]=['Raise These Children','Revival','30% max HP','A Siamang calls an eagle to revive one fallen ally with 30% of maximum HP. They act next round and keep their cooldowns. No critical or healing bonuses. Only the Siamang counts for Harmony.']
 moveCards[4][4]=['Canopy Rescue','Healing','20% max HP','The white-handed gibbon heals the living ally with the lowest HP percentage, including Suspense. Party order breaks ties. Shares a form with Spring Howl and has its own cooldown.']
 moveCards[3][4]=['Arcane Siphon','Magic','125% MATK','Strike one enemy, remove up to 4 Instability and extend its shortest active Burn or Blight by one round. Burn wins ties. At 20 Instability, release first.']
 moveCards[3][3]=['Volatile Concoction','Magic','120% MATK','Hit one enemy. Its existing Burn and Blight trigger once each at starting Instability. Only the direct hit can crit. Extra ticks preserve duration and add no Instability.']
@@ -7494,6 +7914,7 @@ const moveArt=[
  [4,12,12,28,60,248,240,96,0],[0,68,170,170,16,56,124,238,68],[130,198,254,124,214,124,56,40,16],[16,56,84,146,146,84,56,16,146]
 ]
 function moveIcon(i,k){
+ if(i===4&&k===5)return pixelGlyph([16,56,16,146,471,254,56,16,16])
  if(i===0&&k===7)return pixelGlyph(oathGlyph)
  if(!i&&[3,4,5].includes(k))return pixelGlyph(k===4?oathGlyph:k===3?[341,511,511,186,186,511,495,455,455]:[257,130,68,40,16,170,198,170,257])
  if(i===0&&k===-1)return shieldIcon(shieldRank())
@@ -7516,7 +7937,7 @@ function moveDetails(i,k,combatInspect=false){
  if(i===0&&k===7)return '<h2>'+intercession+'</h2><p>Choose one other living ally. For two enemy phases, Wolf takes 40% of their physical and magical damage after reductions. Each barrier absorbs its own share. Protection ends if either hero falls.</p><p>+2 Resolve per interception, up to 4 per round. Normal counter limit. No Taunt or Resolve cost.</p><p>Cooldown · 3 Wolf turns</p>'+(mode==='fight'?protection():'')
  const live=mode==='fight',a=abilityValues(i,k),[name,type,base,desc]=moveInfo(i,k),t=n=>talent(i,n)
  const group=i===0&&k===1||i===4&&(k===0||k===3)
- const target=i===4&&k===4?(a.rescue?names[a.rescue.target]:'Lowest HP %'):i===2&&k===1?'Keanu + one ally':k===-2||i===2&&k===4?'Self':group?'All allies':i===4&&k===2?'One living ally':'One enemy'
+ const target=i===4&&k===5?'One fallen ally':i===4&&k===4?(a.rescue?names[a.rescue.target]:'Lowest HP %'):i===2&&k===1?'Keanu + one ally':k===-2||i===2&&k===4?'Self':group?'All allies':i===4&&k===2?'One living ally':'One enemy'
  const rows=[],add=(key,value)=>rows.push('<div><dt>'+key+'</dt><dd>'+value+'</dd></div>')
  const advanced=advancedMoves[i]?.slot===k
  const notes=advanced?[desc,signatureAdvice[i][2]]:[desc]
@@ -7536,6 +7957,10 @@ function moveDetails(i,k,combatInspect=false){
   if(live&&b.serving)add('Remaining',turnCount(b.serving))
  }
  else if(i===1&&k===4&&a.locked)add('Power','70% of the last dance')
+ else if(i===4&&k===5){
+  add('Revival','30% max HP · returns next round')
+  names.slice(0,4).forEach((name,j)=>{if(!live||!b.hp[j])add(name,raiseAmount(j)+' HP')})
+ }
  else if(i===4&&k===4){
   add('Healing',canopyPercent(live?harmonyNow():0)+'% of target max HP')
   add('Barrier','Up to 15')
@@ -7675,7 +8100,7 @@ function moveDetails(i,k,combatInspect=false){
    if(regenSummary())add('Stored healing',regenSummary())
    if(b.harmony===20&&available('form',4,k))notes.push(primalNames[k]+' · '+primalPreview(k))
   }
-  notes.push('Animal forms last for the action. Healing stops at max HP and cannot revive allies.')
+  if(k!==5)notes.push('Animal forms last for the action. Ordinary healing stops at max HP and cannot revive allies.')
  }
  const lock=a.locked?'<p>Requires 5 Resolve · You have '+resolveNow()+'</p>':''
  return '<h2 style="color:'+moveTypes[type]+'">'+(advanced?signatureIcons[i]:'')+name+' <small>'+type+(i===0&&k>=0&&k!==6?' · Taunt':'')+'</small></h2>'+(combatInspect&&live?combatResourceMeter(i):'')+lock+'<p>'+notes[0]+'</p><dl>'+rows.join('')+'</dl><p class=mechanic>'+notes.slice(1).join(' ')+'</p><small>'+sup[s.ally[i]][0]+' · '+spiritsData[s.ally[i]].passive+' · '+(live?'Round '+b.r:'Opening values')+'</small>'
@@ -7802,7 +8227,7 @@ function mechanicGuide(i){
  if(i===3)return (live?arcInfo(false):arcGuide())+'<p>Burn and Blight can affect the same enemy. Each ticks before that enemy acts. Recasting refreshes its duration. Dark Star gets extra damage against a burning foe without consuming Burn.</p>'+
  table(['Effect','Source','Base','Solo first tick'],[0,1].map(k=>[k?'Blight':'Burn',title(2*k),(k?28:17)+' × 3',tickForecast(2*k)+' · '+moves[2*k].rounds+' rounds']))+
  '<p>Later ticks scale with Instability. At current Instability both effects together deal '+lingeringDamage([1,1])+' per tick. Dark Star deals '+b1.d+' damage '+(b1.burn?'against this burning target.':'before the Burn bonus.')+'</p>'
- return harmonyGuide()+'<p>Each form lasts one action. Regeneration and magical protection persist. Healing cannot revive fallen allies. Recasting refreshes the duration.</p>'+
+ return harmonyGuide()+'<p>Each form lasts one action. Regeneration and magical protection persist. Ordinary heals cannot revive fallen allies. Recasting refreshes the duration.</p>'+
  table(['Form','Ability','Current effect'],[['Chimpanzee',title(0),'Heal all · '+a.v+' HP'],['Orangutan',title(1),b1.d+' physical damage'],['Gibbon',title(2),c.regen+' HP × '+c.rounds+' rounds'],['Silverback',title(3),'−'+roarPercent()+'% magic damage · '+d.rounds+' rounds'],...(available('move',4,4)?[['Gibbon',title(4),canopyPercent(live?harmonyNow():0)+'% max HP · up to 15 barrier']]:[])])+
  [7,10,11,16,17].filter(k=>talent(4,k)).map(k=>'<p>'+ways[4][k]+' · '+suspenseEffects[k]+'</p>').join('')+'<p>Spring Howl heals one ally after each enemy phase.'+(live?' Ward remaining · '+b.ward+' rounds. '+regenSummary():'')+'</p>'
 }
@@ -8050,14 +8475,14 @@ function key(e){
 return {show,close,key,select,book,overview,choose,tree,guide,shieldInfo:()=>{if(hero===0)inspectShield(shieldRank())},companion:id=>inspectSupport(hero,id,true),details:()=>inspectSupport(hero,s.ally[hero]),active:()=>hero>=0}
 })()
 prepareGame()
-Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png","gibbons.png","serving-cels.png","siphon-cels.png",...portraitPaths].map(load)).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,gibbonSheet,riceSheet,inkAtlas,...portraits])=>{
+Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png","gibbons.png","serving-cels.png","siphon-cels.png","raise-cels.png",...portraitPaths].map(load)).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,gibbonSheet,riceSheet,inkAtlas,raiseAtlas,...portraits])=>{
  inkSheet=inkAtlas;inkMage=mageSheet;servingSheet=riceSheet;millSheet=bladeSheet
  statusGem=gem
  townArt=village
  loadMotion(motionSheet)
  loadWorld(w,tiles,enemies,inn)
  loadSpirits(spirits)
- prepareSummons(spells);loadApes(gibbonSheet)
+ prepareSummons(spells);loadApes(gibbonSheet);revivalFilm.init(raiseAtlas)
  // Map rows are independent of the portrait and combat atlases.
  ;[0,1,3,2].forEach((id,row)=>{
   walkers[id]=Array.from({length:12},(_,j)=>crop(walk,j*112+2,row*112+2,108,108,false))
@@ -9397,6 +9822,11 @@ function drawGlutton(g,x,y,t,j,hit){
 
 function draw(t){
 paintQuestNotice(t)
+if((mode==='fight'||mode==='studio')&&fx?.raise){
+ const j=motionReduced()?(t-fx.t<2324?43:113):Math.max(0,Math.min(123,Math.floor((t-fx.t)/28)))
+ if(fx.cel!==j){revivalFilm.paint(ctx,j,fx.a);fx.cel=j}
+ requestAnimationFrame(draw);return
+}
 if((mode==='fight'||mode==='studio')&&fx?.siphon){
  const j=motionReduced()?(t-fx.t<1400?35:78):Math.max(0,Math.min(99,Math.floor((t-fx.t)/30)))
  if(fx.cel!==j){inkPaint(ctx,j);fx.cel=j}
@@ -9464,7 +9894,7 @@ if(breaking){
 if(fx?.encore||dance||caado||potion||rescue||breaking)zoom=0
 g.save();g.imageSmoothingEnabled=false
 g.translate(360+(damaging&&!dance&&!caado&&!breaking?hit*(slam?5:3)*Math.sin(t*.15):0),225-56*zoom+(slam?hit*5*Math.cos(t*.114):e===3&&!potion?hit*[2,4,6][k]*Math.sin(t*.096):0));g.scale(1+zoom,1+zoom);g.translate(-360,-225)
-if(F&&inkFight()){g.drawImage(innBG,0,0,720,450);g.fillStyle='rgba(16,7,38,.48)';g.fillRect(0,0,720,450)}else if(F&&theatreFight())theatreBackdrop(g);else if(F&&ravager())snowPass(g,motionReduced()?0:Math.floor(t/130));else terrace(g)
+if(F&&inkFight()){g.drawImage(innBG,0,0,720,450);g.fillStyle='rgba(16,7,38,.48)';g.fillRect(0,0,720,450)}else if(F&&theatreFight())theatreBackdrop(g);else if(F&&(ravager()||wardenFight()))snowPass(g,motionReduced()?0:Math.floor(t/130));else terrace(g)
 if(e===3&&!potion||e===1&&k===0||wolf&&!breaking){
  g.save();g.fillStyle=e===3?['#3d1010','#110028','#06041c'][k]:'#06091e';g.globalAlpha=pulse(.02,.35,.71,.99)*(e===3?[.45,.72,.88][k]:wolf&&k!==1?.23:.45);g.fillRect(0,0,720,450);g.restore()
 }

@@ -34,7 +34,7 @@
   ok(list()==='ink,recipe,dance,duty,seals','cap')
   selectQuest(questBook[6]);ok(list()==='call,ink,dance,duty,seals','unique')
   s.questHistory=['missing','nets','nets',false,'recipe','call','ink','hour'];s.personal[3]=2;s.personal[4]=2
-  ok(writeSlot(1)&&readSlot(1).questHistory.join(',')==='nets,ink,hour','clean invalid and unavailable')
+  ok(writeSlot(1)&&readSlot(1).questHistory.join(',')==='nets,call,ink,hour','clean invalid and unavailable')
   const old={...s,personalPin:1,track:2};delete old.questHistory
   const q=prepareJourney(old).q
   ok(q.questHistory.join(',')==='hour'&&q.personalPin===1,'legacy fallback')

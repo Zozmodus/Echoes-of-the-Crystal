@@ -107,8 +107,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6C | Implemented | Lily · A Dance Unfinished and Encore. |
 | 6D | Implemented | Keanu · A Recipe for Disaster and Second Serving. |
 | 6E | Implemented | Ermagerd · Forbidden Ink and Arcane Siphon. |
-| 6F | Review | Suspense · The Call of Frostpine and Winds of Freedom. |
-| 6G | Planned | Review scenes, dialogue and frame-by-frame learning sequences. |
+| 6F | Implemented | Suspense · The Call of Frostpine and Raise These Children. |
+| 6G | Review | Review scenes, dialogue and frame-by-frame learning sequences. |
 | 6H | Planned | Test signature techniques, passives, equipment and party balance. |
 | 6I | Planned | Verify optional and completed paths, mobile play and offline updates. |
 | 7 | Planned | Design one Level 10 chapter mastery ability for each hero. Reward mastery of the character mechanic without replacing existing finishers. |
@@ -241,15 +241,15 @@ Plan roughly ten levels per chapter. Add advanced abilities at 5, 15, 25 and so 
 
 ### Phase 6 quest concepts for The Time Bandit
 
-Wolf, Lily, Keanu and Ermagerd are live. Suspense is under review. Start with three-turn cooldowns and tune alongside the Level 5 and 10 moves.
+All five personal quests are live. Compare the five-turn revival cooldown and three-turn companion rewards alongside the Level 5 and 10 moves.
 
-| Hero and quest | Story hook | Proposed reward |
+| Hero and quest | Story hook | Reward |
 | --- | --- | --- |
 | Wolf · The Weight of Duty | A dismissed Guild member in Frostpine taunts Wolf about the loss of a friend. | Guardian’s Intercession redirects 40% of one ally’s damage to Wolf for two enemy phases. Gain 2 Resolve per interception, up to 4 per round. Keep normal counter limits. |
 | Lily · A Dance Unfinished | An abandoned theatre brings back a memory. | Encore repeats the last offensive dance at 70% power with a fixed three-turn cooldown, retains the 50% base hit chance and earns reduced Rage on a miss. Prevent recursive repeats. The passive name was retired in 4B.2. |
 | Keanu · A Recipe for Disaster | He recreates a legendary dish using Caado magic. | Second Serving removes up to 6 Hunger, restores 10% of maximum HP and raises Attack and Magic Attack by 15% for two actions. Three-turn cooldown. Keep Field Lunch valuable for team recovery. |
 | Ermagerd · Forbidden Ink | Professor Aldren stole Ermagerd’s research. An unsafe demonstration puts everyone at risk. | Arcane Siphon deals 125% MATK, removes up to 4 Instability and extends the shortest active Burn or Blight by one round. Burn wins ties. Three-turn cooldown. Unavailable during forced Overload. |
-| Suspense · The Call of Frostpine | A forest spirit offers a clue about Iona. | Winds of Freedom raises party Agility by 15% for two rounds. The Siamang summons an eagle in a frame-by-frame animation. Gain 3 base Harmony. Only the ape counts toward the four-form chain. |
+| Suspense · The Call of Frostpine | Three children need help finding their father, who left to buy milk four days ago. | Raise These Children revives one fallen ally at 30% max HP. The ally returns to initiative next round with cooldowns intact. Five-turn cooldown, no critical or healing bonuses. The Siamang summons an eagle in a frame-by-frame animation. Gain 3 base Harmony. Only the ape counts toward the four-form chain. |
 
 ### Wolf’s future quests
 
@@ -279,7 +279,7 @@ Planned for a later release. Equipping a companion currently grants the complete
 
 Explore five ranks earned through continued use.
 
-| Rank | Proposed reward |
+| Rank | Reward |
 | --- | --- |
 | ★ | Starting attributes and passive |
 | ★★ | Small attribute increase |
@@ -477,7 +477,7 @@ Nature’s Bounty raises Miracle Banquet from 150% to 175%. King of the Jungle r
 
 - Explore Feral Fighter as a third branch, Ancient Ape Forms and Animal Companions. Keep transformations exclusive to apes.
 - Test Seasonal Fruits, Harmony Combinations and Ancestral Memory as exploration and mastery rewards.
-- Evaluate Extended Primal Awakening separately from the current single action. Compare Forest Sanctuary with Winds of Freedom for the personal quest.
+- Evaluate Extended Primal Awakening separately from the current single action. Reserve Forest Sanctuary for future testing.
 - Explore support affinity with Una, Nell and Oro, and weapon mastery for crooks and nature-themed weapons.
 
 Future talents include Animal Whisperer (+1 on change), Deep Roots (+4 starting Harmony), Nature's Memory (preserve chain on one repeat per battle), Evergreen (more healing) and Circle of Life (retain 5 after awakening).
@@ -487,7 +487,7 @@ Only apes are playable transformations for Suspense. A companion may appear duri
 | Form | Companion | Possible skill |
 | --- | --- | --- |
 | Mountain Gorilla | Bear | Bear Hug grants one ally a barrier and physical protection |
-| Siamang | Eagle | Winds of Freedom raises party Agility |
+| Siamang | Eagle | Raise These Children revives one fallen ally |
 | Bornean Orangutan | Viper | Venom Fang inflicts Poison |
 | Western Lowland Gorilla | Tortoise | Ancient Shell raises party Vitality |
 | Bonobo | Butterflies | Gentle Rebirth revives an ally with partial HP |
@@ -529,7 +529,7 @@ Keep Lily's miss-driven Rage and Keanu's Hunger, Food Coma and Well Rested disti
 | Ermagerd and Vey | Violet sparks turning crimson | Arcane Overload |
 | Suspense and Una | Emerald leaves and gold animal spirits | Primal Awakening |
 
-Keep Tavi available for Agility and treasure hunting. Test Wolf covering Lily's misses, Keanu's sleep and Ermagerd's vulnerability while Spring Howl sustains Wolf. Pair Lily with targeted Field Lunch or Suspense's healing and future Siamang Agility buff. Let Keanu cover damage during stabilization or healing during form chains. Combine Silverback Roar and recovery with Ermagerd's defense penalty and recoil.
+Keep Tavi available for Agility and treasure hunting. Test Wolf covering Lily's misses, Keanu's sleep and Ermagerd's vulnerability while Spring Howl sustains Wolf. Pair Lily with targeted Field Lunch or Suspense's healing and Siamang revival. Let Keanu cover damage during stabilization or healing during form chains. Combine Silverback Roar and recovery with Ermagerd's defense penalty and recoil.
 
 Make meters tappable. Preview current and projected points, effective bonuses, chain rewards and next-turn risks before commitment. Show temporary commands with icons, descriptions and animations. Expand Status guides with live bonuses, generation tables, builds, support pairings and finishers. Check small screens, reduced effects, short encounters, groups, bosses, multi-hit limits, overlapping protection, KO, resets and practice isolation. Verify bonuses apply once and that previews match combat.
 
@@ -622,6 +622,8 @@ Keanu earns Second Serving at Saffron Mill. Explore Caado Fusion, Elemental Cuis
 Consider archiving and favorites as the journal grows. Explore quest chains, prerequisites, regional completion, Guild boards and optional repeatable monster contracts. Review warnings for missable story content and a key item inventory during dungeon design. Keep character ability quests recoverable.
 
 Use the approved Second Serving sequence as the game-wide standard for all new and revised animations. Author complete poses on a consistent pixel grid. Coordinate weight, face, shoulders, elbows, hands and props in every cel. Preserve anatomy, weapon grips and grounded feet. No separately pivoted or stretched limbs. Use held frames and integer pixel placement for trails, steam, slashes, roses and spells. Check contact frames, recovery, small screens and reduced motion. Revisit older art during its scheduled polish pass.
+
+Suspense is the oldest and most cautious companion. He follows procedure until someone needs help, speaks plainly about right and wrong, and lets a deadpan joke pass without explanation. He loses interest in little curiosities but stays focused on a rescue. Keep Iona’s story for later. Use complete pixel poses for companions, including each of the eagle’s twelve wingbeat frames.
 
 Ermagerd helps people even when the physical work is difficult. Let his generosity cost him something, let him push back, and have him ask his friends for help when diplomacy fails. He can rescue a person and still insist on restitution. Keep the dry humor and his quiet support for friends.
 
