@@ -1,6 +1,8 @@
 # Permanent animation standard
 
-Every new or revised animation in Sections of the Crystal follows the frame-by-frame pixel art standard. Use Keanu’s revised Second Serving for coordinated full-body acting and Suspense’s eagle for creature movement. Keep the simpler silhouettes of map sprites readable at their own scale.
+Every new or revised animation in Sections of the Crystal follows the frame-by-frame pixel art standard. Use Wolf’s Farewell v3 in The Weight of Duty (6J.1D) as the visual and animation benchmark for all cutscenes and general sprites. See [the release notes and inspection frames](tests/DUTY.md). Match the crisp silhouettes, controlled pixel shading, expressive weight shifts, stable scale and grounded movement. Use the eagle in Suspense’s quest as a further reference for creature flight.
+
+Each change in action requires an authored whole pose, including all visible clothing, equipment and held objects. This applies at source and at runtime. Do not assemble or animate isolated limbs, heads, mouths, wings or other moving sections, including via skeletal rigs, procedural joints or tweening baked into frames. A rendered sheet alone cannot demonstrate compliance. Check source cels side by side and in motion. Draw each non-character object, effect and interface animation as complete pixel frames at its own scale. Keep the simpler silhouettes of map sprites readable at their own scale.
 
 The rule also covers existing assets. Track exceptions for staged replacement when reviewing older scenes. Reusing a legacy sprite in a new sequence requires checking it against this standard.
 
@@ -35,7 +37,7 @@ The rule also covers existing assets. Track exceptions for staged replacement wh
 
 | Order | Scene | Proposed work |
 | --- | --- | --- |
-| 1 | Wolf · The Weight of Duty | Wolf’s 20 axe poses shipped in 6J.1A. The shield bearer’s 24 poses shipped in 6J.1B. 6J.1C coordinates both fighters against the fox and beetle. Next, animate the farewell and separate departures. Preserve the returned shield pause. |
+| 1 | Wolf · The Weight of Duty | Wolf’s 20 axe poses shipped in 6J.1A. The shield bearer’s 24 poses shipped in 6J.1B. 6J.1C coordinates both fighters against the fox and beetle. 6J.1D sets the benchmark with the farewell, walks, full clerk handoff and Wolf’s reaction. Next, revise the mountain pass, travelers, Ravager and Guardian’s Intercession. |
 | 2 | Lily · A Dance Unfinished | Replace separate limbs and mouth changes. Keep the full stumble and feet within the red-cord scene. |
 | 3 | Keanu · A Recipe for Disaster | Add distinct takeoff, tuck, apex and landing poses to the mill leap. |
 | 4 | Ermagerd · Forbidden Ink | Show strain and recovery at the crate and a deliberate turn toward the document. |

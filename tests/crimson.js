@@ -13,8 +13,8 @@
   const [sheet,x,y,w,h]=draws[i],k=i<20?i:i-20,cols=i<20?5:6
   check(sheet===(i<20?crimsonSheet:guardSheet)&&x===k%cols*320&&y===Math.floor(k/cols)*180&&w===320&&h===180,'whole pose '+i)
  }
- for(const art of ['part','rest'])dutyArt(g,art,12)
- check(draws.length===48,'farewell and conversation')
+ dutyArt(g,'rest',12)
+ check(draws.length===46,'conversation')
  let still
  duetImage=i=>{still=i;return {}}
  dutyArt(g,'duel',12)

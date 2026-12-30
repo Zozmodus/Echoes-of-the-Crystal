@@ -115,7 +115,9 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6J.1A | Implemented | Younger Wolf · 20 complete axe poses, timed impacts, offline upgrade and replay. |
 | 6J.1B | Implemented | Concealed shield bearer · 24 full-body poses for interception, brace, counter and recovery. |
 | 6J.1C | Implemented | Axe and Shield · 228 full frames, two enemies, timed effects, shield interception and coordinated finish. |
-| 6J.1D | Review | Final farewell, separate walking departures and the returned shield. Keep the friend anonymous. |
+| 6J.1D | Implemented | Wolf’s Farewell v3 sets the game-wide whole-pose pixel art benchmark. Five manual beats, full-body departures, clerk handoff and unresolved disappearance. |
+| 6J.1E | Review | Mountain pass rescue and Guardian’s Intercession. Redraw the travelers, Ravager windup and pounce, Wolf’s hesitation, interception and recovery. Preserve the existing fight and ability rules. |
+| 6J.1F | Planned | Review Wolf’s complete quest, including the overlook, replay, reduced motion, phone layout, save continuity and offline upgrade. |
 | 7 | Review | Design one Level 10 chapter mastery ability for each hero. Reward mastery of the character mechanic without replacing existing finishers. |
 | 8 | Planned | Balance XP pacing, loot, enemy groups and bosses using both quest-free and completionist parties. Test mobile menu size, healing gaps, burst damage and endgame difficulty. |
 | 8A | Planned | Measure battles and minutes between levels, ability use, travel, menus and animation time. Identify repeated fights needed for progression. |
@@ -259,6 +261,8 @@ All five personal quests are live. Compare the five-turn revival cooldown and th
 ### Wolf’s future quests
 
 Wolf fought in black and crimson with a great axe. Two separate Guild assignments ended a long partnership. Only the shield came back. Wolf carried it for years before meeting Ermagerd. Keep the friend unnamed and gender ambiguous, including in portraits, dialogue and flashbacks. Preserve the dent.
+
+Future quest idea · The Shield Left Behind. The Guild confirmed a disappearance. The shield and its dent are evidence, and the friend’s identity and fate remain open. Do not reveal survival or death in this quest.
 
 Leave the last assignment and the history of the axe for later ability quests. Revisit the friends’ argument about offense and defense through a possible return to the axe. Review stance switching and its interaction with protection before introducing a playable axe.
 

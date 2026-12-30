@@ -1,8 +1,10 @@
 # Sections of the Crystal
 
-[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/duet.html)
+[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/farewell.html)
 
-**Build 6J.1C · Axe and Shield** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-duet.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+**Build 6J.1D · Wolf’s Farewell** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-farewell.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+
+Follow Wolf and his friend through their farewell and the return of the shield. Each of the five new scenes waits for Next. Replay memory restarts the current scene. Reduced motion shows a silent key pose.
 
 Watch Wolf and his friend fight the fox and armored beetle at the southern gate. In Quests → Ability → Memories, revisit the gate and use Replay memory to restart the 9.5-second scene. Sound effects controls the impact audio. Reduced motion holds the shield block.
 

@@ -806,7 +806,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./duet-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./farewell-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -2037,7 +2037,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6J.1C · Axe and Shield</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6J.1D · Wolf’s Farewell</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -3657,9 +3657,11 @@ const dutyScenes={
  ['???','And you know what that axe needs?','rest'],
  ['Wolf','A bigger edge?','rest'],
  ['???','Someone standing in front of it to keep its owner alive.','rest'],
- ['Two assignments','The orders took us in opposite directions. My friend drew the dangerous job. We promised to settle the argument over supper.','part'],
- ['The Guild hall','A clerk laid the shield on the table. Snowmelt dripped from the lower rim.','shield'],
- ['Wolf','I came back. My friend didn’t. The Guild confirmed the death. Only the shield came home.','shield'],
+ ['Two assignments','The orders took us in opposite directions. My friend drew the dangerous job.','salute'],
+ ['Wolf','We promised to settle the argument over supper.','depart'],
+ ['The Guild hall','A clerk laid the shield on the table. Snowmelt dripped from the lower rim.','returnShield'],
+ ['Wolf','I came back. My friend didn’t.','silence'],
+ ['Wolf','The Guild confirmed the disappearance. Only the shield came home.','missing'],
  ['Wolf','I hung up my great axe that night. Took me months to stop leading with the wrong foot. Every time I have this shield reinforced, I ask them to leave that dent.'],
  ['Ermagerd','You were on another assignment. You couldn’t have known.'],
  ['Wolf','I know. But I keep wondering… what if the next time I’m right there, and I still can’t do it?']
@@ -3721,19 +3723,20 @@ let dutyCursor=null
 function dutyPage(n,j,replay=false){
  if(!personalAllowed()||!personalReady(s,0)||!dutyScenes[n]?.[j]||(replay?!witnessedDuty(n):personalStage(0)!==n||n<5&&!dutySteps[n-2].ready()))return
  const [who,words,art]=dutyScenes[n][j],end=j===dutyScenes[n].length-1
+ const film=dutyFilms[art]
  const cursor=dutyCursor={n,j,replay,t:performance.now()}
  const title=n===5?'The weight shared':dutySteps[n-2].objective
  const body='<small>'+title+' · '+(j+1)+' / '+dutyScenes[n].length+'</small>'+
   (art?'<canvas id=dutyArt width=640 height=240 style="width:100%;display:block;image-rendering:pixelated;margin-top:8px"></canvas>':'')+
   (who==='Wolf'&&!art?lessonFace(who,n===3&&j===1?2:1):'')+'<h3>'+who+'</h3><p>'+words+'</p><div class=stack>'+btn(end?(replay?'Return to journal':n===4?'Face the Ravager':n===5?'Finish':'Continue quest'):'Next','dutyNext('+n+','+j+')','gold')+
-  (art==='duel'?btn('Replay memory','dutyPage(3,2,'+replay+')'):'')+'</div>'
+  (film?btn('Replay memory','dutyPage('+n+','+j+','+replay+')'):'')+'</div>'
  sheet(wolfQuest,body,'personalPage(0)','broad personal')
  if(art){
   const c=$('dutyArt')
-  if(art==='duel'){
-   c.width=384;c.height=216
+  if(film){
+   c.width=film.width;c.height=film.height
    c.style.maxHeight='48dvh';c.style.objectFit='contain'
-   return playDuet(c,cursor)
+   return playDuet(c,cursor,film)
   }
   const loop=t=>{
    if(dutyCursor!==cursor||panel!==wolfQuest||!c.isConnected)return
@@ -8716,7 +8719,7 @@ function key(e){
 return {show,close,key,select,book,overview,choose,tree,guide,shieldInfo:()=>{if(hero===0)inspectShield(shieldRank())},companion:id=>inspectSupport(hero,id,true),details:()=>inspectSupport(hero,s.ally[hero]),active:()=>hero>=0}
 })()
 prepareGame()
-Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png","gibbons.png","serving-cels.png","siphon-cels.png","raise-cels.png","crimson-wolf.png","shield-bearer.png","duet.png",...portraitPaths].map(load)).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,gibbonSheet,riceSheet,inkAtlas,raiseAtlas,crimsonAtlas,guardAtlas,duetAtlas,...portraits])=>{
+Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png","gibbons.png","serving-cels.png","siphon-cels.png","raise-cels.png","crimson-wolf.png","shield-bearer.png","duet.png","farewell.png",...portraitPaths].map(load)).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,gibbonSheet,riceSheet,inkAtlas,raiseAtlas,crimsonAtlas,guardAtlas,duetAtlas,farewellAtlas,...portraits])=>{
  inkSheet=inkAtlas;inkMage=mageSheet;servingSheet=riceSheet;millSheet=bladeSheet
  statusGem=gem
  townArt=village
@@ -8731,7 +8734,7 @@ Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png
  revised.forEach((i,row)=>{
   frames[i]=Array.from({length:13},(_,j)=>trimmedCell(party,j*240,row*160,240,160,120))
  })
-encoreSheet=lilySheet;dutySheet=wolfSheet;crimsonSheet=crimsonAtlas;guardSheet=guardAtlas;duetSheet=duetAtlas
+encoreSheet=lilySheet;dutySheet=wolfSheet;crimsonSheet=crimsonAtlas;guardSheet=guardAtlas;duetSheet=duetAtlas;farewellSheet=farewellAtlas
 for(let j=0;j<24;j++)frames[0].push(trimmedCell(wolfSheet,j%6*192,Math.floor(j/6)*160,192,160,96))
 for(let j=0;j<24;j++)frames[1].push(trimmedCell(lilySheet,j%6*240,Math.floor(j/6)*160,240,160,120))
 for(let j=0;j<36;j++)frames[3].push(trimmedCell(mageSheet,j%6*240,Math.floor(j/6)*160,240,160,120))
@@ -9573,31 +9576,47 @@ function crestDuty(g,x,y,z){
 // The approved 384 × 216 artwork uses a lossless dictionary of 8 × 8 tiles.
 // The last 289 PNG rows encode the tile numbers (red high byte, green low).
 // Only changed tiles are copied. No parts of a character are transformed.
-let duetSheet,duetCache,duetAudio,duetRun
+let duetSheet,farewellSheet,duetRun
 const duetLength=228,duetRate=24,duetBlock=115
-function duetFrame(ms){
- return ms==null?duetBlock:Math.max(0,Math.min(duetLength-1,Math.floor(ms*duetRate/1000)))
+// All clips use the same lossless 8px tile format. Clip ends are exclusive.
+// Keep frames and audio on the same clock, including late loads and tab changes.
+const gateFilm={sheet:()=>duetSheet,width:384,height:216,top:1400,count:duetLength,file:'duet.mp3'}
+const farewellFilm={sheet:()=>farewellSheet,width:480,height:200,top:1128,count:528,file:'farewell.mp3'}
+function filmClip(movie,start,end,still){
+ return {movie,start,end,still,width:movie.width,height:movie.height}
 }
-function duetImage(frame){
- if(!duetCache){
+const dutyFilms={
+ duel:filmClip(gateFilm,0,duetLength,duetBlock),
+ salute:filmClip(farewellFilm,0,94,68),
+ depart:filmClip(farewellFilm,94,190,132),
+ returnShield:filmClip(farewellFilm,190,336,242),
+ silence:filmClip(farewellFilm,336,408,360),
+ missing:filmClip(farewellFilm,408,528,450)
+}
+function duetFrame(ms,clip=dutyFilms.duel){
+ return ms==null?clip.still:clip.start+Math.max(0,Math.min(clip.end-clip.start-1,Math.floor(ms*duetRate/1000)))
+}
+function duetImage(frame,movie=gateFilm){
+ const {width,height,top,count}=movie,cols=width/8,tiles=cols*height/8
+ if(!movie.cache){
   const c=document.createElement('canvas')
-  c.width=1024;c.height=289
+  c.width=1024;c.height=Math.ceil(count*tiles/1024)
   const g=c.getContext('2d')
-  g.drawImage(duetSheet,0,-1400)
+  g.drawImage(movie.sheet(),0,-top)
   const bytes=g.getImageData(0,0,c.width,c.height).data
-  const ids=new Uint16Array(duetLength*1296)
+  const ids=new Uint16Array(count*tiles)
   for(let i=0;i<ids.length;i++)ids[i]=bytes[i*4]*256+bytes[i*4+1]
-  c.width=384;c.height=216
-  duetCache={c,g,ids,last:-1}
+  c.width=width;c.height=height
+  movie.cache={c,g,ids,last:-1}
  }
- const {c,g,ids,last}=duetCache
+ const {c,g,ids,last}=movie.cache
  if(last!==frame){
-  for(let k=0;k<1296;k++){
-   const id=ids[frame*1296+k]
-   if(last>=0&&id===ids[last*1296+k])continue
-   g.drawImage(duetSheet,id%128*8,(id>>7)*8,8,8,k%48*8,Math.floor(k/48)*8,8,8)
+  for(let k=0;k<tiles;k++){
+   const id=ids[frame*tiles+k]
+   if(last>=0&&id===ids[last*tiles+k])continue
+   g.drawImage(movie.sheet(),id%128*8,(id>>7)*8,8,8,k%cols*8,Math.floor(k/cols)*8,8,8)
   }
-  duetCache.last=frame
+  movie.cache.last=frame
  }
  return c
 }
@@ -9612,24 +9631,26 @@ function leaveDuet(){
  stopDuetSound()
  duetRun=null
 }
-function playDuet(canvas,cursor){
+function playDuet(canvas,cursor,clip=dutyFilms.duel){
+ const {movie,start,end}=clip
  const ctx=canvas.getContext('2d'),run=duetRun={canvas,cursor,start:performance.now(),last:-1}
  const active=()=>run===duetRun&&dutyCursor===cursor&&panel===wolfQuest&&canvas.isConnected
  const musicContext=ac
  function sound(){
   if(!musicContext||musicContext!==ac||!active()||document.hidden||motionReduced())return
-  if(!duetAudio)duetAudio=fetch('duet.mp3').then(res=>{
+  if(!movie.audio)movie.audio=fetch(movie.file).then(res=>{
    if(!res.ok)throw Error('Sound unavailable')
    return res.arrayBuffer()
-  }).then(bytes=>musicContext.decodeAudioData(bytes)).catch(()=>{duetAudio=null})
-  duetAudio.then(buffer=>{
+  }).then(bytes=>musicContext.decodeAudioData(bytes)).catch(()=>{movie.audio=null})
+  movie.audio.then(buffer=>{
    if(!buffer||!active()||musicContext!==ac||document.hidden||motionReduced()||run.source)return
-   const offset=Math.max(0,(performance.now()-run.start)/1000)
-   if(offset>=buffer.duration)return
+   const offset=start/duetRate+Math.max(0,(performance.now()-run.start)/1000)
+   const duration=Math.min(end/duetRate,buffer.duration)-offset
+   if(duration<=0)return
    const source=musicContext.createBufferSource()
    source.buffer=buffer
    source.connect(musicContext.destination)
-   source.start(0,offset)
+   source.start(0,offset,duration)
    run.source=source
   })
  }
@@ -9637,12 +9658,12 @@ function playDuet(canvas,cursor){
  function paint(t){
   if(!active()){if(run===duetRun)leaveDuet();return}
   if(document.hidden)return
-  const still=motionReduced(),frame=duetFrame(still?null:t-run.start)
+  const still=motionReduced(),frame=duetFrame(still?null:t-run.start,clip)
   if(run.last!==frame){
-   ctx.drawImage(duetImage(frame),0,0)
+   ctx.drawImage(duetImage(frame,movie),0,0)
    run.last=frame
   }
-  if(still||t-run.start>=9500){leaveDuet();return}
+  if(still||t-run.start>=(end-start)*1000/duetRate){leaveDuet();return}
   run.request=requestAnimationFrame(paint)
  }
  run.paint=paint
@@ -9686,15 +9707,7 @@ function dutyArt(g,art,f){
  const pass=art==='wagon'||art==='dawn'
  g.translate(0,-80);snowPass(g,f,art!=='wagon');g.translate(0,80)
  if(!pass){g.fillStyle='#54233b40';g.fillRect(0,0,640,240)}
- if(art==='shield'){
-  for(let i=0;i<12;i++){g.fillStyle=i%2?'#582831':'#492431';g.fillRect(0,i*21,640,21)}
-  g.fillStyle='#2b1426';g.fillRect(0,0,640,80)
-  g.drawImage(dutySheet,192+26,480+61,16,71,272,10,48,213)
-  g.save();g.translate(368,0);g.scale(-1,1);g.drawImage(dutySheet,218,541,16,71,0,10,48,213);g.restore()
-  dutyLine(g,286,153,294,160,'#67372e',4)
-  dutyLine(g,288,151,296,158,'#ffedaa',2)
-  for(let i=0;i<3;i++){g.fillStyle='#d4f4ff';g.fillRect(307+i*13,222+(f+i*4)%15,4,5)}
- }else if(art==='wagon'){
+ if(art==='wagon'){
   g.fillStyle='#4e2c2b';g.fillRect(355,102,213,78)
   for(let i=0;i<5;i++){g.fillStyle='#a96643';g.fillRect(360,106+14*i,203,11)}
   for(const x of [384,534])dutyPixels(g,x-25,69,['..ooo..','.o.b.o.','o..b..o','obbbbbo','o..b..o','.o.b.o.','..ooo..'],{o:'#3b2026',b:'#75412f'},8)
@@ -9704,8 +9717,6 @@ function dutyArt(g,art,f){
   dutySprite(g,dutyFang(f%8<5?0:1),145,215,.86)
  }else if(art==='dawn'){
   dutySprite(g,frames[0][34],270,205);dutySprite(g,frames[3][0],415,211)
- }else if(art==='part'){
-  axeWolf(g,218,200,19);shieldBearer(g,23,422,200,true)
  }else if(art==='rest'){
   axeWolf(g,413,202,0);shieldBearer(g,23,242,199,true)
  }

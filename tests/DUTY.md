@@ -20,3 +20,11 @@ In a browser, check the dialogue, both attack sequences, the protected ally cres
 The gate sequence plays 228 whole frames at 24 fps on a 384 × 216 canvas. Inspect zero-based frames 52 (fox hit), 115 (interception), 135 (counter), 154 (clearance), 183 (overhead) and 227 (hold). The conversation waits for manual advance. Confirm that Replay memory restarts the sound once, leaving stops it, and reduced motion displays a silent brace. Reload a Sentinel bookmark offline after installing the update.
 
 The source is the approved Axe-and-Shield.html frame viewer and its companion sound mix. The PNG stores unique 8 × 8 tiles in its first 1,400 rows. Each frame has a 48 × 27 tile map in row-major order in the remaining pixels, with the tile index encoded in red and green, high byte first. Keep the map opaque and lossless. Changing the art requires repacking the tiles and checking decoded RGBA against the source frames. The MP3 is a 112 kbps stereo copy of the demonstration audio.
+
+## Phase 6J.1D · Wolf’s Farewell v3
+
+Use the southern gate conversation in The Weight of Duty and replay it through Quests → Ability → Memories. Inspect the five manual beats after the axe joke. Check the salute at frame 68, separate walking cycles at 132, shield contact at 232, empty hands at 242 and Wolf’s bowed posture at 321. His friend is missing. The name and fate remain unknown.
+
+The 480 × 200 scene at 24 fps uses whole pixel poses. The game draws its own dialogue. The first 1,128 rows of farewell.png store lossless 8 × 8 tiles in the same format as Axe and Shield. The remaining rows encode 528 maps of 60 × 25 tiles each. All 528 decoded RGBA frames in sequence matched the approved scene source (SHA-256 212a2256c04589c2055434418970e5d7eed591f24bee9d0d2a366d86ab039f3f). Each clip uses the matching interval from farewell.mp3.
+
+Run node tests/verify.cjs --checks-only. Check pause and resume, fast Next, Back, replay and silent stills on a landscape phone. Reopen a Duet bookmark offline. The mountain pass and awakening are the next legacy sequence for revision.
