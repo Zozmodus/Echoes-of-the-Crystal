@@ -1,8 +1,10 @@
 # Sections of the Crystal
 
-[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/earned.html)
+[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/memories.html)
 
-**Build 6B.1F · Earned abilities** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-earned.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+**Build 6B.1G · Quest memories** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-memories.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+
+Quests → Ability → Memories replays witnessed conversations without starting fights or granting rewards. Older journeys upgrade on load. Manual slots are preserved. Use the latest game for new saves and exported codes.
 
 After earning a quest ability, open the Character Guide to review its effect and play its animation. Early rewards can be inspected in battle and activate automatically at Lv 7 for 0 SP. Reduced motion lets you step between the cast and interception.
 

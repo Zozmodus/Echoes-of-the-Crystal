@@ -788,7 +788,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./earned-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./memories-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1554,6 +1554,7 @@ function fieldOpening(o){
  if(i<0||!personalAllowed()||!personalReady(s,i)||!optionsHere().includes(o))return false
  if(!personalStage(i)){
   if(!beginDiscovery(i))return false
+  s.fieldOpenings=(s.fieldOpenings||0)|(1<<i)
   if(!storePersonal())return true
  }else if(!innInvitation(i)||i===2)return false
  companionOffer(i)
@@ -1832,11 +1833,77 @@ function putRecord(key,value){
   throw error
  }
 }
+// Numeric scene codes are a runtime detail. On disk keep stable names, never
+// a position in a dialogue array. Do not renumber a released checkpoint.
+const questWireVersion=2
+const chapterKeys=['lantern_span','frostpine_aviary','hour_gate','bellwater_ferry']
+const sideKeys=[['moonmint_offer','moonmint_accepted','moonmint_paid'],['nets_offer','nets_accepted','nets_paid']]
+const companionKeys=[
+ ['wolf_hidden','wolf_invitation','wolf_accepted','wolf_reunion','wolf_memory','wolf_ravager'],
+ ['lily_hidden','lily_invitation','lily_opening'],
+ ['keanu_hidden','keanu_invitation','keanu_opening'],
+ ['ermagerd_hidden','ermagerd_invitation','ermagerd_opening'],
+ ['suspense_hidden','suspense_invitation','suspense_opening']
+]
+const rewardKeys=['wolf_intercession','lily_encore','keanu_second_serving','ermagerd_arcane_siphon','suspense_winds_of_freedom']
+// A recorded introduction always points to the first published objective.
+// Later scenes use event IDs. The terminal ID stays fixed when scenes are added.
+function storyKeys(i){
+ const keys=companionKeys[i]
+ if(i===0||!personalPublished(i))return keys
+ const id=abilityQuest(i).id
+ return [...keys,...personalQuests[i].story.steps.slice(0,-1).map(step=>id+'_'+step.event),id+'_complete']
+}
+function requireCheckpoint(keys,value,encode){
+ const code=encode?value:keys.indexOf(value)
+ if(!Number.isInteger(code)||!keys[code])throw Error('Unknown quest checkpoint')
+ return encode?keys[code]:code
+}
+function convertCheckpoints(q,encode){
+ const map=(arr,keys)=>{
+  if(!Array.isArray(arr)||arr.length!==keys.length)throw Error('Invalid quest list')
+  return arr.map((value,i)=>requireCheckpoint(keys[i],value,encode))
+ }
+ q.chapter=requireCheckpoint(chapterKeys,q.chapter,encode)
+ q.quests=map(q.quests,sideKeys)
+ if(q.personal!==undefined)q.personal=map(q.personal,companionKeys.map((_,i)=>storyKeys(i)))
+}
+function grantTechnique(q,i){
+ const id=rewardKeys[i]
+ if(!id||!personalPublished(i))return
+ q.questAbilities??=[]
+ if(!q.questAbilities.includes(id))q.questAbilities.push(id)
+}
+function packedJourney(state){
+ const q={...state,saveVersion:questWireVersion,questAbilities:[...(state.questAbilities||[])]}
+ // The last legacy Wolf checkpoint always awarded this technique.
+ if(personalStage(0,state)===5)grantTechnique(q,0)
+ convertCheckpoints(q,true)
+ return q
+}
+function validateTechniques(q,legacy){
+ if(legacy){
+  if(q.questAbilities!==undefined)throw Error('Unexpected legacy reward list')
+  if(personalStage(0,q)===5)grantTechnique(q,0)
+ }else{
+  const ids=q.questAbilities
+  if(!Array.isArray(ids)||ids.length>rewardKeys.length||new Set(ids).size!==ids.length)throw Error('Invalid reward list')
+  for(const id of ids){
+   const i=rewardKeys.indexOf(id)
+   if(i<0||!personalPublished(i)||personalStage(i,q)<2)throw Error('Invalid quest reward')
+  }
+  for(let i=0;i<names.length;i++){
+   const finalId=i===0?'wolf_ravager':abilityQuest(i).id+'_complete'
+   if(ids.includes(rewardKeys[i])!==(storyKeys(i)[personalStage(i,q)]===finalId))throw Error('Inconsistent quest reward')
+  }
+  if(!ids.length)delete q.questAbilities
+ }
+}
 function writeSlot(k){
  if(testOrigin||training||!s.started||!Number.isInteger(k)||!records[k])return false
  let priorRecovery,prev,rotated=false
  try{
-  const next=JSON.stringify({...s,stamp:Date.now()})
+  const next=JSON.stringify({...packedJourney(s),stamp:Date.now()})
   if(k===0&&protectNext){
    prev=localStorage.getItem(records[0])
    if(prev!==null){
@@ -1936,7 +2003,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6B.1F · Earned abilities</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6B.1G · Quest memories</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -2086,6 +2153,11 @@ function trackedStep(){
 }
 function stepObject(step){
  if(dutyActive())return dutyDestination()
+ if(s.personalPin&&step.a.stage>=2){
+  const target=personalQuests[step.d.hero].story.steps[step.a.stage-2]
+  if(s.zone===step.z)return optionsHere().find(o=>target?.matches?.(o))
+  return optionsHere().find(o=>s.zone===4?o.kind==='travel'&&locationOf(o.id)===step.z:o.kind==='door'||o.kind==='exit')
+ }
  if(s.personalPin)return optionsHere().find(o=>s.zone<4?o.kind==='inn':s.zone===7?o.kind==='rest':isRoad()?o.kind==='travel'&&locationOf(o.id)===step.z:o.kind==='exit')
  return journalTarget(step.d.k)
 }
@@ -2313,6 +2385,10 @@ function targetZone(k=s.track){
   if(personalStage(0)===2&&s.zone===7&&s.homeTown===2)return 7
   return personalStage(0)===4?4:2
  }
+ if(!arguments.length&&s.personalPin&&personalStage(s.personalPin-1)>=2){
+  const i=s.personalPin-1
+  return personalQuests[i].story?.steps[personalStage(i)-2]?.zone??s.zone
+ }
  if(!arguments.length&&s.personalPin)return s.zone<4||s.zone===7?s.zone:0
  if(k===4||k===2&&s.won||k===3&&s.badges.length===2||s.quests[k]===2)return -1
  if(k<2)return s.quests[k]===1&&!complete(k)?4:0
@@ -2455,10 +2531,14 @@ function sideOffer(i,who,back='roam()'){
  sheet(who,'<div class=offerBody><div><h3>'+d.title+'</h3>'+offerLevel(d)+'<p>“'+(i?'Three Dewdrops chewed clean through my nets. Find Slime Bank on the road north of Bellwater.':'Our night watch has a cough. Could you gather three sprigs of moonmint on the east road?')+'”</p>'+
  '</div><div class=actions><div class=jStep><small>Objective</small><b>'+objective+'</b></div><div class=jReward><small>Known rewards</small>'+a.reward+'</div>'+offerActions('Accept','takeQuest',i,back)+'</div></div>',back,'journal offer')
 }
+function openingText(i,field){
+ const p=personalQuests[i]
+ return !field?p.scene:({1:'Vela counts seven steps on the cobbles. Lily freezes before the eighth.',2:'The miller hands Keanu a flour-dusted recipe with a corner missing.',3:'Ermagerd leans over the reading stand. The ink begins to move.',4:'Suspense lifts a pine sprig from a trail of tiny footprints.'}[i]||p.scene)
+}
 function companionOffer(i,back='roam()'){
  const d=abilityQuest(i),p=personalQuests[i],live=personalPublished(i)
  const label=['Accompany Wolf','Help Lily','Help Keanu','Investigate with Ermagerd','Accompany Suspense'][i]
- const scene=s.zone===7?p.scene:({1:'Vela counts seven steps on the cobbles. Lily freezes before the eighth.',2:'The miller hands Keanu a flour-dusted recipe with a corner missing.',3:'Ermagerd leans over the reading stand. The ink begins to move.',4:'Suspense lifts a pine sprig from a trail of tiny footprints.'}[i]||p.scene)
+ const scene=openingText(i,s.zone!==7)
  const objective=live?p.story.steps[0].location:'Opening conversation only · More coming later'
  const actions=live?offerActions(label,'recordPersonal',i,back):
   '<div class=stack>'+btn(label+' · Record opening','recordPersonal('+i+',false)','go')+btn('Maybe later',back)+'</div>'
@@ -2500,7 +2580,7 @@ function dutyRoute(){
  if(!step)return
  selectQuest(abilityQuest(0))
  if(!storePersonal())return
- if(step.ready())return dutyPage(n,0)
+ if(step.ready())return continueDuty(n)
  const o=dutyDestination()
  roam();if(o)seek(o)
 }
@@ -2549,9 +2629,38 @@ const dutyScenes={
  ['Wolf','Maybe someday.','dawn']
  ]
 }
+function witnessedDuty(n,q=s){
+ const stage=personalStage(0,q)
+ if(n===2)return stage>=3
+ if(n===3)return stage>=4
+ if(n===4)return stage===5||stage===4&&q.passSeen===true
+ return n===5&&personalLearned(0,q)
+}
+function memoryButtons(i){
+ if(!personalStage(i))return ''
+ const scenes=i===0?[2,3,4,5].filter(n=>witnessedDuty(n)):[]
+ return '<div class=jPast><b>Memories</b><small>Replay dialogue only · No battles or rewards</small><div class=stack>'+
+  btn('Opening · '+names[i],'openingMemory('+i+',0)')+
+  scenes.map(n=>btn(n===5?'The Weight Shared':dutySteps[n-2].objective,'dutyPage('+n+',0,true)')).join('')+'</div></div>'
+}
+function openingMemory(i,line){
+ if(!personalAllowed()||!Number.isInteger(i)||!personalStage(i)||!Number.isInteger(line)||line<0||line>2)return
+ const p=personalQuests[i]
+ const lines=[openingText(i,!!(s.fieldOpenings&(1<<i))),p.line,p.request]
+ const back='personalPage('+i+')'
+ sheet('Memories','<div class=personalHead><img alt="" src="'+portraitPaths[i]+'"><h3>'+p.title+'</h3></div>'+
+  '<small>Opening · '+(line+1)+' / 3</small><p>'+(line?'“'+lines[line]+'”':lines[line])+'</p>'+
+  '<div class=stack>'+btn(line===2?'Return to journal':'Next',line===2?back:'openingMemory('+i+','+(line+1)+')','go')+'</div>',back,'broad journal')
+}
+function continueDuty(n){
+ if(n===4&&s.passSeen&&personalAllowed()&&personalStage(0)===4&&dutySteps[2].ready()){
+  return say('Mountain pass','The travelers still need help. Your party can try again.',btn('Retry Hollowfang Ravager','startWild([6],&quot;duty&quot;)','go')+btn('Recall · Cracks in the shield','dutyPage(4,0,true)'))
+ }
+ dutyPage(n,0)
+}
 let dutyCursor=null
 function dutyPage(n,j,replay=false){
- if(!personalAllowed()||!personalReady(s,0)||!dutyScenes[n]?.[j]||(replay?!personalLearned(0):personalStage(0)!==n||n<5&&!dutySteps[n-2].ready()))return
+ if(!personalAllowed()||!personalReady(s,0)||!dutyScenes[n]?.[j]||(replay?!witnessedDuty(n):personalStage(0)!==n||n<5&&!dutySteps[n-2].ready()))return
  const [who,words,art]=dutyScenes[n][j],end=j===dutyScenes[n].length-1
  const cursor=dutyCursor={n,j,replay,t:performance.now()}
  const title=n===5?'The weight shared':dutySteps[n-2].objective
@@ -2591,7 +2700,7 @@ function personalPublished(i){
   moveCards[i][k]?.[0]===p.reward&&Number.isInteger(skillCooldowns[i][k])&&story.steps?.length>0
 }
 function personalLearned(i,q=s){
- return personalPublished(i)&&personalStage(i,q)===2+personalQuests[i].story.steps.length
+ return personalPublished(i)&&(q.questAbilities?.includes(rewardKeys[i])??(i===0&&personalStage(i,q)===5))
 }
 function personalAllowed(){
  return mode==='world'&&s.started&&!training&&!testOrigin&&!pendingFight&&!supportPreview&&!statusUI.active()
@@ -2720,12 +2829,17 @@ function recordPersonal(i,pin=false){
  if(storePersonal())personalPage(i,true)
 }
 // Only an authored event in the current story can grant a technique.
-// The completed stage is the sole persistent entitlement, independent of the skill tree.
+// Earned techniques persist independently of the current scene order and skill tree.
 function personalEvent(i,event){
  if(!Number.isInteger(i)||!personalAllowed()||!personalReady(s,i)||!personalPublished(i))return false
  const p=personalQuests[i],step=p.story.steps[personalStage(i)-2]
  if(!step||!step.event||step.event!==event||!step.ready(s))return false
+ if(personalLearned(i))return false
  s.personal[i]++
+ if(step===p.story.steps.at(-1)){
+  s.personal[i]=storyKeys(i).indexOf(i===0?'wolf_ravager':abilityQuest(i).id+'_complete')
+  grantTechnique(s,i)
+ }
  if(personalLearned(i))retireQuest(abilityQuest(i))
  if(storePersonal()&&personalLearned(i)){
   sheet('Ability learned',journalSeal('Technique learned')+'<div class=personalHead><img alt="" src="'+portraitPaths[i]+'"><h3>'+p.reward+'</h3></div><p>'+names[i]+' · “'+p.story.line+'”</p>'+learnedCard(i),'roam()','broad personal')
@@ -2784,6 +2898,10 @@ function journalEntry(d,q=s){
   }else{
    past.push('Spoke to '+name)
    if(state==='waiting')summary='Opening recorded. The next part of this quest is coming in a future update.'
+   else if(i!==0){
+    const step=personalQuests[i].story.steps[stage-2]
+    if(!done&&step){text=step.objective;where=step.location}
+   }
    else if(i===0){
     past.push(...['Met Wolf at Frostpine Inn','Accompanied Wolf to the southern gate','Protected the stranded travelers'].slice(0,stage-2))
     if(done)summary='Wolf found renewed purpose in carrying a friend’s shield.'
@@ -2847,16 +2965,18 @@ function journalDetail(i,recorded=false){
  if(a.summary)body+='<p>'+a.summary+'</p>'
  if(a.text)body+='<div class=jStep><small>'+(a.tracked?'◆ Tracking':a.state==='ready'?'Ready to turn in':'Current objective')+'</small><b>'+a.text+'</b><small>'+a.where+'</small></div>'
  if(a.done)body+='<p class=success>✓ Quest complete</p>'
- if(live){
+ if(live&&hero&&h!==0&&a.stage>=2){
+  body+='<div class=jControls>'+btn(a.tracked?'Stop tracking':'Track only','journalPin('+i+')')+btn('View map','openMap()')+'</div>'
+ }else if(live){
   const opening=hero&&a.stage<2
   const here=hero&&(opening?s.zone===7:dutySteps[a.stage-2]?.ready())
-  const action=hero?(opening?'visitPersonal('+h+')':here?'dutyPage('+a.stage+',0)':'dutyRoute()'):'track('+i+')'
+  const action=hero?(opening?'visitPersonal('+h+')':here?'continueDuty('+a.stage+')':'dutyRoute()'):'track('+i+')'
   body+='<div class=jControls>'+btn(here?(opening?'Talk to '+names[h]:'Continue'):opening&&!a.stage?'Track & walk':a.tracked?'Walk to objective':'Track & walk',action,'go')+btn(a.tracked?'Stop tracking':'Track only','journalPin('+i+')')+btn('View map','openMap()')+'</div>'
   if(!here&&a.tracked)body+='<small>After changing areas, tap the objective and choose Walk to objective.</small>'
  }
  if(a.reward)body+='<div class=jReward><small>'+(a.done?'Earned':hero&&!personalPublished(h)?'Planned reward':'Reward')+'</small><b>'+a.reward+'</b>'+(hero?'<small>'+rewardStatus(h)+' · Permanent</small>':'')+'</div>'
  if(a.past.length)body+='<div class=jPast><b>Completed objectives</b>'+a.past.map(t=>'<div>✓ '+t+'</div>').join('')+'</div>'
- if(hero&&h===0&&a.done)body+='<div class=stack>'+[2,3,5].map(j=>btn('Recall · '+(j===5?'Frostpine overlook':dutySteps[j-2].objective),'dutyPage('+j+',0,true)')).join('')+'</div>'
+ if(hero)body+=memoryButtons(h)
  sheet(hero?'Personal quest':'Quest details',body,'quests(journalFilter,true)','broad journal')
 }
 function journalPin(i){
@@ -2887,7 +3007,7 @@ function directionCard(step,atlasView=false){
  const regionIndex=placesField.findIndex((_,i)=>locationOf(i)===step.region)
  const region=atlasView&&regionIndex>=0?'<small>'+placesField[regionIndex]+' · '+atlasRegions[regionIndex]+'</small>':''
  const resume=dutyActive()&&dutySteps[a.stage-2].ready()
- const talk=s.personalPin&&!dutyActive()&&s.zone===7
+ const talk=s.personalPin&&a.stage===1&&s.zone===7
  const next=resume?'Continue with Wolf':talk?'Talk to '+names[d.hero]:o?'Walk to '+o.label:'View objective'
  return '<div class=routeCard><div>'+stepGlyph+'<b>'+d.title+' · Lv '+a.recommended+'</b></div>'+
   a.text+'<small>'+a.where+(here?' · In this region':'')+'</small>'+region+btn(next,'walkTracked()','go')+'</div>'
@@ -2895,8 +3015,8 @@ function directionCard(step,atlasView=false){
 function walkTracked(){
  const step=trackedStep()
  if(!step)return currentJournal()
- if(dutyActive()&&dutySteps[step.a.stage-2].ready())return dutyPage(step.a.stage,0)
- if(s.personalPin&&!dutyActive()&&s.zone===7)return personalTalk(step.d.hero)
+ if(dutyActive()&&dutySteps[step.a.stage-2].ready())return continueDuty(step.a.stage)
+ if(s.personalPin&&step.a.stage===1&&s.zone===7)return personalTalk(step.d.hero)
  const o=stepObject(step)
  if(!o)return currentJournal()
  roam();seek(o)
@@ -2934,7 +3054,7 @@ function interact(o){
  if(o.kind==='performer')return say('Vela','I used to dance for a full house. These days I teach the market children how to take a bow.')
  if(o.kind==='reading')return say('Reading stand','A ribbon marks a page in an old leatherbound book. The ink has faded to a pale blue.')
  if(o.kind==='grove')return say('Pine grove','Snow slips from a branch. For a moment the whole grove is perfectly still.')
- if(o.kind==='pass'){if(personalStage(0)===4&&dutySteps[2].ready())dutyPage(4,0);return}
+ if(o.kind==='pass'){if(personalStage(0)===4&&dutySteps[2].ready())continueDuty(4);return}
  if(o.kind==='exit'&&s.zone===2&&personalStage(0)===3&&!dutyActive()){
   if(!dutySteps[1].ready())return seek(o)
   return say('Southern gate','Wolf pauses beside the gate.',btn('Talk to Wolf','dutyPage(3,0)')+btn('Leave town','relocate(4,...locs[2])'))
@@ -3352,7 +3472,7 @@ function backupPage(load=false){
  let h=load?'<p>Paste a journey code below. Importing replaces only the autosave. Your manual slots stay intact.</p>':'<p>Copy this journey code into your notes before switching phones or opening a new build.</p>'
  h+='<textarea spellcheck="false" id="journey" aria-label="Journey code" '+(load?'':'readonly')+'></textarea><div class=stack>'+btn(load?'Preview journey':'Copy journey code',load?'importJourney()':'copyJourney()','go')+'</div>'
  sheet(load?'Import journey':'Export journey',h,inGame?'openMenu()':'showTitleScreen()')
- if(!load)$('journey').value='AST1.'+btoa(JSON.stringify(s))
+ if(!load)$('journey').value='AST1.'+btoa(JSON.stringify(packedJourney(s)))
 }
 async function copyJourney(){
  let el=$('journey');el.focus();el.select()
@@ -3387,7 +3507,10 @@ function confirmJourney(){
  pendingJourney=null;resumeJourney(entry,true,recovery?'Journey restored':'Journey imported')
 }
 function prepareJourney(q,local=false){
- if(!q||q.started!==true||![undefined,saveFormat].includes(q.saveVersion))throw Error()
+ if(!q||q.started!==true||![undefined,saveFormat,questWireVersion].includes(q.saveVersion))throw Error()
+ const oldQuests=q.saveVersion!==questWireVersion
+ q={...q}
+ if(!oldQuests)convertCheckpoints(q,false)
  if([q.wolfTree,q.lilyTree,q.keanuTree,q.ermagerdTree,q.suspenseTree,q.bellwaterVersion].some(v=>![undefined,0,1].includes(v)))throw Error()
  const legacy=q.saveVersion===undefined||q.bellwaterVersion===undefined||
   [q.wolfTree,q.lilyTree,q.keanuTree,q.ermagerdTree,q.suspenseTree].some(v=>v!==1)
@@ -3399,7 +3522,7 @@ function prepareJourney(q,local=false){
  // Older saves kept the previous regular quest underneath a personal pin.
  const history=Array.isArray(q.questHistory)?q.questHistory:null
  if(!history)delete q.questHistory
- const model={...fresh(),rumors:0,seenOffers:0,manualTracking:false,personal:[],personalPin:0,passSeen:false,unread:[],stamp:0,bread:false,delivered:false,paid:false,honey:false,homeTown:0,owned:names.map(()=>[[],[]])}
+ const model={...fresh(),fieldOpenings:0,rumors:0,seenOffers:0,manualTracking:false,personal:[],personalPin:0,passSeen:false,unread:[],stamp:0,bread:false,delivered:false,paid:false,honey:false,homeTown:0,owned:names.map(()=>[[],[]])}
  let n=(v,max=1000000000)=>Number.isInteger(v)&&v>=0&&v<=max
  const before=JSON.stringify([q.sp,q.nodes,q.talent,q.unread])
  if(!Array.isArray(q.talent)||q.talent.length!==5||!q.talent.every(Array.isArray))throw Error()
@@ -3410,6 +3533,8 @@ function prepareJourney(q,local=false){
  if(local&&(!n(q.x)||!n(q.y)))q.x=q.y=999
  if(Object.keys(fresh()).some(k=>!Object.hasOwn(q,k)))throw Error()
  for(let [k,v] of Object.entries(q)){
+ if(k==='questAbilities')continue // Validated against completed quests below.
+ if(k==='fieldOpenings'&&(!n(v,30)||(v&1)))throw Error()
  if(k==='rumors'&&!n(v,31))throw Error()
  if(k==='seenOffers'&&!n(v,3))throw Error()
  if(k==='questHistory')continue // String identifiers are filtered after progress validation.
@@ -3423,9 +3548,14 @@ function prepareJourney(q,local=false){
  for(const [key,valid] of [['found',[7,10,12]],['badges',[5,9]],['opened',treasure.map((_,j)=>j)],['visits',titles.map((_,j)=>j)]]){
   if(q[key].some(id=>!valid.includes(id))||new Set(q[key]).size!==q[key].length)throw Error()
  }
- if(q.personal!==undefined&&(!fixed(q.personal,5,99)||q.personal.some((n,i)=>n&&(!personalReady(q,i)||n>(personalPublished(i)?2+personalQuests[i].story.steps.length:2)))||!personalReady(q)))throw Error()
+ if(q.personal!==undefined&&(!fixed(q.personal,5,99)||q.personal.some((n,i)=>n&&(!personalReady(q,i)||n>=(oldQuests?(i===0?6:3):storyKeys(i).length)))||!personalReady(q)))throw Error()
  if(q.passSeen&&personalStage(0,q)<4)throw Error()
- if(q.personalPin!==undefined&&(!n(q.personalPin,5)||!q.personalPin||(q.personal?.[q.personalPin-1]!==1&&!(q.personalPin===1&&[2,3,4].includes(q.personal?.[0])))))throw Error()
+ validateTechniques(q,oldQuests)
+ for(let i=0;i<names.length;i++){
+  if((q.fieldOpenings&(1<<i))&&!personalStage(i,q))throw Error()
+  if(personalStage(i,q)&&q.rumors)q.rumors&=~(1<<i)
+ }
+ if(q.personalPin!==undefined&&(!n(q.personalPin,5)||!q.personalPin||!resumable(abilityQuest(q.personalPin-1),q)))throw Error()
  if(q.unread&&!fixed(q.unread,5,1048575))throw Error()
  if(q.owned&&(q.owned.length!==5||!q.owned.every(v=>v.length===2&&v.every(a=>fixed(a,a.length,3)))))throw Error()
  const map=makeLand(q.zone)
@@ -3442,7 +3572,7 @@ function prepareJourney(q,local=false){
   q.questHistory=cleanHistory(q,history||[q.track===4?null:questBook[q.track]?.id])
   if(q.personalPin)q.track=4
  }
- return {q,changed,reset,moved,migrate:legacy||moved||reset.length>0||before!==JSON.stringify([q.sp,q.nodes,q.talent,q.unread])}
+ return {q,changed,reset,moved,migrate:oldQuests||legacy||moved||reset.length>0||before!==JSON.stringify([q.sp,q.nodes,q.talent,q.unread])}
 }
 
 const thresholds=[0,54,150,285,440,620,820,1040,1290,1570]
@@ -3668,6 +3798,7 @@ function reconcileSkills(q){
 function resumeJourney({q,changed,reset,moved,migrate},replace=false,success=''){
  if(testOrigin||training)return
  protectNext=replace||migrate
+ dutyCursor=null;sharedPlace=null;requestedInn=null
  s=q;resetNotices();sel=q.leader;spawn();roam();save()
  const arrival=moved?'Moved to a safe arrival point in '+titles[q.zone]+'. ':''
  if(!saveOK)return saveWarning(arrival+(reset.length?'SP refunded for '+reset.join(', ')+'. ':''))
@@ -4781,7 +4912,7 @@ function finish(win){
  b.finished=true;clearEncounter()
  busy=false;fx=null
  if(win&&ravager()&&!training&&!testOrigin&&personalStage(0)===4){
-  s.bag=b.stock.slice();s.personal[0]=5
+  s.bag=b.stock.slice();s.personal[0]=5;grantTechnique(s,0)
   announceQuest(4,'finish',wolfQuest,intercession+' · '+(level()>=abilityQuest(0).useLevel?'Available':'Lv '+abilityQuest(0).useLevel))
   retireQuest(abilityQuest(0))
   save();tone(523);tone(784,.2)

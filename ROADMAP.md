@@ -102,8 +102,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6B.1D.4 | Implemented | Shared quest selection, stationary + badge and spoiler-free inn conversations. |
 | 6B.1E | Implemented | Natural triggers, deliberate introductions and optional rumors. Allow discovery from level 5 near level 7 regions. |
 | 6B.1F | Implemented | Earned ability cards, preview playback, locked inspection and grouped activation results. Preserve automatic activation and scripted exceptions from 6B.1B. |
-| 6B.1G | Review | Migrate Wolf and existing quests. Preserve earned rewards, old progress and replay access. |
-| 6B.1H | Planned | Test both paces, early battles at levels 5–6, later completion, saves and mobile navigation. |
+| 6B.1G | Implemented | Migrate Wolf and existing quests. Preserve earned rewards, old progress and replay access. |
+| 6B.1H | Review | Test both paces, early battles at levels 5–6, later completion, saves and mobile navigation. |
 | 6C | Planned | Lily · A Dance Unfinished and Encore. |
 | 6D | Planned | Keanu · A Recipe for Disaster and Second Serving. |
 | 6E | Planned | Ermagerd · Forbidden Ink and Arcane Siphon. |
