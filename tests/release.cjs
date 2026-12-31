@@ -44,3 +44,7 @@ console.log('PASS release',{aliases:aliases.length,workers:workers.length,assets
 assert(assets.includes('farewell.png')&&assets.includes('farewell.mp3'))
 const goodbye=read('farewell.png')
 assert.deepEqual([goodbye.readUInt32BE(16),goodbye.readUInt32BE(20)],[1024,1902])
+
+assert(assets.includes('passage.mp3')&&assets.includes('passage.png'))
+const passArt=read('passage.png')
+assert.deepEqual([passArt.readUInt32BE(16),passArt.readUInt32BE(20)],[1024,736])

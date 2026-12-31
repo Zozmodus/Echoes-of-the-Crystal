@@ -806,7 +806,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./farewell-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./passage-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -2037,7 +2037,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6J.1D · Wolf’s Farewell</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6J.1E.1 · The Mountain Pass</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -3667,10 +3667,12 @@ const dutyScenes={
  ['Wolf','I know. But I keep wondering… what if the next time I’m right there, and I still can’t do it?']
  ],
  4:[
- ['The mountain pass','A wagon lies on its side. Deep furrows cross the snow. A traveler is trying to pull a wounded companion clear.','wagon'],
- ['Traveler','It keeps coming back for the wounded!','wagon'],
- ['Wolf','“You couldn’t even protect your friend.” …Why can’t I move?','wagon'],
- ['Hollowfang Ravager','Recommended Lv '+abilityQuest(0).recommended+' · Shaken Resolve halves Wolf’s gains and prevents counters until the first pounce. Watch the marked ally. Defeat allows a retry without losing supplies.','wagon']
+ ['The mountain pass','A wagon lies on its side. Deep furrows cross the snow.','wreck'],
+ ['The mountain pass','A traveler is trying to pull a wounded companion clear.','rescue'],
+ ['Traveler','It keeps coming back for the wounded!','warning'],
+ ['Wolf','“You couldn’t even protect your friend.”','recallShield'],
+ ['Wolf','…Why can’t I move?','frozen'],
+ ['Hollowfang Ravager','Recommended Lv '+abilityQuest(0).recommended+' · Shaken Resolve halves Wolf’s gains and prevents counters until the first pounce. Watch the marked ally. Defeat allows a retry without losing supplies.','passBrief']
  ],
  5:[
  ['Frostpine overlook','The last traveler waves from the road below. As the snow eases, Wolf runs a thumb over the dent in the shield.','dawn'],
@@ -3733,6 +3735,11 @@ function dutyPage(n,j,replay=false){
  sheet(wolfQuest,body,'personalPage(0)','broad personal')
  if(art){
   const c=$('dutyArt')
+  if(art==='passBrief'){
+   c.width=480;c.height=200;c.style.maxHeight='48dvh';c.style.objectFit='contain'
+   c.getContext('2d').drawImage(passageImage(497),0,0)
+   return
+  }
   if(film){
    c.width=film.width;c.height=film.height
    c.style.maxHeight='48dvh';c.style.objectFit='contain'
@@ -8719,7 +8726,7 @@ function key(e){
 return {show,close,key,select,book,overview,choose,tree,guide,shieldInfo:()=>{if(hero===0)inspectShield(shieldRank())},companion:id=>inspectSupport(hero,id,true),details:()=>inspectSupport(hero,s.ally[hero]),active:()=>hero>=0}
 })()
 prepareGame()
-Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png","gibbons.png","serving-cels.png","siphon-cels.png","raise-cels.png","crimson-wolf.png","shield-bearer.png","duet.png","farewell.png",...portraitPaths].map(load)).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,gibbonSheet,riceSheet,inkAtlas,raiseAtlas,crimsonAtlas,guardAtlas,duetAtlas,farewellAtlas,...portraits])=>{
+Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png","gibbons.png","serving-cels.png","siphon-cels.png","raise-cels.png","crimson-wolf.png","shield-bearer.png","duet.png","farewell.png","passage.png",...portraitPaths].map(load)).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,gibbonSheet,riceSheet,inkAtlas,raiseAtlas,crimsonAtlas,guardAtlas,duetAtlas,farewellAtlas,passageAtlas,...portraits])=>{
  inkSheet=inkAtlas;inkMage=mageSheet;servingSheet=riceSheet;millSheet=bladeSheet
  statusGem=gem
  townArt=village
@@ -8734,7 +8741,7 @@ Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png
  revised.forEach((i,row)=>{
   frames[i]=Array.from({length:13},(_,j)=>trimmedCell(party,j*240,row*160,240,160,120))
  })
-encoreSheet=lilySheet;dutySheet=wolfSheet;crimsonSheet=crimsonAtlas;guardSheet=guardAtlas;duetSheet=duetAtlas;farewellSheet=farewellAtlas
+encoreSheet=lilySheet;dutySheet=wolfSheet;crimsonSheet=crimsonAtlas;guardSheet=guardAtlas;duetSheet=duetAtlas;farewellSheet=farewellAtlas;passageSheet=passageAtlas
 for(let j=0;j<24;j++)frames[0].push(trimmedCell(wolfSheet,j%6*192,Math.floor(j/6)*160,192,160,96))
 for(let j=0;j<24;j++)frames[1].push(trimmedCell(lilySheet,j%6*240,Math.floor(j/6)*160,240,160,120))
 for(let j=0;j<36;j++)frames[3].push(trimmedCell(mageSheet,j%6*240,Math.floor(j/6)*160,240,160,120))
@@ -9576,7 +9583,7 @@ function crestDuty(g,x,y,z){
 // The approved 384 × 216 artwork uses a lossless dictionary of 8 × 8 tiles.
 // The last 289 PNG rows encode the tile numbers (red high byte, green low).
 // Only changed tiles are copied. No parts of a character are transformed.
-let duetSheet,farewellSheet,duetRun
+let duetSheet,farewellSheet,passageSheet,duetRun
 const duetLength=228,duetRate=24,duetBlock=115
 // All clips use the same lossless 8px tile format. Clip ends are exclusive.
 // Keep frames and audio on the same clock, including late loads and tab changes.
@@ -9585,7 +9592,13 @@ const farewellFilm={sheet:()=>farewellSheet,width:480,height:200,top:1128,count:
 function filmClip(movie,start,end,still){
  return {movie,start,end,still,width:movie.width,height:movie.height}
 }
+const passageFilm={width:480,height:200,count:528,file:'passage.mp3',render:passageImage}
 const dutyFilms={
+ wreck:filmClip(passageFilm,0,48,35),
+ rescue:filmClip(passageFilm,48,224,112),
+ warning:filmClip(passageFilm,224,350,340),
+ recallShield:filmClip(passageFilm,350,442,381),
+ frozen:filmClip(passageFilm,442,528,497),
  duel:filmClip(gateFilm,0,duetLength,duetBlock),
  salute:filmClip(farewellFilm,0,94,68),
  depart:filmClip(farewellFilm,94,190,132),
@@ -9597,6 +9610,7 @@ function duetFrame(ms,clip=dutyFilms.duel){
  return ms==null?clip.still:clip.start+Math.max(0,Math.min(clip.end-clip.start-1,Math.floor(ms*duetRate/1000)))
 }
 function duetImage(frame,movie=gateFilm){
+ if(movie.render)return movie.render(frame)
  const {width,height,top,count}=movie,cols=width/8,tiles=cols*height/8
  if(!movie.cache){
   const c=document.createElement('canvas')
@@ -9618,6 +9632,73 @@ function duetImage(frame,movie=gateFilm){
   }
   movie.cache.last=frame
  }
+ return c
+}
+
+// Mountain Pass v6. Each rectangle is one complete pose. The two travelers
+// share a cel so their grip stays together. Random access supports replay.
+const passagePoses=[[[0,200,63,70],[128,200,57,68],[256,200,54,70],[384,200,57,71],[512,200,63,71],[640,200,58,69],[768,200,54,69],[896,200,58,71],[0,288,68,73],[128,288,63,73],[256,288,60,73],[384,288,61,74],[512,288,58,74],[640,288,58,74],[768,288,56,72],[896,288,55,71]],[[0,376,76,56],[128,376,74,57],[256,376,74,58],[384,376,73,60],[512,376,74,62],[640,376,76,66],[768,376,78,68],[896,376,81,69],[0,464,83,68],[128,464,85,69],[256,464,87,64],[384,464,87,59],[512,464,86,58],[640,464,82,61],[768,464,80,62],[896,464,79,65]],[[0,552,114,74],[128,552,122,73],[256,552,126,72],[384,552,126,73],[512,552,127,73],[640,552,127,72],[768,552,126,73],[896,552,124,73],[0,640,117,68],[128,640,113,68],[256,640,123,71],[384,640,115,73],[512,640,114,75],[640,640,118,71],[768,640,126,69],[896,640,126,64]]]
+function passageImage(i){
+ if(!passageFilm.cache){
+  function surface(){
+   const c=document.createElement('canvas')
+   c.width=480;c.height=200;c.getContext('2d').imageSmoothingEnabled=false
+   return c
+  }
+  passageFilm.cache={level:surface(),c:surface(),last:-1}
+ }
+ const {level,c,last}=passageFilm.cache
+ if(last===i)return c
+ const stage=c.getContext('2d'),world=level.getContext('2d'),[pal,pair,fang]=passagePoses
+ let g=world,r=1
+ function rand(n){r=r*16807%2147483647;return Math.floor(r/2147483647*n)}
+ const R=(x,y,a,b,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),a,b)}
+ function oval(x,y,a,b,c){for(let j=-b;j<=b;j++){let k=Math.round(a*Math.sqrt(1-j*j/b/b));R(x-k,y+j,2*k+1,1,c)}}
+ function glow(x,y,s,col){let q=g.createRadialGradient(x,y,0,x,y,s);q.addColorStop(0,col);q.addColorStop(1,'#ff782000');R(x-s,y-s,s*2,s*2,q)}
+ function sprite(img,x,y,width){
+ oval(x,y-1,width,4,'#302e6855');oval(x,y-1,Math.floor(width*.7),2,'#22184361')
+ const [sx,sy,w,h]=img
+ g.drawImage(passageSheet,sx,sy,w,h,Math.round(x-w/2),y-h,w,h)
+ }
+ function flakes(i,n,layer){
+ r=layer+13
+ for(let j=0;j<n;j++){
+ let rate=rand(8)+5,sz=layer?1+rand(2):1,x=((rand(480)-Math.floor(i*rate*(layer?2:1)/12))%480+480)%480,y=(rand(201)+Math.floor(i*rate/13))%201
+ R(x,y,sz,sz,layer?'#e1f8ffab':'#f0faff9c')
+ }
+ }
+ g.drawImage(passageSheet,0,0,480,200,0,0,480,200);flakes(i,166,0)
+ glow(358,113,[21,23,25,24,21][Math.floor(i/3)%5],'#ffab4644')
+ const a=Math.max(0,Math.floor((i-48)/6))
+ const q=i<48?0:i<120?a:i<157?11:i<174?12:i<208?13:i<230?14:15
+ const dist=[0,0,0,1,3,6,10,16,22,27,30,31,31,31,31,31][q]
+ if(i>=78)for(let k=0;k<dist;k++){R(176+k,163+Math.round(k/8),1,2,'#637dbc');R(176+k,165+Math.round(k/8),1,1,'#e3fbff')}
+ if(i<350||i>=442)sprite(pair[q],209+dist,167,39)
+ if(i>106&&i<123){r=203;for(let k=0;k<24;k++){let u=i-106;R(264+rand(9)+Math.round(u*(rand(16)-4)/10),164+Math.floor(.14*u*u-u*(rand(20)+10)/10),2,2,'#f1fcff')}}
+ if(i>=144){
+ let step=Math.floor((i-144)/3),j=i<216?step%8:i<223?8:i<232?9:i<238?10:i<243?11:i<252?12:i<264?13:i<273?14:i<283?10:i<320?0:i<340?8:i<440?10:15
+ let x=i<216?-52+step*7:111
+ sprite(fang[j],x,179,46)
+ if(i<216&&step%2===0)R(x+24,177,7,2,'#e9faff')
+ }
+ if(i>=273){
+ let step=Math.floor((i-273)/3),j=i<321?step%8:i<334?8:i<345?9:i<357?10:i<395?11:i<430?12:i<452?13:i<472?14:15
+ sprite(pal[j],Math.max(390,518-step*8),183,25)
+ }
+ g=stage;R(0,0,480,200,'#090e23')
+ if(i>=48&&i<144)g.drawImage(level,106,79,240,100,0,0,480,200)
+ else if(i>=224&&i<272)g.drawImage(level,29,82,264,110,0,0,480,200)
+ else if(i>=350&&i<442){
+ g.drawImage(level,240,90,240,100,0,0,480,200)
+ if(i>=363&&i<412){
+ let d=Math.min(1,(i-363)/9,(412-i)/9)
+ for(let m=0;m<8;m++){g.globalAlpha=d*(8-m)/10;R(m*30,0,30,198,'#0e1537')}
+ g.globalAlpha=d*.85;g.drawImage(passageSheet,480,0,60,86,65,4,120,172);g.globalAlpha=1
+ }
+ }
+ else g.drawImage(level,0,0)
+ flakes(i,42,1)
+ passageFilm.cache.last=i
  return c
 }
 function stopDuetSound(){
@@ -9704,18 +9785,9 @@ function dutyArt(g,art,f){
   return
  }
  g.save();g.imageSmoothingEnabled=false
- const pass=art==='wagon'||art==='dawn'
- g.translate(0,-80);snowPass(g,f,art!=='wagon');g.translate(0,80)
- if(!pass){g.fillStyle='#54233b40';g.fillRect(0,0,640,240)}
- if(art==='wagon'){
-  g.fillStyle='#4e2c2b';g.fillRect(355,102,213,78)
-  for(let i=0;i<5;i++){g.fillStyle='#a96643';g.fillRect(360,106+14*i,203,11)}
-  for(const x of [384,534])dutyPixels(g,x-25,69,['..ooo..','.o.b.o.','o..b..o','obbbbbo','o..b..o','.o.b.o.','..ooo..'],{o:'#3b2026',b:'#75412f'},8)
-  const wool={d:'#2a2036',b:'#704236',a:'#dc7442',w:'#fff1c2',s:'#d39167',g:'#34767d',h:'#75bbaa'}
-  dutyPixels(g,442,131,['....dddd....','...dggggd...','..dghhhggd..','.dhwwwwwhd..','.dsssdssbd..','..dsdssbbd..','..ddddddgd..','..daaaagggd.','.dgghggghgd.','.dghdgghdgd.','dgghdgggdgd.','dssddgggdssd','.dddbbddddd.','..dbbddbbbd.','.dddd..dddd.'],wool,5)
-  dutyPixels(g,371,181,['..dddd...............','.dbaaaddddd.....ddd..','dwaawwdgghgdddddbbd..','dssdsbdaagggaabbbbd..','.dsssbdbbaaaaabbbbd..','..ddddddddddddddddd..'],wool,5)
-  dutySprite(g,dutyFang(f%8<5?0:1),145,215,.86)
- }else if(art==='dawn'){
+ g.translate(0,-80);snowPass(g,f,true);g.translate(0,80)
+ if(art!=='dawn'){g.fillStyle='#54233b40';g.fillRect(0,0,640,240)}
+ if(art==='dawn'){
   dutySprite(g,frames[0][34],270,205);dutySprite(g,frames[3][0],415,211)
  }else if(art==='rest'){
   axeWolf(g,413,202,0);shieldBearer(g,23,242,199,true)

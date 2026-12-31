@@ -28,3 +28,21 @@ Use the southern gate conversation in The Weight of Duty and replay it through Q
 The 480 × 200 scene at 24 fps uses whole pixel poses. The game draws its own dialogue. The first 1,128 rows of farewell.png store lossless 8 × 8 tiles in the same format as Axe and Shield. The remaining rows encode 528 maps of 60 × 25 tiles each. All 528 decoded RGBA frames in sequence matched the approved scene source (SHA-256 212a2256c04589c2055434418970e5d7eed591f24bee9d0d2a366d86ab039f3f). Each clip uses the matching interval from farewell.mp3.
 
 Run node tests/verify.cjs --checks-only. Check pause and resume, fast Next, Back, replay and silent stills on a landscape phone. Reopen a Duet bookmark offline. The mountain pass and awakening are the next legacy sequence for revision.
+
+## Phase 6J.1E.1 · The Mountain Pass
+
+The Mountain Pass uses a 480 × 200 stage at 24 fps. The original size of Wolf is retained. The 16 poses each for Wolf, the pair of travelers and the Ravager share a sheet with the background and one anonymous salute. Use the [visual reference](../Story-Scene-Standard.png) for body proportions, material shading and the friend’s smaller closed helmet. The original shield bearer appears as a held memory, with the fade applied to the entire image.
+
+Inspect the wreck at frame 35, the rescue at 112, the warning at 340, the salute at 381 and the hesitation at 497. Compare the final briefing with frame 497. There are 528 uncaptained frames. A local Canvas render matched the v6 source across all frames. The concatenated RGBA SHA-256 was 8c300870db5039d717c5def39c694ffc2d85df917aaf70c9dff35d909ecf5190. The game supplies its own dialogue and controls. Check Next, Replay memory, Back, tab changes, reduced motion, and reloading a Farewell bookmark offline. The phone layout still needs a device check.
+
+## Wolf scene review
+
+These are proposals for visual revisions. Keep existing story beats and character identities. Review each scene before replacing its art.
+
+1. **Southern gate and Guild hall.** Start with matching full-body poses of young axe Wolf, present Wolf and the shield bearer at the same depth. Compare the salute at the gate with the pass memory. Redraw the earlier salute, then the two walking cycles and the clerk handoff. Use one shield design and track the dent’s appearance at the return. Keep the pause and the disappearance wording.
+2. **Axe and Shield.** Carry the approved younger pair into their banter, interception and finish. Replace the repeated resting pose with complete conversational poses. Preserve impact and sound cues at frames 52, 115, 135, 154 and 183. Keep the friend masked and the axe confined to the memory.
+3. **Frostpine Inn.** The confrontation currently relies on dialogue. Stage Wolf cleaning the shield, stopping at the taunt, and leaving with Ermagerd. Use one matching pose when the line returns at the pass.
+4. **Frostpine overlook.** Show the traveler waving below, Wolf tracing the dent and Ermagerd turning toward him. Let the silence and the joke land before the ability lesson. Match the revised travelers and preserve the lesson and reward logic.
+5. **Copper Kettle opening and shared scenes.** Check Wolf beside Ermagerd and the rest of the cast, particularly the stairs, shield placement and closet reveal. Preserve the camera, seating, actor positions and manual dialogue. Review the opening independently to avoid changing its timing during the personal quest pass.
+
+Use size-matched contact sheets and short previews at phone scale. Check the witness flags, Memories, interrupted playback and quest rewards after each approved revision.

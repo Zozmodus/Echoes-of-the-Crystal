@@ -1,6 +1,6 @@
 # Permanent animation standard
 
-Every new or revised animation in Sections of the Crystal follows the frame-by-frame pixel art standard. Use Wolf’s Farewell v3 in The Weight of Duty (6J.1D) as the visual and animation benchmark for all cutscenes and general sprites. See [the release notes and inspection frames](tests/DUTY.md). Match the crisp silhouettes, controlled pixel shading, expressive weight shifts, stable scale and grounded movement. Use the eagle in Suspense’s quest as a further reference for creature flight.
+Every new or revised animation in Sections of the Crystal follows the frame-by-frame pixel art standard. Use Wolf’s Farewell v3 in The Weight of Duty (6J.1D) as the full-body motion benchmark for all cutscenes and general sprites. See [the release notes and inspection frames](tests/DUTY.md). Match the crisp silhouettes, controlled pixel shading, expressive weight shifts, stable scale and grounded movement. Use the eagle in Suspense’s quest as a further reference for creature flight.
 
 Each change in action requires an authored whole pose, including all visible clothing, equipment and held objects. This applies at source and at runtime. Do not assemble or animate isolated limbs, heads, mouths, wings or other moving sections, including via skeletal rigs, procedural joints or tweening baked into frames. A rendered sheet alone cannot demonstrate compliance. Check source cels side by side and in motion. Draw each non-character object, effect and interface animation as complete pixel frames at its own scale. Keep the simpler silhouettes of map sprites readable at their own scale.
 
@@ -37,10 +37,18 @@ The rule also covers existing assets. Track exceptions for staged replacement wh
 
 | Order | Scene | Proposed work |
 | --- | --- | --- |
-| 1 | Wolf · The Weight of Duty | Wolf’s 20 axe poses shipped in 6J.1A. The shield bearer’s 24 poses shipped in 6J.1B. 6J.1C coordinates both fighters against the fox and beetle. 6J.1D sets the benchmark with the farewell, walks, full clerk handoff and Wolf’s reaction. Next, revise the mountain pass, travelers, Ravager and Guardian’s Intercession. |
+| 1 | Wolf · The Weight of Duty | Wolf’s 20 axe poses shipped in 6J.1A. The shield bearer’s 24 poses shipped in 6J.1B. 6J.1C coordinates both fighters against the fox and beetle. 6J.1D sets the benchmark with the farewell, walks, full clerk handoff and Wolf’s reaction. 6J.1E.1 adds the Mountain Pass v6 rescue and memory. See the [Wolf scene review](tests/DUTY.md#wolf-scene-review) before the attack pass. |
 | 2 | Lily · A Dance Unfinished | Replace separate limbs and mouth changes. Keep the full stumble and feet within the red-cord scene. |
 | 3 | Keanu · A Recipe for Disaster | Add distinct takeoff, tuck, apex and landing poses to the mill leap. |
 | 4 | Ermagerd · Forbidden Ink | Show strain and recovery at the crate and a deliberate turn toward the document. |
 | 5 | Suspense · The Call of Frostpine | Redraw the Hollow Warden’s reach and bottle handoff. Retain the complete eagle wingbeat. |
 
 Review each proposed revision before replacing the corresponding game art. The table distinguishes completed and planned repairs.
+
+## Story scene art direction
+
+Mountain Pass v4 is the approved reference for human proportions and for the level of sprite detail across heroes, supporting characters, NPCs, creatures and bosses. See [Story-Scene-Standard.png](Story-Scene-Standard.png). Wolf’s Farewell v3 remains the reference for complete frame-by-frame acting.
+
+- Compare characters at the same camera scale. Use Wolf’s standing and walking poses with the travelers to judge head size, face, shoulder span, torso and legs. Account for posture, clothing and armor. Preserve each character’s intended build and height.
+- Compare all roles with the travelers and Hollowfang Ravager for pixel density, colored outlines, grouped shading, highlights, material texture and lighting. Keep each subject readable on a phone. Preserve the simpler map style outside story scenes.
+- Check held props, feet, silhouettes and faces at native size and in the actual wide shot and close-up. Keep the shield bearer unidentified, with closed visor, silver armor, cobalt cape and gold-cross shield. The v6 memory uses the first silver-armored salute sprite, with the smaller helmet and longer limbs.

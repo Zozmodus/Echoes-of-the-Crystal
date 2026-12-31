@@ -116,7 +116,10 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6J.1B | Implemented | Concealed shield bearer · 24 full-body poses for interception, brace, counter and recovery. |
 | 6J.1C | Implemented | Axe and Shield · 228 full frames, two enemies, timed effects, shield interception and coordinated finish. |
 | 6J.1D | Implemented | Wolf’s Farewell v3 sets the game-wide whole-pose pixel art benchmark. Five manual beats, full-body departures, clerk handoff and unresolved disappearance. |
-| 6J.1E | Review | Mountain pass rescue and Guardian’s Intercession. Redraw the travelers, Ravager windup and pounce, Wolf’s hesitation, interception and recovery. Preserve the existing fight and ability rules. |
+| 6J.1E.1 | Implemented | Mountain Pass v6. Five scenes, with the v4 proportions and detail and v6 shield bearer as [story art references](Story-Scene-Standard.png). |
+| Wolf scene review | Proposed | [Review earlier scenes](tests/DUTY.md#wolf-scene-review) against the benchmark. Keep every existing quest trigger and the unresolved disappearance. |
+| 6J.1E.2 | Planned | Ravager windup, pounce, landing and recovery. Preserve the mark, targeting and damage timing. |
+| 6J.1E.3 | Planned | Guardian’s Intercession. Match the remembered shield, Wolf’s interception and the return to battle. |
 | 6J.1F | Planned | Review Wolf’s complete quest, including the overlook, replay, reduced motion, phone layout, save continuity and offline upgrade. |
 | 7 | Review | Design one Level 10 chapter mastery ability for each hero. Reward mastery of the character mechanic without replacing existing finishers. |
 | 8 | Planned | Balance XP pacing, loot, enemy groups and bosses using both quest-free and completionist parties. Test mobile menu size, healing gaps, burst damage and endgame difficulty. |
