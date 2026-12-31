@@ -1,14 +1,12 @@
 # Sections of the Crystal
 
-[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/return.html)
+[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/partners.html)
 
-**Build 6J.1E.1b · Wolf’s Farewell** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-return.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+**Build 6J.1E.1c · Axe and Shield** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-partners.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
 
-At the southern gate, watch young Wolf and his friend part ways, then see the Guild return the shield. Replay the five witnessed beats in Quests → Ability → Memories. The Guild confirms a disappearance. The friend’s fate remains unknown.
+At the southern gate, watch the 9.5-second fight with the fox and armored beetle. Advance through the six exchanges about the axe and shield at your own pace. Replay memory restarts the current clip. Reduced motion holds a silent pose for each line. Then watch young Wolf and his friend part ways, then see the Guild return the shield. Replay the five witnessed beats in Quests → Ability → Memories. The Guild confirms a disappearance. The friend’s fate remains unknown.
 
 In The Weight of Duty, find the overturned wagon two tiles south of Frostpine. Watch the rescue and Wolf’s memory in five manually advanced scenes. Replay memory restarts the current scene. Reduced motion shows a silent key pose. The encounter starts only after you choose Face the Ravager. Revisit witnessed scenes under Quests → Ability → Memories.
-
-Watch Wolf and his friend fight the fox and armored beetle at the southern gate. In Quests → Ability → Memories, revisit the gate and use Replay memory to restart the 9.5-second scene. Sound effects controls the impact audio. Reduced motion holds the shield block.
 
 Quests → Ability → Memories replays witnessed conversations without starting fights or granting rewards. Older journeys upgrade on load. Manual slots are preserved. Use the latest game for new saves and exported codes.
 

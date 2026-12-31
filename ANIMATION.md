@@ -43,7 +43,7 @@ The rule also covers existing assets. Track exceptions for staged replacement wh
 | 2 | Lily · A Dance Unfinished | Replace separate limbs and mouth changes. Keep the full stumble and feet within the red-cord scene. |
 | 3 | Keanu · A Recipe for Disaster | Add distinct takeoff, tuck, apex and landing poses to the mill leap. |
 | 4 | Ermagerd · Forbidden Ink | Show strain and recovery at the crate and a deliberate turn toward the document. |
-| 5 | Suspense · The Call of Frostpine | Redraw the Hollow Warden’s reach and bottle handoff. Retain the complete eagle wingbeat. |
+| 5 | Suspense · The Call of Frostpine | Redraw the Hollow Warden’s reach and bottle handoff. Retain the complete eagle wingbeat. During this review also revise the Golden Chimpanzee’s Miracle Banquet. Use combat-scale whole poses for transformation, fruit throws, follow-through and recovery. Check each fruit landing against the healing and barrier cues. |
 
 Review each proposed revision before replacing the corresponding game art. The table distinguishes completed and planned repairs.
 

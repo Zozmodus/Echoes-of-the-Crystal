@@ -118,7 +118,10 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6J.1D | Implemented | Wolf’s Farewell v3 sets the game-wide whole-pose pixel art benchmark. Five manual beats, full-body departures, clerk handoff and unresolved disappearance. |
 | 6J.1E.1 | Implemented | Mountain Pass v6. Five scenes, with the v4 proportions and detail and v6 shield bearer as [story art references](Story-Scene-Standard.png). |
 | Wolf scene review | Proposed | [Review earlier scenes](tests/DUTY.md#wolf-scene-review) against the benchmark. Keep every existing quest trigger and the unresolved disappearance. |
-| 6J.1E.1b | Implemented | Farewell Revision 1. Next story review is Axe and Shield, separate from the Ravager combat pass. |
+| 6J.1E.1b | Implemented | Farewell Revision 1. |
+| 6J.1E.1c | Implemented | Axe and Shield Revision 2. Seven manual beats and the original battle flashback. |
+| Wolf Revision 3 | Review | An unwelcome reunion at Frostpine Inn. Use chibi map poses and preserve the existing dialogue. |
+| Suspense story review | Deferred | Bring Miracle Banquet (Golden Chimpanzee) up to the full-pose combat standard during The Call of Frostpine revisions. Preserve Harmony, healing, barriers and cleansing. |
 | 6J.1E.2 | Planned | Ravager windup, pounce, landing and recovery. Preserve the mark, targeting and damage timing. |
 | 6J.1E.3 | Planned | Guardian’s Intercession. Match the remembered shield, Wolf’s interception and the return to battle. |
 | 6J.1F | Planned | Review Wolf’s complete quest, including the overlook, replay, reduced motion, phone layout, save continuity and offline upgrade. |

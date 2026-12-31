@@ -15,9 +15,14 @@
  }
  dutyArt(g,'rest',12)
  check(draws.length===46,'conversation')
- let still
- duetImage=i=>{still=i;return {}}
  dutyArt(g,'duel',12)
- check(still===115,'Ravager memory must use the contact pose')
- return {frames:228,axePoses:20,guardPoses:24}
+ check(draws.at(-1)[0]===duetSheet&&draws.at(-1)[2]===576,'original combat block')
+ let n=0
+ for(const [,words,key] of dutyScenes[3].slice(2,9)){
+  const clip=dutyFilms[key]
+  check(clip.movie===gateFilm&&clip.start===n&&clip.still>=n&&clip.still<clip.end,'manual beat '+key)
+  for(let i=0;i<clip.end-clip.start;i++)check(duetFrame((i+.2)*1000/24,clip)===n++,'timing '+key)
+ }
+ check(n===588&&duetFrame(null)===115,'gate timeline')
+ return {frames:n,axePoses:20,guardPoses:24}
 }

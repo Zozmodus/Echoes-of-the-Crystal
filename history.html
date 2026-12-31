@@ -806,7 +806,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./return-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./partners-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -2037,7 +2037,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6J.1E.1b · Wolf’s Farewell</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6J.1E.1c · Axe and Shield</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -3651,12 +3651,12 @@ const dutyScenes={
  ['Ermagerd','How long ago did you put down the axe?'],
  ['Wolf','I’d already carried this shield for years when we met at the Guild. It belonged to my friend.'],
  ['At the Guild · Years earlier','We fought more battles together than I could count. Always the same argument. I said the best defense was a good offense.','duel'],
- ['Wolf','Had that under control. You know what that shield needs?','rest'],
- ['???','Let me guess.','rest'],
- ['Wolf','An edge.','rest'],
- ['???','And you know what that axe needs?','rest'],
- ['Wolf','A bigger edge?','rest'],
- ['???','Someone standing in front of it to keep its owner alive.','rest'],
+ ['Wolf','Had that under control. You know what that shield needs?','shieldJoke'],
+ ['???','Let me guess.','guess'],
+ ['Wolf','An edge.','edge'],
+ ['???','And you know what that axe needs?','axeJoke'],
+ ['Wolf','A bigger edge?','bigger'],
+ ['???','Someone standing in front of it to keep its owner alive.','keepAlive'],
  ['Two assignments','The orders took us in opposite directions. My friend drew the dangerous job.','salute'],
  ['Wolf','We promised to settle the argument over supper.','depart'],
  ['The Guild hall','A clerk laid the shield on the table. Snowmelt dripped from the lower rim.','returnShield'],
@@ -8726,7 +8726,7 @@ function key(e){
 return {show,close,key,select,book,overview,choose,tree,guide,shieldInfo:()=>{if(hero===0)inspectShield(shieldRank())},companion:id=>inspectSupport(hero,id,true),details:()=>inspectSupport(hero,s.ally[hero]),active:()=>hero>=0}
 })()
 prepareGame()
-Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png","gibbons.png","serving-cels.png","siphon-cels.png","raise-cels.png","crimson-wolf.png","shield-bearer.png","duet.png","farewell-poses.png","passage.png",...portraitPaths].map(load)).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,gibbonSheet,riceSheet,inkAtlas,raiseAtlas,crimsonAtlas,guardAtlas,duetAtlas,farewellAtlas,passageAtlas,...portraits])=>{
+Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png","gibbons.png","serving-cels.png","siphon-cels.png","raise-cels.png","crimson-wolf.png","shield-bearer.png","partners.png","farewell-poses.png","passage.png",...portraitPaths].map(load)).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,gibbonSheet,riceSheet,inkAtlas,raiseAtlas,crimsonAtlas,guardAtlas,duetAtlas,farewellAtlas,passageAtlas,...portraits])=>{
  inkSheet=inkAtlas;inkMage=mageSheet;servingSheet=riceSheet;millSheet=bladeSheet
  statusGem=gem
  townArt=village
@@ -9585,9 +9585,146 @@ function crestDuty(g,x,y,z){
 // Only changed tiles are copied. No parts of a character are transformed.
 let duetSheet,farewellSheet,passageSheet,duetRun
 const duetLength=228,duetRate=24,duetBlock=115
-// All clips use the same lossless 8px tile format. Clip ends are exclusive.
-// Keep frames and audio on the same clock, including late loads and tab changes.
-const gateFilm={sheet:()=>duetSheet,width:384,height:216,top:1400,count:duetLength,file:'duet.mp3'}
+// Revision 2 shares the snowy gate and standing poses with Farewell.
+const gateFilm={render:gateImage,width:480,height:200,count:588,file:'partners.mp3'}
+const partnerCels=[[[0,0,73,69],[96,0,70,67],[192,0,67,67],[288,0,70,69],[384,0,64,68],[480,0,82,68],[576,0,93,65],[672,0,75,57],[0,96,86,83],[96,96,77,96],[192,96,81,88],[288,96,86,56],[384,96,62,74],[480,96,67,74],[576,96,72,74],[672,96,65,74]],[[0,192,73,65],[96,192,72,63],[192,192,72,65],[288,192,70,65],[384,192,74,45],[480,192,72,54],[576,192,67,50],[672,192,71,50],[0,288,78,60],[96,288,66,53],[192,288,64,49],[288,288,63,58],[384,288,64,74],[480,288,64,74],[576,288,55,74],[672,288,72,74]],[[0,384,61,43],[96,384,64,40],[192,384,69,41],[288,384,74,42],[384,384,57,56],[480,384,65,47],[576,384,72,29],[672,384,71,26],[0,480,86,42],[96,480,72,65],[192,480,86,38],[288,480,81,44],[384,480,68,64],[480,480,63,72],[576,480,82,43],[672,480,86,29]]]
+const gateBeats=[0,228,308,350,390,450,496,588]
+function gateImage(i){
+ if(!gateFilm.cache){
+  const c=document.createElement('canvas')
+  c.width=480;c.height=200;c.getContext('2d').imageSmoothingEnabled=false
+  gateFilm.cache={c,last:-1}
+ }
+ const {c,last}=gateFilm.cache
+ if(last===i)return c
+ const g=c.getContext('2d'),t=i/24
+ let r=1
+ g.drawImage(farewellSheet,0,0,480,200,0,0,480,200)
+function rand(n){r=r*16807%2147483647;return Math.floor(r/2147483647*n)}
+const R=(x,y,a,b,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),a,b)}
+function line(x,y,X,Y,c,b=1){let n=Math.max(1,Math.abs(X-x),Math.abs(Y-y));for(let i=0;i<=n;i++)R(x+(X-x)*i/n,y+(Y-y)*i/n,b,b,c)}
+function oval(x,y,a,b,c){for(let j=-b;j<=b;j++){let k=Math.round(a*Math.sqrt(1-j*j/b/b));R(x-k,y+j,2*k+1,1,c)}}
+const ink='#130f21',gold='#f8b94f',shine='#fff0a2'
+function poly(c,...pts){
+ const xs=pts.filter((_,i)=>!(i%2)),ys=pts.filter((_,i)=>i%2),n=xs.length
+ for(let y=Math.min(...ys);y<=Math.max(...ys);y++){
+ let hits=[]
+ for(let i=0;i<n;i++){let j=(i+1)%n;if((ys[i]>y)!=(ys[j]>y))hits.push(Math.round(xs[i]+(xs[j]-xs[i])*(y-ys[i])/(ys[j]-ys[i])))}
+ hits.sort((a,b)=>a-b);for(let i=0;i<hits.length;i+=2)R(hits[i],y,hits[i+1]-hits[i]+1,1,c)
+ }}
+function spark(x,y,n,color){
+ if(n<0||n>10)return
+ r=5
+ if(n<4){
+ let s=[12,19,12,6][n]
+ for(let j=0;j<2;j++){
+ let a=j?s>>1:s,b=j?2:4
+ poly(j?'#ffffff':color,x-a,y,x-b,y-b,x,y-a,x+b,y-b,x+a,y,x+b,y+b,x,y+a,x-b,y+b)
+ }
+ }
+ for(let j=0;j<14;j++){
+ let u=j*2.4,d=(rand(7)+3)*(n+1)*.55
+ let px=x+Math.cos(u)*d,py=y+Math.sin(u)*d+.14*n*n
+ if(py>191)continue
+ line(Math.round(px),Math.round(py),Math.round(px+Math.cos(u)*Math.max(1,8-n)),Math.round(py+Math.sin(u)*Math.max(1,8-n)),j%2?color:'#fff7cf')
+ }
+}
+function snow(i){
+ r=7
+ for(let j=0;j<97;j++)R((rand(480)+t*8)%480,(rand(198)+t*(10+rand(10)))%198,1,1+j%2,'#fff6dad0')
+}
+function pose(k,j,x,y,mirror=false,jump=0,shadow=21){
+ const [sx,sy,w,h]=k<3?partnerCels[k][j]:farewellPoses[k===5?3:k-3][j]
+ const anchor=k===2?Math.floor(w/2):anchors[k][j]
+ x=Math.round(x);y=Math.round(y)
+ if(shadow)oval(x,y,shadow,3,'#110e2688')
+ g.save();g.translate(x,y-Math.round(jump));if(mirror)g.scale(-1,1)
+ g.drawImage(k<3?duetSheet:farewellSheet,sx,sy,w,h,-anchor,-h,w,h);g.restore()
+}
+function burst(x,y,n,c){
+ if(n<0||n>13)return
+ r=1
+ for(let j=0;j<23;j++){
+ let u=rand(55)-27,v=rand(28)+2,l=n/13,s=n<5?3:n<10?2:1
+ R(x+u*(1+l),y-v*(1-l)-l*33,s,s,j%2?c:'#ffefb6')
+ }
+}
+function slide(i,a,b,x,y){return x+(y-x)*Math.min(1,Math.max(0,(i-a)/(b-a)))}
+function enemies(i){
+ if(i<72){
+ const x=i<52?slide(i,24,52,84,184):slide(i,54,68,184,97)
+ let j=i<23?0:i<40?[1,2,1,0][Math.floor((i-23)/3)%4]:i<46?2:i<54?3:i<59?4:i<64?5:i<68?6:7
+ let jump=i<40?0:i<54?slide(i,40,52,0,9):Math.max(0,22-(i-57)**2*.53)
+ pose(2,j,x,166,true,jump)
+ }
+ burst(97,166,i-72,'#fb6d3b')
+ if(i>=67&&i<199){
+ let x=slide(i,67,91,-48,92)+slide(i,101,115,0,66)+slide(i,132,135,0,-23)+slide(i,135,144,0,-16)+slide(i,149,179,0,23)
+ let j=i<91?(i%8<4?8:10):i<101?9:i<115?10:i<136?11:i<142?12:i<149?13:i<161?14:i<174?8:i<183?9:i<189?14:15
+ pose(2,j,x,177,true,i<115?Math.round(slide(i,101,115,0,8)):i<136?0:Math.max(0,13-(i-141)**2*.36),29)
+ }
+ burst(142,176,i-199,'#67d3ff')
+}
+function shield(i){
+ if(i<83)return pose(4,12,371,184)
+ if(i<107)return pose(1,Math.floor((i-83)/3)%4,slide(i,83,107,371,257),184)
+ if(i<115)return pose(1,i<112?4:5,slide(i,107,115,257,232),184,false,Math.round(slide(i,107,113,17,0)))
+ if(i<135)return pose(1,i<119?6:i<128?7:i<132?6:5,slide(i,115,121,232,237),184)
+ if(i<143)return pose(1,8,216,184)
+ if(i<161)return pose(1,i<147?9:i<155?10:11,slide(i,143,156,216,345),184,false,Math.max(0,10-(i-151)**2))
+ pose(4,12,345,184)
+}
+function sweep(x,y,i,vertical){
+ if(i<0||i>6)return
+ let ds=[0,5,11,18,26,39,50],l=ds[i]
+ for(let k=l;k<=54;k++){
+ let dx=Math.round(k*1.22),dy=Math.round(k*k/210)
+ if(vertical){dx=dy;dy=-k}
+ let b=1+Math.floor((54-k)/13)
+ R(x+dx,y+dy,b,b,'#8e1935')
+ R(x+dx+1,y+dy,Math.max(1,b-1),Math.max(1,b-1),'#ff613e')
+ if(b>2)R(x+dx+1,y+dy,1,1,'#fff4b4')
+ }
+}
+const anchors=[[33,31,30,30,30,48,54,34,44,31,34,40,28,32,34,27],[29,29,29,29,37,36,35,38,45,31,31,32,27,29,18,33],[],[37,33,33,32,33,34,32,31,34,36,37,31,35,36,37,39],[22,20,18,21,19,17,16,21,18,22,26,28,17,20,16,15],[39,42,38,37,36,39]]
+function fight(i){
+ enemies(i)
+ let x=slide(i,23,43,325,269)+slide(i,50,52,0,-5)+slide(i,66,78,0,12)+slide(i,154,165,0,-30)+slide(i,173,183,0,-50)+slide(i,202,212,0,14)
+ let y=slide(i,154,183,164,175)
+ if(i<23)pose(5,0,x,y)
+ else if(i<43)pose(0,Math.floor((i-23)/3)%4,x,y)
+ else if(i<66)pose(0,i<49?4:i<52?5:i<58?6:7,x,y)
+ else if(i<78)pose(3,i<70?8:9,x,y)
+ else if(i<154)pose(5,i<106?0:i<116?1:i<133?2:1,x,y)
+ else if(i<165)pose(0,Math.floor((i-154)/3)%4,x,y)
+ else if(i<202)pose(0,i<169?8:i<173?9:i<183?10:i<195?11:7,x,y,false,i>=173&&i<183?Math.round(29*Math.sin(Math.PI*(i-172)/11)):0)
+ else if(i<212)pose(3,8,x,y)
+ else pose(5,0,x,y)
+ shield(i)
+ sweep(219,133,i-52,false)
+ sweep(168,163,i-183,true)
+ spark(219,133,i-52,'#ffb744')
+ spark(198,151,i-115,'#91faff')
+ spark(175,147,i-135,'#ffc243')
+ spark(168,163,i-183,'#ffac32')
+}
+function talk(b,n){
+ let x=210,y=175
+ if(b===1&&n<18){
+ if(n<4)pose(3,9,x,y);else if(n<8)pose(3,10,x,y);else if(n<12)pose(3,11,x,y);else pose(5,0,x,y,true)
+ }else{
+ let j=b===1?n<42?12:n<62?14:12:b===2?n<7?12:13:b===3?n<8?12:14:b===4?n<8?14:n<31?12:13:b===5?n<25?13:15:n<6?15:n<48?13:n<58?12:15
+ pose(0,j,x,y,true)
+ }
+ let a=b===1?n<25?-1:n<54?12:13:b===2?n<8?13:14:b===3?n<23?14:13:b===4?n<12?12:15:b===5?n<8?15:13:n<12?12:n<52?15:n<64?13:12
+ if(a===-1)pose(4,12,345,184);else pose(1,a,345,184)
+}
+ const beat=gateBeats.findIndex(n=>n>i)-1
+ if(beat===0)fight(i);else talk(beat,i-gateBeats[beat])
+ snow(i)
+ gateFilm.cache.last=i
+ return c
+}
 // Whole poses and two backgrounds shared by all 528 frames.
 const farewellPoses=[[[0,200,78,73],[96,200,76,71],[192,200,74,74],[288,200,78,75],[384,200,77,72],[480,200,76,72],[576,200,86,74],[672,200,75,75],[768,200,71,74],[864,200,72,74],[0,290,68,74],[96,290,65,74],[192,290,72,74],[288,290,69,74],[384,290,70,74],[480,290,72,68]],[[576,290,54,74],[672,290,56,73],[768,290,53,73],[864,290,59,74],[0,380,56,74],[96,380,50,74],[192,380,53,73],[288,380,46,74],[384,380,50,74],[480,380,54,74],[576,380,57,74],[672,380,60,86],[768,380,49,74],[864,380,48,74],[0,470,47,74],[96,470,42,74]],[[192,470,32,71],[288,470,34,71],[384,470,37,71],[480,470,38,71],[576,470,32,71],[672,470,36,71],[768,470,43,71],[864,470,49,71],[0,560,53,71],[96,560,57,69],[192,560,61,65],[288,560,51,64],[384,560,44,65],[480,560,35,69],[576,560,31,71],[672,560,23,71]],[[768,560,76,74],[864,560,81,69],[0,650,77,74],[96,650,75,74],[192,650,75,78],[288,650,77,84]],[[384,650,60,86]],[[480,650,23,71],[576,650,26,70],[672,650,32,69],[768,650,38,66],[864,650,45,61],[0,740,35,65]]]
 function farewellImage(frame){
@@ -9685,6 +9822,12 @@ const dutyFilms={
  recallShield:filmClip(passageFilm,350,442,381),
  frozen:filmClip(passageFilm,442,528,497),
  duel:filmClip(gateFilm,0,duetLength,duetBlock),
+ shieldJoke:filmClip(gateFilm,gateBeats[1],gateBeats[2],280),
+ guess:filmClip(gateFilm,gateBeats[2],gateBeats[3],331),
+ edge:filmClip(gateFilm,gateBeats[3],gateBeats[4],372),
+ axeJoke:filmClip(gateFilm,gateBeats[4],gateBeats[5],424),
+ bigger:filmClip(gateFilm,gateBeats[5],gateBeats[6],482),
+ keepAlive:filmClip(gateFilm,gateBeats[6],gateBeats[7],535),
  salute:filmClip(farewellFilm,0,94,68),
  depart:filmClip(farewellFilm,94,190,132),
  returnShield:filmClip(farewellFilm,190,336,242),
@@ -9694,31 +9837,7 @@ const dutyFilms={
 function duetFrame(ms,clip=dutyFilms.duel){
  return ms==null?clip.still:clip.start+Math.max(0,Math.min(clip.end-clip.start-1,Math.floor(ms*duetRate/1000)))
 }
-function duetImage(frame,movie=gateFilm){
- if(movie.render)return movie.render(frame)
- const {width,height,top,count}=movie,cols=width/8,tiles=cols*height/8
- if(!movie.cache){
-  const c=document.createElement('canvas')
-  c.width=1024;c.height=Math.ceil(count*tiles/1024)
-  const g=c.getContext('2d')
-  g.drawImage(movie.sheet(),0,-top)
-  const bytes=g.getImageData(0,0,c.width,c.height).data
-  const ids=new Uint16Array(count*tiles)
-  for(let i=0;i<ids.length;i++)ids[i]=bytes[i*4]*256+bytes[i*4+1]
-  c.width=width;c.height=height
-  movie.cache={c,g,ids,last:-1}
- }
- const {c,g,ids,last}=movie.cache
- if(last!==frame){
-  for(let k=0;k<tiles;k++){
-   const id=ids[frame*tiles+k]
-   if(last>=0&&id===ids[last*tiles+k])continue
-   g.drawImage(movie.sheet(),id%128*8,(id>>7)*8,8,8,k%cols*8,Math.floor(k/cols)*8,8,8)
-  }
-  movie.cache.last=frame
- }
- return c
-}
+function duetImage(frame,movie=gateFilm){return movie.render(frame)}
 
 // Mountain Pass v6. Each rectangle is one complete pose. The two travelers
 // share a cel so their grip stays together. Random access supports replay.
@@ -9865,7 +9984,7 @@ function axeWolf(g,x,y,pose){
 function dutyArt(g,art,f){
  if(art==='duel'){
   g.save();g.imageSmoothingEnabled=false
-  g.drawImage(duetImage(duetBlock),0,0,384,216,0,0,640,360)
+  g.drawImage(duetSheet,0,576,384,216,0,0,640,360)
   g.restore()
   return
  }

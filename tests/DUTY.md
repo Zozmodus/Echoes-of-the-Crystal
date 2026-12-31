@@ -15,7 +15,7 @@ Run `node tests/verify.cjs --smoke`. The duty suite checks journal navigation, a
 
 In a browser, check the dialogue, both attack sequences, the protected ally crest and the ability picker. Upgrade an installed 6A build with update-duty.html, wait for offline readiness, then reload a legacy entry offline and compare saves. Run tests/mobile.html separately for layout coverage.
 
-## Phase 6J.1C · Axe and Shield
+## Phase 6J.1C · Axe and Shield (archived)
 
 The gate sequence plays 228 whole frames at 24 fps on a 384 × 216 canvas. Inspect zero-based frames 52 (fox hit), 115 (interception), 135 (counter), 154 (clearance), 183 (overhead) and 227 (hold). The conversation waits for manual advance. Confirm that Replay memory restarts the sound once, leaving stops it, and reduced motion displays a silent brace. Reload a Sentinel bookmark offline after installing the update.
 
@@ -40,8 +40,8 @@ Inspect the wreck at frame 35, the rescue at 112, the warning at 340, the salute
 These are proposals for visual revisions. Keep existing story beats and character identities. Review each scene before replacing its art.
 
 1. **Southern gate and Guild hall · Revision 1 shipped in 6J.1E.1b.** Compare the salute at frame 68 with the pass memory, the departures at 132, shield contact at 232, release at 242 and Wolf’s held reaction at 360. All 528 game frames matched the source at 480 × 200. The new farewell-poses.png cache key prevents stale artwork on upgrade. The Guild confirms a disappearance. Physical phone verification remains open.
-2. **Axe and Shield.** Carry the approved younger pair into their banter, interception and finish. Replace the repeated resting pose with complete conversational poses. Preserve impact and sound cues at frames 52, 115, 135, 154 and 183. Keep the friend masked and the axe confined to the memory.
-3. **Frostpine Inn.** The confrontation currently relies on dialogue. Stage Wolf cleaning the shield, stopping at the taunt, and leaving with Ermagerd. Use one matching pose when the line returns at the pass.
+2. **Axe and Shield · Revision 2 shipped in 6J.1E.1c.** The 480 × 200 gate scene uses partners.png and shared Farewell poses. All 588 frames matched the preview before captions. Inspect frames 52, 115, 135, 154 and 183. The six dialogue clips begin at 228, 308, 350, 390, 450 and 496. Test manual advance into Farewell, interrupted audio, silent stills and replay. The battle memory retains the original 384 × 216 block below the new poses. Physical phone testing remains open.
+3. **Frostpine Inn · proposed Revision 3.** Keep the inn map and chibi actors. Show Wolf cleaning the shield, pausing at the taunt, and leaving with Ermagerd. Echo the pause at the pass using that scene’s detailed art. Preserve the scripted confrontation, quest flags and manual timing.
 4. **Frostpine overlook.** Show the traveler waving below, Wolf tracing the dent and Ermagerd turning toward him. Let the silence and the joke land before the ability lesson. Match the revised travelers and preserve the lesson and reward logic.
 5. **Copper Kettle opening and shared scenes.** Keep the chibi map style. Check Wolf beside Ermagerd and the rest of the cast, particularly the stairs, shield placement and closet reveal. Preserve the camera, seating, actor positions and manual dialogue. Review the opening independently to avoid changing its timing during the personal quest pass.
 
