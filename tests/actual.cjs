@@ -1,0 +1,88 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
+const read=name=>fs.readFileSync(__dirname+'/../'+name,'utf8')
+const html=read('time-bandit.html'),src=read('lodge-worker.js')
+const scope='https://example.test/game/',prefix='echoes-'+scope+'-'
+const files=JSON.parse(src.match(/const files=(.+)/)[1])
+const old=prefix+'sentinel-6j1b-1',partial=prefix+'branch-4c6-1'
+const db=new Map()
+assert.equal(read('sw.js'),src)
+assert.ok(src.includes("prefix+'lodge-6j1e1d-1'"))
+assert.ok(read('update-duet.html').includes('./lodge-worker.js'))
+let writes=0,fetches=0,limit=Infinity,stale=false
+const caches={
+ keys:async()=>[...db.keys()],delete:async k=>db.delete(k),
+ open:async name=>{
+  if(!db.has(name))db.set(name,new Map())
+  const map=db.get(name)
+  return {
+   keys:async()=>[...map.keys()].map(url=>({url})),
+   match:async url=>map.get(url.href)?.clone(),
+   delete:async url=>map.delete(url.href),
+   put:async(url,r)=>{if(++writes>limit)throw Error('quota');map.set(url.href,r)}
+  }
+ }
+}
+function start(){
+ const events={}
+ const self={registration:{scope},addEventListener:(k,f)=>events[k]=f,skipWaiting(){},clients:{claim(){},matchAll:async()=>[]}}
+ async function fetch(url){
+  fetches++
+  return new Response(fs.readFileSync(__dirname+"/../"+url.href.slice(scope.length)))
+  if(/duet[.](mp3|png)$/.test(url.pathname))return new Response(url.pathname.split('/').pop())
+  if(url.pathname.endsWith('inn.html'))return new Response('"Ermagerd"')
+  if(url.pathname.endsWith('.html'))return new Response(stale?html.replace('Build 6J.1C','Build 4E.4F'):html)
+  if(url.pathname.endsWith('.webmanifest'))return new Response(JSON.stringify({name:'Sections of the Crystal',short_name:'Sections'}))
+  return new Response(url.pathname)
+ }
+ vm.runInNewContext(src,{URL,Response,CompressionStream,DecompressionStream,self,caches,fetch})
+ return events
+}
+const {createCanvas,loadImage}=require('@napi-rs/canvas')
+;(async()=>{
+ const wait={waitUntil:p=>p},install=start()
+ await install.install(wait);await install.activate(wait)
+ const worker=start(),initial=fetches
+ async function cached(p){
+ let result
+ worker.fetch({request:new Request(scope+p),respondWith:r=>result=r})
+ return Buffer.from(await (await result).arrayBuffer())
+ }
+ for(let p of [...files,'sentinel.html?old=1',''])assert.deepEqual(await cached(p),fs.readFileSync(__dirname+'/../'+(!p||p.includes('?')?'index.html':p)))
+ assert.equal(fetches,initial)
+ console.log('PASS all actual cached files and Sentinel bookmark after worker restart')
+ const image=await loadImage(await cached('partners.png'))
+ const newImage=await loadImage(await cached('farewell-poses.png'))
+ let now=0,next,calm=false,visibility,starts=[],stops=0
+ const doc={createElement:()=>createCanvas(1,1),addEventListener:(k,f)=>visibility=f}
+ const context={room:await loadImage(await cached('lodge.png')),walk:await loadImage(await cached('walk-v6.png')),passage:await loadImage(await cached("passage.png")),image,newImage,assert,document:doc,performance:{now:()=>now},requestAnimationFrame:f=>next=f,cancelAnimationFrame(){},motionReduced:()=>calm,fetch:async p=>new Response(await cached(p)),ac:{decodeAudioData:()=>({duration:34}),createBufferSource:()=>({connect(){},start(...a){starts.push(a)},stop(){stops++},disconnect(){}})},dutyCursor:{},panel:'quest',wolfQuest:'quest',canvas:Object.assign(createCanvas(480,200),{isConnected:true})}
+ const run=s=>vm.runInNewContext(s,context)
+ run(html.slice(html.indexOf('let duetSheet,'),html.indexOf('let guardSheet',html.indexOf('let duetSheet,')))+';duetSheet=image;farewellSheet=newImage;passageSheet=passage;lodgeSheet=room;lodgeWalk=walk')
+ const hash=require('node:crypto').createHash('sha256')
+ const movie=run('farewellFilm'),decode=run('duetImage')
+ for(let i=0;i<528;i++)hash.update(decode(i,movie).data())
+ const sha=hash.digest('hex')
+ console.log('528 frames',sha)
+ assert.equal(sha,'000de7bfbb151e1a41ffd2bbb65f507861c4356dce423873bdcde6c6b1cfca30')
+ const gate=run('gateFilm'),all=require('node:crypto').createHash('sha256')
+ for(let i=0;i<588;i++)all.update(decode(i,gate).data())
+ const match=all.digest('hex')
+ console.log('Gate',match)
+ assert.equal(match,'1f5e4ab6feb7973ea2344202a9584b4cc09f310c12f070df8b223266f95d5651')
+ const lodge=run('lodgeFilm'),review=require('node:crypto').createHash('sha256')
+ for(let i=0;i<816;i++)review.update(decode(i,lodge).data())
+ assert.equal(review.digest('hex'),'7df7597982ba199def8f0aeb63714a59422a62867815650b9dbd1fe5f43624f5')
+ for(const clip of Object.values(run('dutyFilms'))){
+ context.clip=clip
+ const play=()=>run('leaveDuet();playDuet(canvas,dutyCursor,clip)')
+ play();await clip.movie.audio;assert.equal(clip.movie.cache.last,clip.start)
+ now+=250;next(now);doc.hidden=true;visibility();now+=3500;doc.hidden=false;visibility();await clip.movie.audio
+ assert.equal(clip.movie.cache.last,clip.start+6)
+ assert(Math.abs(starts.at(-1)[1]-clip.start/24-.25)<.00001)
+ assert(Math.abs(starts.at(-1)[2]+starts.at(-1)[1]-clip.end/24)<.0001)
+ now+=10000;next(now);assert(!run('duetRun'));assert.equal(clip.movie.cache.last,clip.end-1)
+ play();await clip.movie.audio;assert.equal(clip.movie.cache.last,clip.start)
+ calm=true;play();assert(!run('duetRun'));assert.equal(clip.movie.cache.last,clip.still);calm=false
+ }
+ assert.equal(fetches,initial);assert.equal(starts.length,72);assert.equal(stops,72)
+ console.log('PASS playback, audio scheduling, page hide, replay, reduced motion')
+})()

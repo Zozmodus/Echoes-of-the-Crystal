@@ -806,7 +806,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./partners-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./lodge-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -1776,7 +1776,7 @@ function paintWorld(t){
  const tint=['#6caa6c','#c4ad51','#d6ebf4','#c49977','#78af6d','#32334a','#abd4ec'][z]
  const queue=[],labels=[]
  if(z===0)drawBellwater(g,t,queue,movers)
- else if(z===7)g.drawImage(innBG,0,0,720,450)
+ else if(z===7)g.drawImage(s.homeTown===2?lodgeImage(30,true):innBG,0,0,720,450)
  else for(let j=Math.floor(cam[1]/30);j<Math.min(H,cam[1]/30+15);j++)for(let i=Math.floor(cam[0]/30);i<Math.min(W,cam[0]/30+24);i++){
  let x=i*30,y=j*30,k=tiles[j][i],r=(i*47+j*183+i*j*37)%201
  let c=({road:z===3?'#baa68b':'#d4ac75',water:'#21638b',cave:'#5f5a73',snow:'#cbe3ee',rock:'#292339',peak:'#596582',stone:'#a6a2a6'})[k]||tint
@@ -2037,7 +2037,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6J.1E.1c · Axe and Shield</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6J.1E.1d · An unwelcome reunion</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -3639,13 +3639,13 @@ function dutyRoute(){
 }
 const dutyScenes={
  2:[
- ['Frostpine Inn','A mercenary by the fire watches Wolf brush snow from the rim of the shield. The voices at the next table fall quiet.'],
- ['Dismissed mercenary','Well, look who it is. The Guild’s finest axe.'],
- ['Ermagerd','Axe?'],
- ['Dismissed mercenary','You never told them? You used to laugh at anyone who hid behind a shield. Now you carry that one everywhere.'],
- ['Wolf','I remember the Guild firing you. Didn’t think you’d still be taking escort work.'],
- ['Dismissed mercenary','You couldn’t even protect your friend, Wolf. What makes you think you can protect these people? With a shield, of all things. You barely knew how to hold one.'],
- ['Wolf','…We’re leaving.']
+ ['Frostpine Inn','A mercenary by the fire watches Wolf brush snow from the rim of the shield. The voices at the next table fall quiet.','lodge0'],
+ ['Dismissed mercenary','Well, look who it is. The Guild’s finest axe.','lodge1'],
+ ['Ermagerd','Axe?','lodge2'],
+ ['Dismissed mercenary','You never told them? You used to laugh at anyone who hid behind a shield. Now you carry that one everywhere.','lodge3'],
+ ['Wolf','I remember the Guild firing you. Didn’t think you’d still be taking escort work.','lodge4'],
+ ['Dismissed mercenary','You couldn’t even protect your friend, Wolf. What makes you think you can protect these people? With a shield, of all things. You barely knew how to hold one.','lodge5'],
+ ['Wolf','…We’re leaving.','lodge6']
  ],
  3:[
  ['Ermagerd','How long ago did you put down the axe?'],
@@ -8726,9 +8726,10 @@ function key(e){
 return {show,close,key,select,book,overview,choose,tree,guide,shieldInfo:()=>{if(hero===0)inspectShield(shieldRank())},companion:id=>inspectSupport(hero,id,true),details:()=>inspectSupport(hero,s.ally[hero]),active:()=>hero>=0}
 })()
 prepareGame()
-Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png","gibbons.png","serving-cels.png","siphon-cels.png","raise-cels.png","crimson-wolf.png","shield-bearer.png","partners.png","farewell-poses.png","passage.png",...portraitPaths].map(load)).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,gibbonSheet,riceSheet,inkAtlas,raiseAtlas,crimsonAtlas,guardAtlas,duetAtlas,farewellAtlas,passageAtlas,...portraits])=>{
+Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png","gibbons.png","serving-cels.png","siphon-cels.png","raise-cels.png","crimson-wolf.png","shield-bearer.png","partners.png","farewell-poses.png","passage.png","lodge.png",...portraitPaths].map(load)).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,gibbonSheet,riceSheet,inkAtlas,raiseAtlas,crimsonAtlas,guardAtlas,duetAtlas,farewellAtlas,passageAtlas,lodgeAtlas,...portraits])=>{
  inkSheet=inkAtlas;inkMage=mageSheet;servingSheet=riceSheet;millSheet=bladeSheet
  statusGem=gem
+ lodgeSheet=lodgeAtlas;lodgeWalk=walk
  townArt=village
  loadMotion(motionSheet)
  loadWorld(w,tiles,enemies,inn)
@@ -9586,6 +9587,98 @@ function crestDuty(g,x,y,z){
 let duetSheet,farewellSheet,passageSheet,duetRun
 const duetLength=228,duetRate=24,duetBlock=115
 // Revision 2 shares the snowy gate and standing poses with Farewell.
+// Frostpine Inn, full chibi cels. The map shares the room and seated patrons.
+let lodgeSheet,lodgeWalk
+const lodgeFilm={width:1440,height:594,count:816,file:'lodge.mp3',render:lodgeImage}
+const lodgeRects=[[[0,304,31,40],[31,304,31,40],[62,304,31,40],[93,304,31,40],[124,304,31,40],[155,304,31,41],[186,304,34,42],[220,304,34,42],[254,304,33,42],[287,304,30,41],[317,304,29,40],[346,304,28,39],[374,304,30,42],[404,304,31,42],[435,304,30,41],[465,304,29,42]],[[0,352,23,42],[23,352,24,42],[47,352,24,42],[71,352,24,42],[95,352,35,42],[130,352,37,42],[167,352,38,40],[205,352,23,42],[228,352,31,43],[259,352,29,43],[288,352,30,43],[318,352,30,42],[348,352,25,35],[373,352,24,35],[397,352,24,35],[421,352,22,35]]]
+function lodgeImage(i,map=false){
+ const key=map?'room':'cache'
+ if(!lodgeFilm[key]){
+  function surface(w,h){
+   const a=document.createElement('canvas')
+   a.width=w;a.height=h;a.getContext('2d').imageSmoothingEnabled=false
+   return a
+  }
+  lodgeFilm[key]={c:surface(504,304),out:map?null:surface(1440,594),last:-1}
+ }
+ const cache=lodgeFilm[key],{c,out}=cache
+ if(cache.last===i)return map?c:out
+ const g=c.getContext('2d'),wizard=lodgeWalk
+ function stamp(k,j,x,y){
+  const [sx,sy,w,h]=lodgeRects[k][j]
+  g.drawImage(lodgeSheet,sx,sy,w,h,x,y,w,h)
+ }
+function box(x,y,w,h,col){g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),w,h)}
+function shadow(x,y,w){for(let dy=-3;dy<=3;dy++){let a=Math.round(w*Math.sqrt(1-dy*dy/10));box(x-a,y+dy-1,a*2,1,'#140b2090')}}
+function cel(k,j,x,y,flip=false){
+ let h=lodgeRects[k][j][3]
+ x=Math.round(x);y=Math.round(y)
+ let offset=k?offsets[j]:[15,15,15,15,15,14,16,16,15,14,14,13,14,14,15,16][j]
+ if(k===0||j<12)shadow(x,y,14)
+ g.save();g.translate(x,y);if(flip)g.scale(-1,1);stamp(k,j,-offset,-h);g.restore()
+}
+function fire(i){
+ let n=Math.floor(i/3)
+ for(let x of [54,65,78,89,98]){
+ let h=[7,9,5,7,10,8,5,6][(n+x)%8]
+ for(let j=0;j<h;j++)box(x+((n+j)%4<2?1:0),201-j,Math.max(1,4-(j>>1)),1,j>5?'#ffab26':'#ffef83')
+ }
+ for(let j=0;j<8;j++){
+ let f=(n*2+j*7)%34
+ box(51+(j*17+Math.floor(f/4))%49,200-f,1,2,f>22?'#fe9123':'#ffed8c')
+ }
+ let shade=g.createRadialGradient(75,196,0,75,196,86)
+ shade.addColorStop(0,['#ff981433','#ffae2446','#ffbb3544','#ffba3338'][n%4]);shade.addColorStop(1,'#ff950000')
+ box(0,118,170,175,shade)
+}
+function slide(i,a,b){return Math.max(0,Math.min(1,(i-a)/(b-a)))}
+function pick(i,track){return track.findLast(([n])=>n<=i)[1]}
+function wolf(i){
+ let j=pick(i,[[0,0],[21,1],[28,2],[35,3],[45,0],[53,1],[60,2],[67,3],[75,0],[81,1],[88,2],[95,3],[101,0],[108,1],[115,2],[122,3],[137,4],[150,5],[175,6],[185,7],[266,6],[287,7],[369,6],[384,7],[451,6],[482,7],[508,6],[522,8],[536,9],[549,10],[565,11],[665,10],[675,9],[684,8],[693,12]])
+ let d=slide(i,699,785),x=166+89*d,y=205+Math.round((i>699?i-699:0)*1.59)
+ if(i>=699)j=[13,14,12,15][Math.floor((i-699)/4)%4]
+ if(i<795)cel(0,j,x,y,j>=14)
+ for(let a of [32,57,85,112]){
+ let n=i-a;if(n<0||n>15)continue
+ for(let k=0;k<4;k++)box(156-n*(k+1)*.21,180+n*n*.11+k,2,1,k%2?'#a4e3ff':'#f1ffff')
+ }
+}
+const offsets=[11,12,12,12,18,17,13,11,12,14,15,15,14,13,14,11]
+function mage(i){
+ if(i<722){
+ let j=pick(i,[[0,10],[138,9],[196,8],[224,9],[246,8],[355,9],[409,10],[433,9],[488,8],[575,10],[608,11],[675,9],[701,8],[715,10]])
+ cel(1,j,242,199)
+ if(i>=204&&i<241){
+ let y=147-[0,5,8,6,4,3][Math.min(5,Math.floor((i-204)/2))]
+ g.font='bold 19px DejaVu Sans';g.lineWidth=3;g.strokeStyle='#130f22';g.strokeText('?',236,y+7);g.fillStyle='#ffdd78';g.fillText('?',236,y+7)
+ }
+ }else if(i<816){
+ let d=slide(i,722,813),x=Math.round(242+36*d),y=Math.round(199+151*d)
+ shadow(x,y,14);g.drawImage(wizard,2+112*[0,1,2,1][Math.floor((i-722)/4)%4],226,108,108,x-22,y-43,43,43)
+ }
+}
+function seated(j,x,y){
+ const [hipX,hipY]=[[15,30],[14,30],[14,30],[11,30]][j-12]
+ box(x-12,y-2,24,5,'#21121c')
+ box(x-11,y-2,22,2,'#436260')
+ box(x-11,y,22,2,'#87461e')
+ box(x-11,y,22,1,'#dc953b')
+ box(x-9,y-2,18,4,'#140a19a0')
+ stamp(1,j,x-hipX,y-hipY)
+}
+ g.drawImage(lodgeSheet,0,0,504,304,0,0,504,304);g.save();g.scale(.7,.7);fire(i);g.restore()
+ seated(i<81?12:13,201,138)
+ seated(i<97?14:15,174,138)
+ if(map){cache.last=i;return c}
+ cel(1,pick(i,[[0,0],[98,1],[118,2],[140,3],[173,4],[195,3],[246,4],[290,5],[343,2],[380,1],[418,7],[482,5],[517,6],[574,5],[632,7],[681,2],[728,0]]),86,187)
+ mage(i);wolf(i)
+ let z=i<132||i>=693?3:4,w=1440/z,h=594/z
+ let d=slide(i,698,797)
+ let x=z===3?Math.round(d*24):4,y=z===3?(i<132?34:47+Math.round(58*d)):74
+ out.getContext('2d').drawImage(c,x,y,w,h,0,0,1440,594)
+ cache.last=i
+ return out
+}
 const gateFilm={render:gateImage,width:480,height:200,count:588,file:'partners.mp3'}
 const partnerCels=[[[0,0,73,69],[96,0,70,67],[192,0,67,67],[288,0,70,69],[384,0,64,68],[480,0,82,68],[576,0,93,65],[672,0,75,57],[0,96,86,83],[96,96,77,96],[192,96,81,88],[288,96,86,56],[384,96,62,74],[480,96,67,74],[576,96,72,74],[672,96,65,74]],[[0,192,73,65],[96,192,72,63],[192,192,72,65],[288,192,70,65],[384,192,74,45],[480,192,72,54],[576,192,67,50],[672,192,71,50],[0,288,78,60],[96,288,66,53],[192,288,64,49],[288,288,63,58],[384,288,64,74],[480,288,64,74],[576,288,55,74],[672,288,72,74]],[[0,384,61,43],[96,384,64,40],[192,384,69,41],[288,384,74,42],[384,384,57,56],[480,384,65,47],[576,384,72,29],[672,384,71,26],[0,480,86,42],[96,480,72,65],[192,480,86,38],[288,480,81,44],[384,480,68,64],[480,480,63,72],[576,480,82,43],[672,480,86,29]]]
 const gateBeats=[0,228,308,350,390,450,496,588]
@@ -9816,6 +9909,13 @@ function filmClip(movie,start,end,still){
 }
 const passageFilm={width:480,height:200,count:528,file:'passage.mp3',render:passageImage}
 const dutyFilms={
+ lodge0:filmClip(lodgeFilm,0,132,60),
+ lodge1:filmClip(lodgeFilm,132,204,156),
+ lodge2:filmClip(lodgeFilm,204,246,211),
+ lodge3:filmClip(lodgeFilm,246,370,300),
+ lodge4:filmClip(lodgeFilm,370,482,400),
+ lodge5:filmClip(lodgeFilm,482,666,580),
+ lodge6:filmClip(lodgeFilm,666,816,694),
  wreck:filmClip(passageFilm,0,48,35),
  rescue:filmClip(passageFilm,48,224,112),
  warning:filmClip(passageFilm,224,350,340),
