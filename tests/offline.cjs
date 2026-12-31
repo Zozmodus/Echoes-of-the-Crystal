@@ -6,7 +6,7 @@ const files=JSON.parse(src.match(/const files=(.+)/)[1])
 const old=prefix+'passage-6j1e1-1',partial=prefix+'branch-4c6-1'
 const db=new Map()
 assert.equal(read('sw.js'),src)
-assert.ok(src.includes("prefix+'return-6j1e1a-1'"))
+assert.ok(src.includes("prefix+'return-6j1e1a-2'"))
 assert.ok(read('update-return.html').includes('./return-worker.js'))
 let writes=0,fetches=0,limit=Infinity,stale=false
 const caches={
@@ -27,9 +27,9 @@ function start(){
  const self={registration:{scope},addEventListener:(k,f)=>events[k]=f,skipWaiting(){},clients:{claim(){},matchAll:async()=>[]}}
  async function fetch(url){
   fetches++
-  if(/return-r1[.](mp3|png)$/.test(url.pathname))return new Response(url.pathname.split('/').pop())
+  if(/farewell-poses[.](mp3|png)$/.test(url.pathname))return new Response(url.pathname.split('/').pop())
   if(url.pathname.endsWith('inn.html'))return new Response('"Ermagerd"')
-  if(url.pathname.endsWith('.html'))return new Response(stale?html.replace('Build 6J.1E.1a','Build 4E.4F'):html)
+  if(url.pathname.endsWith('.html'))return new Response(stale?html.replace('Build 6J.1E.1b','Build 4E.4F'):html)
   if(url.pathname.endsWith('.webmanifest'))return new Response(JSON.stringify({name:'Sections of the Crystal',short_name:'Sections'}))
   return new Response(url.pathname)
  }
@@ -43,7 +43,7 @@ async function run(){
  await clean.activate(wait)
  assert.equal(db.size,1)
  db.clear()
- db.set(old,new Map(files.map(k=>k==='return-r1.png'?'farewell.png':k).map(k=>[scope+k,new Response(k)])))
+ db.set(old,new Map(files.map(k=>k==='farewell-poses.png'?'farewell.png':k).map(k=>[scope+k,new Response(k)])))
  db.set(partial,new Map(files.slice(1,13).map(k=>[scope+k,new Response(k)])))
  stale=true
  await assert.rejects(start().install(wait),/Stale game/)

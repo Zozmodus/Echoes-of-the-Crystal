@@ -2,7 +2,7 @@
 
 [Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/return.html)
 
-**Build 6J.1E.1a · Wolf’s Farewell** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-return.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+**Build 6J.1E.1b · Wolf’s Farewell** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-return.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
 
 At the southern gate, watch young Wolf and his friend part ways, then see the Guild return the shield. Replay the five witnessed beats in Quests → Ability → Memories. The Guild confirms a disappearance. The friend’s fate remains unknown.
 

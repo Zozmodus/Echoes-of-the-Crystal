@@ -2037,7 +2037,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6J.1E.1a · Wolf’s Farewell</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6J.1E.1b · Wolf’s Farewell</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -8726,7 +8726,7 @@ function key(e){
 return {show,close,key,select,book,overview,choose,tree,guide,shieldInfo:()=>{if(hero===0)inspectShield(shieldRank())},companion:id=>inspectSupport(hero,id,true),details:()=>inspectSupport(hero,s.ally[hero]),active:()=>hero>=0}
 })()
 prepareGame()
-Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png","gibbons.png","serving-cels.png","siphon-cels.png","raise-cels.png","crimson-wolf.png","shield-bearer.png","duet.png","return-r1.png","passage.png",...portraitPaths].map(load)).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,gibbonSheet,riceSheet,inkAtlas,raiseAtlas,crimsonAtlas,guardAtlas,duetAtlas,farewellAtlas,passageAtlas,...portraits])=>{
+Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png","gibbons.png","serving-cels.png","siphon-cels.png","raise-cels.png","crimson-wolf.png","shield-bearer.png","duet.png","farewell-poses.png","passage.png",...portraitPaths].map(load)).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,gibbonSheet,riceSheet,inkAtlas,raiseAtlas,crimsonAtlas,guardAtlas,duetAtlas,farewellAtlas,passageAtlas,...portraits])=>{
  inkSheet=inkAtlas;inkMage=mageSheet;servingSheet=riceSheet;millSheet=bladeSheet
  statusGem=gem
  townArt=village
@@ -9588,7 +9588,92 @@ const duetLength=228,duetRate=24,duetBlock=115
 // All clips use the same lossless 8px tile format. Clip ends are exclusive.
 // Keep frames and audio on the same clock, including late loads and tab changes.
 const gateFilm={sheet:()=>duetSheet,width:384,height:216,top:1400,count:duetLength,file:'duet.mp3'}
-const farewellFilm={sheet:()=>farewellSheet,width:480,height:200,top:1448,count:528,file:'farewell.mp3'}
+// Whole poses and two backgrounds shared by all 528 frames.
+const farewellPoses=[[[0,200,78,73],[96,200,76,71],[192,200,74,74],[288,200,78,75],[384,200,77,72],[480,200,76,72],[576,200,86,74],[672,200,75,75],[768,200,71,74],[864,200,72,74],[0,290,68,74],[96,290,65,74],[192,290,72,74],[288,290,69,74],[384,290,70,74],[480,290,72,68]],[[576,290,54,74],[672,290,56,73],[768,290,53,73],[864,290,59,74],[0,380,56,74],[96,380,50,74],[192,380,53,73],[288,380,46,74],[384,380,50,74],[480,380,54,74],[576,380,57,74],[672,380,60,86],[768,380,49,74],[864,380,48,74],[0,470,47,74],[96,470,42,74]],[[192,470,32,71],[288,470,34,71],[384,470,37,71],[480,470,38,71],[576,470,32,71],[672,470,36,71],[768,470,43,71],[864,470,49,71],[0,560,53,71],[96,560,57,69],[192,560,61,65],[288,560,51,64],[384,560,44,65],[480,560,35,69],[576,560,31,71],[672,560,23,71]],[[768,560,76,74],[864,560,81,69],[0,650,77,74],[96,650,75,74],[192,650,75,78],[288,650,77,84]],[[384,650,60,86]],[[480,650,23,71],[576,650,26,70],[672,650,32,69],[768,650,38,66],[864,650,45,61],[0,740,35,65]]]
+function farewellImage(frame){
+ if(!farewellFilm.cache){
+  const c=document.createElement('canvas')
+  c.width=480;c.height=200
+  c.getContext('2d').imageSmoothingEnabled=false
+  farewellFilm.cache={c,last:-1}
+ }
+ const {c,last}=farewellFilm.cache
+ if(frame===last)return c
+ const g=c.getContext('2d'),t=frame/24
+ let r=7
+ g.drawImage(farewellSheet,frame<190?0:480,0,480,200,0,0,480,200)
+function rand(n){r=r*16807%2147483647;return Math.floor(r/2147483647*n)}
+const R=(x,y,a,b,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),a,b)}
+function line(x,y,X,Y,c,b=1){let n=Math.max(1,Math.abs(X-x),Math.abs(Y-y));for(let i=0;i<=n;i++)R(x+(X-x)*i/n,y+(Y-y)*i/n,b,b,c)}
+function oval(x,y,a,b,c){for(let j=-b;j<=b;j++){let k=Math.round(a*Math.sqrt(1-j*j/b/b));R(x-k,y+j,2*k+1,1,c)}}
+function glow(x,y,s,col){let q=g.createRadialGradient(x,y,0,x,y,s);q.addColorStop(0,col);q.addColorStop(1,'#ff782000');R(x-s,y-s,s*2,s*2,q)}
+const ink='#130f21',gold='#f8b94f',shine='#fff0a2'
+function poly(c,...pts){
+ const xs=pts.filter((_,i)=>!(i%2)),ys=pts.filter((_,i)=>i%2),n=xs.length
+ for(let y=Math.min(...ys);y<=Math.max(...ys);y++){
+ let hits=[]
+ for(let i=0;i<n;i++){let j=(i+1)%n;if((ys[i]>y)!=(ys[j]>y))hits.push(Math.round(xs[i]+(xs[j]-xs[i])*(y-ys[i])/(ys[j]-ys[i])))}
+ hits.sort((a,b)=>a-b);for(let i=0;i<hits.length;i+=2)R(hits[i],y,hits[i+1]-hits[i]+1,1,c)
+ }}
+function table(){
+ oval(238,176,56,5,'#340f27a0')
+ for(let x of [206,257]){R(x,149,9,29,ink);R(x+1,149,5,27,'#8c442e');R(x+1,165,7,2,'#cf8342');R(x-2,174,13,4,'#43202a')}
+ R(198,145,76,12,'#281725');R(199,146,74,9,'#763329');R(199,147,74,2,'#e29b55');R(202,151,68,3,'#502030')
+ poly('#3e2025',205,134,266,134,274,146,198,146);poly('#bd6b39',206,135,265,135,272,145,200,145)
+ for(let i of [138,142])R(204,i,64,1,'#8f472e')
+ R(207,139,16,4,'#7a493a');R(207,138,16,4,'#ffdc9b');R(209,139,9,1,'#bf8256');R(219,140,3,2,'#a02732')
+}
+const anchor=[
+[37,33,33,32,33,34,32,31,34,36,37,31,35,36,37,39],
+[22,20,18,21,19,17,16,21,18,22,26,28,17,20,16,15],
+[18,19,18,20,19,23,29,35,36,40,44,33,27,21,18,10],
+[39,42,38,37,36,39],[25],[10,13,16,20,24,19]]
+function actor(k,j,x,y,flip=false){
+ const [sx,sy,width,h]=farewellPoses[k][j],w=k===0&&j===6?79:width
+ oval(x,y,20,3,'#160d2377')
+ g.save();g.translate(x,y);if(flip)g.scale(-1,1)
+ g.drawImage(farewellSheet,sx,sy,w,h,-anchor[k][j],-h,w,h)
+ g.restore()
+}
+function exterior(){
+ const i=Math.round(t*24)
+ if(i<94)actor(3,i<36?0:i<52?1+Math.floor((i-36)/4):i<76?5:i<92?4-Math.floor((i-76)/4):0,174,181,true)
+ else if(i<104)actor(0,i<97?11:i<100?10:9,174,181)
+ else {let j=Math.floor((i-104)/2);actor(0,[5,6,7,0,1,4,3,2][j%8],174-j*6,181)}
+ if(i>=64&&i<84)actor(4,0,306,181)
+ else if(i<112)actor(1,i<54?12:i<59?9:i<64?10:i<88?10:i<92?9:i<99?12:i<103?14:i<108?15:14,306,181,i>=108)
+ else{let j=Math.floor((i-112)/2);actor(1,[6,4,3,1,2,5,0,1][j%8],306+j*7,181,true)}
+ for(let j=0;j<97;j++)R((rand(480)+t*8)%480,(rand(198)+t*(10+rand(10)))%198,1,1+j%2,'#fff6dad0')
+}
+function inside(){
+ let i=Math.round(t*24)
+ table()
+ let j=i<212?[1,2,3,0,1,2,3,0][Math.max(0,Math.floor((i-189)/3))]:i<216?4:i<219?5:i<222?6:i<225?7:i<229?8:i<232?9:i<242?10:i<246?11:i<250?12:i<255?13:i<261?14:15
+ if(i<261)actor(2,j,285+Math.max(0,Math.ceil((212-i)/3))*5,169)
+ else actor(5,i<269?0:i<274?1:i<279?2:i<284?3:i<315?4:i<320?5:i<325?2:i<330?1:0,285,169)
+ if(i>=242){
+ const [sx,sy]=farewellPoses[2][10];g.drawImage(farewellSheet,sx,sy+30,21,10,241,134,21,10)
+ poly('#24192b',261,134,267,135,268,142,261,144)
+ R(261,135,5,1,'#ecc360');R(261,136,5,4,'#192874');R(261,140,6,2,'#da914a');R(263,137,2,3,'#e5c067')
+ }
+ if(i>=232){
+ R(250,141,3,2,'#433045');R(251,140,1,2,'#231f38');R(250,140,1,1,'#ffe090')
+ let u=(t-9.65)%1.6
+ if(u<.46)R(244,144+Math.floor(133*u*u),1,3,'#d7faff')
+ if(u>.46&&u<1)oval(245,172,Math.floor(16*(u-.46)),1,'#bedeff85')
+ }
+ let step=Math.max(0,Math.min(12,Math.floor((i-253)/4)))
+ if(i<253)actor(3,0,82,178,true)
+ else if(i<301)actor(0,[5,6,7,0,1,4,3,2][step%8],82+step*6,178,true)
+ else if(i<311)actor(3,0,154,178,true)
+ else actor(0,i<316?13:i<322?12:15,154,178,true)
+}
+
+ if(frame<190)exterior();else inside()
+ farewellFilm.cache.last=frame
+ return c
+}
+const farewellFilm={render:farewellImage,width:480,height:200,count:528,file:'farewell.mp3'}
 function filmClip(movie,start,end,still){
  return {movie,start,end,still,width:movie.width,height:movie.height}
 }

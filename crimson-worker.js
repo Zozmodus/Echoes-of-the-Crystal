@@ -1,10 +1,10 @@
 const prefix='echoes-'+self.registration.scope+'-'
-const cacheName=prefix+'return-6j1e1a-1'
+const cacheName=prefix+'return-6j1e1a-2'
 const gameTitle='Sections of the Crystal'
-const files=["gibbons.png","479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","bellwater.webp","motion.webmanifest","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","wolf-portrait.png","lily-portrait.png","ermagah-portrait.png","keanu-portrait.png","suspense-portrait.png","index.html","manifest.webmanifest","party.webmanifest","icon-180.png","icon-192.png","icon-512.png","mask.png","cinema/bar.png","cinema/concern.png","cinema/emotion.png","cinema/glance.png","cinema/inn.html","cinema/items.png","cinema/outside.png","cinema/reactions.png","cinema/room.png","cinema/score.mp3","cinema/walk.png","serving-cels.png","siphon-cels.png","raise-cels.png","expressions.png","crimson-wolf.png","shield-bearer.png","duet.png","duet.mp3","return-r1.png","farewell.mp3","passage.png","passage.mp3"]
+const files=["gibbons.png","479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","bellwater.webp","motion.webmanifest","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","wolf-portrait.png","lily-portrait.png","ermagah-portrait.png","keanu-portrait.png","suspense-portrait.png","index.html","manifest.webmanifest","party.webmanifest","icon-180.png","icon-192.png","icon-512.png","mask.png","cinema/bar.png","cinema/concern.png","cinema/emotion.png","cinema/glance.png","cinema/inn.html","cinema/items.png","cinema/outside.png","cinema/reactions.png","cinema/room.png","cinema/score.mp3","cinema/walk.png","serving-cels.png","siphon-cels.png","raise-cels.png","expressions.png","crimson-wolf.png","shield-bearer.png","duet.png","duet.mp3","farewell-poses.png","farewell.mp3","passage.png","passage.mp3"]
 const scope=self.registration.scope
 const assetKey=new URL('offline-assets-version',scope)
-const compatible=['precision-4c5d-1','journey-4c5e-1','branch-4c6-1','branch-4c6-2','trees-4c7-1','resolve-4d1-1','rage-4d2-1','hunger-4d3-1','overload-4d4-1','awakening-4d5-1','pacing-4e4a-1','resources-4e4b-1','paths-4e4c-1','roads-4e4d-1','economy-4e4e-1','economy-4e4e-2','verified-4e4f-1','journey-saves-4f1-1','skill-review-4f2-1','gear-review-4f3-1','turns-4f4-1','lab-review-4f5-1','phase4-4f6-1','advanced-5a-1','breaker-5b-1','roulette-5c-1','caado-5d-1','concoction-5e-1','canopy-5f-1','mastery-5g-1','synergy-5h-1','phase5-5i-1','personal-6a-1','duty-6b-1','pace-6b1a-1','quests-6b1b-1','gold-6b1a1-1','journal-6b1c-1','markers-6b1d1-1','tracker-6b1d2-1','notices-6b1d3a-1','history-6b1d3b-1','chimes-6b1d3c-1','shared-6b1d4-1','rumors-6b1e-1','earned-6b1f-1','memories-6b1g-1','readiness-6b1h-1','encore-6c-1','serving-6d-1','siphon-6e-1','raise-6f-1','learn-6g-1','teamwork-6h-1','homecoming-6i-1','crimson-6j1a-1','sentinel-6j1b-1','duet-6j1c-1','farewell-6j1d-1','passage-6j1e1-1'].map(n=>prefix+n)
+const compatible=['precision-4c5d-1','journey-4c5e-1','branch-4c6-1','branch-4c6-2','trees-4c7-1','resolve-4d1-1','rage-4d2-1','hunger-4d3-1','overload-4d4-1','awakening-4d5-1','pacing-4e4a-1','resources-4e4b-1','paths-4e4c-1','roads-4e4d-1','economy-4e4e-1','economy-4e4e-2','verified-4e4f-1','journey-saves-4f1-1','skill-review-4f2-1','gear-review-4f3-1','turns-4f4-1','lab-review-4f5-1','phase4-4f6-1','advanced-5a-1','breaker-5b-1','roulette-5c-1','caado-5d-1','concoction-5e-1','canopy-5f-1','mastery-5g-1','synergy-5h-1','phase5-5i-1','personal-6a-1','duty-6b-1','pace-6b1a-1','quests-6b1b-1','gold-6b1a1-1','journal-6b1c-1','markers-6b1d1-1','tracker-6b1d2-1','notices-6b1d3a-1','history-6b1d3b-1','chimes-6b1d3c-1','shared-6b1d4-1','rumors-6b1e-1','earned-6b1f-1','memories-6b1g-1','readiness-6b1h-1','encore-6c-1','serving-6d-1','siphon-6e-1','raise-6f-1','learn-6g-1','teamwork-6h-1','homecoming-6i-1','crimson-6j1a-1','sentinel-6j1b-1','duet-6j1c-1','farewell-6j1d-1','passage-6j1e1-1','return-6j1e1a-1'].map(n=>prefix+n)
 let assets
 async function assetCache(){
  if(!assets)assets=(async()=>{
@@ -51,7 +51,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
     if(path!=='index.html'&&(await media.match(key))?.ok)return
     if(!res?.ok)res=await fetch(url,{cache:'reload'}).catch(()=>null)
     if(!res?.ok&&path!=='index.html')res=await fetch(url).catch(()=>null)
-    if(path==='index.html'&&(!res?.ok||!(await res.clone().text()).includes('Build 6J.1E.1a'))){
+    if(path==='index.html'&&(!res?.ok||!(await res.clone().text()).includes('Build 6J.1E.1b'))){
      res=await fetch(new URL('index.html',scope),{cache:'reload'})
     }
     if(!res)throw Error('Unavailable '+path)
@@ -59,11 +59,16 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
     if(path==='cinema/inn.html'&&!(await res.clone().text()).includes('"Ermagerd"'))throw Error('Stale opening scene')
     if(path==='index.html'){
      const html=await res.clone().text()
-     if(!html.includes('function journalEntry(')||!html.includes('Build 6J.1E.1a')||!html.includes('function tickForecast(')||!html.includes('function prepareJourney(')||!html.includes('function reconcileSkills(')||!html.includes('function harmonyMeter(')||!html.includes('gibbons.png')||!html.includes('function signatureMeter(')||!html.includes('function releaseArc(')||!html.includes('function partyGauge(')||!html.includes("'Ermagerd'")||!html.includes('function combatResourceMeter(')||!html.includes('cinema/inn.html')||!html.includes('Resolve builds during combat')||!html.includes('const resolveLimit=20')||!html.includes('const wolfShields=')||!html.includes('function mechanicGuide(')||!html.includes('const hungerLimit=20')||!html.includes('const rageLimit=20')||!html.includes('const lilyBaseHit=50')||!html.includes('function showDisclaimer(')||!html.includes('function abilityValues(')||!html.includes('function inspectSupport(')||!html.includes('function openStatus(')||!html.includes('<title>'+gameTitle)||files.some(f=>(f.endsWith('-portrait.png')||f==='walk-v6.png'||f==='bellwater.webp')&&!html.includes(f)))throw Error('Stale game version')
+     if(!html.includes('function journalEntry(')||!html.includes('Build 6J.1E.1b')||!html.includes('function tickForecast(')||!html.includes('function prepareJourney(')||!html.includes('function reconcileSkills(')||!html.includes('function harmonyMeter(')||!html.includes('gibbons.png')||!html.includes('function signatureMeter(')||!html.includes('function releaseArc(')||!html.includes('function partyGauge(')||!html.includes("'Ermagerd'")||!html.includes('function combatResourceMeter(')||!html.includes('cinema/inn.html')||!html.includes('Resolve builds during combat')||!html.includes('const resolveLimit=20')||!html.includes('const wolfShields=')||!html.includes('function mechanicGuide(')||!html.includes('const hungerLimit=20')||!html.includes('const rageLimit=20')||!html.includes('const lilyBaseHit=50')||!html.includes('function showDisclaimer(')||!html.includes('function abilityValues(')||!html.includes('function inspectSupport(')||!html.includes('function openStatus(')||!html.includes('<title>'+gameTitle)||files.some(f=>(f.endsWith('-portrait.png')||f==='walk-v6.png'||f==='bellwater.webp')&&!html.includes(f)))throw Error('Stale game version')
     }
     if(path.endsWith('.webmanifest')){
      const app=await res.clone().json()
      if(app.name!==gameTitle||app.short_name!=='Sections')throw Error('Stale app manifest')
+    }
+    // A second HTML copy is required while the old release is active.
+    // Compress just the new shell on browsers with native gzip support.
+    if(path==='index.html'&&typeof CompressionStream==='function'&&typeof DecompressionStream==='function'&&res.body){
+     res=new Response(res.body.pipeThrough(new CompressionStream('gzip')),{headers:{'X-Game-Shell':'gzip'}})
     }
     try{await (path==='index.html'?store:media).put(key,res)}catch(err){throw Error(path+' · '+err.message)}
    }))
@@ -91,6 +96,8 @@ self.addEventListener('fetch',e=>{
   let store=await caches.open(path==='index.html'?cacheName:await assetCache())
   const cached=await store.match(new URL(path,scope))
   if(!cached)return fetch(e.request)
+  if(path==='index.html'&&cached.headers.get('X-Game-Shell')==='gzip')
+   return new Response(cached.body.pipeThrough(new DecompressionStream('gzip')),{headers:{'Content-Type':'text/html;charset=utf-8'}})
   // A partial response lets mobile browsers seek the cached chapter soundtrack.
   const range=e.request.headers.get('Range')
   if(path==='cinema/score.mp3'&&range){
