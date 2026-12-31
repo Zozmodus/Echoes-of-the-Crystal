@@ -1,6 +1,8 @@
 # Permanent animation standard
 
-Every new or revised animation in Sections of the Crystal follows the frame-by-frame pixel art standard. Use Wolf’s Farewell v3 in The Weight of Duty (6J.1D) as the full-body motion benchmark for all cutscenes and general sprites. See [the release notes and inspection frames](tests/DUTY.md). Match the crisp silhouettes, controlled pixel shading, expressive weight shifts, stable scale and grounded movement. Use the eagle in Suspense’s quest as a further reference for creature flight.
+Reserve the detailed proportions and shading of Mountain Pass and Farewell Revision 1 for dedicated story cinematics. Cutscenes staged on a playable map, including the Copper Kettle inn introduction, keep the map’s chibi sprites. Combat retains its existing battle art, including scripted attacks and interventions. All three styles use frame-by-frame whole poses in pixel art. A transition between modes changes the art style with the scene.
+
+Every new or revised animation in Sections of the Crystal follows the frame-by-frame pixel art standard. Use Wolf’s Farewell Revision 1 in The Weight of Duty (6J.1E.1a) as the full-body motion benchmark for all cutscenes and general sprites. See [the release notes and inspection frames](tests/DUTY.md). Match the crisp silhouettes, controlled pixel shading, expressive weight shifts, stable scale and grounded movement. Use the eagle in Suspense’s quest as a further reference for creature flight.
 
 Each change in action requires an authored whole pose, including all visible clothing, equipment and held objects. This applies at source and at runtime. Do not assemble or animate isolated limbs, heads, mouths, wings or other moving sections, including via skeletal rigs, procedural joints or tweening baked into frames. A rendered sheet alone cannot demonstrate compliance. Check source cels side by side and in motion. Draw each non-character object, effect and interface animation as complete pixel frames at its own scale. Keep the simpler silhouettes of map sprites readable at their own scale.
 
@@ -47,7 +49,7 @@ Review each proposed revision before replacing the corresponding game art. The t
 
 ## Story scene art direction
 
-Mountain Pass v4 is the approved reference for human proportions and for the level of sprite detail across heroes, supporting characters, NPCs, creatures and bosses. See [Story-Scene-Standard.png](Story-Scene-Standard.png). Wolf’s Farewell v3 remains the reference for complete frame-by-frame acting.
+Mountain Pass v4 is the approved reference for human proportions and for the level of sprite detail across heroes, supporting characters, NPCs, creatures and bosses. See [Story-Scene-Standard.png](Story-Scene-Standard.png). Wolf’s Farewell Revision 1 remains the reference for complete frame-by-frame acting.
 
 - Compare characters at the same camera scale. Use Wolf’s standing and walking poses with the travelers to judge head size, face, shoulder span, torso and legs. Account for posture, clothing and armor. Preserve each character’s intended build and height.
 - Compare all roles with the travelers and Hollowfang Ravager for pixel density, colored outlines, grouped shading, highlights, material texture and lighting. Keep each subject readable on a phone. Preserve the simpler map style outside story scenes.

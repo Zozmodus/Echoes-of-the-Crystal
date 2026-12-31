@@ -1,8 +1,10 @@
 # Sections of the Crystal
 
-[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/passage.html)
+[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/return.html)
 
-**Build 6J.1E.1 · The Mountain Pass** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-passage.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+**Build 6J.1E.1a · Wolf’s Farewell** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-return.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+
+At the southern gate, watch young Wolf and his friend part ways, then see the Guild return the shield. Replay the five witnessed beats in Quests → Ability → Memories. The Guild confirms a disappearance. The friend’s fate remains unknown.
 
 In The Weight of Duty, find the overturned wagon two tiles south of Frostpine. Watch the rescue and Wolf’s memory in five manually advanced scenes. Replay memory restarts the current scene. Reduced motion shows a silent key pose. The encounter starts only after you choose Face the Ravager. Revisit witnessed scenes under Quests → Ability → Memories.
 

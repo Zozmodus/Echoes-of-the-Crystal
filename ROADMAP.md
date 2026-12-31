@@ -118,6 +118,7 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6J.1D | Implemented | Wolf’s Farewell v3 sets the game-wide whole-pose pixel art benchmark. Five manual beats, full-body departures, clerk handoff and unresolved disappearance. |
 | 6J.1E.1 | Implemented | Mountain Pass v6. Five scenes, with the v4 proportions and detail and v6 shield bearer as [story art references](Story-Scene-Standard.png). |
 | Wolf scene review | Proposed | [Review earlier scenes](tests/DUTY.md#wolf-scene-review) against the benchmark. Keep every existing quest trigger and the unresolved disappearance. |
+| 6J.1E.1a | Implemented | Farewell Revision 1. Next story review is Axe and Shield, separate from the Ravager combat pass. |
 | 6J.1E.2 | Planned | Ravager windup, pounce, landing and recovery. Preserve the mark, targeting and damage timing. |
 | 6J.1E.3 | Planned | Guardian’s Intercession. Match the remembered shield, Wolf’s interception and the return to battle. |
 | 6J.1F | Planned | Review Wolf’s complete quest, including the overlook, replay, reduced motion, phone layout, save continuity and offline upgrade. |
@@ -511,6 +512,8 @@ Only apes are playable transformations for Suspense. A companion may appear duri
 Test cleanse against the first removable ailment, track fourth-form completion from Level 1, and compare holding Harmony at 20 against spending it. Review regeneration overwrites, Una synergy and physical protection stacking in longer boss battles.
 
 ### Animation standard for all new work
+
+Reserve the detailed proportions and shading of Mountain Pass and Farewell Revision 1 for dedicated story cinematics. Cutscenes staged on a playable map, including the Copper Kettle inn introduction, keep the map’s chibi sprites. Combat retains its existing battle art, including scripted attacks and interventions. All three styles use frame-by-frame whole poses in pixel art. A transition between modes changes the art style with the scene.
 
 Apply this to every layer of each new animation, including weapon trails, spell impacts, rose blooms, petals, glints, auras and afterimages. Use discrete pixel frames with explicit holds and integer placement. Author anticipation, contact and follow-through. Change the pixels only on frame boundaries. Use nearest-neighbor scaling. Avoid smooth vector sweeps, tweened trails and particle motion between poses. The [Crimson Roulette tests](tests/roulette.js) check every hold in all four endings.
 

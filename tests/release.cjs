@@ -41,9 +41,9 @@ const baselines=require('./phase4-reference.json')
 for(const [file,hash] of Object.entries(baselines))assert.equal(crypto.createHash('sha256').update(read('tests/'+file)).digest('hex'),hash,'Phase 4 reference changed '+file)
 console.log('PASS release',{aliases:aliases.length,workers:workers.length,assets:assets.length,bytes,baselines:Object.keys(baselines).length})
 
-assert(assets.includes('farewell.png')&&assets.includes('farewell.mp3'))
-const goodbye=read('farewell.png')
-assert.deepEqual([goodbye.readUInt32BE(16),goodbye.readUInt32BE(20)],[1024,1902])
+assert(assets.includes('return-r1.png')&&assets.includes('farewell.mp3'))
+const goodbye=read('return-r1.png')
+assert.deepEqual([goodbye.readUInt32BE(16),goodbye.readUInt32BE(20)],[1024,2222])
 
 assert(assets.includes('passage.mp3')&&assets.includes('passage.png'))
 const passArt=read('passage.png')
