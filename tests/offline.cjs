@@ -1,13 +1,13 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=name=>fs.readFileSync(__dirname+'/../'+name,'utf8')
-const html=read('time-bandit.html'),src=read('academy-worker.js')
+const html=read('time-bandit.html'),src=read('rehearsal-worker.js')
 const scope='https://example.test/game/',prefix='echoes-'+scope+'-'
 const files=JSON.parse(src.match(/const files=(.+)/)[1])
 const old=prefix+'dialogue-6j1e3d-1',partial=prefix+'branch-4c6-1'
 const db=new Map()
 assert.equal(read('sw.js'),src)
-assert.ok(src.includes("prefix+'academy-6j2a-1'"))
-assert.ok(read('update-academy.html').includes('./academy-worker.js'))
+assert.ok(src.includes("prefix+'rehearsal-6j2b-1'"))
+assert.ok(read('update-rehearsal.html').includes('./rehearsal-worker.js'))
 let writes=0,fetches=0,limit=Infinity,stale=false
 const caches={
  keys:async()=>[...db.keys()],delete:async k=>db.delete(k),
@@ -27,9 +27,9 @@ function start(){
  const self={registration:{scope},addEventListener:(k,f)=>events[k]=f,skipWaiting(){},clients:{claim(){},matchAll:async()=>[]}}
  async function fetch(url){
   fetches++
-  if(/lily-story-v6[.]png$/.test(url.pathname))return new Response(url.pathname.split('/').pop())
+  if(/meridian-academy[.]png$/.test(url.pathname))return new Response(url.pathname.split('/').pop())
   if(url.pathname.endsWith('inn.html'))return new Response('"Ermagerd"')
-  if(url.pathname.endsWith('.html'))return new Response(stale?html.replace('Build 6J.2A','Build 4E.4F'):html)
+  if(url.pathname.endsWith('.html'))return new Response(stale?html.replace('Build 6J.2B','Build 4E.4F'):html)
   if(url.pathname.endsWith('.webmanifest'))return new Response(JSON.stringify({name:'Sections of the Crystal',short_name:'Sections'}))
   return new Response(url.pathname)
  }
@@ -43,7 +43,7 @@ async function run(){
  await clean.activate(wait)
  assert.equal(db.size,1)
  db.clear()
- db.set(old,new Map(files.filter(k=>k!=='lily-story-v6.png').map(k=>[scope+k,new Response(k)])))
+ db.set(old,new Map(files.filter(k=>k!=='meridian-academy.png').map(k=>[scope+k,new Response(k)])))
  db.set(partial,new Map(files.slice(1,13).map(k=>[scope+k,new Response(k)])))
  stale=true
  await assert.rejects(start().install(wait),/Stale game/)

@@ -130,7 +130,8 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6J.1E.3d | Implemented | Manual dialogue, remembered shield holds and separate map, cinematic and combat references. |
 | 6J.1F | Implemented | The Weight of Duty sets the quest benchmark. Southern Gate conversations, playable Ravager footing, replay, reduced motion, saves and offline upgrade. Physical phone verification remains open. |
 | 6J.2A | Implemented | Lily · A Dance Unfinished. Revision 6 is the detailed story master for Young Lily in the academy flashback and replay. |
-| 6J.2B | Next | Stage the Meridian Dance Academy with Vela, the instructor and classmates. Check the full dance space and feet above the dialogue panel before animating the eighth step. Later review reactions, red-cord timing and combat-scale Encore. |
+| 6J.2B | Implemented | Meridian Dance Academy. Three camera angles and five manual rehearsal beats in Seven steps and its replay. |
+| 6J.2C | Next | Review the pianist and eighth-step stumble as whole poses, followed by reactions. Later review red-cord timing and combat-scale Encore. |
 | 7 | Review | Design one Level 10 chapter mastery ability for each hero. Reward mastery of the character mechanic without replacing existing finishers. |
 | 8 | Planned | Balance XP pacing, loot, enemy groups and bosses using both quest-free and completionist parties. Test mobile menu size, healing gaps, burst damage and endgame difficulty. |
 | 8A | Planned | Measure battles and minutes between levels, ability use, travel, menus and animation time. Identify repeated fights needed for progression. |

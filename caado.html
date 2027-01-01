@@ -670,6 +670,18 @@ html.calmUI *,html.calmUI *::before,html.calmUI *::after{animation:none!importan
 #worldUI .personalRow span,.personalHead h3{min-width:0;overflow-wrap:anywhere}
 #worldUI .personalRow b{color:#ffda87}
 #worldUI .personalHead{margin:14px 0}
+
+#worldUI .rehearsal{position:absolute;inset:0;background:#090914;pointer-events:auto;display:grid;place-items:center;container-type:size}
+#worldUI .practiceFrame{position:relative;width:min(100cqw,177.777cqh);aspect-ratio:16/9;overflow:hidden;container-type:inline-size}
+.practiceRoom{position:absolute;background:url("meridian-academy.png") center/100% 100%;image-rendering:pixelated}
+#worldUI .practiceRoom .academyActor{position:absolute;left:42.34375%;top:38.19444%;width:18.4375%}
+.practiceShadow{position:absolute;background:#36141d66;top:69.5833%;height:2.2222%;border-radius:50%}
+#worldUI .practiceFrame button{min-height:0;padding:1.2cqw 2cqw;font-size:2.4cqw}
+#worldUI .practiceFrame .exitPractice{position:absolute;top:3%;right:2%}
+.practicePlace,.practiceText{position:absolute;color:#ffe09b;background:#101327f5;border:1px solid #ebb96f;border-radius:.7cqw}
+.practicePlace{top:3%;left:2%;padding:1cqw 1.6cqw;font:bold 1.75cqw system-ui}
+.practiceText{inset:76.94% 2.5% 3.3%;display:flex;align-items:center;justify-content:space-between;padding:0 2cqw;font:bold 2.1cqw system-ui}
+.practiceText span{display:block;color:#fffbef;font:2.75cqw Georgia,serif;margin-top:.4cqw}
 #worldUI .academyActor{display:block;flex:none;width:clamp(80px,30vh,144px);aspect-ratio:1;background:url("lily-story-v6.png") no-repeat;background-size:400% 200%;image-rendering:pixelated}
 .personalRow img,.personalHead img{width:48px;height:48px;object-fit:contain;image-rendering:pixelated;flex:none}
 #worldUI .personal .lineup h2{font-size:1.16em}
@@ -811,7 +823,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./academy-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./rehearsal-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -2042,7 +2054,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6J.2A · A Dance Unfinished</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6J.2B · A Dance Unfinished</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -2632,8 +2644,8 @@ function lilyRetort(context,recent,preferred){
 }
 // Revision 6. One complete 144px pose per cell, in reading order.
 const lilyStoryPoses=['neutral','conversation','plie','arabesque','frustration','embarrassment','remorse','resolve']
-function academyActor(line){
- const pose=({
+function academyActor(line,override){
+ const pose=override||({
   'correction':'frustration',
   '…Ahem. Sorry.':'embarrassment',
   'I spoke to the organizer myself! Go ahead. I’ll catch up after practice.':'conversation',
@@ -2717,11 +2729,34 @@ lilyQuest.story={slot:4,scripted:true,steps:['academy','strings','curtain'].map(
  objective:['Speak with Vela','Follow Vela to the theatre','Return with Vela to face the Grand Marionette'][i],
  ready:q=>q.zone===3
 }))}
+
+// Keep the original cue numbers used by saved retorts and journal replays.
+const rehearsal=[
+ [0,0,'Instructor','From the top. Vela, give Lily the count.'],
+ [1,1,'Young Lily','I know how to count, darling.'],
+ [1,2,'Young Vela','Then count with me. Five… six…'],
+ [2,3,'Young Vela','Seven.'],
+ [2,3,'Young Lily','See? I’ve got time for one more—']
+]
+function practiceShot(beat,replay){
+ const [shot,pose,name,line]=rehearsal[beat]
+ const zoom=[1,1.21,1.77][shot],x=[660,779,630][shot]
+ const room='width:'+100*zoom+'%;height:'+100*zoom+'%;left:'+(x-660*zoom)/12.8+'%;top:'+509*(1-zoom)/7.2+'%'
+ const shadow=pose===3?'left:46.71875%;width:6.5625%':'left:46.25%;width:10.625%'
+ leaveDuet();toast('');panel=lilyActs[2][0];hold='';goal=null;route=[]
+ ui().innerHTML='<section class="rehearsal"><div class="practiceFrame">'+
+  '<div class="practiceRoom" style="'+room+'"><div class="practiceShadow" style="'+shadow+'"></div>'+academyActor('',lilyStoryPoses[pose])+'</div>'+
+  '<div class="practicePlace">MERIDIAN DANCE ACADEMY · YEARS EARLIER</div>'+
+  btn('‹ Back',replay?'personalPage(1)':'roam()','exitPractice')+
+  '<div class="practiceText"><div aria-live="polite">'+name+'<span>'+line+'</span></div>'+
+  btn('Next','danceScene(2,7,'+replay+','+(beat+1)+')','go')+'</div></div></section>'
+}
 let lilyCursor
-function danceScene(n,j=0,replay=false){
+function danceScene(n,j=0,replay=false,beat=0){
  if(!personalAllowed()||!Number.isInteger(n)||!lilyActs[n]||!lilyActs[n][1][j]||!Number.isInteger(j)||j<0)return
  if(replay?personalStage(1)<(n===5?5:n+1):s.zone!==3||personalStage(1)!==n||n===5)return
  lilyCursor={owner:s,n,j,replay}
+ if(n===2&&j===7&&Number.isInteger(beat)&&beat>=0&&beat<rehearsal.length)return practiceShot(beat,replay)
  const [title,lines]=lilyActs[n], [speaker,line,choice]=lines[j]
  let words=line
  if(choice&&choice!=='fixed'){

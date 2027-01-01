@@ -97,4 +97,10 @@ Run node tests/verify.cjs --smoke, node tests/actual.cjs and node tests/quest-re
 
 Use lily-story-v6.png for detailed story scenes. The 4 × 2 sheet uses 144 × 144 cells. In reading order the poses are neutral, conversation, plié, arabesque, frustration, embarrassment, remorse and resolve. Match cell 0 for height, build, gold glasses, fine mustache, separate goatee and soft highlights. Lily is the shortest party member. Match the pixel scale of Wolf and Ermagerd at equal depth.
 
-Seven steps uses still full-body reactions for Young Lily in live dialogue and replay. Keep the existing manual Next control. Preserve map art in Meridian and combat art for Encore. The practice room and eighth-step stumble are pending. Review feet and reach in the academy layout before adding movement. Physical phone review remains open.
+Seven steps uses still full-body reactions for Young Lily in live dialogue and replay. Keep the existing manual Next control. Preserve map art in Meridian and combat art for Encore. 
+
+## Meridian Dance Academy · 6J.2B
+
+Use meridian-academy.png as the staging and cast reference for the instructor, Young Vela and the students. Keep the teal curtains and clear floor. The approved rehearsal uses Revision 6 cells 0, 1, 2 and 3. Hold cell 3 for both final lines. Keep the supporting shoe at y=509 in the 1280 × 720 composition, above the panel at y=554. Check the raised toe, extended arm and shoe after each cut.
+
+Manual Next advances five stills inside act 2, cue 7. Keep the cue numbers stable for saved retorts. Check live play and journal replay, then return to the existing narrated stumble. A physical landscape phone check remains open. Review the pianist and full-body eighth step before adding motion.

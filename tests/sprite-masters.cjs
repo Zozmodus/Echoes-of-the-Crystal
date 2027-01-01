@@ -54,6 +54,9 @@ if(require.main===module){
  }
  for(const name of ['Wolf','Ermagerd'])assert.deepEqual(resolve('gateTalk',name),resolve('overlook',name))
  assert.throws(()=>resolve('battle','Wolf','story'),/Wrong sprite/)
+ const room=fs.readFileSync(path.join(__dirname,'../meridian-academy.png'))
+ assert.deepEqual([room.readUInt32BE(16),room.readUInt32BE(20)],[1672,941])
+ assert(html.includes('meridian-academy.png')&&html.includes("academyActor('',lilyStoryPoses[pose])"))
  assert.throws(()=>resolve('academy','Keanu'),/Missing story/)
  assert.deepEqual(resolve('academy','Lily'),cell('lily-story-v6',0,0,144,144))
  assert.deepEqual(resolve('market','Lily'),walk(1))

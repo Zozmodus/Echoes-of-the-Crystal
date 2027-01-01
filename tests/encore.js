@@ -1,6 +1,16 @@
 async()=>{
  function checkLine(n,j,replay=false){
   danceScene(n,j,replay)
+  if(n===2&&j===7){
+   const before=JSON.stringify(s)
+   for(const [beat,pose] of ['neutral','conversation','plie','arabesque','arabesque'].entries()){
+    const frame=ui().innerHTML
+    ok(frame.includes('practiceRoom')&&frame.includes('data-pose="'+pose+'"'),'practice pose')
+    ok(frame.includes('danceScene(2,7,'+replay+','+(beat+1)+')'),'manual rehearsal')
+    danceScene(2,7,replay,beat+1)
+   }
+   ok(ui().innerHTML.includes('heel catches')&&before===JSON.stringify(s),'resume stumble without changing quest')
+  }
   const actor=ui().innerHTML.includes('class="academyActor"')
   ok(actor===(n===2&&lilyActs[n][1][j][0]==='Young Lily'),'academy scope')
   if(actor)ok(!ui().innerHTML.includes('lilyTemper')&&ui().innerHTML.includes('data-pose='),'whole story pose')
