@@ -1,13 +1,13 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=name=>fs.readFileSync(__dirname+'/../'+name,'utf8')
-const html=read('time-bandit.html'),src=read('interception-worker.js')
+const html=read('time-bandit.html'),src=read('intercession-worker.js')
 const scope='https://example.test/game/',prefix='echoes-'+scope+'-'
 const files=JSON.parse(src.match(/const files=(.+)/)[1])
-const old=prefix+'remembered-6j1e3a-1',partial=prefix+'branch-4c6-1'
+const old=prefix+'interception-6j1e3b-1',partial=prefix+'branch-4c6-1'
 const db=new Map()
 assert.equal(read('sw.js'),src)
-assert.ok(src.includes("prefix+'interception-6j1e3b-1'"))
-assert.ok(read('update-interception.html').includes('./interception-worker.js'))
+assert.ok(src.includes("prefix+'intercession-6j1e3c-1'"))
+assert.ok(read('update-intercession.html').includes('./intercession-worker.js'))
 let writes=0,fetches=0,limit=Infinity,stale=false
 const caches={
  keys:async()=>[...db.keys()],delete:async k=>db.delete(k),
@@ -27,9 +27,9 @@ function start(){
  const self={registration:{scope},addEventListener:(k,f)=>events[k]=f,skipWaiting(){},clients:{claim(){},matchAll:async()=>[]}}
  async function fetch(url){
   fetches++
-  if(/interception[.]mp3$/.test(url.pathname))return new Response(url.pathname.split('/').pop())
+  if(/intercession[.]mp3$/.test(url.pathname))return new Response(url.pathname.split('/').pop())
   if(url.pathname.endsWith('inn.html'))return new Response('"Ermagerd"')
-  if(url.pathname.endsWith('.html'))return new Response(stale?html.replace('Build 6J.1E.3b','Build 4E.4F'):html)
+  if(url.pathname.endsWith('.html'))return new Response(stale?html.replace('Build 6J.1E.3c','Build 4E.4F'):html)
   if(url.pathname.endsWith('.webmanifest'))return new Response(JSON.stringify({name:'Sections of the Crystal',short_name:'Sections'}))
   return new Response(url.pathname)
  }
@@ -43,7 +43,7 @@ async function run(){
  await clean.activate(wait)
  assert.equal(db.size,1)
  db.clear()
- db.set(old,new Map(files.filter(k=>k!=='interception.mp3').map(k=>[scope+k,new Response(k)])))
+ db.set(old,new Map(files.filter(k=>k!=='intercession.mp3').map(k=>[scope+k,new Response(k)])))
  db.set(partial,new Map(files.slice(1,13).map(k=>[scope+k,new Response(k)])))
  stale=true
  await assert.rejects(start().install(wait),/Stale game/)

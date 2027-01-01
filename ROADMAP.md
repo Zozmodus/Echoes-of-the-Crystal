@@ -126,7 +126,7 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6J.1E.2 | Implemented | [Version C](Ravager-Reference.png) at 160% of Wolf’s standing height in Mountain Pass and combat. The 36-frame pounce preserves targeting, damage timing and the mark. |
 | 6J.1E.3a | Implemented | The Remembered Shield. The southern gate memory matches the gold cross to Wolf’s shield before the first pounce. |
 | 6J.1E.3b | Implemented | First interception, revision 2. Wolf protects the marked ally and the hit resolves at shield contact. Ermagerd holds a steady stance before and after reacting. |
-| 6J.1E.3c | Planned | Review repeat casts and interceptions across enemy types, including magic and party-wide hits. |
+| 6J.1E.3c | Implemented | Guardian’s Intercession. A 1.5-second activation and three shorter blocks share the same protection and damage rules. |
 | 6J.1F | Planned | Review Wolf’s complete quest, including the overlook, replay, reduced motion, phone layout, save continuity and offline upgrade. |
 | 7 | Review | Design one Level 10 chapter mastery ability for each hero. Reward mastery of the character mechanic without replacing existing finishers. |
 | 8 | Planned | Balance XP pacing, loot, enemy groups and bosses using both quest-free and completionist parties. Test mobile menu size, healing gaps, burst damage and endgame difficulty. |

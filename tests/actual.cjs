@@ -1,13 +1,13 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=name=>fs.readFileSync(__dirname+'/../'+name,'utf8')
-const html=read('time-bandit.html'),src=read('interception-worker.js')
+const html=read('time-bandit.html'),src=read('intercession-worker.js')
 const scope='https://example.test/game/',prefix='echoes-'+scope+'-'
 const files=JSON.parse(src.match(/const files=(.+)/)[1])
 const old=prefix+'sentinel-6j1b-1',partial=prefix+'branch-4c6-1'
 const db=new Map()
 assert.equal(read('sw.js'),src)
-assert.ok(src.includes("prefix+'interception-6j1e3b-1'"))
-assert.ok(read('update-duet.html').includes('./interception-worker.js'))
+assert.ok(src.includes("prefix+'intercession-6j1e3c-1'"))
+assert.ok(read('update-duet.html').includes('./intercession-worker.js'))
 let writes=0,fetches=0,limit=Infinity,stale=false
 const caches={
  keys:async()=>[...db.keys()],delete:async k=>db.delete(k),
@@ -212,5 +212,60 @@ const {createCanvas,loadImage}=require('@napi-rs/canvas')
  }
  console.log('PASS frame 40 damage, barriers, pause, reduced motion, skip before and after contact, dropped frames')
  context.document=oldDoc;context.fetch=oldFetch
+ // Compare the combat layer to all 135 approved action frames, omitting the preview's timing captions.
+ context.backdrop=await loadImage(__dirname+'/../479aaa88c5fa40b9.png')
+ run(part('function drawDuty(','// Encore cels.')+';frames[4][2]=grove[1]')
+ const paintCover=run('paintCover'),allUp=[true,true,true,true,true]
+ const expected=['700709db7967e504c59981b51aedfeef3f6232ef679e2a3df403d2dfac8845d5', 'cfcdce5e76e0623fc3dcfd0e44574972606f0c94d5eb4905ba3257c7109b7e4b', 'd4b86bf6c1cfb2237cd35b231845ba057ee7860f4372df1fbde584a5cffa4bb8', '023bc1cef299c2f5830239f455dcf2bb87c8850fedce19d698413dc850460e19']
+ for(const [variant,len] of [45,27,30,33].entries()){
+  const hash=require('node:crypto').createHash('sha256')
+  for(let frame=0;frame<len;frame++){
+   scene.drawImage(context.backdrop,0,0,1536,642,0,60,960,401)
+   scene.fillStyle='#0a102639';scene.fillRect(0,60,960,400)
+   paintCover(scene,variant,frame,[4,4,2,6][variant],3,allUp,false,false)
+   hash.update(screen.data().subarray(3840*61,3840*458))
+  }
+  assert.equal(hash.digest('hex'),expected[variant])
+ }
+ for(let p=0;p<7;p++)for(let ally=1;ally<5;ally++)for(let n=0;n<4;n++){
+  const standing=allUp.map((_,i)=>i===0||i===ally)
+  paintCover(scene,n,[20,12,15,17][n],p,ally,standing,true,false)
+ }
+ console.log('PASS 135 regular frames, four ally choices, seven enemies and reduced motion')
+ const waits=[]
+ context.sleep=async ms=>{waits.push(ms);now+=ms}
+ context.currentEnemy=()=>['enemy',context.row]
+ calm=false
+ for(const [row,magic,targets,variant] of [[4,false,[[3,50],[3,50]],1],[2,false,[[3,100]],2],[4,true,[[3,100]],2],[6,true,[[0,10],[1,10],[2,10],[3,100],[4,10]],3]]){
+  waits.length=0
+  context.row=row
+  const owner=context.b={ids:[0],hp:[200,200,200,200,200],sh:[5,0,0,7,0],resolve:20,absorbedPoints:0,link:{ally:3,left:2}}
+  await run('receiveStrike(null,'+JSON.stringify(targets)+','+magic+')')
+  assert.deepEqual(owner.hp,variant===3?[155,190,190,147,190]:[165,200,200,147,200])
+  assert.equal(owner.coverGain,2)
+  assert.equal(owner.dutyFx,null)
+  assert(Math.abs(waits[0]-[0,400,500,17000/30][variant])<.001)
+  assert(Math.abs(waits[0]+waits[1]-[0,900,1000,1100][variant])<.001)
+ }
+ console.log('PASS contact timing, multi-packet strikes, shared damage, barriers and recovery')
+ // Timed cast and guide playback use the same scene renderer as the live block.
+ context.terrace=g=>g.drawImage(context.backdrop,0,0,1536,642,0,0,720,450)
+ context.wardenFight=context.inkFight=context.gluttonFight=context.theatreFight=context.ravager=()=>false
+ context.b={hp:[120,130,140,150,160],picking:true}
+ context.busy=false
+ context.advanceTurn=async(i,k)=>assert.deepEqual([i,k],[0,7])
+ waits.length=0
+ run(part('async function castLink','// Apply reductions'))
+ await run('castLink(3)')
+ assert.equal(waits[0],1500)
+ assert.equal(context.b.link.left,2)
+ for(let ally=1;ally<=4;ally++)for(let k=0;k<4;k++){
+  context.row=[4,4,2,6][k]
+  context.b.dutyFx={ally,t:0,variant:k,standing:allUp}
+  run('drawDuty(g,'+([480,400,500,570][k])+')')
+ }
+ run('drawDuty(g,2300,{ally:3,t:0})')
+ console.log('PASS activation, two-phase cover, live rendering and guide replay')
+
  console.log('PASS pause, background resume, skip, reduced motion and missing score')
 })()

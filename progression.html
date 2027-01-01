@@ -810,7 +810,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./interception-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./intercession-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -2041,7 +2041,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6J.1E.3b · First Interception</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6J.1E.3c · Guardian’s Intercession</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -3849,7 +3849,7 @@ function playEarned(button){
    if(!active())return
    start??=t
    const ms=Math.min(2900,t-start)
-   const frame=ms<1950?Math.min(17,Math.floor(ms/100)):18+Math.min(11,Math.floor((ms-1950)/75))
+   const frame=Math.floor(ms*30/1000)
    if(frame!==last){paint(ms);last=frame}
    if(ms<2900&&!motionReduced())requestAnimationFrame(tick)
   }
@@ -5702,9 +5702,8 @@ async function castLink(i){
  b.picking=false;b.cmd='main';busy=true
  b.msg=intercession+' · '+names[i]
  const fight=b
- b.dutyFx={kind:'cast',ally:i,t:performance.now()}
- tone(392);tone(587,.48);tone(784,1.1);render()
- await sleep(1800)
+ const wait=beginCover(0,i)
+ await wait(1500)
  if(fight!==b||b.finished)return
  b.link={ally:i,left:2};b.dutyFx=null
  await advanceTurn(0,7)
@@ -5719,13 +5718,50 @@ function splitLink(hits){
  hits.set(i,rest);hits.set(0,(hits.get(0)||0)+taken)
  return {ally:i,taken,rest}
 }
-async function intercept(cut){
- const {ally,taken,rest}=cut
- b.dutyFx={kind:'block',t:performance.now(),...cut}
- b.msg='Interception · Wolf takes '+taken+' · '+names[ally]+' takes '+rest+' before barriers'
- tone(196);tone(92,.38);tone(740,.47);render()
- await sleep(900);b.dutyFx=null
+const coverFrames=[45,27,30,33],coverContact=[20,12,15,17]
+function coverVariant(wide,magic,row){
+ return wide?3:magic||row===2?2:1
+}
+let coverAudio
+function playCoverSound(action){
+ const audio=ac
+ if(!audio||motionReduced())return
+ if(!coverAudio)coverAudio=fetch('intercession.mp3').then(r=>r.ok?r.arrayBuffer():null)
+  .then(bytes=>bytes?audio.decodeAudioData(bytes):null).catch(()=>{coverAudio=null})
+ coverAudio.then(buffer=>{
+  if(!buffer||audio!==ac||b?.dutyFx!==action||motionReduced())return
+  const k=action.variant,elapsed=Math.max(0,performance.now()-action.t)/1000
+  const left=coverFrames[k]/30-elapsed
+  if(left<=0)return
+  const source=audio.createBufferSource()
+  source.buffer=buffer
+  source.connect(audio.destination)
+  source.start(0,(k*75+[12,20,19,17][k])/30+elapsed,left)
+  source.onended=()=>source.disconnect()
+ }).catch(()=>{})
+}
+function beginCover(variant,ally){
+ const action={variant,ally,t:performance.now(),standing:b.hp.map(Boolean)}
+ b.dutyFx=action
+ playCoverSound(action)
+ render()
+ return ms=>sleep(Math.max(0,action.t+ms-performance.now()))
+}
+async function intercept(cut,wide,magic,applyHit){
+ const {ally,taken,rest}=cut,owner=b
+ const k=coverVariant(wide,magic,b.ids?currentEnemy()[1]:-1)
+ b.msg=intercession+' · '+names[ally]
+ const wait=beginCover(k,ally)
+ await wait(coverContact[k]*1000/30)
+ if(b!==owner||b.finished)return false
  gainCoverResolve()
+ applyHit()
+ b.msg='Interception · Wolf takes '+taken+' · '+names[ally]+' takes '+rest+' before barriers'
+ render()
+ await wait(coverFrames[k]*1000/30)
+ if(b!==owner||b.finished)return false
+ b.dutyFx=null
+ return true
 }
 function gainCoverResolve(){
  const gain=Math.min(2,4-(b.coverGain??=0))
@@ -5771,6 +5807,7 @@ async function receiveStrike(source,targets,magic,redirected=false,awakening=fal
  // Count a recipient once even when a single attack has multiple damage packets.
  const hits=new Map()
  for(const [j,d] of targets)if(d>0&&b.hp[j])hits.set(j,(hits.get(j)||0)+d)
+ const wideHit=hits.size>1
  const cut=splitLink(hits)
  let gains=0,hitWolf=false,protectedAllies=0,absorbed=0,lost=0,recovered=0
  let applied=false
@@ -5796,7 +5833,7 @@ async function receiveStrike(source,targets,magic,redirected=false,awakening=fal
   const owner=b
   await playShieldMemory(owner,cut,applyHit)
   if(b!==owner||mode!=='fight')return
- }else if(cut)await intercept(cut)
+ }else if(cut&&!(await intercept(cut,wideHit,magic,applyHit)))return
  // A skip, long frame or missing artwork must still resolve the hit exactly once.
  if(!applied)applyHit()
  if(b.link&&(!b.hp[0]||!b.hp[b.link.ally]))b.link=null
@@ -6210,7 +6247,7 @@ async function advanceTurn(i,used=-1,missed=false){
  }
  const healthBefore=b.hp.reduce((sum,h)=>sum+h,0)
  await receiveStrike(unit,hits,aoe(),!aoe()&&a===0&&original!==0,awakening)
- if(awakening&&(b!==owner||mode!=='fight'))return
+ if(b!==owner||mode!=='fight'||owner.finished)return
  if(wardenFight()&&unit.hp){
   b.rooted=null;b.bark=0
   if(b.r%5===1&&b.hp[a])b.rooted=a
@@ -10444,42 +10481,108 @@ function dutyArt(g,art,f){
  }
  g.restore()
 }
-function drawDuty(g,t,sample=null){
- const preview=!!sample||mode==='studio',a=sample||(preview?{ally:3,t:fx.t}:b.dutyFx)
- const ms=Math.max(0,t-a.t)%(preview?3600:1e7),block=preview?ms>=1950:a.kind==='block'
- let f=block?18+Math.min(11,Math.floor((ms-(preview?1950:0))/75)):Math.min(17,Math.floor(ms/100))
- if(motionReduced())f=block?24:9
+function drawDuty(g,now,sample=null){
+ const preview=!!sample||mode==='studio'
+ const a=sample||(preview?{ally:3,t:fx.t}:b.dutyFx)
+ const ms=Math.max(0,now-a.t)%(preview?3200:1e7)
+ const k=preview?(ms>=1850?1:0):a.variant
+ const calm=motionReduced()
+ const f=calm?(k?coverContact[k]:20):Math.min(coverFrames[k]-1,Math.floor((ms-(preview&&k?1850:0))*30/1000))
+ const p=preview?4:currentEnemy()[1]
  g.save();g.imageSmoothingEnabled=false
- if(!preview&&ravager())snowPass(g,motionReduced()?0:f);else terrace(g)
- {
-  const n=f-18,pose=[21,5,20,19,3,6,6,6,7,7,7,19,20,5,19,19,21,21,21,20,0,1,2,19,11,11,19,18,5,21][f]
-  const x=20+([328,326,344,379,421,438,446,444,434,399,350,328][n]??328),y=45+([325,325,315,287,265,251,254,254,256,278,310,325][n]??325)
-  const j=fangTrack[n]??0,p=preview?3:currentEnemy()[1]
-  const mob=!preview&&ravager()?dutyFang(j):p>=0?beast[p][j]:frames[5+(preview?0:b.j)][[0,0,1,2,2,3,3,4,3,1,0,0][n]??0]
-  const liveFang=!preview&&ravager()
-  dutySprite(g,mob,20+([106,98,128,191,251,295,304,285,232,170,127,106][n]??106)-(liveFang&&n>=3&&n<=8?48:0),45+([251,251,250,244,235,242,251,249,238,245,251,251][n]??251),liveFang?fangScale(112):.81)
-  dutySprite(g,frames[a.ally][0],574,296)
-  if(f>=3&&f<=14){
-   for(let i=0;i<20;i++){
-    const w=15+5*Math.min(5,f-3),h=Math.round(Math.sqrt(400-i*i))
-    g.fillStyle=i%4?'#ffe280':'#82eaff';for(const k of [-1,1])g.fillRect(x+k*i*4,y-6+Math.round(h*w/55),5,4)
-   }
-  }
-  dutySprite(g,frames[0][13+pose],x,y)
-  if(f>=5&&f<=12)for(let i=0;i<25;i++){
-   if(i>(f-4)*5||i<(f-9)*6)continue
-   g.fillStyle=i%2?'#8efaff':'#ffe173';g.fillRect(300+i*11,223-12*i+Math.floor(i*i*.34),8,6)
-  }
-  if(f>=9)crestDuty(g,574,125,f===9?20:16)
-  dutyBurst(g,574,124,f-10);dutyBurst(g,398,255,n-5)
-  if(a.kind==='learn'){
-   g.fillStyle='#11182be8';g.fillRect(98,50,524,55)
-   g.textAlign='center';g.fillStyle='#ffe194';g.font='bold 26px Georgia';g.fillText(intercession,360,86)
-  }
- }
+ if(!preview&&inkFight())g.drawImage(innBG,0,0,720,450)
+ else if(!preview&&theatreFight())theatreBackdrop(g)
+ else if(!preview&&(ravager()||wardenFight()))snowPass(g,calm?0:f)
+ else terrace(g)
+ g.fillStyle='#0a102621';g.fillRect(0,0,720,450)
+ g.translate(0,60);g.scale(.75,.75)
+ paintCover(g,k,f,p,a.ally,a.standing||[true,true,true,true,true],calm,!preview)
  g.restore()
 }
+function paintCover(g,n,t,p,ally,standing,quiet,live){
+ const u=t-coverContact[n],white='#edf6ff',ice='#9feaff',gold='#ffd68b',amber='#ffbc57'
+function box(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+function shadow(x,y,r){for(let j=-3;j<=3;j++){let n=Math.round(r*[1,.94,.77,.42][Math.abs(j)]);box(x-n,y+j*3,n*2,3,'#11133980')}}
+function diamond(x,y,size,clr){for(let b=-size;b<=size;b+=2){let q=size-Math.abs(b);box(x-q,y+b,2*q+2,2,clr)}}
+function crest(x,y){
+const rows=['....###....','..##***##..','##***#***##','#....*....#','#....*....#','#..*****..#','#....*....#','.#...*...#.','.#...*...#.','..#..*..#..','...#...#...','....#.#....','.....#.....']
+rows.forEach((l,j)=>[...l].forEach((s,k)=>{if(s!=='.'||(j>1&&Math.abs(k-5)<Math.min(5,13-j)))box(x-16+k*3,y+j*3,3,3,s==='#'?amber:s==='*'?'#fff7bb':'#122452')}))
+}
+function burst(x,y,age,color,z=1){
+if(age<0||age>=11)return
+for(let j=0;j<17;j++){let angle=6.283*j/17+.15,len=z*(19+age*8)*(j%2?.63:1)
+for(let b=age*.097;b<1;b+=.05)box(x+3*Math.round(Math.cos(angle)*len*b/3),y+3*Math.round(Math.sin(angle)*len*b/3+age*age*.08),age<6?5:3,4,j%3?color:'#fffbdb')}
+if(age<3)diamond(x,y,18-age*5,white)
+}
+function bolt(x,y,X,Y,tint,s){
+ for(let a=0;a<=100;a++){
+ let f=a/100,q=Math.round((Math.sin(a*.17+s)*8+Math.sin(a*.39+s)*6)*Math.sin(f*3.14159)),px=Math.round(x+(X-x)*f),py=Math.round(y+(Y-y)*f)
+ if(Y-y>100)px+=q;else py+=q
+ box(px-4,py-4,10,10,tint+'42');box(px-2,py-2,6,6,tint);box(px,py,3,3,white)
+ }}
+const key=(time,...keys)=>keys.findLast(k=>k[0]<=time).slice(1)
+let [j,X,Y]=n===0?key(t,[-50,21,466,415],[0,20,466,415],[4,3,466,415],[8,6,466,415],[21,7,466,415],[28,4,466,415],[36,21,466,415]):key(u,[-60,21,466,415],[-11,5,466,415],[-9,0,466,415],[-8,18,478,397],[-7,1,494,374],[-6,1,514,350],[-5,18,533,330],[-4,20,548,315],[-3,19,551,311],[1,19,559,311],[2,19,565,311],[4,20,558,311],[6,21,551,311],[7,18,543,313],[8,18,531,329],[9,18,512,348],[10,18,492,369],[11,18,476,391],[12,5,466,415],[14,21,466,415])
 
+// Bring the linked ally to the shield side. Keep the other three in separate lanes.
+const slots=[0,1,2,3,4]
+;[slots[3],slots[ally]]=[slots[ally],slots[3]]
+const team=[[837,285,1],[684,316,3],[880,421,4],[710,441,2]].filter(([, ,slot])=>standing[slots[slot]])
+let step=n?key(u,[-80,0],[-13,1],[-10,2],[-7,3],[-4,4],[2,5],[5,6],[9,7],[13,0])[0]:0
+let [ex,lift]=n===1?key(u,[-60,163,0],[-12,150,0],[-9,172,9],[-8,191,23],[-7,216,42],[-6,241,52],[-5,265,60],[-4,288,62],[-3,309,56],[-2,330,42],[-1,350,24],[0,368,9],[2,377,0],[4,366,0],[5,340,8],[6,306,33],[7,271,43],[8,236,45],[9,205,36],[10,178,22],[11,164,5],[12,163,0]):[163,n===2?62:n===3?-28:0]
+
+const special=live&&(inkFight()||wardenFight()||theatreFight()||gluttonFight())
+const boss=live&&ravager()
+const stamp=quiet?0:t*1000/30
+const stride=quiet||!n?-1:Math.min(11,Math.max(0,Math.floor((u+12)/2)))
+if(special){
+ const x=n===1?Math.min(ex-30,295):170
+ if(inkFight())drawInk(g,x,344,stamp,stride,0)
+ else if(wardenFight())drawWarden(g,x,344,stamp,stride,0)
+ else if(theatreFight())theatrePuppet(g,Math.max(194,x),350,stamp,stride,0,ally)
+ else drawGlutton(g,x,344,stamp,stride,0)
+}else{
+ const mob=boss?dutyFang(step):p>=0?beast[p][step]:frames[4-p][[0,0,1,2,3,3,4,0][step]]
+ const z=p<0?Math.min(255/mob.width,252/mob.height):p===6?1.52:p===2?1.25:p===4?1.41:1.32
+ const mw=Math.round(mob.width*z),mh=Math.round(mob.height*z)
+ if(n===1&&p!==4)ex+=Math.round(Math.max(0,1-Math.abs(u)/10)*(128-mw/2))
+ if(n!==1)lift=p===2?62:p===6?-28:0
+ ex=Math.max(5+Math.floor(mw/2),ex)
+ shadow(ex,p===6?360:332,106)
+ g.drawImage(mob,ex-Math.round(mob.width*z/2),332-lift-mh,mw,mh)
+}
+shadow(X,Y,53)
+for(const [x,y,slot] of team){
+ const id=slots[slot],pose=id===3?(n&&u>=-3&&u<=6?8:1):0
+ const cel=id===4?frames[4][2]:frames[id][pose]
+ shadow(x,y,48)
+ dutySprite(g,cel,x,y,[0,1.04,.55,1.09,.54][id])
+}
+dutySprite(g,frames[0][13+j],X,Y,1.22)
+if(n||t>=20)crest(684,140)
+if(quiet)return
+if(!n&&t>=8&&t<34){
+ let end=Math.min(1,(t-7)/13)
+ for(let l=0;l<=end*52;l++){
+ let f=l/52;if(l<(t-21)*4)continue
+ let x=Math.round(411+273*f),y=Math.round(299-140*f-90*Math.sin(f*3.14159))
+ box(x-3,y-3,8,8,'#ffd75275');box(x,y,4,4,white);if(l%9===0)diamond(x,y,6,gold)}
+ burst(412,297,t-8,gold,.66);burst(684,159,t-20,gold,.58)
+}
+if(n===1)burst(483,231,u,'#ffca68')
+if(n===2&&u>=-12&&u<=9){
+ if(u<=0){let x=210+Math.round(273*(u+12)/12)
+ for(let k=0;k<3;k++)bolt(204,210,x,231,['#9b62ff','#ce70ff','#f9c3ff'][k],k*4+t)
+ diamond(x,231,19,'#af78ff');diamond(x,231,10,white)}
+ burst(483,231,u,'#c492ff')
+}
+if(n===3&&u>=-12&&u<=10){
+ if(u<1){bolt(271,194,396,67,'#64cfff',t);box(0,60,960,26,'#5987e933')}
+ for(let [x,y] of [[483,231],...team.filter(q=>q[2]!==3).map(q=>q[2]===1?[842,231]:q[2]===4?[874,369]:[723,385])]){
+ if(u>=-5&&u<3)bolt(x===723?788:x-48,x===723?301:60,x,Math.round((x===723?301:60)+(y-(x===723?301:60))*Math.min(1,(6+u)/6)),'#61d9ff',t+x)
+ burst(x,y,u,x===483?gold:ice,.74)}
+}
+if(n&&u>=0&&u<=13){burst(684,157,u,amber,.46);if(u<5)crest(684,140)}
+}
 // Encore cels. Grounded foot anchors, independent elbows, wrists and knife points.
 // Shared ink and head detail come from Lily's existing sprite sheet.
 let encoreSheet,stageCache

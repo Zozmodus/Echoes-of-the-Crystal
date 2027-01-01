@@ -29,7 +29,7 @@ for(const name of ['homecoming','learn','raise','siphon','serving','encore','dut
   .finally(()=>clearTimeout(watchdog))
 }
 assert.equal(html,read('../pacing.html'),'Pacing release link differs')
-assert.ok(html.includes('Build 6J.1E.3b')&&html.includes('./interception-worker.js'))
+assert.ok(html.includes('Build 6J.1E.3c')&&html.includes('./intercession-worker.js'))
 const hp=vm.runInNewContext(source+'\n;bestiary.map(row=>row[2]).join(",")',environment())
 assert.equal(hp,'83,162,540,221,1020,449,568,720,1900,3050','Encounter HP drift')
 assert.equal(html,read('../resources.html'),'Resource release link differs')
