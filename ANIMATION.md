@@ -92,3 +92,9 @@ The remembered shield cuts from battle to a dedicated story memory and back. Swi
 Before integration, record each master sheet and cell in tests/sprite-masters.cjs. Review missing story references separately. Compare a full-height neutral pose, a reach and a stride against the benchmark cast before adopting any new story master. Check the feet and hands against the environment and held objects, including during camera changes. Preserve individual body types and age differences.
 
 Run node tests/verify.cjs --smoke, node tests/actual.cjs and node tests/quest-render.cjs. The last two use @napi-rs/canvas. Set QUEST_REVIEW to an existing output directory for battle and gate inspection frames. Check touch controls on a landscape device separately.
+
+## Lily · A Dance Unfinished · 6J.2A
+
+Use lily-story-v6.png for detailed story scenes. The 4 × 2 sheet uses 144 × 144 cells. In reading order the poses are neutral, conversation, plié, arabesque, frustration, embarrassment, remorse and resolve. Match cell 0 for height, build, gold glasses, fine mustache, separate goatee and soft highlights. Lily is the shortest party member. Match the pixel scale of Wolf and Ermagerd at equal depth.
+
+Seven steps uses still full-body reactions for Young Lily in live dialogue and replay. Keep the existing manual Next control. Preserve map art in Meridian and combat art for Encore. The practice room and eighth-step stumble are pending. Review feet and reach in the academy layout before adding movement. Physical phone review remains open.

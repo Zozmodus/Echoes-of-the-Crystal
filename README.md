@@ -1,8 +1,10 @@
 # Sections of the Crystal
 
-[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/benchmark.html)
+[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/academy.html)
 
-**Build 6J.1F · The Weight of Duty** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-benchmark.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+**Build 6J.2A · A Dance Unfinished** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-academy.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+
+Young Lily uses the Revision 6 story poses in the academy flashback and journal replay. The market and Encore retain their existing art.
 
 The Southern Gate conversations use Wolf and Ermagerd’s detailed story sprites. Both party ranks stand on the snowy pass during the playable Ravager battle.
 

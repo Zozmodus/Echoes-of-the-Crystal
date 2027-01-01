@@ -8,13 +8,13 @@ const party=(row,col=0)=>cell('party-v2',240*col,160*row,240,160)
 const masters={
  Wolf:{map:walk(0),story:cell('overlook',...ridge[0]),combat:party(0)},
  Ermagerd:{map:walk(2),story:cell('overlook',...ridge[9]),combat:party(2,1)},
- Lily:{map:walk(1),story:null,combat:party(1)},
+ Lily:{map:walk(1),story:cell('lily-story-v6',0,0,144,144),combat:party(1)},
  Keanu:{map:walk(3),story:null,combat:cell('0ce67ceb72f28a41',244,0,192,226)},
  Suspense:{map:cell('47bf43e8c563c2b5',498,0,65,116),story:null,combat:cell('47bf43e8c563c2b5',243,0,252,246)}
 }
 const scenes={
  inn:{style:'map',poses:{Wolf:cell('lodge',...lodge[0][4]),Ermagerd:cell('lodge',...lodge[1][9])}},
- town:{style:'map'},gateTalk:{style:'story'},overlook:{style:'story'},pass:{style:'story'},memory:{style:'story'},
+ academy:{style:'story'},market:{style:'map'},town:{style:'map'},gateTalk:{style:'story'},overlook:{style:'story'},pass:{style:'story'},memory:{style:'story'},
  battle:{style:'combat'},interception:{style:'combat'}
 }
 function resolve(scene,name,style=scenes[scene]?.style){
@@ -54,7 +54,12 @@ if(require.main===module){
  }
  for(const name of ['Wolf','Ermagerd'])assert.deepEqual(resolve('gateTalk',name),resolve('overlook',name))
  assert.throws(()=>resolve('battle','Wolf','story'),/Wrong sprite/)
- assert.throws(()=>resolve('overlook','Lily'),/Missing story/)
+ assert.throws(()=>resolve('academy','Keanu'),/Missing story/)
+ assert.deepEqual(resolve('academy','Lily'),cell('lily-story-v6',0,0,144,144))
+ assert.deepEqual(resolve('market','Lily'),walk(1))
+ assert.deepEqual(resolve('battle','Lily'),party(1))
+ const atlas=fs.readFileSync(path.join(__dirname,'../'+masters.Lily.story.file))
+ assert.deepEqual([atlas.readUInt32BE(16),atlas.readUInt32BE(20)],[576,288])
  assert.throws(()=>resolve('inn','Ermagerd','story'),/Wrong sprite/)
  assert.throws(()=>check(html.replace('cel(1,j,242,199)','actor(overlookRects[9])')))
  console.log('PASS sprite references, Frostpine staging and interception')

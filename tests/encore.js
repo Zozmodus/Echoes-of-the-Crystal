@@ -1,4 +1,10 @@
 async()=>{
+ function checkLine(n,j,replay=false){
+  danceScene(n,j,replay)
+  const actor=ui().innerHTML.includes('class="academyActor"')
+  ok(actor===(n===2&&lilyActs[n][1][j][0]==='Young Lily'),'academy scope')
+  if(actor)ok(!ui().innerHTML.includes('lilyTemper')&&ui().innerHTML.includes('data-pose='),'whole story pose')
+ }
  let checks=0,wins=0
  const ok=(v,m)=>{checks++;if(!v)throw Error(m+' '+[mode,panel,personalStage(1),s.zone,b?.i])}
  render=toast=()=>{};statusUI.active=()=>false;setTimeout=f=>{f();return 0}
@@ -11,7 +17,7 @@ async()=>{
   for(const n of [2,3]){
    interact(vela)
    danceAdvance(n);ok(personalStage(1)===n&&!personalEvent(1,lilyQuest.story.steps[n-2].event),'no early advance')
-   for(let j=0;j<lilyActs[n][1].length;j++)danceScene(n,j)
+   for(let j=0;j<lilyActs[n][1].length;j++)checkLine(n,j)
    ok(panel===lilyActs[n][0],'dialogue')
    danceAdvance(n)
    ok(readSlot(0)?.personal[1]===n+1,'checkpoint')
@@ -36,7 +42,7 @@ async()=>{
   backFromBattle();ok(panel===lilyActs[5][0],'apology')
   loadSlot(0)
   const state=JSON.stringify([s,localStorage])
-  for(const n of [2,3,5])for(let j=0;j<lilyActs[n][1].length;j++)danceScene(n,j,true)
+  for(const n of [2,3,5])for(let j=0;j<lilyActs[n][1].length;j++)checkLine(n,j,true)
   const wire=packedJourney(s);ok(personalLearned(1,prepareJourney(wire).q),'backup')
   let invalid=false;try{prepareJourney({...wire,lilyCues:{'2-5':'bogus'}})}catch{invalid=true}ok(invalid,'invalid cue')
   ok(state===JSON.stringify([s,localStorage]),'memory side effects')

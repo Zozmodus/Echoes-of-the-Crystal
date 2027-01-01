@@ -670,6 +670,7 @@ html.calmUI *,html.calmUI *::before,html.calmUI *::after{animation:none!importan
 #worldUI .personalRow span,.personalHead h3{min-width:0;overflow-wrap:anywhere}
 #worldUI .personalRow b{color:#ffda87}
 #worldUI .personalHead{margin:14px 0}
+#worldUI .academyActor{display:block;flex:none;width:clamp(80px,30vh,144px);aspect-ratio:1;background:url("lily-story-v6.png") no-repeat;background-size:400% 200%;image-rendering:pixelated}
 .personalRow img,.personalHead img{width:48px;height:48px;object-fit:contain;image-rendering:pixelated;flex:none}
 #worldUI .personal .lineup h2{font-size:1.16em}
 #worldUI .sheet.journal{width:min(94%,550px);padding:12px;font-size:15px}
@@ -810,7 +811,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./benchmark-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./academy-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -2041,7 +2042,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6J.1F · The Weight of Duty</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6J.2A · A Dance Unfinished</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -2629,6 +2630,20 @@ function lilyRetort(context,recent,preferred){
  const draw=choices.length?choices:pool
  return draw.includes(preferred)?preferred:draw[Math.floor(Math.random()*draw.length)]
 }
+// Revision 6. One complete 144px pose per cell, in reading order.
+const lilyStoryPoses=['neutral','conversation','plie','arabesque','frustration','embarrassment','remorse','resolve']
+function academyActor(line){
+ const pose=({
+  'correction':'frustration',
+  '…Ahem. Sorry.':'embarrassment',
+  'I spoke to the organizer myself! Go ahead. I’ll catch up after practice.':'conversation',
+  'Why didn’t you tell them?':'neutral',
+  'How was I supposed to know? He said he was a professional!':'frustration',
+  '…':'remorse'
+ })[line]||'neutral'
+ const k=lilyStoryPoses.indexOf(pose)
+ return '<span class="academyActor" aria-hidden="true" data-pose="'+pose+'" style="background-position:'+k%4*100/3+'% '+Math.floor(k/4)*100+'%"></span>'
+}
 const lilyActs={
  2:['Seven steps',[
  ['Meridian market','A child trips on the turn. Vela claps the rhythm again.'],
@@ -2718,13 +2733,14 @@ function danceScene(n,j=0,replay=false){
    if(!replay){s.lilyCues={...s.lilyCues,[key]:pick};save()}
   }
  }
+ const academy=n===2&&speaker==='Young Lily'
  const last=j===lines.length-1,back=replay?'personalPage(1)':'roam()'
  const next=last?(replay?back:'danceAdvance('+n+')'):'danceScene('+n+','+(j+1)+','+replay+')'
  sheet(title,'<small>'+(replay?'Memory':'A Dance Unfinished')+' · '+(j+1)+' / '+lines.length+'</small>'+
- '<div class=personalHead>'+(choice?'<canvas id=lilyTemper width=120 height=96 style="width:120px;image-rendering:pixelated"></canvas>':speaker.includes('Lily')?'<img src="'+portraitPaths[1]+'" alt="">':'')+'<h3>'+speaker+'</h3></div>'+
+ '<div class=personalHead>'+(academy?academyActor(line):choice?'<canvas id=lilyTemper width=120 height=96 style="width:120px;image-rendering:pixelated"></canvas>':speaker.includes('Lily')?'<img src="'+portraitPaths[1]+'" alt="">':'')+'<h3>'+speaker+'</h3></div>'+
  (n===3&&j>=15&&j<=17?'<canvas id=redCord width=360 height=125 style="width:100%;max-width:360px;image-rendering:pixelated"></canvas>':'')+
  '<p>'+words+'</p>'+btn(last?(replay?'Return to journal':n===2?'Return to Vela':'Face the Grand Marionette'):'Next',next,'wide go'),back,'broad journal')
- if(choice)temperPortrait($('lilyTemper'))
+ if(choice&&!academy)temperPortrait($('lilyTemper'))
  if(n===3&&j>=15&&j<=17)cordScene($('redCord'),j-15)
 }
 function danceAdvance(n){
