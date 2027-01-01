@@ -58,3 +58,7 @@ Mountain Pass v4 is the approved reference for human proportions and for the lev
 ## Wolf across story scenes
 
 Use [Wolf’s reference sheet](Wolf-Story-Master-v2.png) for his face and build. Farewell and Axe and Shield establish his younger appearance. Frostpine Overlook sets his present-day Black Paladin armor, gold trim, cobalt cape and shield. Brace the shield from behind. Show the armored forearm meeting the shield at mid-height, with the gripping hand hidden. Use 86 pixels of standing height in the pass. Compare the stop and memory frames in Mountain Pass v8 to the Overlook dialogue at equal scale. Keep chibi map and battle art separate.
+
+## Hollowfang Ravager
+
+Use [Version C](Ravager-Reference.png) throughout the pass and battle. Scale all eight full poses against the standing cel at 1.6 times Wolf’s standing height. Preserve the paw line and allow the crouch to lower the head naturally. Use the combat atlas and its existing tint in both scenes. The ordinary frost wolves keep their original size and colors.

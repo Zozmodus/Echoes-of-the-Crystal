@@ -46,3 +46,7 @@ These are proposals for visual revisions. Keep existing story beats and characte
 5. **Copper Kettle opening and shared scenes.** Keep the chibi map style. Check Wolf beside Ermagerd and the rest of the cast, particularly the stairs, shield placement and closet reveal. Preserve the camera, seating, actor positions and manual dialogue. Review the opening independently to avoid changing its timing during the personal quest pass.
 
 Use size-matched contact sheets and short previews at phone scale. Check the witness flags, Memories, interrupted playback and quest rewards after each approved revision.
+
+### Hollowfang Ravager · 6J.1E.2
+
+Review the bounds at frames 174 and 186, the low warning at 237, the crystals at 268, Wolf entering at 312, memory at 381 and the final hold at 497. The wider warning shot preserves the travelers and the full crystal silhouette. The five clips still total 528 frames. The 36-step battle attack reaches the marked lane at step 18 and returns to its anchor at 35. Test all five lanes, party-wide strikes, reduced motion and the separate interception shot. The next review covers Guardian’s Intercession. Physical phone testing remains open.

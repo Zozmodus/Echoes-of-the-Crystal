@@ -1,13 +1,13 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=name=>fs.readFileSync(__dirname+'/../'+name,'utf8')
-const html=read('time-bandit.html'),src=read('overlook-worker.js')
+const html=read('time-bandit.html'),src=read('ravager-worker.js')
 const scope='https://example.test/game/',prefix='echoes-'+scope+'-'
 const files=JSON.parse(src.match(/const files=(.+)/)[1])
 const old=prefix+'sentinel-6j1b-1',partial=prefix+'branch-4c6-1'
 const db=new Map()
 assert.equal(read('sw.js'),src)
-assert.ok(src.includes("prefix+'overlook-6j1e1e-1'"))
-assert.ok(read('update-duet.html').includes('./overlook-worker.js'))
+assert.ok(src.includes("prefix+'ravager-6j1e2-1'"))
+assert.ok(read('update-duet.html').includes('./ravager-worker.js'))
 let writes=0,fetches=0,limit=Infinity,stale=false
 const caches={
  keys:async()=>[...db.keys()],delete:async k=>db.delete(k),
@@ -57,6 +57,24 @@ const {createCanvas,loadImage}=require('@napi-rs/canvas')
  const context={ridge:await loadImage(await cached('overlook.png')),room:await loadImage(await cached('lodge.png')),walk:await loadImage(await cached('walk-v6.png')),passage:await loadImage(await cached("passage.png")),image,newImage,assert,document:doc,performance:{now:()=>now},requestAnimationFrame:f=>next=f,cancelAnimationFrame(){},motionReduced:()=>calm,fetch:async p=>new Response(await cached(p)),ac:{decodeAudioData:()=>({duration:34}),createBufferSource:()=>({connect(){},start(...a){starts.push(a)},stop(){stops++},disconnect(){}})},dutyCursor:{},panel:'quest',wolfQuest:'quest',canvas:Object.assign(createCanvas(480,200),{isConnected:true})}
  const run=s=>vm.runInNewContext(s,context)
  run(html.slice(html.indexOf('let duetSheet,'),html.indexOf('let guardSheet',html.indexOf('let duetSheet,')))+';duetSheet=image;farewellSheet=newImage;passageSheet=passage;lodgeSheet=room;lodgeWalk=walk;ridgeSheet=ridge')
+ context.enemyAtlas=await loadImage(__dirname+'/../5c063bdc5534a7e1.png')
+ const part=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)))
+ run('const beast=[];'+part('function crop(img','const guardians=')+part('function sprites(img','function loadWorld(')+part(' beast.push(...sprites(m,','const locs=').split('\n}')[0].replace('sprites(m,','sprites(enemyAtlas,')+';'+part('const dutyCells=','// The approved 384'))
+ const battle=createCanvas(720,450)
+ context.g=battle.getContext('2d')
+ run('const pos='+html.match(/const deepParty=(.*)/)[1]+';let wide=false;function aoe(){return wide}')
+ assert.equal(run('pounceFrames.length'),36)
+ assert.equal(run('Math.round(fangScale(172)*dutyFang(0).height)'),275)
+ assert.equal(run('Math.round(fangScale(112)*dutyFang(0).height)'),179)
+ for(const wide of [false,true])for(let i=0;i<5;i++)for(let j=0;j<36;j++){
+  const [k,x,y,lift,reach]=run('wide='+wide+';paintFang(g,164,370,'+j+','+i+',0);fangMotion(164,370,'+j+','+i+',wide)')
+  const pose=run('dutyFang('+k+')'),z=run('fangScale(112)')
+  assert(x>=pose.width*z/2&&x+pose.width*z/2<=720&&y-lift-pose.height*z>=0&&y<=450)
+  if(j===18)assert.equal(x,reach)
+  if(j===35)assert.deepEqual([x,y,lift],[164,370,0])
+ }
+ calm=true;run('paintFang(g,164,370,18,0,0)');calm=false
+ console.log('PASS 360 Ravager frames, five targets, party attacks and reduced motion')
  const hash=require('node:crypto').createHash('sha256')
  const movie=run('farewellFilm'),decode=run('duetImage')
  for(let i=0;i<528;i++)hash.update(decode(i,movie).data())
@@ -74,7 +92,7 @@ const {createCanvas,loadImage}=require('@napi-rs/canvas')
  for(const movie of [run('passageFilm'),run('overlookFilm')]){
  const digest=require('node:crypto').createHash('sha256')
  for(let i=0;i<movie.count;i++)digest.update(decode(i,movie).data())
- assert.equal(digest.digest('hex'),movie.file==='passage.mp3'?'fc914d6503b52a7a200da0704e548775a2120067356154a3833922c20b6a8606':'686dbf574e40c821b2edc5e4943867ff68bef13cbfbea1067be65985d85d9ed6')
+ assert.equal(digest.digest('hex'),movie.file==='passage.mp3'?'0ee68fcc92a7b4fae634b29390b80858712605db9433cf175faead69c58d8ed1':'686dbf574e40c821b2edc5e4943867ff68bef13cbfbea1067be65985d85d9ed6')
  }
  for(const clip of Object.values(run('dutyFilms'))){
  context.clip=clip

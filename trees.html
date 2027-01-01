@@ -806,7 +806,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./overlook-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./ravager-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -2037,7 +2037,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6J.1E.1e · Frostpine Overlook</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6J.1E.2 · Hollowfang Ravager</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -6264,6 +6264,7 @@ function formation(j,t){
  if(n===1&&id===4)x=173
  let flight=m[10]===1?46+10*Math.sin(t/241+j):0
  let zoom=n===1?[.94,1.03,1,.91,1,1.08,1.1,1.33,1,1.55][id]:n===2?.84:n===3?.8:.71
+ if(ravager())return {id,p:4,x:164,y:370,h:0,z:fangScale(112)}
  return {id,p,x,y,h:flight,z:zoom}
 }
 function wildlife(g,o,t,u,active,hit,enemy,wide,target){
@@ -6272,7 +6273,7 @@ function wildlife(g,o,t,u,active,hit,enemy,wide,target){
  if(mode==='fight'&&inkFight())return drawInk(g,x,y,t,active&&enemy?Math.min(11,Math.floor(u*12)):-1,hit)
  if(mode==='fight'&&gluttonFight())return drawGlutton(g,x,y,t,active&&enemy?Math.min(11,Math.floor(u*12)):-1,hit)
  if(mode==='fight'&&theatreFight())return theatrePuppet(g,x,y,t,active&&enemy?Math.floor(u*12):-1,hit,target)
- if(mode==='fight'&&ravager())return paintFang(g,x,y,active&&enemy?Math.floor(u*12):-1,target,hit)
+ if(mode==='fight'&&ravager())return paintFang(g,x,y,active&&enemy?Math.min(35,Math.floor(u*36)):-1,target,hit)
  let timing=creatureTiming[p],j=0,r=0,arc=0
  const phase=(a,b)=>ease((u-a)/(b-a)),pulse=(a,b,c,d)=>phase(a,b)-phase(c,d)
  if(active&&enemy){
@@ -9568,22 +9569,53 @@ function dutyFang(j){
  return dutyCell('fang'+j,a.width,a.height,p=>{p.drawImage(a,0,0);tintRavager(p)})
 }
 const fangTrack=[0,1,2,3,3,4,4,6,5,7,1,0]
+// Version C. Use the same eight complete cels in the pass and battle.
+function fangScale(wolfHeight){return 1.6*wolfHeight/dutyFang(0).height}
+const pounceFrames=[
+[0,196,0],[0,196,0],[7,196,0],[7,196,0],[1,184,0],[1,184,0],[1,184,0],[1,184,0],[1,184,0],[2,202,5],
+[3,229,35],[3,266,64],[3,309,86],[3,356,100],[4,404,102],[4,450,94],[4,499,66],[4,543,32],
+[4,581,0],[4,581,0],[5,598,0],[6,610,0],[6,610,0],[1,603,0],[1,603,0],
+[2,580,11],[3,535,48],[3,481,75],[3,421,90],[3,358,85],[2,296,62],[2,243,32],[6,204,0],[1,184,0],[7,196,0],[7,196,0]]
+function fangSnow(g,x,y,age,side){
+ if(age<0||age>8)return
+ const d=[2,10,21,35,49,61,72,81,88][age],h=[2,16,29,36,35,30,22,11,2][age]
+ for(let i=0;i<32;i++){
+  const X=x+side*Math.floor(d*(.2+(i*17%31)/36)),Y=y-2-Math.round(h*((i*13%37)/28))-i%7
+  const n=age>5?2:3+i%4
+  g.fillStyle=i%3?'#ddfcff':'#92b7ff';g.fillRect(X,Y,n*2,n)
+  g.fillStyle='#fff';g.fillRect(X,Y-2,n,2)
+ }
+}
+function fangMotion(x,y,j,i,wide){
+ const [k,q,h]=pounceFrames[j]||[0,196,0]
+ const [X,Y]=pos[i],reach=wide?230:X-(i===0?166:153)
+ const travel=(q-196)/385
+ const floor=Math.round(y+((wide?310:Y)-y)*Math.max(0,Math.min(1,travel)))
+ // Leave room for the top row and keep the landing on the target's lane.
+ const lift=Math.min(Math.round(h*.82),floor-Math.round(dutyFang(k).height*fangScale(112))-18)
+ return [k,Math.round(x+(reach-x)*travel),floor,lift,reach]
+}
 function paintFang(g,x,y,j,i,hit){
  if(motionReduced())j=-1
- if(j>=0){
-  const [X,Y]=pos[i],r=[0,0,1,3,6,8,8,7,5,3,1,0][j]
-  x+=Math.round(((aoe()?232:X-125)-x)*r/8)
-  y+=Math.round(((aoe()?310:Y)-y)*r/8)-[0,0,5,35,54,28,0,0,20,25,10,0][j]
-  if(aoe()&&j>=5&&j<=9)for(const [a,c] of pos){
-   const h=[24,66,90,47,15][j-5]
-   for(let n=-1;n<=1;n++)for(let k=0;k<h;k+=4){
+ const wide=j>=0&&aoe(),[k,X,floor,lift,reach]=fangMotion(x,y,j,i,wide)
+ const radius=90-Math.round(lift*.32)
+ for(let a=-3;a<=3;a++){
+  const r=Math.round(radius*[1,.94,.77,.42][Math.abs(a)])
+  g.fillStyle='#18153868';g.fillRect(X-r,floor+3*a,2*r,3)
+ }
+ fangSnow(g,x-44,y,j-9,-1)
+ fangSnow(g,reach-40,floor,j-21,-1);fangSnow(g,reach+60,floor,j-21,1)
+ fangSnow(g,x+50,y,j-32,1)
+ dutySprite(g,dutyFang(k),X,floor-lift,fangScale(112))
+ if(hit&&j<0&&!motionReduced())dutyBurst(g,x+65,y-100,1)
+ if(j>=18&&j<=22){
+  if(wide){
+   const h=[24,66,90,47,15][j-18]
+   for(const [a,c] of pos)for(let n=-1;n<=1;n++)for(let k=0;k<h;k+=4){
     g.fillStyle=k%12?'#c4feff':'#71ceff';g.fillRect(a+n*22-(k>>3),c-h+k,3+(k>>2),4)
    }
-  }
+  }else dutyBurst(g,reach+127,floor-54,j-18)
  }
- dutySprite(g,dutyFang(fangTrack[j]??0),x,y,1.1)
- if(hit&&j<0&&!motionReduced())dutyBurst(g,x+65,y-100,1)
- if(j>=5&&j<=7&&!aoe())for(let k=0;k<3;k++)dutyLine(g,x+94+k*13,y-115,x+132+k*13,y-45,'#fff8bd',5)
 }
 function crestDuty(g,x,y,z){
  dutyPixels(g,x-z,y-z,['...gg...','.ggwwgg.','ggbbbbgg','gbbwwbbg','gbwwwwbg','gbbwwbbg','.gbwwbg.','.gbbbbg.','..gbbg..','...gg...'],{g:'#ffd56a',w:'#eaffff',b:'#195cc0'},z/4)
@@ -10045,10 +10077,15 @@ function passageImage(i){
  if(i<350||i>=442)sprite(pair[q],209+dist,167,39)
  if(i>106&&i<123){r=203;for(let k=0;k<24;k++){let u=i-106;R(264+rand(9)+Math.round(u*(rand(16)-4)/10),164+Math.floor(.14*u*u-u*(rand(20)+10)/10),2,2,'#f1fcff')}}
  if(i>=144){
- let step=Math.floor((i-144)/3),j=i<216?step%8:i<223?8:i<232?9:i<238?10:i<243?11:i<252?12:i<264?13:i<273?14:i<283?10:i<320?0:i<340?8:i<440?10:15
- let x=i<216?-52+step*7:111
- sprite(fang[j],x,179,46)
- if(i<216&&step%2===0)R(x+24,177,7,2,'#e9faff')
+ // Two grounded bounds, a low warning, then the approved standing pose.
+ const approach=[[6,-86,0],[1,-81,0],[2,-74,2],[3,-62,10],[3,-46,17],[2,-30,11],[6,-17,0],[1,-14,0],
+ [2,-9,2],[3,6,12],[3,24,21],[3,44,24],[2,63,16],[2,81,7],[6,96,0],[1,101,0],
+ [1,103,0],[6,108,0],[7,110,0],[0,111,0],[0,111,0],[7,111,0],[7,111,0],[0,111,0]]
+ const [k,x,lift]=i<216?approach[Math.floor((i-144)/3)]:[i<224?7:i<236?6:i<248?1:i<256?6:i<266?7:i>=320&&i<334?7:0,111,0]
+ const a=dutyFang(k),z=fangScale(172),w=Math.round(a.width*z),h=Math.round(a.height*z)
+ oval(x,179,w*.211,5,'#28254f60');oval(x,179,w*.166,3,'#1e1b4666')
+ g.drawImage(a,Math.round(2*x-w/2)/2,179-lift-h/2,w/2,h/2)
+ if(i<216){fangSnow(g,x-40,179,Math.floor((i-186)/2),-1);fangSnow(g,x+48,179,Math.floor((i-186)/2),1)}
  }
  if(i>=273){
  let step=Math.floor((i-273)/3),j=i<321?step%8:i<334?8:i<345?9:i<357?10:i<395?11:i<430?12:i<452?13:i<472?14:15
@@ -10059,7 +10096,7 @@ function passageImage(i){
  }
  g=stage;R(0,0,480,200,'#090e23')
  if(i>=48&&i<144)g.drawImage(level,212,158,480,200,0,0,480,200)
- else if(i>=224&&i<272)g.drawImage(level,58,164,528,220,0,0,480,200)
+ else if(i>=224&&i<272)g.drawImage(level,8,80,720,300,0,0,480,200)
  else if(i>=350&&i<442){
  g.drawImage(level,480,180,480,200,0,0,480,200)
  if(i>=363&&i<412){
@@ -10181,7 +10218,8 @@ function drawDuty(g,t,sample=null){
   const x=20+([328,326,344,379,421,438,446,444,434,399,350,328][n]??328),y=45+([325,325,315,287,265,251,254,254,256,278,310,325][n]??325)
   const j=fangTrack[n]??0,p=preview?3:currentEnemy()[1]
   const mob=!preview&&ravager()?dutyFang(j):p>=0?beast[p][j]:frames[5+(preview?0:b.j)][[0,0,1,2,2,3,3,4,3,1,0,0][n]??0]
-  dutySprite(g,mob,20+([106,98,128,191,251,295,304,285,232,170,127,106][n]??106),45+([251,251,250,244,235,242,251,249,238,245,251,251][n]??251),.81)
+  const liveFang=!preview&&ravager()
+  dutySprite(g,mob,20+([106,98,128,191,251,295,304,285,232,170,127,106][n]??106)-(liveFang&&n>=3&&n<=8?48:0),45+([251,251,250,244,235,242,251,249,238,245,251,251][n]??251),liveFang?fangScale(112):.81)
   dutySprite(g,frames[a.ally][0],574,296)
   if(f>=3&&f<=14){
    for(let i=0;i<20;i++){
@@ -10936,6 +10974,11 @@ if(F&&i===3&&b.hp[3]&&b.arcFx){
  j=seq[Math.min(seq.length-1,Math.floor(q*seq.length))]
  L+=f.k===2?0:Math.round(15*Math.sin(Math.PI*q))
 }else if(F&&i===3&&b.hp[3]&&arcNow()===20&&j===0)j=33
+if(F&&i===0&&enemy&&ravager()&&!wide&&target===0&&b.hp[0]&&!motionReduced()){
+ const f=Math.floor(u*36)
+ n=0;j=f<5?1:f<11?17:f<16?18:f<20?2:f<22?8:f<26?2:f<31?18:f<35?17:0
+ x=pos[0][0]+([5,10,13,14,14,13,12,10,8,5,3,1][f-18]||0)
+}
 if(i===0&&wolf&&k===6)breakerEffects(g,frames[0][j],x,y-L,u,fx.shield||0,false)
 actor(n,j,x,y,L,F&&atRest&&b.i===i,hurt)
 if(i===0&&breaking){

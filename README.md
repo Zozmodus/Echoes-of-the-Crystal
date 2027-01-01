@@ -1,10 +1,10 @@
 # Sections of the Crystal
 
-[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/overlook.html)
+[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/ravager.html)
 
-**Build 6J.1E.1e · Frostpine Overlook** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-overlook.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+**Build 6J.1E.2 · Hollowfang Ravager** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-ravager.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
 
-Mountain Pass v8 and Frostpine Overlook share Wolf’s full-body shield poses. After the Ravager fight, advance through ten exchanges at the overlook. Replay the scene from Quests → Ability → Memories.
+The Hollowfang Ravager now uses the same eight poses in Mountain Pass and combat. Watch for the crouch before it pounces. After the Ravager fight, advance through ten exchanges at the overlook. Replay the scene from Quests → Ability → Memories.
 
 At the southern gate, watch the 9.5-second fight with the fox and armored beetle. Advance through the six exchanges about the axe and shield at your own pace. Replay memory restarts the current clip. Reduced motion holds a silent pose for each line. Then watch young Wolf and his friend part ways, then see the Guild return the shield. Replay the five witnessed beats in Quests → Ability → Memories. The Guild confirms a disappearance. The friend’s fate remains unknown.
 

@@ -123,7 +123,7 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6J.1E.1d | Implemented | Frostpine Inn, Revision 3. Carry the carved pine beams, winter blues, evergreen textiles and amber hearth light into the town redesign. |
 | 6J.1E.1e | Implemented | Mountain Pass v8 and Frostpine Overlook share the present-day Wolf reference. |
 | Suspense story review | Deferred | Bring Miracle Banquet (Golden Chimpanzee) up to the full-pose combat standard during The Call of Frostpine revisions. Preserve Harmony, healing, barriers and cleansing. |
-| 6J.1E.2 | Planned | Ravager windup, pounce, landing and recovery. Preserve the mark, targeting and damage timing. |
+| 6J.1E.2 | Implemented | [Version C](Ravager-Reference.png) at 160% of Wolf’s standing height in Mountain Pass and combat. The 36-frame pounce preserves targeting, damage timing and the mark. |
 | 6J.1E.3 | Planned | Guardian’s Intercession. Match the remembered shield, Wolf’s interception and the return to battle. |
 | 6J.1F | Planned | Review Wolf’s complete quest, including the overlook, replay, reduced motion, phone layout, save continuity and offline upgrade. |
 | 7 | Review | Design one Level 10 chapter mastery ability for each hero. Reward mastery of the character mechanic without replacing existing finishers. |
