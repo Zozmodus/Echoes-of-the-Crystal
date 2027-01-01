@@ -14,7 +14,7 @@ const masters={
 }
 const scenes={
  inn:{style:'map',poses:{Wolf:cell('lodge',...lodge[0][4]),Ermagerd:cell('lodge',...lodge[1][9])}},
- town:{style:'map'},overlook:{style:'story'},pass:{style:'story'},memory:{style:'story'},
+ town:{style:'map'},gateTalk:{style:'story'},overlook:{style:'story'},pass:{style:'story'},memory:{style:'story'},
  battle:{style:'combat'},interception:{style:'combat'}
 }
 function resolve(scene,name,style=scenes[scene]?.style){
@@ -36,6 +36,10 @@ function check(src){
  const overlook=section('function overlookImage(','const passageFilm=')
  assert.match(overlook,/overlookRects\[k\]/)
  assert.doesNotMatch(overlook,/lodgeWalk|lodgeSheet|frames\[/)
+ const talk=section('function gateTalkImage(','const dutyFilms=')
+ assert.match(talk,/overlookRects\[k\]/)
+ assert.match(talk,/drawImage\(ridgeSheet,/)
+ assert.doesNotMatch(talk,/lodgeWalk|lodgeSheet|frames\[/)
  const combat=section('function paintInterception(','function playShieldMemory(')
  assert.match(combat,/frames\[ally\]\[pose\]/)
  assert.doesNotMatch(combat,/lodgeWalk|lodgeSheet|overlookRects/)
@@ -48,6 +52,9 @@ if(require.main===module){
   const png=fs.readFileSync(path.join(__dirname,'..',file))
   assert(x>=0&&y>=0&&w>0&&h>0&&x+w<=png.readUInt32BE(16)&&y+h<=png.readUInt32BE(20),name+' '+file)
  }
+ for(const name of ['Wolf','Ermagerd'])assert.deepEqual(resolve('gateTalk',name),resolve('overlook',name))
+ assert.throws(()=>resolve('battle','Wolf','story'),/Wrong sprite/)
+ assert.throws(()=>resolve('overlook','Lily'),/Missing story/)
  assert.throws(()=>resolve('inn','Ermagerd','story'),/Wrong sprite/)
  assert.throws(()=>check(html.replace('cel(1,j,242,199)','actor(overlookRects[9])')))
  console.log('PASS sprite references, Frostpine staging and interception')

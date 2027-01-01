@@ -76,3 +76,19 @@ Choose one category per shot for the whole cast, including NPCs. Keep that scale
 - Combat uses battle poses throughout attacks, reactions and interceptions. Keep Ermagerd’s stable idle pose 1.
 
 Run node tests/sprite-masters.cjs and node tests/actual.cjs before approving a preview. Review the full cast at game scale.
+
+## Quest benchmark · The Weight of Duty · 6J.1F
+
+For every new or revised quest, name the scene category before drawing the cast. Use the same master for a character across scenes of that category. Use the whole quest as the comparison set, including entry, reaction, action, recovery and exit. Compare matching poses side by side at gameplay scale.
+
+| Reference shot | Category | What to match |
+| --- | --- | --- |
+| Frostpine Inn | Chibi map | Match Wolf and Ermagerd to the seated guests and the room. Keep head scale, hat, clothing and height consistent from conversation to walking. |
+| Southern Gate, Farewell, Mountain Pass and Overlook | Detailed story | Use Wolf, Ermagerd, the shield bearer and travelers as human references. Compare head size relative to torso, shoulder width, hip height, reach, knee position and full leg length at the same depth. Keep each character’s build and silhouette. Preserve younger Wolf’s black and crimson armor. |
+| Ravager battle, first interception and Guardian’s Intercession | Combat | Use battle bodies, held props, planted feet, contact shadows and a shared snow surface. Leave the floor only during authored airborne actions. Match the Ravager’s eight poses and palette across shots, with standing height 1.6 times Wolf’s at equivalent depth. |
+
+The remembered shield cuts from battle to a dedicated story memory and back. Switch the cast together at the cut. Keep each dialogue cue on manual advance. Time the interception to the actual hit and resume the player’s battle. Keep previews, reduced-motion poses and journal replays consistent with the corresponding scene.
+
+Before integration, record each master sheet and cell in tests/sprite-masters.cjs. Review missing story references separately. Compare a full-height neutral pose, a reach and a stride against the benchmark cast before adopting any new story master. Check the feet and hands against the environment and held objects, including during camera changes. Preserve individual body types and age differences.
+
+Run node tests/verify.cjs --smoke, node tests/actual.cjs and node tests/quest-render.cjs. The last two use @napi-rs/canvas. Set QUEST_REVIEW to an existing output directory for battle and gate inspection frames. Check touch controls on a landscape device separately.

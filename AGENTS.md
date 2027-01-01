@@ -10,3 +10,5 @@ Use Wolf’s Farewell Revision 1 (6J.1E.1b) as the game-wide full-pose motion be
 For dedicated story cinematics use Mountain Pass v4 and the v6 shield bearer as the human proportion and sprite detail standard. Review Story-Scene-Standard.png and the story scene section in ANIMATION.md alongside the full-pose motion standard.
 
 Use the scene categories in ANIMATION.md and tests/sprite-masters.cjs for all gameplay, cutscene and preview work.
+
+Use Wolf’s complete quest, The Weight of Duty (6J.1F), as the reference for category selection, cast consistency, grounding and human proportions. Follow the shot list in ANIMATION.md. Keep scripted beats inside player-controlled battles. Never substitute a recorded combat demonstration for player turns.

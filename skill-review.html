@@ -810,7 +810,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./dialogue-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./benchmark-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -2041,7 +2041,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6J.1E.3d · Manual dialogue</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6J.1F · The Weight of Duty</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -3659,8 +3659,8 @@ const dutyScenes={
  ['Wolf','…We’re leaving.','lodge6']
  ],
  3:[
- ['Ermagerd','How long ago did you put down the axe?'],
- ['Wolf','I’d already carried this shield for years when we met at the Guild. It belonged to my friend.'],
+ ['Ermagerd','How long ago did you put down the axe?','talk0'],
+ ['Wolf','I’d already carried this shield for years when we met at the Guild. It belonged to my friend.','talk1'],
  ['At the Guild · Years earlier','We fought more battles together than I could count. Always the same argument. I said the best defense was a good offense.','duel'],
  ['Wolf','Had that under control. You know what that shield needs?','shieldJoke'],
  ['???','Let me guess.','guess'],
@@ -3673,9 +3673,9 @@ const dutyScenes={
  ['The Guild hall','A clerk laid the shield on the table. Snowmelt dripped from the lower rim.','returnShield'],
  ['Wolf','I came back. My friend didn’t.','silence'],
  ['Wolf','The Guild confirmed the disappearance. Only the shield came home.','missing'],
- ['Wolf','I hung up my great axe that night. Took me months to stop leading with the wrong foot. Every time I have this shield reinforced, I ask them to leave that dent.'],
- ['Ermagerd','You were on another assignment. You couldn’t have known.'],
- ['Wolf','I know. But I keep wondering… what if the next time I’m right there, and I still can’t do it?']
+ ['Wolf','I hung up my great axe that night. Took me months to stop leading with the wrong foot. Every time I have this shield reinforced, I ask them to leave that dent.','talk2'],
+ ['Ermagerd','You were on another assignment. You couldn’t have known.','talk3'],
+ ['Wolf','I know. But I keep wondering… what if the next time I’m right there, and I still can’t do it?','talk4']
  ],
  4:[
  ['The mountain pass','A wagon lies on its side. Deep furrows cross the snow.','wreck'],
@@ -9593,6 +9593,20 @@ function dutyBurst(g,x,y,f){
   dutyLine(g,x+a*r,y+b*r,x+a*(r+w),y+b*(r+w),'#ffe069',w)
  g.fillStyle='#fffbe1';g.fillRect(x-w*2,y-2,w*4,4);g.fillRect(x-2,y-w*2,4,w*4)
 }
+// Keep the overturned wagon above both ranks. The snow starts at y=207,
+// behind the rear boots (254) and the cover formation (274 and below).
+function ravagerGround(g,f){
+ const snow=dutyCell('passFloor',720,450,p=>{
+  p.drawImage(passageSheet,0,0,480,142,0,0,720,207)
+  for(let y=207;y<450;y++){
+   const u=(y-207)/243,w=720+Math.round(80*u)
+   p.drawImage(passageSheet,0,142+Math.floor(58*u*(1.23-.23*u)),480,1,Math.round((720-w)/2),y,w,1)
+  }
+ })
+ g.drawImage(snow,0,0)
+ g.fillStyle='#eefaffaa'
+ for(let i=0;i<67;i++)g.fillRect((i*107+f*2)%720,(i*67+f*(3+i%4))%450,3,3)
+}
 function snowPass(g,f,dawn=false){
  g.drawImage(dutyCell(dawn?'sun':'ice',720,450,p=>{
   const box=(x,y,w,h,c)=>{p.fillStyle=c;p.fillRect(x,y,w,h)}
@@ -10050,7 +10064,33 @@ const mage=[[0,8],[114,9],[150,10],[168,11],[194,10],[221,15],[268,14],[286,9],[
  return out
 }
 const passageFilm={width:960,height:400,count:528,file:'passage.mp3',render:passageImage}
+const gateTalk={width:960,height:400,count:648,file:'gate-talk.mp3',render:gateTalkImage}
+const talkCuts=[0,72,216,408,504,648]
+function gateTalkImage(frame){
+ if(!gateTalk.cache){
+  gateTalk.cache={last:-1}
+  const c=gateTalk.cache.canvas=document.createElement('canvas')
+  c.width=960;c.height=400
+ }
+ const cache=gateTalk.cache
+ if(cache.last===frame)return cache.canvas
+ const g=cache.canvas.getContext('2d')
+ g.imageSmoothingEnabled=false
+ const n=talkCuts.findLastIndex(at=>at<=frame),i=frame-talkCuts[n]
+ const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
+
+ g.drawImage(ridgeSheet,100,455,720,300,0,0,960,400)
+ box(0,0,960,400,'#0c214129')
+ const actor=(k,x)=>{let [sx,sy,w,h]=overlookRects[k];box(x-51,351,102,7,'#13193d65');g.drawImage(ridgeSheet,sx,sy,w,h,x-Math.round((k<8?35:55)*1.6),355-Math.round(h*1.6),Math.round(w*1.6),Math.round(h*1.6))}
+ actor(n===0?i<15?9:i<44?11:10:n===3?i<12?15:i<48?10:9:n===4?12:15,336)
+ actor(n===1?i<35?0:i<67?2:i<92?3:2:n===2?i<44?2:i<97?4:3:n===4?i<25?0:i<97?2:4:0,602)
+ for(let k=0;k<64;k++)box((k*173+2*i)%960,(k*103+i*(1+k%3))%400,3,3,'#e8f7ff99')
+ cache.last=frame
+ return cache.canvas
+}
 const dutyFilms={
+ ...Object.fromEntries(talkCuts.slice(0,-1).map((a,i)=>['talk'+i,filmClip(gateTalk,a,talkCuts[i+1],Math.floor((a+talkCuts[i+1])/2))])),
+
  summit0:filmClip(overlookFilm,0,144,104),
  summit1:filmClip(overlookFilm,144,234,178),
  summit2:filmClip(overlookFilm,234,342,268),
@@ -10524,7 +10564,8 @@ function drawDuty(g,now,sample=null){
  g.save();g.imageSmoothingEnabled=false
  if(!preview&&inkFight())g.drawImage(innBG,0,0,720,450)
  else if(!preview&&theatreFight())theatreBackdrop(g)
- else if(!preview&&(ravager()||wardenFight()))snowPass(g,calm?0:f)
+ else if(!preview&&ravager())ravagerGround(g,calm?0:f)
+ else if(!preview&&wardenFight())snowPass(g,calm?0:f)
  else terrace(g)
  g.fillStyle='#0a102621';g.fillRect(0,0,720,450)
  g.translate(0,60);g.scale(.75,.75)
@@ -11070,7 +11111,7 @@ if(breaking){
 if(fx?.encore||dance||caado||potion||rescue||breaking)zoom=0
 g.save();g.imageSmoothingEnabled=false
 g.translate(360+(damaging&&!dance&&!caado&&!breaking?hit*(slam?5:3)*Math.sin(t*.15):0),225-56*zoom+(slam?hit*5*Math.cos(t*.114):e===3&&!potion?hit*[2,4,6][k]*Math.sin(t*.096):0));g.scale(1+zoom,1+zoom);g.translate(-360,-225)
-if(F&&inkFight()){g.drawImage(innBG,0,0,720,450);g.fillStyle='rgba(16,7,38,.48)';g.fillRect(0,0,720,450)}else if(F&&theatreFight())theatreBackdrop(g);else if(F&&(ravager()||wardenFight()))snowPass(g,motionReduced()?0:Math.floor(t/130));else terrace(g)
+if(F&&inkFight()){g.drawImage(innBG,0,0,720,450);g.fillStyle='rgba(16,7,38,.48)';g.fillRect(0,0,720,450)}else if(F&&theatreFight())theatreBackdrop(g);else if(F&&ravager())ravagerGround(g,motionReduced()?0:Math.floor(t/130));else if(F&&wardenFight())snowPass(g,motionReduced()?0:Math.floor(t/130));else terrace(g)
 if(e===3&&!potion||e===1&&k===0||wolf&&!breaking){
  g.save();g.fillStyle=e===3?['#3d1010','#110028','#06041c'][k]:'#06091e';g.globalAlpha=pulse(.02,.35,.71,.99)*(e===3?[.45,.72,.88][k]:wolf&&k!==1?.23:.45);g.fillRect(0,0,720,450);g.restore()
 }
@@ -11161,8 +11202,13 @@ function hero(i){
 let [x,y]=pos[i],n=i,j=i===4?2:0,L=0,hurt=enemy&&(wide||target===i)?hit:0
 g.save()
 // Make space in the front rank during Lily’s traveling turns.
-if(i===0&&(e===1&&k!==1&&!dance||basic&&(fx.i===1||fx.i===3)&&fx.type===0)&&(!F||b.hp[0]))
- x+=Math.max(36,tx+(mon===2?268:222)-x)*pulse(.105,.282,.76,.963)
+if(i===0&&(e===1&&k!==1&&!dance||basic&&(fx.i===1||fx.i===3)&&fx.type===0)&&(!F||b.hp[0])){
+ const space=pulse(.105,.282,.76,.963)
+ if(F&&ravager()&&e===1){
+  x+=78*space
+  y-=74*space
+ }else x+=Math.max(36,tx+(mon===2?268:222)-x)*space
+}
 // Keep the high sword arc clear of the front rank.
 if((e===2&&!k||basic&&fx.i===2&&fx.type===0)&&(!F||b.hp[i])){
  const space=pulse(.055,.215,.799,.981)
@@ -11211,7 +11257,7 @@ if(basic&&fx.i===i){
  source=[x,y-L]
 }else if(F&&b.block[i]&&b.hp[i]){n=34+i;j=i===2?6:4}
 if(i===e){
- let close=tx+(mon===2?163:105)
+ let close=tx+(F&&ravager()&&i===1?207:mon===2?163:105)
  if(!i){
   let lift=0
   if(k===6){
@@ -11307,6 +11353,8 @@ if(i===e){
  }
  source=i===0?[x,y-L]:i===2&&k===2?[x-55,y-78-L]:i===2&&k===1?[x-45,y-67-L]:[x-42,y-61-L]
 }
+// Keep the supporting foot planted through the spin. Rose Jeté keeps its leap.
+if(F&&i===1&&e===1&&!basic&&!dance&&ravager()&&(k===1||k===2))L=0
 if(hurt){
  x+=hurt*(i>=3?8:16)
  if(i===0&&n===0)j=0
@@ -11322,7 +11370,7 @@ if(revised.includes(i)){
   else if(i===3){n=3;j=mageCommands[fx.type].findLast(([beat])=>beat<=u)[1]}
  }else if(i===e&&(i!==0||breaking||u<.967)){
   ;[n,j]=motion(i,k,u)
- }else{n=i;j=F&&b.block[i]?5:0}
+ }else{n=i;j=F&&b.block[i]?5:F&&i===3&&ravager()?1:0}
 }
 if(F&&i===2&&b.hp[2]&&(b.nap||b.wakeStart!=null)){
  const waking=b.wakeStart!=null,elapsed=t-(waking?b.wakeStart:b.napStart)
@@ -11346,7 +11394,7 @@ if(F&&i===3&&b.hp[3]&&b.arcFx){
  const f=b.arcFx,q=clamp((t-f.t)/f.ms),seq=arcPoses[f.k]
  j=seq[Math.min(seq.length-1,Math.floor(q*seq.length))]
  L+=f.k===2?0:Math.round(15*Math.sin(Math.PI*q))
-}else if(F&&i===3&&b.hp[3]&&arcNow()===20&&j===0)j=33
+}else if(F&&i===3&&b.hp[3]&&arcNow()===20&&(j===0||j===1&&ravager()&&e!==3&&!(basic&&fx.i===3)))j=33
 if(F&&i===0&&enemy&&ravager()&&!wide&&target===0&&b.hp[0]&&!motionReduced()){
  const f=Math.floor(u*36)
  n=0;j=f<5?1:f<11?17:f<16?18:f<20?2:f<22?8:f<26?2:f<31?18:f<35?17:0

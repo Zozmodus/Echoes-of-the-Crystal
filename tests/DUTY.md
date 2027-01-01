@@ -64,3 +64,7 @@ Run node tests/actual.cjs with @napi-rs/canvas. The 96 frames of the combat area
 ### Guardian’s Intercession · 6J.1E.3c
 
 Check the gold shield over the selected ally and the return to formation. The four scenes run at 30 fps for 45, 27, 30 and 33 frames. Test Rimefang, Vesperling and Voltara against all four allies. The spell animation on Vesperling preserves the original damage and counter types. Only the linked ally shares damage with Wolf. Multiple packets on one target still count as a single target. Barriers apply to each recipient after the split. Run node tests/actual.cjs to check the four reference sequences and hit times.
+
+### Complete quest review · 6J.1F
+
+Check five Southern Gate exchanges, two before the Guild memory and three after it. The 648 frames use the Overlook actors with manual holds and a separate score. Confirm replay starts from the chosen exchange. Check the snow beneath both ranks, Lily’s landing and spins, and Wolf’s lane during the attack. Test the first interception and subsequent cover for each marked ally. Preserve the defeat, escape, retry and permanent victory unlock paths. The quest is the three-category benchmark in ANIMATION.md.

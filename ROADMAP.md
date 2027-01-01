@@ -127,7 +127,9 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6J.1E.3a | Implemented | The Remembered Shield. The southern gate memory matches the gold cross to Wolf’s shield before the first pounce. |
 | 6J.1E.3b | Implemented | First interception, revision 2. Wolf protects the marked ally and the hit resolves at shield contact. Ermagerd holds a steady stance before and after reacting. |
 | 6J.1E.3c | Implemented | Guardian’s Intercession. A 1.5-second activation and three shorter blocks share the same protection and damage rules. |
-| 6J.1F | Planned | Review Wolf’s complete quest, including the overlook, replay, reduced motion, phone layout, save continuity and offline upgrade. |
+| 6J.1E.3d | Implemented | Manual dialogue, remembered shield holds and separate map, cinematic and combat references. |
+| 6J.1F | Implemented | The Weight of Duty sets the quest benchmark. Southern Gate conversations, playable Ravager footing, replay, reduced motion, saves and offline upgrade. Physical phone verification remains open. |
+| 6J.2 | Next | Lily · A Dance Unfinished. Select the detailed story master, then review complete academy stumble, reactions, red-cord timing and feet in frame. Preserve chibi market scenes and combat-scale Encore. |
 | 7 | Review | Design one Level 10 chapter mastery ability for each hero. Reward mastery of the character mechanic without replacing existing finishers. |
 | 8 | Planned | Balance XP pacing, loot, enemy groups and bosses using both quest-free and completionist parties. Test mobile menu size, healing gaps, burst damage and endgame difficulty. |
 | 8A | Planned | Measure battles and minutes between levels, ability use, travel, menus and animation time. Identify repeated fights needed for progression. |

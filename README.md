@@ -1,8 +1,10 @@
 # Sections of the Crystal
 
-[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/dialogue.html)
+[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/benchmark.html)
 
-**Build 6J.1E.3d · Manual dialogue** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-dialogue.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+**Build 6J.1F · The Weight of Duty** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-benchmark.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+
+The Southern Gate conversations use Wolf and Ermagerd’s detailed story sprites. Both party ranks stand on the snowy pass during the playable Ravager battle.
 
 Tap dialogue or Next in Wolf’s quest to advance one line. Quest transitions and entering combat require the labeled button. Frostpine Inn uses chibi sprites, the overlook uses detailed story sprites and combat uses battle poses.
 

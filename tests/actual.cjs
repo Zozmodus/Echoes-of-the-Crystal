@@ -1,13 +1,13 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=name=>fs.readFileSync(__dirname+'/../'+name,'utf8')
-const html=read('time-bandit.html'),src=read('dialogue-worker.js')
+const html=read('time-bandit.html'),src=read('benchmark-worker.js')
 const scope='https://example.test/game/',prefix='echoes-'+scope+'-'
 const files=JSON.parse(src.match(/const files=(.+)/)[1])
 const old=prefix+'sentinel-6j1b-1',partial=prefix+'branch-4c6-1'
 const db=new Map()
 assert.equal(read('sw.js'),src)
-assert.ok(src.includes("prefix+'dialogue-6j1e3d-1'"))
-assert.ok(read('update-dialogue.html').includes('./dialogue-worker.js'))
+assert.ok(src.includes("prefix+'duty-6j1f-1'"))
+assert.ok(read('update-benchmark.html').includes('./benchmark-worker.js'))
 let writes=0,fetches=0,limit=Infinity,stale=false
 const caches={
  keys:async()=>[...db.keys()],delete:async k=>db.delete(k),
@@ -106,7 +106,7 @@ const {createCanvas,loadImage}=require('@napi-rs/canvas')
  play();await clip.movie.audio;assert.equal(clip.movie.cache.last,clip.start)
  calm=true;play();assert(!run('duetRun'));assert.equal(clip.movie.cache.last,clip.still);calm=false
  }
- assert.equal(fetches,initial);assert.equal(starts.length,102);assert.equal(stops,102)
+ assert.equal(fetches,initial);assert.equal(starts.length,117);assert.equal(stops,117)
  starts.length=0;stops=0
  console.log('PASS playback, audio scheduling, page hide, replay, reduced motion')
  const screen=createCanvas(960,540),scene=screen.getContext('2d')
