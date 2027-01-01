@@ -11,7 +11,7 @@ assert.equal(html,read('../index.html'),'entry points differ')
 assert.equal(html,read('../regression.html'),'release link differs')
 
 const {environment}=require('./engine.cjs')
-for(const name of ['passage','farewell','crimson','finale','teamwork','readiness','memories','earned','rumors','shared','chimes','history','notices','navigation','markers','journal','gold','quests','pace','personal','presentation','advanced','saves','integrity','skills','redistribution','builds','equipment','economy','matrix','roads']){
+for(const name of ['dialogue','passage','farewell','crimson','finale','teamwork','readiness','memories','earned','rumors','shared','chimes','history','notices','navigation','markers','journal','gold','quests','pace','personal','presentation','advanced','saves','integrity','skills','redistribution','builds','equipment','economy','matrix','roads']){
  const result=vm.runInNewContext(source+'\n;('+read(name+'.js')+')()',environment(),{filename:name+'.js',timeout:120000})
  console.log('PASS',name,result)
 }
@@ -29,7 +29,7 @@ for(const name of ['homecoming','learn','raise','siphon','serving','encore','dut
   .finally(()=>clearTimeout(watchdog))
 }
 assert.equal(html,read('../pacing.html'),'Pacing release link differs')
-assert.ok(html.includes('Build 6J.1E.3c')&&html.includes('./intercession-worker.js'))
+assert.ok(html.includes('Build 6J.1E.3d')&&html.includes('./dialogue-worker.js'))
 const hp=vm.runInNewContext(source+'\n;bestiary.map(row=>row[2]).join(",")',environment())
 assert.equal(hp,'83,162,540,221,1020,449,568,720,1900,3050','Encounter HP drift')
 assert.equal(html,read('../resources.html'),'Resource release link differs')

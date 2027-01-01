@@ -62,3 +62,17 @@ Use [Wolf’s reference sheet](Wolf-Story-Master-v2.png) for his face and build.
 ## Hollowfang Ravager
 
 Use [Version C](Ravager-Reference.png) throughout the pass and battle. Scale all eight full poses against the standing cel at 1.6 times Wolf’s standing height. Preserve the paw line and allow the crouch to lower the head naturally. Use the combat atlas and its existing tint in both scenes. The ordinary frost wolves keep their original size and colors.
+
+## Ermagerd across story scenes
+
+Use Ermagerd’s detailed Frostpine Overlook appearance in Wolf’s The Weight of Duty as the master for dedicated story scenes. The source is [overlook.png](overlook.png), entries 8–15 of overlookRects. Pose 9 sets his standing silhouette and face. Match his build, wide curved violet hat, gold edging, clasp, cape embroidery, tunic, belt and boots. Use whole poses, including the hat and cloak, at the scene’s pixel scale. Draw new full-body poses for actions missing from the set. Keep combat and map sprites in their existing styles.
+
+### Sprite references by scene
+
+Choose one category per shot for the whole cast, including NPCs. Keep that scale and style through reactions, entrances, exits and camera changes. Dialogue portraits and backgrounds are independent. Use the same rules for exported previews. Look up the file and cell with resolve(scene, name) in tests/sprite-masters.cjs. Add new scenes there before production.
+
+- Map scenes use chibi sprites even during important dialogue. Frostpine Inn uses lodge poses 8–11 on the second strip for Ermagerd and walk-v6 row 2 for his exit.
+- Dedicated story cinematics use detailed actors. The Frostpine Overlook references are Wolf pose 0 and Ermagerd pose 9. Leave missing references pending until selected. Never substitute another category.
+- Combat uses battle poses throughout attacks, reactions and interceptions. Keep Ermagerd’s stable idle pose 1.
+
+Run node tests/sprite-masters.cjs and node tests/actual.cjs before approving a preview. Review the full cast at game scale.

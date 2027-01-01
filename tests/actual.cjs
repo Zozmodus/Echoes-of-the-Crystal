@@ -1,13 +1,13 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=name=>fs.readFileSync(__dirname+'/../'+name,'utf8')
-const html=read('time-bandit.html'),src=read('intercession-worker.js')
+const html=read('time-bandit.html'),src=read('dialogue-worker.js')
 const scope='https://example.test/game/',prefix='echoes-'+scope+'-'
 const files=JSON.parse(src.match(/const files=(.+)/)[1])
 const old=prefix+'sentinel-6j1b-1',partial=prefix+'branch-4c6-1'
 const db=new Map()
 assert.equal(read('sw.js'),src)
-assert.ok(src.includes("prefix+'intercession-6j1e3c-1'"))
-assert.ok(read('update-duet.html').includes('./intercession-worker.js'))
+assert.ok(src.includes("prefix+'dialogue-6j1e3d-1'"))
+assert.ok(read('update-dialogue.html').includes('./dialogue-worker.js'))
 let writes=0,fetches=0,limit=Infinity,stale=false
 const caches={
  keys:async()=>[...db.keys()],delete:async k=>db.delete(k),
@@ -147,8 +147,8 @@ const {createCanvas,loadImage}=require('@napi-rs/canvas')
  assert.equal(memoryHash,'a656ee7f9ae58a7dd9503aaa681ac845a7187230d3b2610f4c03c5774ef7d241')
  console.log('480 memory frames',memoryHash)
  // Mimic the overlay and visible time without a real clock or a network.
- const pause={},skip={},prior={inert:false},other={inert:true}
- const layer={setAttribute(){},querySelector:()=>screen,querySelectorAll:()=>[pause,skip],remove(){this.isConnected=false}}
+ const pause={},skip={},advance={},prior={inert:false},other={inert:true}
+ const layer={setAttribute(){},querySelector:()=>screen,querySelectorAll:()=>layer.innerHTML.includes('>Next<')?[pause,advance,skip]:[pause,skip],remove(){this.isConnected=false}}
  screen.setAttribute=(_,line)=>screen.caption=line
  const main={children:[prior,other],appendChild(node){node.isConnected=true}}
  const oldDoc=context.document
@@ -164,28 +164,35 @@ const {createCanvas,loadImage}=require('@napi-rs/canvas')
  let showing=playMemory()
  await waitBuffer()
  assert.equal(starts.length,1)
- assert.equal(starts[0][2],20)
+ assert.equal(starts[0][2],88/24)
  assert(prior.inert&&other.inert&&layer.isConnected)
- next(now=4000);assert.match(screen.caption,/reaches someone/)
- pause.onclick();visibilityChange(true);now+=5000;visibilityChange(false)
+ next(now=40000);assert.match(screen.caption,/Mountain Pass/)
+ visibilityChange(true);now+=5000;visibilityChange(false)
  assert.equal(starts.length,1)
- pause.onclick();assert.equal(starts.at(-1)[1],4)
- next(now+=3000);assert.match(screen.caption,/faster/)
- visibilityChange(true);now+=2800;visibilityChange(false)
- assert.equal(starts.at(-1)[1],7)
- next(now+=7000);assert.match(screen.caption,/here for/)
- next(now+=3000);assert.match(screen.caption,/here now/)
- next(now+=3000);await showing
+ screen.onclick();assert.match(screen.caption,/reaches someone/)
+ next(now+=500);pause.onclick();visibilityChange(true);now+=5000;visibilityChange(false)
+ advance.onclick();assert.match(screen.caption,/reaches someone/)
+ pause.onclick();assert(Math.abs(starts.at(-1)[1]-(88/24+.5))<.001)
+ for(const words of [/faster/,/you can/,/here for/,/that day/,/here now/]){
+  advance.onclick()
+  assert.match(screen.caption,words)
+  next(now+=30000)
+  assert.match(screen.caption,words)
+  assert(layer.isConnected)
+ }
+ assert.equal(advance.textContent,'Continue')
+ advance.onclick();await showing
+ console.log('PASS manual holds, tap, Next, resume and last-line confirmation')
  assert(!prior.inert&&other.inert&&!layer.isConnected&&!listeners.size)
  assert.equal(starts.length,stops)
  const audioCount=starts.length
- calm=true;showing=playMemory();next(now+=12000)
+ calm=true;showing=playMemory();next(now+=12000);for(let j=0;j<4;j++)advance.onclick()
  assert.match(screen.caption,/here for/);skip.onclick();skip.onclick();await showing
  assert.equal(starts.length,audioCount);calm=false
  showing=playMemory();skip.onclick();await showing;await waitBuffer()
  assert.equal(starts.length,audioCount)
  context.fetch=async()=>{throw Error('unavailable')}
- showing=playMemory();await waitBuffer();next(now+=20010);await showing
+ showing=playMemory();await waitBuffer();next(now+=20010);assert(layer.isConnected);for(let j=0;j<7;j++)advance.onclick();await showing
  assert(!layer.isConnected&&!listeners.size&&!prior.inert)
  context.fetch=oldFetch
  run(part('function splitLink','function defenseForecast')+part('async function receiveStrike','const oathNames')+

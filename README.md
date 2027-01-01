@@ -1,12 +1,14 @@
 # Sections of the Crystal
 
-[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/intercession.html)
+[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/dialogue.html)
 
-**Build 6J.1E.3c · Guardian’s Intercession** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-intercession.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+**Build 6J.1E.3d · Manual dialogue** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-dialogue.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+
+Tap dialogue or Next in Wolf’s quest to advance one line. Quest transitions and entering combat require the labeled button. Frostpine Inn uses chibi sprites, the overlook uses detailed story sprites and combat uses battle poses.
 
 Wolf can protect one living ally for two enemy phases. Watch for the gold shield above that ally. Repeat interceptions take 0.9 seconds for a physical strike, 1 second for the spell animation and 1.1 seconds for a party attack. Vesperling uses the spell visual without changing its damage type.
 
-During the first Ravager pounce, Wolf recalls his friend at the southern gate. After the 20-second memory, Wolf moves between the marked ally and the Ravager in a four-second interception. Pause or skip either sequence at any time. Reduced motion uses silent stills.
+During the first Ravager pounce, Wolf recalls his friend at the southern gate. Tap the memory or Next to advance each line. After Continue, Wolf moves between the marked ally and the Ravager in a four-second interception. Pause or skip either sequence at any time. Reduced motion uses silent stills.
 
 The Hollowfang Ravager now uses the same eight poses in Mountain Pass and combat. Watch for the crouch before it pounces. After the Ravager fight, advance through ten exchanges at the overlook. Replay the scene from Quests → Ability → Memories.
 

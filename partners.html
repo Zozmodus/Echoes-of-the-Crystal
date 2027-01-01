@@ -810,7 +810,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./intercession-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./dialogue-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -2041,7 +2041,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6J.1E.3c · Guardian’s Intercession</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6J.1E.3d · Manual dialogue</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -3512,7 +3512,7 @@ function showLesson(i,j=0,kind='story'){
   ui().innerHTML='<section class="sheet broad journal epilogue"><div class=lineup><h2>'+title+'</h2>'+previous+'</div>'+
    unsaved+'<small>'+(story?'Finale':'Memory')+' · '+(j+1)+' / '+rows.length+'</small>'+
    (picture?'<canvas id=storyArt width='+(i===0?640:320)+' height='+[240,0,0,122,136][i]+'></canvas>':'')+
-   '<div class=personalHead>'+lessonFace(who,lessonMood(i,j,who,art))+'<div><b>'+who+'</b><p>'+words+'</p></div></div>'+next+'</section>'
+   '<div class=personalHead'+dialogueTap(i===0&&!last?'nextLesson('+id+')':'')+'>'+lessonFace(who,lessonMood(i,j,who,art))+'<div><b>'+who+'</b><p>'+words+'</p></div></div>'+next+'</section>'
   const c=$('storyArt')
   if(picture&&c){
    if(summit){
@@ -3733,15 +3733,21 @@ function continueDuty(n){
  dutyPage(n,0)
 }
 let dutyCursor=null
+// The visible Next button remains the keyboard control. Never bind quest or battle confirmations.
+function dialogueTap(action){
+ return action?' style="cursor:pointer" onclick="if(this.isConnected){'+action+'}"':''
+}
 function dutyPage(n,j,replay=false){
  if(!personalAllowed()||!personalReady(s,0)||!dutyScenes[n]?.[j]||(replay?!witnessedDuty(n):personalStage(0)!==n||n<5&&!dutySteps[n-2].ready()))return
  const [who,words,art]=dutyScenes[n][j],end=j===dutyScenes[n].length-1
  const film=dutyFilms[art]
  const cursor=dutyCursor={n,j,replay,t:performance.now()}
  const title=n===5?'The weight shared':dutySteps[n-2].objective
+ const advance='dutyNext('+n+','+j+')'
  const body='<small>'+title+' · '+(j+1)+' / '+dutyScenes[n].length+'</small>'+
   (art?'<canvas id=dutyArt width=640 height=240 style="width:100%;display:block;image-rendering:pixelated;margin-top:8px"></canvas>':'')+
-  (who==='Wolf'&&!art?lessonFace(who,n===3&&j===1?2:1):'')+'<h3>'+who+'</h3><p>'+words+'</p><div class=stack>'+btn(end?(replay?'Return to journal':n===4?'Face the Ravager':n===5?'Finish':'Continue quest'):'Next','dutyNext('+n+','+j+')','gold')+
+  '<div class=dutyDialogue'+dialogueTap(end?'':advance)+'>'+
+  (who==='Wolf'&&!art?lessonFace(who,n===3&&j===1?2:1):'')+'<h3>'+who+'</h3><p>'+words+'</p></div><div class=stack>'+btn(end?(replay?'Return to journal':n===4?'Face the Ravager':n===5?'Finish':'Continue quest'):'Next',advance,'gold')+
   (film?btn('Replay memory','dutyPage('+n+','+j+','+replay+')'):'')+'</div>'
  sheet(wolfQuest,body,'personalPage(0)','broad personal')
  if(art){
@@ -10304,9 +10310,12 @@ function playShieldMemory(owner,cut=null,impact=null){
   layer.id='shieldMemory'
   layer.setAttribute('role','dialog')
   layer.setAttribute('aria-label',title)
-  layer.innerHTML='<canvas width="960" height="540"></canvas><div><button class="mini">Pause</button><button class="mini">Skip</button></div>'
+  layer.innerHTML='<canvas width="960" height="540"></canvas><div><button class="mini">Pause</button>'+(cut?'':'<button class="mini">Next</button>')+'<button class="mini">Skip</button></div>'
   const canvas=layer.querySelector('canvas'),g=canvas.getContext('2d')
-  const [pause,skip]=layer.querySelectorAll('button')
+  const buttons=layer.querySelectorAll('button')
+  const pause=buttons[0],skip=buttons[buttons.length-1],advance=cut?null:buttons[1]
+  let line=0,waiting=false
+  const boundary=()=>cut?96:(shieldLines[line+1]?.[0]??480)
   g.imageSmoothingEnabled=false
   const controls=[...main.children].filter(el=>!el.inert)
   controls.forEach(el=>el.inert=true)
@@ -10319,9 +10328,9 @@ function playShieldMemory(owner,cut=null,impact=null){
    source=null
   }
   function sound(){
-   if(!buffer||source||done||hold!==null||audio!==ac||motionReduced())return
+   if(waiting||!buffer||source||done||hold!==null||audio!==ac||motionReduced())return
    const offset=Math.max(0,(performance.now()-start)/1000)
-   const left=Math.min(duration,buffer.duration)-offset
+   const left=Math.min(boundary()/24,buffer.duration)-offset
    if(left<=0)return
    try{
     source=audio.createBufferSource()
@@ -10341,11 +10350,18 @@ function playShieldMemory(owner,cut=null,impact=null){
    resolve()
   }
   function tick(now){
-   if(done||hold!==null)return
+   if(done||waiting||hold!==null)return
    if(b!==owner||mode!=='fight'||!layer.isConnected)return finish()
    const ms=Math.max(0,now-start)
-   if(ms>=duration*1000)return finish()
+   if(cut&&ms>=duration*1000)return finish()
    let frame=Math.floor(ms*24/1000)
+   if(!cut)frame=Math.max(frame,shieldLines[line][0])
+   if(!cut&&frame>=boundary()){
+    frame=boundary()-1
+    waiting=true
+    pause.disabled=true
+    silence()
+   }
    if(impact&&frame>=40){impact();impact=null}
    if(motionReduced()){
     silence()
@@ -10360,7 +10376,7 @@ function playShieldMemory(owner,cut=null,impact=null){
     canvas.setAttribute('aria-label',speaker+' · '+words)
     }
    }
-   id=requestAnimationFrame(tick)
+   if(!waiting)id=requestAnimationFrame(tick)
   }
   function sync(){
    if(done)return
@@ -10376,7 +10392,23 @@ function playShieldMemory(owner,cut=null,impact=null){
     tick(now)
    }
   }
-  pause.onclick=()=>{paused=!paused;pause.textContent=paused?'Resume':'Pause';sync()}
+  if(advance){
+   advance.onclick=canvas.onclick=()=>{
+    if(done||paused||document.hidden||hold!==null)return
+    if(line+1===shieldLines.length)return finish()
+    cancelAnimationFrame(id)
+    silence()
+    line++
+    waiting=false
+    pause.disabled=false
+    if(line+1===shieldLines.length)advance.textContent='Continue'
+    const now=performance.now()
+    start=now-shieldLines[line][0]*1000/24
+    tick(now)
+    sound()
+   }
+  }
+  pause.onclick=()=>{if(waiting)return;paused=!paused;pause.textContent=paused?'Resume':'Pause';sync()}
   skip.onclick=finish
   document.addEventListener('visibilitychange',sync)
   if(audio&&!motionReduced()){

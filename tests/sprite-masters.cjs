@@ -1,0 +1,55 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
+const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')
+const rects=name=>JSON.parse(html.match(new RegExp('const '+name+'=(.*)'))[1])
+const lodge=rects('lodgeRects'),ridge=rects('overlookRects')
+const cell=(file,...rect)=>({file:file+'.png',rect})
+const walk=row=>cell('walk-v6',2,2+112*row,108,108)
+const party=(row,col=0)=>cell('party-v2',240*col,160*row,240,160)
+const masters={
+ Wolf:{map:walk(0),story:cell('overlook',...ridge[0]),combat:party(0)},
+ Ermagerd:{map:walk(2),story:cell('overlook',...ridge[9]),combat:party(2,1)},
+ Lily:{map:walk(1),story:null,combat:party(1)},
+ Keanu:{map:walk(3),story:null,combat:cell('0ce67ceb72f28a41',244,0,192,226)},
+ Suspense:{map:cell('47bf43e8c563c2b5',498,0,65,116),story:null,combat:cell('47bf43e8c563c2b5',243,0,252,246)}
+}
+const scenes={
+ inn:{style:'map',poses:{Wolf:cell('lodge',...lodge[0][4]),Ermagerd:cell('lodge',...lodge[1][9])}},
+ town:{style:'map'},overlook:{style:'story'},pass:{style:'story'},memory:{style:'story'},
+ battle:{style:'combat'},interception:{style:'combat'}
+}
+function resolve(scene,name,style=scenes[scene]?.style){
+ const shot=scenes[scene]
+ assert(shot && style===shot.style,'Wrong sprite category for '+scene)
+ const ref=shot.poses?.[name]??masters[name]?.[style]
+ assert(ref,'Missing '+style+' reference for '+name)
+ return ref
+}
+function check(src){
+ function section(a,b){
+  const start=src.indexOf(a),end=src.indexOf(b,start)
+  assert(start>=0&&end>start,a)
+  return src.slice(start,end)
+ }
+ const inn=section('function lodgeImage(','function seated(')
+ for(const key of ['wizard=lodgeWalk','cel(1,j,242,199)','g.drawImage(wizard,','g.drawImage(lodgeSheet,'])assert(inn.includes(key),key)
+ assert.doesNotMatch(inn,/ridgeSheet|overlookRects|frames\[|dutySprite|passageSheet/)
+ const overlook=section('function overlookImage(','const passageFilm=')
+ assert.match(overlook,/overlookRects\[k\]/)
+ assert.doesNotMatch(overlook,/lodgeWalk|lodgeSheet|frames\[/)
+ const combat=section('function paintInterception(','function playShieldMemory(')
+ assert.match(combat,/frames\[ally\]\[pose\]/)
+ assert.doesNotMatch(combat,/lodgeWalk|lodgeSheet|overlookRects/)
+}
+if(require.main===module){
+ check(html)
+ for(const name of Object.keys(masters))for(const scene of ['town','inn','battle','interception','overlook']){
+  if(scene==='overlook'&&!masters[name].story)continue
+  const {file,rect:[x,y,w,h]}=resolve(scene,name)
+  const png=fs.readFileSync(path.join(__dirname,'..',file))
+  assert(x>=0&&y>=0&&w>0&&h>0&&x+w<=png.readUInt32BE(16)&&y+h<=png.readUInt32BE(20),name+' '+file)
+ }
+ assert.throws(()=>resolve('inn','Ermagerd','story'),/Wrong sprite/)
+ assert.throws(()=>check(html.replace('cel(1,j,242,199)','actor(overlookRects[9])')))
+ console.log('PASS sprite references, Frostpine staging and interception')
+}
+module.exports={masters,scenes,resolve,check}

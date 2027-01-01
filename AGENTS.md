@@ -8,3 +8,5 @@ For any animation or animated asset change, read [ANIMATION.md](ANIMATION.md) an
 Use Wolf’s Farewell Revision 1 (6J.1E.1b) as the game-wide full-pose motion benchmark. Review full pose sheets and prop contact at game size. Never animate separate limbs, facial features, equipment or body sections, even when baking output into a sprite sheet or video. Track older exceptions for staged replacement in ANIMATION.md.
 
 For dedicated story cinematics use Mountain Pass v4 and the v6 shield bearer as the human proportion and sprite detail standard. Review Story-Scene-Standard.png and the story scene section in ANIMATION.md alongside the full-pose motion standard.
+
+Use the scene categories in ANIMATION.md and tests/sprite-masters.cjs for all gameplay, cutscene and preview work.

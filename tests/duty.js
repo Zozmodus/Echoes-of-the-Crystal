@@ -12,7 +12,18 @@ async()=>{
   }
   ok(panel===wolfQuest,'reach scene '+n)
   ok(readSlot(0)?.personal[0]===n,'save before scene')
-  for(let j=0;j<dutyScenes[n].length;j++)dutyNext(n,j)
+  for(let j=0;j<dutyScenes[n].length;j++){
+   const tag=ui().innerHTML.match(/<div class=dutyDialogue[^>]*>/)?.[0]
+   ok(tag,'live dialogue')
+   if(j===dutyScenes[n].length-1){
+    ok(!tag.includes('onclick'),'explicit confirmation')
+    dutyNext(n,j)
+   }else{
+    const action=tag.match(/onclick="([^"]+)"/)[1]
+    Function(action).call({isConnected:true})
+    ok(dutyCursor.j===j+1,'single tap')
+   }
+  }
  }
  ok(ravager()&&mode==='fight'&&b.shaken&&b.life===2450,'pass')
  const stock=s.bag.join()
