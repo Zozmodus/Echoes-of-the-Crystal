@@ -7,6 +7,16 @@
   s={...fresh(),started:true,xp:620,personal:[0,0,0,0,0],pendingLesson:[i,cue]}
   s.personal[i]=[5,5,6,6,7][i];grantTechnique(s,i)
   reconcileSkills(s);spawn();roam()
+  if(i===0){
+   const play=playDuet,clips=[]
+   playDuet=(canvas,cursor,clip)=>clips.push(clip)
+   for(let j=0;j<cue;j++){
+    showLesson(0,j,'memory')
+    ok(ui().innerHTML.includes('id=storyArt')&&clips[j]===dutyFilms['summit'+j]&&clips[j].movie===overlookFilm,'overlook memory '+j)
+   }
+   playDuet=play
+   roam()
+  }
   const raw=packedJourney(s)
   for(const issue of ['tile','tree','both']){
    const record=JSON.parse(JSON.stringify(raw))

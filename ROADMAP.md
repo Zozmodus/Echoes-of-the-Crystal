@@ -121,7 +121,7 @@ Explore Packmaster and spectral wolves, Perfect Guard for predicted hits, limite
 | 6J.1E.1b | Implemented | Farewell Revision 1. |
 | 6J.1E.1c | Implemented | Axe and Shield Revision 2. Seven manual beats and the original battle flashback. |
 | 6J.1E.1d | Implemented | Frostpine Inn, Revision 3. Carry the carved pine beams, winter blues, evergreen textiles and amber hearth light into the town redesign. |
-| Wolf Revision 4 | Review | Frostpine overlook. Preserve the lesson and reward. |
+| 6J.1E.1e | Implemented | Mountain Pass v8 and Frostpine Overlook share the present-day Wolf reference. |
 | Suspense story review | Deferred | Bring Miracle Banquet (Golden Chimpanzee) up to the full-pose combat standard during The Call of Frostpine revisions. Preserve Harmony, healing, barriers and cleansing. |
 | 6J.1E.2 | Planned | Ravager windup, pounce, landing and recovery. Preserve the mark, targeting and damage timing. |
 | 6J.1E.3 | Planned | Guardian’s Intercession. Match the remembered shield, Wolf’s interception and the return to battle. |

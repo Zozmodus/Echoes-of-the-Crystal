@@ -1,13 +1,13 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=name=>fs.readFileSync(__dirname+'/../'+name,'utf8')
-const html=read('time-bandit.html'),src=read('lodge-worker.js')
+const html=read('time-bandit.html'),src=read('overlook-worker.js')
 const scope='https://example.test/game/',prefix='echoes-'+scope+'-'
 const files=JSON.parse(src.match(/const files=(.+)/)[1])
 const old=prefix+'sentinel-6j1b-1',partial=prefix+'branch-4c6-1'
 const db=new Map()
 assert.equal(read('sw.js'),src)
-assert.ok(src.includes("prefix+'lodge-6j1e1d-1'"))
-assert.ok(read('update-duet.html').includes('./lodge-worker.js'))
+assert.ok(src.includes("prefix+'overlook-6j1e1e-1'"))
+assert.ok(read('update-duet.html').includes('./overlook-worker.js'))
 let writes=0,fetches=0,limit=Infinity,stale=false
 const caches={
  keys:async()=>[...db.keys()],delete:async k=>db.delete(k),
@@ -54,9 +54,9 @@ const {createCanvas,loadImage}=require('@napi-rs/canvas')
  const newImage=await loadImage(await cached('farewell-poses.png'))
  let now=0,next,calm=false,visibility,starts=[],stops=0
  const doc={createElement:()=>createCanvas(1,1),addEventListener:(k,f)=>visibility=f}
- const context={room:await loadImage(await cached('lodge.png')),walk:await loadImage(await cached('walk-v6.png')),passage:await loadImage(await cached("passage.png")),image,newImage,assert,document:doc,performance:{now:()=>now},requestAnimationFrame:f=>next=f,cancelAnimationFrame(){},motionReduced:()=>calm,fetch:async p=>new Response(await cached(p)),ac:{decodeAudioData:()=>({duration:34}),createBufferSource:()=>({connect(){},start(...a){starts.push(a)},stop(){stops++},disconnect(){}})},dutyCursor:{},panel:'quest',wolfQuest:'quest',canvas:Object.assign(createCanvas(480,200),{isConnected:true})}
+ const context={ridge:await loadImage(await cached('overlook.png')),room:await loadImage(await cached('lodge.png')),walk:await loadImage(await cached('walk-v6.png')),passage:await loadImage(await cached("passage.png")),image,newImage,assert,document:doc,performance:{now:()=>now},requestAnimationFrame:f=>next=f,cancelAnimationFrame(){},motionReduced:()=>calm,fetch:async p=>new Response(await cached(p)),ac:{decodeAudioData:()=>({duration:34}),createBufferSource:()=>({connect(){},start(...a){starts.push(a)},stop(){stops++},disconnect(){}})},dutyCursor:{},panel:'quest',wolfQuest:'quest',canvas:Object.assign(createCanvas(480,200),{isConnected:true})}
  const run=s=>vm.runInNewContext(s,context)
- run(html.slice(html.indexOf('let duetSheet,'),html.indexOf('let guardSheet',html.indexOf('let duetSheet,')))+';duetSheet=image;farewellSheet=newImage;passageSheet=passage;lodgeSheet=room;lodgeWalk=walk')
+ run(html.slice(html.indexOf('let duetSheet,'),html.indexOf('let guardSheet',html.indexOf('let duetSheet,')))+';duetSheet=image;farewellSheet=newImage;passageSheet=passage;lodgeSheet=room;lodgeWalk=walk;ridgeSheet=ridge')
  const hash=require('node:crypto').createHash('sha256')
  const movie=run('farewellFilm'),decode=run('duetImage')
  for(let i=0;i<528;i++)hash.update(decode(i,movie).data())
@@ -71,6 +71,11 @@ const {createCanvas,loadImage}=require('@napi-rs/canvas')
  const lodge=run('lodgeFilm'),review=require('node:crypto').createHash('sha256')
  for(let i=0;i<816;i++)review.update(decode(i,lodge).data())
  assert.equal(review.digest('hex'),'7df7597982ba199def8f0aeb63714a59422a62867815650b9dbd1fe5f43624f5')
+ for(const movie of [run('passageFilm'),run('overlookFilm')]){
+ const digest=require('node:crypto').createHash('sha256')
+ for(let i=0;i<movie.count;i++)digest.update(decode(i,movie).data())
+ assert.equal(digest.digest('hex'),movie.file==='passage.mp3'?'fc914d6503b52a7a200da0704e548775a2120067356154a3833922c20b6a8606':'686dbf574e40c821b2edc5e4943867ff68bef13cbfbea1067be65985d85d9ed6')
+ }
  for(const clip of Object.values(run('dutyFilms'))){
  context.clip=clip
  const play=()=>run('leaveDuet();playDuet(canvas,dutyCursor,clip)')
@@ -83,6 +88,6 @@ const {createCanvas,loadImage}=require('@napi-rs/canvas')
  play();await clip.movie.audio;assert.equal(clip.movie.cache.last,clip.start)
  calm=true;play();assert(!run('duetRun'));assert.equal(clip.movie.cache.last,clip.still);calm=false
  }
- assert.equal(fetches,initial);assert.equal(starts.length,72);assert.equal(stops,72)
+ assert.equal(fetches,initial);assert.equal(starts.length,102);assert.equal(stops,102)
  console.log('PASS playback, audio scheduling, page hide, replay, reduced motion')
 })()

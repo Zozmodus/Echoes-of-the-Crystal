@@ -54,3 +54,7 @@ Mountain Pass v4 is the approved reference for human proportions and for the lev
 - Compare characters at the same camera scale. Use Wolf’s standing and walking poses with the travelers to judge head size, face, shoulder span, torso and legs. Account for posture, clothing and armor. Preserve each character’s intended build and height.
 - Compare all roles with the travelers and Hollowfang Ravager for pixel density, colored outlines, grouped shading, highlights, material texture and lighting. Keep each subject readable on a phone. Preserve the simpler map style outside story scenes.
 - Check held props, feet, silhouettes and faces at native size and in the actual wide shot and close-up. Keep the shield bearer unidentified, with closed visor, silver armor, cobalt cape and gold-cross shield. The v6 memory uses the first silver-armored salute sprite, with the smaller helmet and longer limbs.
+
+## Wolf across story scenes
+
+Use [Wolf’s reference sheet](Wolf-Story-Master-v2.png) for his face and build. Farewell and Axe and Shield establish his younger appearance. Frostpine Overlook sets his present-day Black Paladin armor, gold trim, cobalt cape and shield. Brace the shield from behind. Show the armored forearm meeting the shield at mid-height, with the gripping hand hidden. Use 86 pixels of standing height in the pass. Compare the stop and memory frames in Mountain Pass v8 to the Overlook dialogue at equal scale. Keep chibi map and battle art separate.

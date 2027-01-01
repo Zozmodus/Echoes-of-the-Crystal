@@ -806,7 +806,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./lodge-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./overlook-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -2037,7 +2037,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6J.1E.1d · An unwelcome reunion</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6J.1E.1e · Frostpine Overlook</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -3494,6 +3494,7 @@ function showLesson(i,j=0,kind='story'){
  if(row===undefined)return
  const id=++lessonSerial,story=kind==='story',last=single||j===rows.length-1
  const title=row?[wolfQuest,lilyActs[5][0],kitchenActs[6][0],inkActs[6][0],pineActs[7][0]][i]:kind==='pose'?'Victory pose':story?'Ability learned':'Ability memory'
+ leaveDuet()
  lessonCursor={owner:s,id,i,j,kind,title}
  const next=btn(last?'Return to journal':row?'Next':'Continue','nextLesson('+id+')','wide go')
  const unsaved=story&&!saveOK?'<small role=status>Temporary · Not saved</small>':''
@@ -3501,7 +3502,8 @@ function showLesson(i,j=0,kind='story'){
  toast('');panel=title;hold='';goal=null;route=[]
  if(row){
   const [who,line,art]=row
-  const picture=art==='dawn'||art==='read'||art==='bill'||art==='call'||art==='milk'
+  const summit=i===0?dutyFilms[art]:null
+  const picture=summit||art==='read'||art==='bill'||art==='call'||art==='milk'
   const words=art==='angry'?lilyLines[line][0].toUpperCase():line
   ui().innerHTML='<section class="sheet broad journal epilogue"><div class=lineup><h2>'+title+'</h2>'+previous+'</div>'+
    unsaved+'<small>'+(story?'Finale':'Memory')+' · '+(j+1)+' / '+rows.length+'</small>'+
@@ -3509,7 +3511,12 @@ function showLesson(i,j=0,kind='story'){
    '<div class=personalHead>'+lessonFace(who,lessonMood(i,j,who,art))+'<div><b>'+who+'</b><p>'+words+'</p></div></div>'+next+'</section>'
   const c=$('storyArt')
   if(picture&&c){
-   if(i===0&&dutySheet)dutyArt(c.getContext('2d'),'dawn',12)
+   if(summit){
+    c.width=summit.width;c.height=summit.height
+    c.style.objectFit='contain';c.style.width='100%'
+    dutyCursor=lessonCursor
+    playDuet(c,lessonCursor,summit)
+   }
    if(i===3&&inkMage)inkIllustration(c,art)
    if(i===4&&raiseSheet)pineIllustration(c,art)
   }
@@ -3675,16 +3682,16 @@ const dutyScenes={
  ['Hollowfang Ravager','Recommended Lv '+abilityQuest(0).recommended+' · Shaken Resolve halves Wolf’s gains and prevents counters until the first pounce. Watch the marked ally. Defeat allows a retry without losing supplies.','passBrief']
  ],
  5:[
- ['Frostpine overlook','The last traveler waves from the road below. As the snow eases, Wolf runs a thumb over the dent in the shield.','dawn'],
- ['Ermagerd','I think your friend would have been proud of you.','dawn'],
- ['Wolf','My friend would’ve told me I was holding the damn thing wrong.','dawn'],
- ['Ermagerd','Were you?','dawn'],
- ['Wolf','…Maybe.','dawn'],
- ['Ermagerd','Ha! …Whatever happened to your axe?','dawn'],
- ['Wolf','Still have it.','dawn'],
- ['Ermagerd','Think you’ll ever use it again?','dawn'],
- ['Wolf','Maybe someday.','dawn'],
- ['Wolf','Right now, I know where I need to stand.','dawn']
+ ['Frostpine overlook','The last traveler waves from the road below. As the snow eases, Wolf runs a thumb over the dent in the shield.','summit0'],
+ ['Ermagerd','I think your friend would have been proud of you.','summit1'],
+ ['Wolf','My friend would’ve told me I was holding the damn thing wrong.','summit2'],
+ ['Ermagerd','Were you?','summit3'],
+ ['Wolf','…Maybe.','summit4'],
+ ['Ermagerd','Ha! …Whatever happened to your axe?','summit5'],
+ ['Wolf','Still have it.','summit6'],
+ ['Ermagerd','Think you’ll ever use it again?','summit7'],
+ ['Wolf','Maybe someday.','summit8'],
+ ['Wolf','Right now, I know where I need to stand.','summit9']
  ]
 }
 function witnessedDuty(n,q=s){
@@ -3736,7 +3743,7 @@ function dutyPage(n,j,replay=false){
  if(art){
   const c=$('dutyArt')
   if(art==='passBrief'){
-   c.width=480;c.height=200;c.style.maxHeight='48dvh';c.style.objectFit='contain'
+   c.width=960;c.height=400;c.style.maxHeight='48dvh';c.style.objectFit='contain'
    c.getContext('2d').drawImage(passageImage(497),0,0)
    return
   }
@@ -8726,10 +8733,10 @@ function key(e){
 return {show,close,key,select,book,overview,choose,tree,guide,shieldInfo:()=>{if(hero===0)inspectShield(shieldRank())},companion:id=>inspectSupport(hero,id,true),details:()=>inspectSupport(hero,s.ally[hero]),active:()=>hero>=0}
 })()
 prepareGame()
-Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png","gibbons.png","serving-cels.png","siphon-cels.png","raise-cels.png","crimson-wolf.png","shield-bearer.png","partners.png","farewell-poses.png","passage.png","lodge.png",...portraitPaths].map(load)).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,gibbonSheet,riceSheet,inkAtlas,raiseAtlas,crimsonAtlas,guardAtlas,duetAtlas,farewellAtlas,passageAtlas,lodgeAtlas,...portraits])=>{
+Promise.all(["479aaa88c5fa40b9.png","0b109f1bf01ef582.png","f9cb162d7171c4eb.png","cdf5e2c8a8e53cba.png","6ec1d83b2b21c8ae.png","889e07ef5ba59f2c.png","5c063bdc5534a7e1.png","2b0537d0a7109164.png","47bf43e8c563c2b5.png","0ce67ceb72f28a41.png","party-v2.png","walk-v6.png","choreography.png","wolf-action.png","lily-action.png","ermagah-action.png","keanu-action.png","bellwater.webp","icon-180.png","gibbons.png","serving-cels.png","siphon-cels.png","raise-cels.png","crimson-wolf.png","shield-bearer.png","partners.png","farewell-poses.png","passage.png","lodge.png","overlook.png",...portraitPaths].map(load)).then(([z,m,spells,spirits,w,tiles,enemies,inn,healerArt,rangerArt,party,walk,motionSheet,wolfSheet,lilySheet,mageSheet,bladeSheet,village,gem,gibbonSheet,riceSheet,inkAtlas,raiseAtlas,crimsonAtlas,guardAtlas,duetAtlas,farewellAtlas,passageAtlas,lodgeAtlas,ridgeAtlas,...portraits])=>{
  inkSheet=inkAtlas;inkMage=mageSheet;servingSheet=riceSheet;millSheet=bladeSheet
  statusGem=gem
- lodgeSheet=lodgeAtlas;lodgeWalk=walk
+ ridgeSheet=ridgeAtlas;lodgeSheet=lodgeAtlas;lodgeWalk=walk
  townArt=village
  loadMotion(motionSheet)
  loadWorld(w,tiles,enemies,inn)
@@ -9907,8 +9914,66 @@ const farewellFilm={render:farewellImage,width:480,height:200,count:528,file:'fa
 function filmClip(movie,start,end,still){
  return {movie,start,end,still,width:movie.width,height:movie.height}
 }
-const passageFilm={width:480,height:200,count:528,file:'passage.mp3',render:passageImage}
+// Shared full-body reference for Mountain Pass v8 and the overlook.
+let ridgeSheet
+const ridgeFrames=[[0,0,158,160,66],[180,0,144,165,56],[360,0,144,164,54],[540,0,143,164,54],[720,0,149,159,61],[900,0,146,164,56],[1080,0,144,165,54],[1260,0,144,165,54],[0,180,162,153,75],[180,180,148,154,68],[360,180,117,163,50],[540,180,104,171,40],[720,180,107,172,41],[900,180,105,165,40],[1080,180,106,167,40],[1260,180,98,160,41]]
+const overlookRects=[[0,760,86,152],[160,760,86,152],[320,760,88,152],[480,760,88,143],[640,760,88,147],[800,760,86,155],[960,760,86,155],[1120,760,86,156],[0,940,89,161],[160,940,86,162],[320,940,94,162],[480,940,111,162],[640,940,87,162],[800,940,89,158],[960,940,86,162],[1120,940,86,162],[970,360,47,76],[970,540,47,76]]
+const overlookFilm={width:1440,height:594,count:816,file:'overlook.mp3',render:overlookImage}
+function overlookImage(i){
+ if(!overlookFilm.cache){
+  function surface(w,h){
+   const a=document.createElement('canvas')
+   a.width=w;a.height=h;a.getContext('2d').imageSmoothingEnabled=false
+   return a
+  }
+  overlookFilm.cache={c:surface(960,400),out:surface(1440,594),last:-1}
+ }
+ const {c,out,last}=overlookFilm.cache
+ if(last===i)return out
+ const g=c.getContext('2d'),o=out.getContext('2d'),feet=[35, 35, 37, 37, 37, 35, 35, 35, 55, 54, 55, 54, 54, 51, 52, 53]
+function actor(k,x,y){
+ const [sx,sy,w,h]=overlookRects[k]
+ const ax=feet[k]
+ for(let j=-4;j<=4;j++){
+  const span=Math.round(21*Math.sqrt(1-j*j/19));g.fillStyle=Math.abs(j)>2?"#4e458335":"#362d6868";g.fillRect(x-span,y-1+j,2*span,1)
+ }
+ g.drawImage(ridgeSheet,sx,sy,w,h,x-ax/2,y-h/2,w/2,h/2)
+}
+function pick(i,a){let q=a.findLast(v=>v[0]<=i);return q.length===2?q[1]:q.slice(1)}
+const wolf=[[0,0],[78,1],[90,2],[103,3],[117,4],[131,3],[161,2],[181,0],[200,5],[234,0],[248,5],[266,6],[294,5],[310,6],[331,5],[364,0],[399,2],[415,4],[430,3],[454,2],[471,0],[497,5],[539,6],[553,5],[576,0],[615,2],[633,3],[660,4],[674,2],[686,0],[711,5],[733,6],[744,5],[751,0],[756,7]]
+const mage=[[0,8],[114,9],[150,10],[168,11],[194,10],[221,15],[268,14],[286,9],[345,10],[353,11],[372,10],[393,9],[420,12],[439,13],[451,12],[459,13],[470,12],[480,14],[488,10],[494,11],[521,10],[540,14],[571,9],[584,10],[598,11],[626,10],[648,15],[702,14],[727,9],[772,8]]
+ g.setTransform(2,0,0,2,0,0);g.drawImage(ridgeSheet,0,360,960,400,0,0,480,200)
+ if(i<80){
+ const girl=overlookRects[2+pick(i,[[0,14],[12,15],[25,14],[32,15],[50,14],[58,15],[75,14]])]
+ g.fillStyle='#5f486673';g.fillRect(302,96,14,2)
+ g.drawImage(ridgeSheet,...girl,303,77,12,20)
+ }
+ if(i>=48&&(i<80||i>=144))actor(pick(i,mage),182,174)
+ if(i>=48)actor(pick(i,wolf),270,175)
+ for(let j=0;j<146;j++){
+ if((j*37)%151>142-i*.19)continue
+ let tick=Math.floor(i/3),x=(j*173+Math.floor(tick*(.6+j%5*.23))+Math.floor(Math.sin(j+tick/7)*3))%480,y=(j*113+Math.floor(tick*(1+j%7*.21)))%200
+ if(y>90&&y<144&&(Math.abs(x-180)<20||Math.abs(x-270)<22))continue
+ g.fillStyle=['#fffefa9a','#ffffffcc','#fff8efef'][j%3];g.fillRect(x,y,j%9?1:2,j%9?1:2)
+ }
+ const [z,x,y]=pick(i,[[0,8,220,26],[48,3,0,1],[80,6,150,84],[144,5,82,72],[234,6,106,82],[342,6,103,82],[438,5,82,72],[534,6,106,82],[582,5,82,72],[654,6,106,82],[708,5,82,72],[756,3,0,1]])
+ o.drawImage(c,x*2,y*2,2880/z,1188/z,0,0,1440,594)
+
+ overlookFilm.cache.last=i
+ return out
+}
+const passageFilm={width:960,height:400,count:528,file:'passage.mp3',render:passageImage}
 const dutyFilms={
+ summit0:filmClip(overlookFilm,0,144,104),
+ summit1:filmClip(overlookFilm,144,234,178),
+ summit2:filmClip(overlookFilm,234,342,268),
+ summit3:filmClip(overlookFilm,342,384,355),
+ summit4:filmClip(overlookFilm,384,438,417),
+ summit5:filmClip(overlookFilm,438,534,445),
+ summit6:filmClip(overlookFilm,534,582,548),
+ summit7:filmClip(overlookFilm,582,654,604),
+ summit8:filmClip(overlookFilm,654,708,670),
+ summit9:filmClip(overlookFilm,708,816,783),
  lodge0:filmClip(lodgeFilm,0,132,60),
  lodge1:filmClip(lodgeFilm,132,204,156),
  lodge2:filmClip(lodgeFilm,204,246,211),
@@ -9946,7 +10011,7 @@ function passageImage(i){
  if(!passageFilm.cache){
   function surface(){
    const c=document.createElement('canvas')
-   c.width=480;c.height=200;c.getContext('2d').imageSmoothingEnabled=false
+   c.width=960;c.height=400;c.getContext('2d').scale(2,2);c.getContext('2d').imageSmoothingEnabled=false
    return c
   }
   passageFilm.cache={level:surface(),c:surface(),last:-1}
@@ -9987,20 +10052,23 @@ function passageImage(i){
  }
  if(i>=273){
  let step=Math.floor((i-273)/3),j=i<321?step%8:i<334?8:i<345?9:i<357?10:i<395?11:i<430?12:i<452?13:i<472?14:15
- sprite(pal[j],Math.max(390,518-step*8),183,25)
+ const x=Math.max(390,518-step*8)
+ const [sx,sy,w,h,ax]=ridgeFrames[j]
+ oval(x,182,25,4,'#302e6855');oval(x,182,17,2,'#22184361')
+ g.drawImage(ridgeSheet,sx,sy,w,h,x-ax/2,183-h/2,w/2,h/2)
  }
  g=stage;R(0,0,480,200,'#090e23')
- if(i>=48&&i<144)g.drawImage(level,106,79,240,100,0,0,480,200)
- else if(i>=224&&i<272)g.drawImage(level,29,82,264,110,0,0,480,200)
+ if(i>=48&&i<144)g.drawImage(level,212,158,480,200,0,0,480,200)
+ else if(i>=224&&i<272)g.drawImage(level,58,164,528,220,0,0,480,200)
  else if(i>=350&&i<442){
- g.drawImage(level,240,90,240,100,0,0,480,200)
+ g.drawImage(level,480,180,480,200,0,0,480,200)
  if(i>=363&&i<412){
  let d=Math.min(1,(i-363)/9,(412-i)/9)
  for(let m=0;m<8;m++){g.globalAlpha=d*(8-m)/10;R(m*30,0,30,198,'#0e1537')}
  g.globalAlpha=d*.85;g.drawImage(passageSheet,480,0,60,86,65,4,120,172);g.globalAlpha=1
  }
  }
- else g.drawImage(level,0,0)
+ else g.drawImage(level,0,0,480,200)
  flakes(i,42,1)
  passageFilm.cache.last=i
  return c
