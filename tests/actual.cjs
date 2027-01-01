@@ -1,13 +1,13 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=name=>fs.readFileSync(__dirname+'/../'+name,'utf8')
-const html=read('time-bandit.html'),src=read('ravager-worker.js')
+const html=read('time-bandit.html'),src=read('remembered-worker.js')
 const scope='https://example.test/game/',prefix='echoes-'+scope+'-'
 const files=JSON.parse(src.match(/const files=(.+)/)[1])
 const old=prefix+'sentinel-6j1b-1',partial=prefix+'branch-4c6-1'
 const db=new Map()
 assert.equal(read('sw.js'),src)
-assert.ok(src.includes("prefix+'ravager-6j1e2-1'"))
-assert.ok(read('update-duet.html').includes('./ravager-worker.js'))
+assert.ok(src.includes("prefix+'remembered-6j1e3a-1'"))
+assert.ok(read('update-duet.html').includes('./remembered-worker.js'))
 let writes=0,fetches=0,limit=Infinity,stale=false
 const caches={
  keys:async()=>[...db.keys()],delete:async k=>db.delete(k),
@@ -107,5 +107,65 @@ const {createCanvas,loadImage}=require('@napi-rs/canvas')
  calm=true;play();assert(!run('duetRun'));assert.equal(clip.movie.cache.last,clip.still);calm=false
  }
  assert.equal(fetches,initial);assert.equal(starts.length,102);assert.equal(stops,102)
+ starts.length=0;stops=0
  console.log('PASS playback, audio scheduling, page hide, replay, reduced motion')
+ const screen=createCanvas(960,540),scene=screen.getContext('2d')
+ scene.imageSmoothingEnabled=false
+ const paint=run('paintShieldMemory')
+ const digest=require('node:crypto').createHash('sha256')
+ for(let i=0;i<480;i++){
+  paint(scene,i)
+  const data=screen.data().subarray(0,960*400*4)
+  digest.update(data)
+  if(process.env.SHIELD_FRAMES){
+   const raw=fs.readFileSync(process.env.SHIELD_FRAMES+'/'+i+'.raw')
+   assert(data.equals(raw.subarray(0,data.length)),'Remembered shield frame '+i)
+  }
+ }
+ const memoryHash=digest.digest('hex')
+ assert.equal(memoryHash,'a656ee7f9ae58a7dd9503aaa681ac845a7187230d3b2610f4c03c5774ef7d241')
+ console.log('480 memory frames',memoryHash)
+ // Mimic the overlay and visible time without a real clock or a network.
+ const pause={},skip={},prior={inert:false},other={inert:true}
+ const layer={setAttribute(){},querySelector:()=>screen,querySelectorAll:()=>[pause,skip],remove(){this.isConnected=false}}
+ screen.setAttribute=(_,line)=>screen.caption=line
+ const main={children:[prior,other],appendChild(node){node.isConnected=true}}
+ const oldDoc=context.document
+ const listeners=new Set()
+ context.document={createElement:()=>layer,querySelector:()=>main,addEventListener:(_,f)=>listeners.add(f),removeEventListener:(_,f)=>listeners.delete(f)}
+ context.b={};context.mode='fight'
+ const playMemory=()=>run('playShieldMemory(b)')
+ const visibilityChange=hidden=>{context.document.hidden=hidden;listeners.forEach(f=>f())}
+ const waitBuffer=async()=>{await new Promise(resolve=>setImmediate(resolve))}
+ const oldFetch=context.fetch
+ context.fetch=async url=>new Response(await cached(url))
+ now=0
+ let showing=playMemory()
+ await waitBuffer()
+ assert.equal(starts.length,1)
+ assert.equal(starts[0][2],20)
+ assert(prior.inert&&other.inert&&layer.isConnected)
+ next(now=4000);assert.match(screen.caption,/reaches someone/)
+ pause.onclick();visibilityChange(true);now+=5000;visibilityChange(false)
+ assert.equal(starts.length,1)
+ pause.onclick();assert.equal(starts.at(-1)[1],4)
+ next(now+=3000);assert.match(screen.caption,/faster/)
+ visibilityChange(true);now+=2800;visibilityChange(false)
+ assert.equal(starts.at(-1)[1],7)
+ next(now+=7000);assert.match(screen.caption,/here for/)
+ next(now+=3000);assert.match(screen.caption,/here now/)
+ next(now+=3000);await showing
+ assert(!prior.inert&&other.inert&&!layer.isConnected&&!listeners.size)
+ assert.equal(starts.length,stops)
+ const audioCount=starts.length
+ calm=true;showing=playMemory();next(now+=12000)
+ assert.match(screen.caption,/here for/);skip.onclick();skip.onclick();await showing
+ assert.equal(starts.length,audioCount);calm=false
+ showing=playMemory();skip.onclick();await showing;await waitBuffer()
+ assert.equal(starts.length,audioCount)
+ context.fetch=async()=>{throw Error('unavailable')}
+ showing=playMemory();await waitBuffer();next(now+=20010);await showing
+ assert(!layer.isConnected&&!listeners.size&&!prior.inert)
+ context.document=oldDoc;context.fetch=oldFetch
+ console.log('PASS pause, background resume, skip, reduced motion and missing score')
 })()

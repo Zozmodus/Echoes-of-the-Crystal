@@ -779,6 +779,10 @@ html.calmUI *,html.calmUI *::before,html.calmUI *::after{animation:none!importan
 #worldUI .lessonDetails .earnedStats{margin:3px 0;padding:3px 0}
 @media(max-height:350px){#worldUI .sheet.lesson{grid-template-columns:39% minmax(0,1fr);padding:6px}}
 @media(max-width:390px){#worldUI .lessonStage canvas{max-width:207px}#worldUI .sheet.lesson{grid-template-columns:minmax(0,1fr);gap:4px}}
+#shieldMemory{position:fixed;inset:0;background:#080f1e;display:grid;place-items:center;z-index:100001;touch-action:manipulation}
+#shieldMemory canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#shieldMemory>div{position:absolute;top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));display:flex;gap:8px}
+#shieldMemory button{min-height:40px;padding:6px 14px;background:#081326d9;color:white;border:1px solid #8fa7c9}
 </style>
 
 <main><header><span class=brand>✦ Sections of the Crystal</span><div class=tools><button class=mini id=sound onclick="music()">Sound off</button><button class=mini id=expand onclick="toggleWide()"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>Fullscreen</span></button></div></header><div id=stage><canvas width=720 height=450 id=c></canvas><div id=caption></div></div><section id=panel>Gathering the party…</section><nav id=nav></nav><div id=log aria-live=polite></div><div id=supportDialog role=dialog aria-modal=true aria-labelledby=spiritName hidden></div><div id=heroStatus hidden role=dialog aria-modal=true aria-label="Character status"><div id=abilityPage hidden></div><div id=statusPage><canvas id=statusCanvas width=1200 height=700></canvas><canvas id=statusTall width=640 height=1490></canvas><div id=tallKeys></div><div id=statusKeys></div></div></div><div id=notice role=status></div><div id="worldUI"></div><canvas id="questBanner" width="416" height="108" hidden role="status"></canvas></main>
@@ -806,7 +810,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./ravager-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./remembered-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -2037,7 +2041,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6J.1E.2 · Hollowfang Ravager</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6J.1E.3a · The Remembered Shield</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -5725,21 +5729,16 @@ async function intercept(cut){
  b.coverGain+=gain;earnResolve(gain)
 }
 async function rememberShield(i){
- const lines=[
-  ['???','And if it reaches someone else before you kill it?'],
-  ['Wolf','Then I’ll kill it faster.'],
-  ['???','And if you can’t?'],
-  ['???','That’s what I’m here for.'],
-  ['Wolf','I wasn’t there that day. But I’m here now.']
- ]
- for(const [j,[who,msg]] of lines.entries()){
-  b.dutyFx={kind:'memory',j,ally:i,t:performance.now()}
-  b.msg=who+' · '+msg;render();await sleep([2600,1600,1500,1900,2200][j])
- }
+ const owner=b
+ await playShieldMemory(owner)
+ if(b!==owner||mode!=='fight')return false
  b.shaken=false;b.awake=true;b.resolve=20;b.reprised=false;b.link={ally:i,left:2}
  b.msg='Resolve 20/20 · '+intercession
  b.dutyFx={kind:'learn',ally:i,t:performance.now()}
- tone(294);tone(370,.18);tone(440,.35);tone(587,.55);render();await sleep(1750);b.dutyFx=null
+ tone(294);tone(370,.18);tone(440,.35);tone(587,.55);render();await sleep(1750)
+ if(b!==owner||mode!=='fight')return false
+ b.dutyFx=null
+ return true
 }
 function defenseForecast(j){
  let a=target()
@@ -6188,7 +6187,7 @@ async function advanceTurn(i,used=-1,missed=false){
  if(!b.hp.some(Boolean))return finish(false)
  let original=ravager()?(predator()?marked():prey()):(b.r+1+b.index)%5;while(!b.hp[original])original=(original+1)%5
  let a=target();while(!b.hp[a])a=(a+1)%5
- if(b.shaken)await rememberShield(a)
+ if(b.shaken&&!(await rememberShield(a)))return
  b.msg=currentEnemy()[0]+' · '+(gluttonFight()&&aoe()?'Boil Over':theatreFight()&&aoe()?'Curtain Fall':ravager()?ravagerMove():currentEnemy()[8])+' → '+(aoe()?'party':names[a])
  const hits=b.hp.flatMap((hp,j)=>hp&&(aoe()||j===a)?[[j,incoming(j)]]:[])
  const blocked=hits.reduce((n,[j,d])=>n+Math.min(d,b.sh[j]),0)
@@ -10110,6 +10109,175 @@ function passageImage(i){
  passageFilm.cache.last=i
  return c
 }
+const shieldLines=[[0,'FROSTPINE','The Mountain Pass'],[88,'???','And if it reaches someone else before you kill it?'],[160,'WOLF','Then I’ll kill it faster.'],[212,'???','And if you can’t?'],[259,'???','That’s what I’m here for.'],[353,'WOLF','I wasn’t there that day.'],[396,'WOLF','But I’m here now.']]
+function paintShieldMemory(g,i){
+ const gate=farewellSheet,duet=duetSheet,ridge=ridgeSheet,pass=passageSheet
+ const F=farewellPoses,P=partnerCels,B=ridgeFrames
+ const copy=f=>g.drawImage(passageImage(f),0,0)
+ const rect=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h)}
+const type=(s,x,y,n,clr,font='bold',family='DejaVu Sans')=>{g.font=font+' '+n+'px "'+family+'"';g.fillStyle=clr;g.fillText(s,x,y,880)}
+const pick=(i,...arr)=>arr.findLast(v=>v[0]<=i)[1]
+
+ rect(0,0,960,540,'#080f1e')
+ g.save();g.beginPath();g.rect(0,0,960,400);g.clip()
+ const img=(a,r,x,y,z,flip=false)=>{let [u,v,w,h]=r;g.save();g.translate(Math.round(x),Math.round(y));if(flip)g.scale(-1,1);g.drawImage(a,u,v,w,h,0,0,Math.round(w*z),Math.round(h*z));g.restore()}
+ function shadow(x,y,r){for(let j=-3;j<=3;j++){let n=Math.round(r*[1,.95,.76,.44][Math.abs(j)]);rect(x-n,y+3*j,2*n,3,'#11113173')}}
+ function snow(n){for(let k=0;k<n;k++){let x=((k*173+97-Math.floor(i*(1+k%4)/2))%960+960)%960,y=(k*79+Math.floor(i*(2+k%5)/2))%400;rect(x,y,k%5?2:4,k%5?2:4,'#fbfeffa6')}}
+ function glint(x,y,t){
+ if(t<0||t>14)return
+ let r=[2,5,8,14,22,34,49,42,34,26,18,14,8,4,2][t]
+ for(let k=0;k<r;k+=2){let s=2+Math.round(7*(1-k/r)**4)*2;rect(x-s,y-k,2*s,k*2,'#fffbcb');rect(x-k,y-s,k*2,s*2,'#fffdde')}
+ }
+ function close(a,r,crossX,crossY,z,now){
+ img(now?pass:gate,now?[274,50,192,80]:[20,36,192,80],0,0,5)
+ rect(0,0,960,400,now?'#05133080':'#39183255')
+ img(a,r,384-crossX*z,200-crossY*z,z)
+ snow(48);glint(384,200,i-323)
+ }
+ function present(j){
+ img(pass,[250,55,216,90],0,0,960/216)
+ rect(0,0,960,400,'#0c194624')
+ const [u,v,w,h,p]=B[j]
+ img(ridge,B[j],540-p*3,42,3)
+ snow(82)
+ }
+ if(i<24)copy(497)
+ else if(i<48){copy(497);img(pass,[0,0,200,200],0,0,400/200);shadow(222,358,135);const a=dutyFang(i<30?7:i<37?6:1);img(a,[0,0,a.width,a.height],222-a.width*1.11,358-a.height*2.22,2.22);snow(45)}
+ else if(i<88)present(pick(i,[48,11],[55,12],[63,13],[72,14]))
+ else if(i<310){
+ let x=206,y=166,ax=338,ay=180,hand=pick(i,[88,12],[108,13],[130,12],[141,14],[153,12],[161,13],[187,15],[208,13],[220,12],[253,13])
+ let friend=pick(i,[88,13],[99,12],[122,15],[142,13],[160,12],[201,14],[219,13],[239,12],[249,13])
+ let cam=i<119?[82,27,396]:i<160?[244,81,247]:i<212?[90,68,260]:i<255?[244,81,247]:[49,41,372]
+ let [cx,cy,vw]=cam,z=960/vw
+ const X=x=>Math.round((x-cx)*z),Y=y=>Math.round((y-cy)*z)
+ img(gate,[cx,cy,vw,Math.round(400/z)],0,0,z)
+ function pose(a,r,anchor,x,y,flip=false){
+ shadow(X(x),Y(y),Math.round(z*21))
+ img(a,r,X(x+(flip?anchor:-anchor)),Y(y-r[3]),z,flip)}
+ if(i<255)pose(duet,P[0][hand],[28,32,34,27][hand-12],x,y,true)
+ else if(i<263)pose(gate,F[0][11],31,x,y)
+ else pose(gate,F[0][i<269?10:8],i<269?37:34,x,y)
+ if(i<255)pose(duet,P[1][friend],[27,29,18,33][friend-12],ax,ay)
+ else {
+ let t=i-255,k=t<4?12:t<36?[6,4,3,1,2,5,0,1][Math.floor((t-4)/2)%8]:t<40?8:t<45?9:10
+ ax=338-[0,0,0,0,4,9,15,20,26,31,37,42,48,54,60,66,72,78,84,90,96,102,108,114,120,126,132,138,144,150,156,162,168,174,180,185,189,191,192][Math.min(38,t)]
+ pose(gate,F[1][k],[22,20,18,21,19,17,16,21,18,22,26,28,17][k],ax,ay)
+ }
+ snow(84)
+ }else if(i<330)close(gate,F[1][10],6,15.5,20,false)
+ else if(i<353)close(ridge,B[14],20.5,66.5,7,true)
+ else if(i<432)present(pick(i,[353,14],[380,13],[392,12],[403,11],[420,10]))
+ else{
+ img(pass,[0,0,480,200],0,0,2)
+ shadow(222,358,135);shadow(782,366,52);shadow(480,334,76)
+ const k=i<458?1:6,a=dutyFang(k),z=275/124
+ img(a,[0,0,a.width,a.height],222-a.width*z/2,358-a.height*z,z)
+ img(pass,[896,464,79,65],402,204,2)
+ const j=i<439?10:i<446?9:8
+ img(ridge,B[j],780-B[j][4],366-B[j][3],1)
+ snow(170)
+ }
+ if(i>=82&&i<95)rect(0,0,960,400,'rgba(255,237,186,'+(.07*(7-Math.abs(88-i)))+')')
+ if(i>=326&&i<335)rect(0,0,960,400,'rgba(255,227,139,'+(.08*(5-Math.abs(330-i)))+')')
+ g.restore()
+
+ const [start,name,msg]=shieldLines.findLast(l=>i>=l[0])
+ const gold='#ffd486',pale='#eef5ff'
+ rect(0,400,960,2,'#506185');rect(30,427,4,79,gold)
+ type(name,56,452,21,gold)
+ type(msg,56,496,31,pale,'normal','DejaVu Serif')
+
+ g.textAlign='right';type('THE WEIGHT OF DUTY',928,450,16,'#8ea0bd');g.textAlign='left'
+}
+// The shield memory runs on its own clock while the enemy turn awaits it.
+const shieldStills=[[0,15],[48,76],[88,121],[160,181],[212,230],[259,306],[310,316],[330,343],[353,368],[396,416],[432,453]]
+function playShieldMemory(owner){
+ if(!passageSheet||!ridgeSheet||!beast[4])return
+ return new Promise(resolve=>{
+  const main=document.querySelector('main'),layer=document.createElement('div')
+  layer.id='shieldMemory'
+  layer.setAttribute('role','dialog')
+  layer.setAttribute('aria-label','The remembered shield')
+  layer.innerHTML='<canvas width="960" height="540"></canvas><div><button class="mini">Pause</button><button class="mini">Skip</button></div>'
+  const canvas=layer.querySelector('canvas'),g=canvas.getContext('2d')
+  const [pause,skip]=layer.querySelectorAll('button')
+  g.imageSmoothingEnabled=false
+  const controls=[...main.children].filter(el=>!el.inert)
+  controls.forEach(el=>el.inert=true)
+  main.appendChild(layer)
+  const audio=ac
+  let start=performance.now(),hold=null,paused=false,done=false,id,last=-1,buffer,source
+  function silence(){
+   if(!source)return
+   try{source.stop();source.disconnect()}catch{}
+   source=null
+  }
+  function sound(){
+   if(!buffer||source||done||hold!==null||audio!==ac||motionReduced())return
+   const offset=Math.max(0,(performance.now()-start)/1000)
+   const left=Math.min(20,buffer.duration)-offset
+   if(left<=0)return
+   try{
+    source=audio.createBufferSource()
+    source.buffer=buffer
+    source.connect(audio.destination)
+    source.start(0,offset,left)
+   }catch{silence()}
+  }
+  function finish(){
+   if(done)return
+   done=true
+   document.removeEventListener('visibilitychange',sync)
+   cancelAnimationFrame(id)
+   silence()
+   layer.remove()
+   controls.forEach(el=>el.inert=false)
+   resolve()
+  }
+  function tick(now){
+   if(done||hold!==null)return
+   if(b!==owner||mode!=='fight'||!layer.isConnected)return finish()
+   const ms=Math.max(0,now-start)
+   if(ms>=20000)return finish()
+   let frame=Math.floor(ms*24/1000)
+   if(motionReduced()){
+    silence()
+    frame=shieldStills.findLast(([at])=>frame>=at)[1]
+   }
+   if(last!==frame){
+    try{paintShieldMemory(g,frame)}catch(err){console.error(err);finish();return}
+    last=frame
+    const [,speaker,words]=shieldLines.findLast(([at])=>frame>=at)
+    canvas.setAttribute('aria-label',speaker+' · '+words)
+   }
+   id=requestAnimationFrame(tick)
+  }
+  function sync(){
+   if(done)return
+   const now=performance.now()
+   if(document.hidden||paused){
+    if(hold===null)hold=now
+    cancelAnimationFrame(id)
+    silence()
+   }else if(hold!==null){
+    start+=now-hold
+    hold=null
+    sound()
+    tick(now)
+   }
+  }
+  pause.onclick=()=>{paused=!paused;pause.textContent=paused?'Resume':'Pause';sync()}
+  skip.onclick=finish
+  document.addEventListener('visibilitychange',sync)
+  if(audio&&!motionReduced()){
+   fetch('remembered.mp3').then(r=>r.ok?r.arrayBuffer():null)
+    .then(bytes=>bytes&&!done?audio.decodeAudioData(bytes):null)
+    .then(decoded=>{buffer=decoded;sound()}).catch(()=>{})
+  }
+  if(document.hidden)sync()
+  else tick(start)
+ })
+}
 function stopDuetSound(){
  if(duetRun?.source){
   duetRun.source.stop()
@@ -10210,10 +10378,7 @@ function drawDuty(g,t,sample=null){
  if(motionReduced())f=block?24:9
  g.save();g.imageSmoothingEnabled=false
  if(!preview&&ravager())snowPass(g,motionReduced()?0:f);else terrace(g)
- if(a.kind==='memory'){
-  g.fillStyle='#130f24';g.fillRect(0,0,720,450)
-  g.save();g.translate(40,a.j<3?93:45);dutyArt(g,a.j<3?'rest':'duel',12);g.restore()
- }else{
+ {
   const n=f-18,pose=[21,5,20,19,3,6,6,6,7,7,7,19,20,5,19,19,21,21,21,20,0,1,2,19,11,11,19,18,5,21][f]
   const x=20+([328,326,344,379,421,438,446,444,434,399,350,328][n]??328),y=45+([325,325,315,287,265,251,254,254,256,278,310,325][n]??325)
   const j=fangTrack[n]??0,p=preview?3:currentEnemy()[1]

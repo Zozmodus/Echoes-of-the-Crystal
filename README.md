@@ -1,8 +1,10 @@
 # Sections of the Crystal
 
-[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/ravager.html)
+[Play Sections of the Crystal](https://zozmodus.github.io/Echoes-of-the-Crystal/remembered.html)
 
-**Build 6J.1E.2 · Hollowfang Ravager** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-ravager.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+**Build 6J.1E.3a · The Remembered Shield** — [Update an installed game](https://zozmodus.github.io/Echoes-of-the-Crystal/update-remembered.html) online in the browser used to install it. Wait for offline setup to finish before disconnecting. Existing bookmarks and saves remain supported.
+
+During the first Ravager pounce, Wolf recalls his friend at the southern gate. Pause or skip the 20-second memory at any time. Reduced motion uses silent stills.
 
 The Hollowfang Ravager now uses the same eight poses in Mountain Pass and combat. Watch for the crouch before it pounces. After the Ravager fight, advance through ten exchanges at the overlook. Replay the scene from Quests → Ability → Memories.
 

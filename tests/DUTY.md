@@ -50,3 +50,9 @@ Use size-matched contact sheets and short previews at phone scale. Check the wit
 ### Hollowfang Ravager · 6J.1E.2
 
 Review the bounds at frames 174 and 186, the low warning at 237, the crystals at 268, Wolf entering at 312, memory at 381 and the final hold at 497. The wider warning shot preserves the travelers and the full crystal silhouette. The five clips still total 528 frames. The 36-step battle attack reaches the marked lane at step 18 and returns to its anchor at 35. Test all five lanes, party-wide strikes, reduced motion and the separate interception shot. The next review covers Guardian’s Intercession. Physical phone testing remains open.
+
+### The Remembered Shield · 6J.1E.3a
+
+On the first Ravager attack, show 480 frames at 24 fps. Check the crouch at 39, southern gate at 93, young Wolf at 175, the shield bearer passing Wolf at 277, raised shield at 306, matched crosses at 316 and 343, Wolf looking up at 419 and his brace at 448. The sequence uses the existing story atlases and remembered.mp3. Its caption timings are independent of the map dialogue controls.
+
+Run node tests/actual.cjs to check the artwork, pause, visibility, audio offset, double skip and unavailable music. With reduced motion, check the silent key poses. Completing or skipping leads back to the same enemy turn. The protected ally, trial unlock, Resolve and damage rules remain unchanged. Physical phone verification and low-storage installation remain open. Review the first shield impact next.
