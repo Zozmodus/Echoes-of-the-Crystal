@@ -56,3 +56,7 @@ Review the bounds at frames 174 and 186, the low warning at 237, the crystals at
 On the first Ravager attack, show 480 frames at 24 fps. Check the crouch at 39, southern gate at 93, young Wolf at 175, the shield bearer passing Wolf at 277, raised shield at 306, matched crosses at 316 and 343, Wolf looking up at 419 and his brace at 448. The sequence uses the existing story atlases and remembered.mp3. Its caption timings are independent of the map dialogue controls.
 
 Run node tests/actual.cjs to check the artwork, pause, visibility, audio offset, double skip and unavailable music. With reduced motion, check the silent key poses. Completing or skipping leads back to the same enemy turn. The protected ally, trial unlock, Resolve and damage rules remain unchanged. Physical phone verification and low-storage installation remain open. Review the first shield impact next.
+
+### First interception · 6J.1E.3b
+
+Run node tests/actual.cjs with @napi-rs/canvas. The 96 frames of the combat area must match revision 2 with Ermagerd marked. Check all four ally sizes. At 24 fps, frame 40 applies the 40% split before personal barriers. A 100 damage hit with 5 barrier on Wolf and 7 on the ally costs them 35 and 53 HP. Check a double skip, a skip after contact, a dropped animation frame and reduced motion. Repeat interceptions keep the short block.

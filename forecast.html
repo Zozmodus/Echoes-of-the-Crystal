@@ -810,7 +810,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./remembered-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./interception-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -2041,7 +2041,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6J.1E.3a · The Remembered Shield</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6J.1E.3b · First Interception</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -5725,6 +5725,9 @@ async function intercept(cut){
  b.msg='Interception · Wolf takes '+taken+' · '+names[ally]+' takes '+rest+' before barriers'
  tone(196);tone(92,.38);tone(740,.47);render()
  await sleep(900);b.dutyFx=null
+ gainCoverResolve()
+}
+function gainCoverResolve(){
  const gain=Math.min(2,4-(b.coverGain??=0))
  b.coverGain+=gain;earnResolve(gain)
 }
@@ -5734,10 +5737,6 @@ async function rememberShield(i){
  if(b!==owner||mode!=='fight')return false
  b.shaken=false;b.awake=true;b.resolve=20;b.reprised=false;b.link={ally:i,left:2}
  b.msg='Resolve 20/20 · '+intercession
- b.dutyFx={kind:'learn',ally:i,t:performance.now()}
- tone(294);tone(370,.18);tone(440,.35);tone(587,.55);render();await sleep(1750)
- if(b!==owner||mode!=='fight')return false
- b.dutyFx=null
  return true
 }
 function defenseForecast(j){
@@ -5768,26 +5767,38 @@ function strikeFoe(unit,amount,i){
  if(!unit.hp){unit.slayer=i;unit.dropChance=dropRate(i)}
 }
 // Resolve all recipients before evaluating a reaction. The source stays selected until it finishes.
-async function receiveStrike(source,targets,magic,redirected=false){
+async function receiveStrike(source,targets,magic,redirected=false,awakening=false){
  // Count a recipient once even when a single attack has multiple damage packets.
  const hits=new Map()
  for(const [j,d] of targets)if(d>0&&b.hp[j])hits.set(j,(hits.get(j)||0)+d)
  const cut=splitLink(hits)
- if(cut)await intercept(cut)
  let gains=0,hitWolf=false,protectedAllies=0,absorbed=0,lost=0,recovered=0
- for(const [j,dmg] of hits){
-  if(!b.hp[j]||!(dmg>0))continue
-  const before=b.hp[j],z=Math.min(b.sh[j],dmg)
-  b.sh[j]-=z;b.hp[j]=Math.max(0,before-dmg+z)
-  absorbed+=z;lost+=before-b.hp[j]
-  if(j===0)hitWolf=true
-  else if(z>0)protectedAllies++
-  if(z>0)gains+=j===0?2:1+(dmg>=before&&b.hp[j]>0?5:0)
-  if(j===1&&!b.hp[j])resetRage()
-  if(j===2&&!b.hp[j])clearAppetite()
-  if(j===3&&!b.hp[3])resetArc()
-  if(!b.hp[j]){b.regen[j]=0;b.regenPower[j]=0;if(j===4)resetHarmony()}
+ let applied=false
+ function applyHit(){
+  if(applied)return
+  applied=true
+  if(awakening&&cut)gainCoverResolve()
+  for(const [j,dmg] of hits){
+   if(!b.hp[j]||!(dmg>0))continue
+   const before=b.hp[j],z=Math.min(b.sh[j],dmg)
+   b.sh[j]-=z;b.hp[j]=Math.max(0,before-dmg+z)
+   absorbed+=z;lost+=before-b.hp[j]
+   if(j===0)hitWolf=true
+   else if(z>0)protectedAllies++
+   if(z>0)gains+=j===0?2:1+(dmg>=before&&b.hp[j]>0?5:0)
+   if(j===1&&!b.hp[j])resetRage()
+   if(j===2&&!b.hp[j])clearAppetite()
+   if(j===3&&!b.hp[3])resetArc()
+   if(!b.hp[j]){b.regen[j]=0;b.regenPower[j]=0;if(j===4)resetHarmony()}
+  }
  }
+ if(awakening&&cut){
+  const owner=b
+  await playShieldMemory(owner,cut,applyHit)
+  if(b!==owner||mode!=='fight')return
+ }else if(cut)await intercept(cut)
+ // A skip, long frame or missing artwork must still resolve the hit exactly once.
+ if(!applied)applyHit()
  if(b.link&&(!b.hp[0]||!b.hp[b.link.ally]))b.link=null
  if(!b.hp[0]){const left=b.bastion;resetOath();b.bastion=left;render();return}
  if(hitWolf&&redirected&&!magic)gains+=3
@@ -6187,7 +6198,8 @@ async function advanceTurn(i,used=-1,missed=false){
  if(!b.hp.some(Boolean))return finish(false)
  let original=ravager()?(predator()?marked():prey()):(b.r+1+b.index)%5;while(!b.hp[original])original=(original+1)%5
  let a=target();while(!b.hp[a])a=(a+1)%5
- if(b.shaken&&!(await rememberShield(a)))return
+ const awakening=b.shaken,owner=b
+ if(awakening&&!(await rememberShield(a)))return
  b.msg=currentEnemy()[0]+' · '+(gluttonFight()&&aoe()?'Boil Over':theatreFight()&&aoe()?'Curtain Fall':ravager()?ravagerMove():currentEnemy()[8])+' → '+(aoe()?'party':names[a])
  const hits=b.hp.flatMap((hp,j)=>hp&&(aoe()||j===a)?[[j,incoming(j)]]:[])
  const blocked=hits.reduce((n,[j,d])=>n+Math.min(d,b.sh[j]),0)
@@ -6197,7 +6209,8 @@ async function advanceTurn(i,used=-1,missed=false){
  let ms=mobTime();fx={i:5,a,t:performance.now(),msg:(aoe()?'Party ':'')+'−'+loss+' HP'+(blocked?' · '+blocked+' blocked':'')};tone(82);tone(65,ms*.00053);render();await sleep(ms);fx=null
  }
  const healthBefore=b.hp.reduce((sum,h)=>sum+h,0)
- await receiveStrike(unit,hits,aoe(),!aoe()&&a===0&&original!==0)
+ await receiveStrike(unit,hits,aoe(),!aoe()&&a===0&&original!==0,awakening)
+ if(awakening&&(b!==owner||mode!=='fight'))return
  if(wardenFight()&&unit.hp){
   b.rooted=null;b.bark=0
   if(b.r%5===1&&b.hp[a])b.rooted=a
@@ -10191,13 +10204,69 @@ const pick=(i,...arr)=>arr.findLast(v=>v[0]<=i)[1]
 }
 // The shield memory runs on its own clock while the enemy turn awaits it.
 const shieldStills=[[0,15],[48,76],[88,121],[160,181],[212,230],[259,306],[310,316],[330,343],[353,368],[396,416],[432,453]]
-function playShieldMemory(owner){
+function paintInterception(g,t,ally,quiet=false){
+ const w=960,H=540,ice='#9feaff',gold='#ffd68b',white='#edf6ff'
+ g.imageSmoothingEnabled=false
+ function box(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+ function type(s,x,y,n,c,align='left'){g.fillStyle=c;g.textAlign=align;g.font='bold '+n+'px "DejaVu Sans",sans-serif';g.fillText(s,x,y)}
+ function shadow(x,y,r){for(let j=-3;j<=3;j++){let n=Math.round(r*[1,.94,.77,.42][Math.abs(j)]);box(x-n,y+j*3,n*2,3,'#11133980')}}
+ box(0,0,w,H,'#0a1327')
+ let u=t-40
+ g.save();g.beginPath();g.rect(0,0,960,400);g.clip()
+ g.translate([5,-4,2,-1][u]||0,0)
+ g.drawImage(dutyCell('pounceSnow',960,400,p=>p.drawImage(passageSheet,0,0,480,200,0,0,960,400)),-6,-4,972,408)
+ box(0,0,960,400,'#13274a26')
+ for(let i=0;i<89;i++)box((i*73+t*(i%3+1))%960,(i*103+t*(i%4+2))%400,i%3?2:4,3,'#ebfaffaa')
+ const key=(...rows)=>rows.findLast(r=>r[0]<=t).slice(1)
+ let [k,x,h]=key([0,0,175,0],[9,7,175,0],[15,1,165,0],[27,2,173,0],[29,3,182,15],[30,3,197,32],[31,3,217,46],[32,3,242,58],[33,3,270,66],[34,3,296,70],[35,4,320,68],[36,4,344,58],[37,4,364,44],[38,4,382,30],[39,4,400,16],[40,4,415,0],[43,4,426,0],[44,4,435,0],[45,4,442,0],[46,4,447,0],[47,4,450,0],[51,5,460,0],[55,6,464,0],[58,2,448,5],[59,3,433,24],[60,3,409,40],[61,3,381,51],[62,3,350,56],[63,3,316,55],[64,3,283,50],[65,3,251,39],[66,2,222,24],[67,2,199,10],[68,6,180,0],[70,1,167,0],[76,7,174,0],[81,0,175,0])
+ x-=Math.min(53,Math.max(0,(t-30)*6),Math.max(0,(68-t)*6));if(k===4)h-=16
+ let [j,X,Y]=key([0,21,709,384],[6,4,709,384],[14,20,709,384],[20,5,715,384],[25,0,719,384],[27,18,694,370],[28,18,671,358],[29,1,650,340],[30,1,626,324],[31,2,606,315],[32,2,589,308],[33,18,580,307],[34,20,574,310],[36,19,572,310],[40,19,572,310],[43,19,583,310],[44,19,592,310],[45,19,599,310],[46,19,604,310],[47,19,607,310],[51,20,597,310],[55,19,593,310],[61,21,593,310],[68,20,593,310],[70,5,600,310],[72,18,616,309],[73,18,638,313],[74,18,658,322],[75,18,678,336],[76,18,693,352],[77,18,704,369],[78,5,709,384],[82,20,709,384],[87,21,709,384])
+ shadow(x,310,108-h/2);shadow(838,293,62);shadow(X,Y,59)
+ // Hold the same idle cel on both sides of the reaction.
+ const pose=ally===3?(t>=36&&t<58?8:1):0
+ const friend=frames[ally][pose]
+ dutySprite(g,friend,838,293,1.28*(friend.zoom||1))
+ if(t<61){for(let i=0;i<7;i++)box(817+3*i,103+3*i+(t%12<6?0:4),42-6*i,3,t<40?'#ffbb59':ice)}
+ function spray(cx,age,side,floor=310){
+  if(age<0||age>8)return
+  let dist=[2,10,21,35,49,61,72,81,88][age],up=[2,16,29,36,35,30,22,11,2][age]
+  for(let i=0;i<38;i++){
+  let px=cx+side*Math.floor(dist*(.3+(i*17%31)/21)),py=floor-Math.round(up*((i*13%37)/22))-i%7
+  let s=age>5?2:3+i%5;box(px,py,s*2,s,i%3?'#ddfcff':'#92b7ff');box(px,py-2,s,3,'#ffffff')
+  }}
+ spray(110,t-28,-1);spray(740,t-26,1,383);spray(633,t-43,1);spray(656,t-47,1);spray(205,t-68,1);spray(735,t-78,1,384)
+ const fang=dutyFang(k),z=1.95,fh=Math.round(fang.height*z)
+ g.drawImage(fang,x-Math.round((fang.width>>1)*z),310-h-fh,Math.round(fang.width*z),fh)
+ dutySprite(g,frames[0][13+j],X,Y,1.35)
+ if(t>=6&&t<14){
+  g.globalAlpha=[.25,.65,1,1,.9,.65,.35,.16][t-6]
+  let q=g.createRadialGradient(705,318,1,705,318,81);q.addColorStop(0,'#fffda8');q.addColorStop(1,'#ffb13f00');box(620,232,170,171,q);box(703,275,4,85,white);box(681,315,48,4,white);g.globalAlpha=1
+}
+ if(!quiet&&u>=0&&u<13){
+  if(u<2)box(0,0,960,400,'#ffe09733')
+  for(let i=0;i<24;i++){
+  let theta=2*Math.PI*i/24+.17,l=(44+u*14-u*u*.44)*(.5+(i*13%21)/28)
+  for(let v=Math.min(1,.03+u*.095);v<=1;v+=.035){
+  let px=492+Math.round(Math.cos(theta)*l*v/3)*3,py=202+Math.round((Math.sin(theta)*l*v+u*u*.39)/3)*3
+  box(px,py,u<5?6:3,4,i%2?gold:'#fffde4')
+  }}
+}
+ g.restore()
+ box(0,400,960,2,'#506185');box(30,427,4,79,gold)
+ type('WOLF',56,452,21,gold)
+ type('THE WEIGHT OF DUTY',928,450,16,'#8ea0bd','right')
+ type(intercession,56,502,34,white)
+ type(t<40?'Resolve   20 / 20':names[ally]+' protected',928,500,21,t<40?gold:ice,'right')
+}
+function playShieldMemory(owner,cut=null,impact=null){
+ const duration=cut?4:20
+ const title=cut?intercession+' · '+names[cut.ally]:'The remembered shield'
  if(!passageSheet||!ridgeSheet||!beast[4])return
  return new Promise(resolve=>{
   const main=document.querySelector('main'),layer=document.createElement('div')
   layer.id='shieldMemory'
   layer.setAttribute('role','dialog')
-  layer.setAttribute('aria-label','The remembered shield')
+  layer.setAttribute('aria-label',title)
   layer.innerHTML='<canvas width="960" height="540"></canvas><div><button class="mini">Pause</button><button class="mini">Skip</button></div>'
   const canvas=layer.querySelector('canvas'),g=canvas.getContext('2d')
   const [pause,skip]=layer.querySelectorAll('button')
@@ -10215,7 +10284,7 @@ function playShieldMemory(owner){
   function sound(){
    if(!buffer||source||done||hold!==null||audio!==ac||motionReduced())return
    const offset=Math.max(0,(performance.now()-start)/1000)
-   const left=Math.min(20,buffer.duration)-offset
+   const left=Math.min(duration,buffer.duration)-offset
    if(left<=0)return
    try{
     source=audio.createBufferSource()
@@ -10238,17 +10307,21 @@ function playShieldMemory(owner){
    if(done||hold!==null)return
    if(b!==owner||mode!=='fight'||!layer.isConnected)return finish()
    const ms=Math.max(0,now-start)
-   if(ms>=20000)return finish()
+   if(ms>=duration*1000)return finish()
    let frame=Math.floor(ms*24/1000)
+   if(impact&&frame>=40){impact();impact=null}
    if(motionReduced()){
     silence()
-    frame=shieldStills.findLast(([at])=>frame>=at)[1]
+    frame=cut?(frame<40?34:47):shieldStills.findLast(([at])=>frame>=at)[1]
    }
    if(last!==frame){
-    try{paintShieldMemory(g,frame)}catch(err){console.error(err);finish();return}
+    try{if(cut)paintInterception(g,frame,cut.ally,motionReduced());else paintShieldMemory(g,frame)}catch(err){console.error(err);finish();return}
     last=frame
+    if(cut)canvas.setAttribute('aria-label',title+(frame>=40?' protected':''))
+    else{
     const [,speaker,words]=shieldLines.findLast(([at])=>frame>=at)
     canvas.setAttribute('aria-label',speaker+' · '+words)
+    }
    }
    id=requestAnimationFrame(tick)
   }
@@ -10270,7 +10343,7 @@ function playShieldMemory(owner){
   skip.onclick=finish
   document.addEventListener('visibilitychange',sync)
   if(audio&&!motionReduced()){
-   fetch('remembered.mp3').then(r=>r.ok?r.arrayBuffer():null)
+   fetch(cut?'interception.mp3':'remembered.mp3').then(r=>r.ok?r.arrayBuffer():null)
     .then(bytes=>bytes&&!done?audio.decodeAudioData(bytes):null)
     .then(decoded=>{buffer=decoded;sound()}).catch(()=>{})
   }

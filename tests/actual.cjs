@@ -1,13 +1,13 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=name=>fs.readFileSync(__dirname+'/../'+name,'utf8')
-const html=read('time-bandit.html'),src=read('remembered-worker.js')
+const html=read('time-bandit.html'),src=read('interception-worker.js')
 const scope='https://example.test/game/',prefix='echoes-'+scope+'-'
 const files=JSON.parse(src.match(/const files=(.+)/)[1])
 const old=prefix+'sentinel-6j1b-1',partial=prefix+'branch-4c6-1'
 const db=new Map()
 assert.equal(read('sw.js'),src)
-assert.ok(src.includes("prefix+'remembered-6j1e3a-1'"))
-assert.ok(read('update-duet.html').includes('./remembered-worker.js'))
+assert.ok(src.includes("prefix+'interception-6j1e3b-1'"))
+assert.ok(read('update-duet.html').includes('./interception-worker.js'))
 let writes=0,fetches=0,limit=Infinity,stale=false
 const caches={
  keys:async()=>[...db.keys()],delete:async k=>db.delete(k),
@@ -111,6 +111,27 @@ const {createCanvas,loadImage}=require('@napi-rs/canvas')
  console.log('PASS playback, audio scheduling, page hide, replay, reduced motion')
  const screen=createCanvas(960,540),scene=screen.getContext('2d')
  scene.imageSmoothingEnabled=false
+ context.party=await loadImage(await cached('party-v2.png'))
+ context.wolfSheet=await loadImage(await cached('wolf-action.png'))
+ context.rangerArt=await loadImage(await cached('0ce67ceb72f28a41.png'))
+ context.healerArt=await loadImage(await cached('47bf43e8c563c2b5.png'))
+ run(part('function trimmedCell','function riceBowl')+`
+ const frames=[],names=['Wolf','Lily','Keanu','Ermagerd','Suspense'],intercession='Guardian’s Intercession'
+ ;[0,1,3].forEach((i,r)=>frames[i]=Array.from({length:13},(_,j)=>trimmedCell(party,j*240,r*160,240,160,120)))
+ for(let j=0;j<24;j++)frames[0].push(trimmedCell(wolfSheet,j%6*192,Math.floor(j/6)*160,192,160,96))
+ `+part('const ranger=[[','const poses=')+part('const grove=[[','// Portrait order')+';frames[2]=[ranger[1]];frames[4]=[grove[29]]')
+ const first=run('paintInterception'),check=require('node:crypto').createHash('sha256')
+ for(let i=0;i<96;i++){
+  first(scene,i,3)
+  check.update(screen.data().subarray(0,960*400*4))
+ }
+ assert.equal(check.digest('hex'),'8e0bd671290511cec6077a7a2a3e6880f0ac479f0748c2191b5a8bc9def9dc92')
+ for(const ally of [1,2,3,4]){
+  const idle=run('frames['+ally+'][0]')
+  assert(idle.height*(idle.zoom||1)*1.28<169)
+  first(scene,47,ally)
+ }
+ console.log('PASS 96 first interception frames and all four allies')
  const paint=run('paintShieldMemory')
  const digest=require('node:crypto').createHash('sha256')
  for(let i=0;i<480;i++){
@@ -166,6 +187,30 @@ const {createCanvas,loadImage}=require('@napi-rs/canvas')
  context.fetch=async()=>{throw Error('unavailable')}
  showing=playMemory();await waitBuffer();next(now+=20010);await showing
  assert(!layer.isConnected&&!listeners.size&&!prior.inert)
+ context.fetch=oldFetch
+ run(part('function splitLink','function defenseForecast')+part('async function receiveStrike','const oathNames')+
+  'function talent(){return false} function render(){} function earnResolve(){}')
+ for(const how of ['normal','early','late','reduced','dropped']){
+  calm=how==='reduced'
+  const owner=context.b={hp:[100,100,100,100,100],sh:[5,0,0,7,0],resolve:20,absorbedPoints:0,link:{ally:3,left:2}}
+  const strike=run('receiveStrike(null,[[3,100]],false,false,true)')
+  await waitBuffer()
+  if(!calm)assert.equal(starts.at(-1)[2],4)
+  if(how==='early'){skip.onclick();skip.onclick()}
+  else if(how==='dropped')next(now+=4100)
+  else{
+   next(now+=1666);assert.equal(owner.hp[0],100)
+   pause.onclick();now+=5000;pause.onclick()
+   next(now+=2);assert.equal(owner.hp[0],65);assert.equal(owner.hp[3],47)
+   if(how==='late')skip.onclick()
+   else next(now+=2400)
+  }
+  await strike
+  assert.deepEqual(owner.hp,[65,100,100,47,100])
+  assert.equal(owner.coverGain,2)
+  assert(!listeners.size&&!prior.inert)
+ }
+ console.log('PASS frame 40 damage, barriers, pause, reduced motion, skip before and after contact, dropped frames')
  context.document=oldDoc;context.fetch=oldFetch
  console.log('PASS pause, background resume, skip, reduced motion and missing score')
 })()
