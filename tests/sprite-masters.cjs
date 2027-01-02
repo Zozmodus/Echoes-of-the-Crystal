@@ -54,6 +54,9 @@ if(require.main===module){
  }
  for(const name of ['Wolf','Ermagerd'])assert.deepEqual(resolve('gateTalk',name),resolve('overlook',name))
  assert.throws(()=>resolve('battle','Wolf','story'),/Wrong sprite/)
+ const eighth=rects('eighthRects')
+ assert.equal(eighth.length,31)
+ for(const [x,y,w,h] of eighth)assert(w>0&&h>0&&x+w<=2560&&y+h<=2000)
  const room=fs.readFileSync(path.join(__dirname,'../meridian-academy.png'))
  assert.deepEqual([room.readUInt32BE(16),room.readUInt32BE(20)],[1672,941])
  assert(html.includes('steps-pair.webp')&&html.includes('steps-hall.webp'))

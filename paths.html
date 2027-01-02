@@ -681,6 +681,9 @@ html.calmUI *,html.calmUI *::before,html.calmUI *::after{animation:none!importan
 .practicePlace,.practiceText{position:absolute;color:#ffe09b;background:#101327f5;border:1px solid #ebb96f;border-radius:.7cqw}
 .practicePlace{top:3%;left:2%;padding:1cqw 1.6cqw;font:bold 1.75cqw system-ui}
 .practiceText{inset:76.94% 2.5% 3.3%;display:flex;align-items:center;justify-content:space-between;padding:0 2cqw;font:bold 2.1cqw system-ui}
+.practiceText.quietBeat{background:none;border:none}
+.practiceText.eighthText span{font-size:2.3cqw;line-height:1.12}
+.eighthText>div{max-width:80%}
 .practiceText span{display:block;color:#fffbef;font:2.75cqw Georgia,serif;margin-top:.4cqw}
 #worldUI .academyActor{display:block;flex:none;width:clamp(80px,30vh,144px);aspect-ratio:1;background:url("lily-story-v6.png") no-repeat;background-size:400% 200%;image-rendering:pixelated}
 .personalRow img,.personalHead img{width:48px;height:48px;object-fit:contain;image-rendering:pixelated;flex:none}
@@ -823,7 +826,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./steps-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./eighth-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -2054,7 +2057,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6J.2C.2 · A Dance Unfinished</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6J.2C.3 · A Dance Unfinished</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -2667,7 +2670,7 @@ const lilyActs={
  ['Wolf','I think you just answered her question.'],
  ['Meridian Dance Academy · Years earlier','Seven clean steps. On the eighth, Lily’s heel catches. He hits the practice floor.'],
  ['Instructor','Your feet are already at eight while the music’s still at seven. Slow down and—'],
- ['Young Lily','correction','know'],
+ ['Young Lily','correction','order'],
  ['Young Lily','…Ahem. Sorry.'],
  ['Outside the academy','Lily slams the door before the instructor can finish. A stranger presses a gilt card into his palm.'],
  ['Stranger','One evening with our master and you’ll dance like a graduate. Bring your tuition in cash.'],
@@ -2887,7 +2890,98 @@ function playWaltz(beat){
   scoreWaltz(r)
  }).catch(()=>{}) // Silent playback still allows every manual cue.
 }
+const eighthRects=[[0,0,255,256],[320,0,245,259],[640,0,235,255],[960,0,213,253],[1280,0,260,258],[1600,0,240,227],[1920,0,265,211],[2240,0,255,202],[0,500,249,213],[320,500,245,210],[640,500,251,204],[960,500,218,209],[1280,500,194,236],[1600,500,174,262],[1920,500,206,273],[2240,500,174,274],[0,1000,182,347],[320,1000,200,327],[640,1000,280,320],[960,1000,129,345],[1280,1000,269,381],[1600,1000,170,382],[1920,1000,172,383],[2240,1000,164,383],[0,1500,162,402],[320,1500,225,410],[640,1500,162,396],[960,1500,158,398],[1280,1500,144,144],[1600,1500,144,144],[1920,1500,144,144]]
+function paintEighth(canvas,f){
+ const g=canvas.getContext('2d'),hall=stepsHall,pair=stepsPair,cast=waltzArt
+ const cells=eighthRects.map(rect=>[eighthArt,...rect]),L=cells.slice(0,16),R=cells.slice(16,28)
+function key(a,n){return a.filter(([t])=>t<=n).at(-1).slice(1)}
+function shadow(x,y,w){
+g.fillStyle='#44142160';g.beginPath();g.ellipse(x,y,w,4,0,0,Math.PI*2);g.fill()
+}
+function body(s,x,y,h,foot=x,r=28){
+ const w=Math.round(s[3]*h/s[4]);shadow(foot,y,r);g.drawImage(...s,Math.round(x-w/2),y-h,w,h)
+}
+ const heights=[159,157,157,156,155,137,128,125,129,128,125,126,143,153,158,158]
+ const lily=[
+ [0,0,436],[114,1,432],[118,2,418],[122,3,413],[127,4,408],[131,5,410],[136,6,416],[141,7,423],[144,8,423],[152,7,423],[172,8,423],[204,8,423],[212,9,423],[226,10,425],[234,11,429],[244,12,431],[251,13,432],[256,12,432],[261,13,433],[267,14,433],[286,13,434],[292,15,434],[330,14,434],[348,15,434],[405,15,434],[414,20,434],[444,15,434],[473,21,434],[494,22,434],[533,21,434],[552,22,434]]
+ const vela=[[0,15,232],[116,14,232],[121,13,232],[126,0,234],[132,1,239],[138,2,260],[160,1,272],[173,3,273],[212,1,274],[226,2,280],[255,1,280],[270,0,280],[416,3,280],[495,0,280]]
+ const [k,x]=key(lily,f),[v,vx]=key(vela,f)
+ const [left,width]=key([[0,130,470],[152,0,960],[174,554,406],[204,146,458],[300,0,570],[414,156,409],[446,0,570],[490,156,409]],f)
+ const scale=1440/width
+ g.save();g.translate(-left*scale,595-382*scale);g.scale(scale,scale)
+ g.imageSmoothingEnabled=true;g.drawImage(hall,0,0,1440,2,0,-16,960,17);g.drawImage(hall,0,0,960,540)
+ const row=f<126?0:f<132?3:7
+ if(cast?.naturalWidth===864)g.drawImage(cast,264,row*330,227,330,560,180,227/1.5,220)
+ g.imageSmoothingEnabled=false
+ const teacher=key([[0,4],[135,5],[220,6],[300,7],[342,6],[370,7],[420,5],[444,6],[526,5]],f)[0]
+ if(left===0)body(R[teacher],teacher===4?112:91,382,166,90,42)
+ body(R[8],761,370,144,761,19);body(R[9],832,370,153,839,40);body(R[f<198?10:11],904,370,143,904,19)
+ if(v>=13){shadow(232,382,25);g.drawImage(pair,v%8*384,320,384,320,122,199,220,183)}
+ else body(R[v],vx,382,[164,152,151,164][v],vx-(v===1?9:v===2?15:0),v===2?43:23)
+ if(k<16)body(L[k],x,382,heights[k],x+(k===3?11:k===2?4:k===0?-12:0),k>=5&&k<=10?69:k<=2?22:33)
+ else{shadow(x,382,31);g.drawImage(...cells[28+k-20],x-89,206,178,177)}
+ g.restore()
+}
+// Keep cue numbers stable. Each cut ends on a manually held pose.
+const eighthCuts=[[114,299,144],[300,382,300],[383,413,383],[414,460,414],[461,493,473],[494,575,552]]
+let eighthArt
+function loadEighth(){
+ loadStepArt()
+ if(!eighthArt||eighthArt.complete&&!eighthArt.naturalWidth){
+  eighthArt=new Image()
+  eighthArt.src='eighth-cast.webp'
+ }
+}
+function tickEighth(r){
+ if(r!==waltzRun)return
+ if(!r.canvas.isConnected){endWaltz();return}
+ if(r.paused==null){
+  const calm=motionReduced()
+  if(calm)silenceWaltz()
+  const [first,last,still]=eighthCuts[r.cut]
+  const f=calm?still:Math.min(last,first+Math.max(0,Math.floor((performance.now()-r.start)*.024)))
+  if(eighthArt.naturalWidth===2560&&stepsHall.naturalWidth===1440&&stepsPair.naturalWidth===3072){
+   const castReady=waltzArt?.naturalWidth===864
+   if(r.last!==f||r.castReady!==castReady){
+    paintEighth(r.canvas,f)
+    r.last=f
+    r.castReady=castReady
+   }
+   if(calm||f===last)return
+  }else if([eighthArt,stepsHall,stepsPair].some(img=>img.complete&&!img.naturalWidth)){
+   if(r.cut===0&&r.canvas.nextElementSibling)r.canvas.nextElementSibling.hidden=false
+   return
+  }
+ }
+ requestAnimationFrame(()=>tickEighth(r))
+}
+function eighthShot(cut,replay,speaker,line,next){
+ endWaltz();leaveDuet();toast('');panel=lilyActs[2][0];hold='';goal=null;route=[]
+ const label=cut===0?'Lily’s heel catches. He falls, then scrambles up and adjusts his glasses.':line
+ const pose=['embarrassment','neutral','neutral','frustration','embarrassment','remorse'][cut]
+ ui().innerHTML='<section class="rehearsal"><div class="practiceFrame">'+
+ '<div class="practiceRoom" style="inset:0">'+academyActor('',pose)+'</div>'+
+ '<canvas id="eighthStage" width="1440" height="810" style="margin:0;position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated" aria-label="'+label+'"></canvas>'+
+ (cut===0?'<div class="practicePlace" hidden>His heel catches. Lily hits the floor.</div>':'')+
+ btn('‹ Back',replay?'personalPage(1)':'roam()','exitPractice')+
+ '<div class="practiceText eighthText'+(line?'':' quietBeat')+'"><div aria-live="polite">'+speaker+'<span>'+line+'</span></div>'+
+ btn('Next',next,'go')+'</div></div></section>'
+ const canvas=$('eighthStage')
+ if(!canvas?.isConnected)return
+ loadEighth()
+ const r=waltzRun={canvas,cut,start:performance.now(),last:-1,audio:ac}
+ if(document.hidden)pauseWaltz()
+ tickEighth(r)
+ if(cut===0&&ac&&!motionReduced())fetch('eighth-fall.m4a').then(res=>{
+  if(!res.ok)throw Error('Missing fall audio')
+  return res.arrayBuffer()
+ }).then(bytes=>r.audio.decodeAudioData(bytes)).then(buffer=>{
+  r.buffer=buffer
+  scoreWaltz(r)
+ }).catch(()=>{}) // Dialogue and movement remain available offline without audio.
+}
 function practiceShot(beat,replay){
+ loadEighth()
  const [shot,pose,name,line]=rehearsal[beat]
  const zoom=[1,1.32,1.76][shot],x=[624,812,688][shot]
  const room='width:'+100*zoom+'%;height:'+100*zoom+'%;left:'+(x-624*zoom)/12.8+'%;top:'+509*(1-zoom)/7.2+'%'
@@ -2908,17 +3002,26 @@ function danceScene(n,j=0,replay=false,beat=0){
  if(replay?personalStage(1)<(n===5?5:n+1):s.zone!==3||personalStage(1)!==n||n===5)return
  lilyCursor={owner:s,n,j,replay}
  if(n===2&&j===7&&Number.isInteger(beat)&&beat>=0&&beat<rehearsal.length)return practiceShot(beat,replay)
- if(n===2&&j===0)loadStepArt()
+ if(n===2&&j===0)loadEighth()
  const [title,lines]=lilyActs[n], [speaker,line,choice]=lines[j]
  let words=line
  if(choice&&choice!=='fixed'){
   const key=n+'-'+j,old=s.lilyCues?.[key]
   if(lilyLines[old]?.includes(line))words=lilyLines[old][0]
   else{
-   const pick=lilyRetort(line,Object.values(s.lilyCues||{}),!replay&&line==='correction'?undefined:choice)
+   const pick=lilyRetort(line,Object.values(s.lilyCues||{}),choice)
    words=lilyLines[pick][0]
    if(!replay){s.lilyCues={...s.lilyCues,[key]:pick};save()}
   }
+ }
+ if(n===2&&j>=7&&j<=10){
+  const go=(row,sub=0)=>'danceScene(2,'+row+','+replay+','+sub+')'
+  if(j===7)return eighthShot(0,replay,'','',go(8))
+  if(j===8)return beat===1?eighthShot(2,replay,speaker,'Slow down and—',go(9)):
+    eighthShot(1,replay,speaker,line.split(' Slow down')[0],go(8,1))
+  if(j===9)return beat===1?eighthShot(4,replay,'','',go(10)):
+    eighthShot(3,replay,speaker,words,go(9,1))
+  return eighthShot(5,replay,speaker,words,go(11))
  }
  const academy=n===2&&speaker==='Young Lily'
  const last=j===lines.length-1,back=replay?'personalPage(1)':'roam()'

@@ -9,7 +9,18 @@ async()=>{
     ok(frame.includes('danceScene(2,7,'+replay+','+(beat+1)+')'),'manual rehearsal')
     danceScene(2,7,replay,beat+1)
    }
-   ok(ui().innerHTML.includes('heel catches')&&before===JSON.stringify(s),'resume stumble without changing quest')
+   ok(ui().innerHTML.includes('eighthStage')&&before===JSON.stringify(s),'resume stumble without changing quest')
+  }
+  if(n===2&&j>=7&&j<=10){
+   ok(ui().innerHTML.includes('eighthStage'),'academy staging')
+   if(j===8||j===9){
+    ok(ui().innerHTML.includes('danceScene(2,'+j+','+replay+',1)'),'manual correction')
+    if(j===9)ok(ui().innerHTML.includes(lilyLines[s.lilyCues['2-9']][0]),'saved retort')
+    danceScene(2,j,replay,1)
+    if(j===8)ok(ui().innerHTML.includes('Slow down and—'),'interruption')
+   }
+   ok(ui().innerHTML.includes('danceScene(2,'+(j+1)+','+replay+',0)'),'next beat')
+   return
   }
   const actor=ui().innerHTML.includes('class="academyActor"')
   ok(actor===(n===2&&lilyActs[n][1][j][0]==='Young Lily'),'academy scope')
