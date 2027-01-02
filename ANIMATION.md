@@ -104,3 +104,11 @@ Seven steps uses still full-body reactions for Young Lily in live dialogue and r
 Use meridian-academy.png as the staging and cast reference for the instructor, Young Vela and the students. Keep the teal curtains and clear floor. The approved rehearsal uses Revision 6 cells 0, 1, 2 and 3. Hold cell 3 for both final lines. Keep the supporting shoe at y=509 in the 1280 × 720 composition, above the panel at y=554. Check the raised toe, extended arm and shoe after each cut.
 
 Manual Next advances five stills inside act 2, cue 7. Keep the cue numbers stable for saved retorts. Check live play and journal replay, then return to the existing narrated stumble. A physical landscape phone check remains open. Review the pianist and full-body eighth step before adding motion.
+
+## Cinematic dialogue illustrations · 6J.2D
+
+Use this fourth category for selected reveals, emotional turns and character comedy in the main story and character quests. Keep routine conversations in their existing format. Stage physical action with discrete full poses. Cut to a complete illustration for the expression or detail that changes how a line reads. Hold for manual advance. Check live and journal playback, long pauses, reduced motion, small landscape text and missing media.
+
+The Gilt Card is the reference. In gilt-art.webp the seven plates follow giltPanels in reading order. Plate 3 establishes young Lily’s plum hair, gold glasses, slight mustache, build and coat. Plate 5 establishes young Vela’s auburn bun, ribbon and teal dress. Plate 2 establishes the stranger’s hat, teal coat and the ballet card. Check plates 4 and 7 for continuity. Keep illustrated masters separate from sprites. Leave other characters pending until approved.
+
+Review all 16 whole-frame handoff poses starting at y=1260, in two rows of eight with a 320 by 312 stride and 312 square frames. Check the closing door, bow, both hands meeting at the card, release and raised card. Reduced motion uses frame 10 (zero-based). The four original memory rows each have two manual stops. The score follows the stops. The following evening stays in its existing presentation.

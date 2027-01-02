@@ -1,13 +1,13 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=name=>fs.readFileSync(__dirname+'/../'+name,'utf8')
-const html=read('time-bandit.html'),src=read('eighth-worker.js')
+const html=read('time-bandit.html'),src=read('gilt-worker.js')
 const scope='https://example.test/game/',prefix='echoes-'+scope+'-'
 const files=JSON.parse(src.match(/const files=(.+)/)[1])
 const old=prefix+'sentinel-6j1b-1',partial=prefix+'branch-4c6-1'
 const db=new Map()
 assert.equal(read('sw.js'),src)
-assert.ok(src.includes("prefix+'eighth-6j2c3-1'"))
-assert.ok(read('update-eighth.html').includes('./eighth-worker.js'))
+assert.ok(src.includes("prefix+'gilt-6j2d-1'"))
+assert.ok(read('update-gilt.html').includes('./gilt-worker.js'))
 let writes=0,fetches=0,limit=Infinity,stale=false
 const caches={
  keys:async()=>[...db.keys()],delete:async k=>db.delete(k),

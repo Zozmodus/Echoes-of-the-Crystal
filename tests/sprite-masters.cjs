@@ -8,11 +8,13 @@ const party=(row,col=0)=>cell('party-v2',240*col,160*row,240,160)
 const masters={
  Wolf:{map:walk(0),story:cell('overlook',...ridge[0]),combat:party(0)},
  Ermagerd:{map:walk(2),story:cell('overlook',...ridge[9]),combat:party(2,1)},
- Lily:{map:walk(1),story:cell('lily-story-v6',0,0,144,144),combat:party(1)},
+ Lily:{illustration:{file:'gilt-art.webp',rect:[1920,0,960,392]},map:walk(1),story:cell('lily-story-v6',0,0,144,144),combat:party(1)},
  Keanu:{map:walk(3),story:null,combat:cell('0ce67ceb72f28a41',244,0,192,226)},
  Suspense:{map:cell('47bf43e8c563c2b5',498,0,65,116),story:null,combat:cell('47bf43e8c563c2b5',243,0,252,246)}
 }
+const illustrated=(x,y,w,h)=>({file:'gilt-art.webp',rect:[x,y,w,h]})
 const scenes={
+ gilt:{style:'illustration',poses:{Vela:illustrated(960,420,892,365),Stranger:illustrated(960,0,960,392)}},
  inn:{style:'map',poses:{Wolf:cell('lodge',...lodge[0][4]),Ermagerd:cell('lodge',...lodge[1][9])}},
  academy:{style:'story'},market:{style:'map'},town:{style:'map'},gateTalk:{style:'story'},overlook:{style:'story'},pass:{style:'story'},memory:{style:'story'},
  battle:{style:'combat'},interception:{style:'combat'}
@@ -46,6 +48,10 @@ function check(src){
 }
 if(require.main===module){
  check(html)
+ const plates=rects('giltPanels')
+ for(const [name,i] of [['Lily',2],['Vela',4],['Stranger',1]])assert.deepEqual(resolve('gilt',name),illustrated(...plates[i]))
+ assert.throws(()=>resolve('gilt','Wolf'),/Missing illustration/)
+ assert.throws(()=>resolve('gilt','Lily','story'),/Wrong sprite/)
  for(const name of Object.keys(masters))for(const scene of ['town','inn','battle','interception','overlook']){
   if(scene==='overlook'&&!masters[name].story)continue
   const {file,rect:[x,y,w,h]}=resolve(scene,name)

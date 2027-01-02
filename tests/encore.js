@@ -22,6 +22,13 @@ async()=>{
    ok(ui().innerHTML.includes('danceScene(2,'+(j+1)+','+replay+',0)'),'next beat')
    return
   }
+  if(n===2&&j>=11&&j<=14){
+   const before=JSON.stringify(s)
+   ok(ui().innerHTML.includes('giltStage')&&ui().innerHTML.includes('danceScene(2,'+j+','+replay+',1)'),'gilt entry')
+   danceScene(2,j,replay,1)
+   ok(ui().innerHTML.includes('danceScene(2,'+(j+1)+','+replay+',0)')&&before===JSON.stringify(s),'gilt manual hold')
+   return
+  }
   const actor=ui().innerHTML.includes('class="academyActor"')
   ok(actor===(n===2&&lilyActs[n][1][j][0]==='Young Lily'),'academy scope')
   if(actor)ok(!ui().innerHTML.includes('lilyTemper')&&ui().innerHTML.includes('data-pose='),'whole story pose')
