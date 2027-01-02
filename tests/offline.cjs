@@ -1,13 +1,13 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=name=>fs.readFileSync(__dirname+'/../'+name,'utf8')
-const html=read('time-bandit.html'),src=read('shield-return-worker.js')
+const html=read('time-bandit.html'),src=read('dent-worker.js')
 const scope='https://example.test/game/',prefix='echoes-'+scope+'-'
 const files=JSON.parse(src.match(/const files=(.+)/)[1])
-const old=prefix+'gilt-6j2d-1',partial=prefix+'branch-4c6-1'
+const old=prefix+'shield-return-6j1g1-1',partial=prefix+'branch-4c6-1'
 const db=new Map()
 assert.equal(read('sw.js'),src)
-assert.ok(src.includes("prefix+'shield-return-6j1g1-1'"))
-assert.ok(read('update-shield-return.html').includes('./shield-return-worker.js'))
+assert.ok(src.includes("prefix+'dent-6j1g2-1'"))
+assert.ok(read('update-dent.html').includes('./dent-worker.js'))
 let writes=0,fetches=0,limit=Infinity,stale=false
 const caches={
  keys:async()=>[...db.keys()],delete:async k=>db.delete(k),
@@ -27,9 +27,9 @@ function start(){
  const self={registration:{scope},addEventListener:(k,f)=>events[k]=f,skipWaiting(){},clients:{claim(){},matchAll:async()=>[]}}
  async function fetch(url){
   fetches++
-  if(/wolf-home[.]webp$/.test(url.pathname))return new Response(url.pathname.split('/').pop())
+  if(/dent-[0-3][.]webp$/.test(url.pathname))return new Response(url.pathname.split('/').pop())
   if(url.pathname.endsWith('inn.html'))return new Response('"Ermagerd"')
-  if(url.pathname.endsWith('.html'))return new Response(stale?html.replace('Build 6J.1G.1','Build 4E.4F'):html)
+  if(url.pathname.endsWith('.html'))return new Response(stale?html.replace('Build 6J.1G.2','Build 4E.4F'):html)
   if(url.pathname.endsWith('.webmanifest'))return new Response(JSON.stringify({name:'Sections of the Crystal',short_name:'Sections'}))
   return new Response(url.pathname)
  }
@@ -43,22 +43,22 @@ async function run(){
  await clean.activate(wait)
  assert.equal(db.size,1)
  db.clear()
- db.set(old,new Map(files.filter(k=>k!=='wolf-home.webp').map(k=>[scope+k,new Response(k)])))
+ db.set(old,new Map(files.filter(k=>!k.startsWith('dent-')).map(k=>[scope+k,new Response(k)])))
  db.set(partial,new Map(files.slice(1,13).map(k=>[scope+k,new Response(k)])))
  stale=true
  await assert.rejects(start().install(wait),/Stale game/)
- assert.equal(db.get(old).size,files.length-1)
+ assert.equal(db.get(old).size,files.length-4)
  stale=false
  limit=0
  await assert.rejects(start().install(wait))
  assert.equal(await db.get(old).get(scope+'index.html').clone().text(),'index.html')
- writes=fetches=0;limit=3
+ writes=fetches=0;limit=6
  let worker=start()
  await worker.install(wait)
  assert.equal(db.get(partial).size,0)
- assert.equal(writes,3)
+ assert.equal(writes,6)
  assert.equal(await db.get(old).get(scope+'index.html').clone().text(),'index.html','active HTML changed before activation')
- assert.equal(fetches,2)
+ assert.equal(fetches,5)
  await worker.activate(wait)
  worker=start()
  async function cached(path,headers={}){
@@ -74,7 +74,7 @@ async function run(){
  const audio=await cached('cinema/score.mp3',{Range:'bytes=1-4'})
  assert.equal(audio.status,206)
  assert.equal(await audio.text(),'inem')
- assert.equal(fetches,2,'unexpected network access after restart')
+ assert.equal(fetches,5,'unexpected network access after restart')
  console.log('PASS offline',files.length,'files, upgrade, aliases, restart, range and stale release rejection')
 }
 run().catch(error=>{console.error(error);process.exitCode=1})

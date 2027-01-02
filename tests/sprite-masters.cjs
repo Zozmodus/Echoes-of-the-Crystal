@@ -14,6 +14,9 @@ const masters={
 }
 const illustrated=(x,y,w,h)=>({file:'gilt-art.webp',rect:[x,y,w,h]})
 const scenes={
+ ...Object.fromEntries([570,570,538,601].map((h,i)=>['dent'+i,{
+  style:'illustration',poses:{Wolf:{file:'dent-'+i+'.webp',rect:[0,0,1374,h]}}
+ }])),
  'shield-return':{style:'illustration',poses:{Wolf:{file:'wolf-home.webp',rect:rects('wolfHomePanels')[2]}}},
  wolfMaster:{style:'illustration',poses:{Wolf:{file:'wolf-illustration.webp',rect:[0,0,1536,1024]}}},
  wolfFaces:{style:'illustration',poses:{Wolf:{file:'wolf-expressions.webp',rect:[0,0,1254,1254]}}},
@@ -51,7 +54,7 @@ function check(src){
 }
 if(require.main===module){
  check(html)
- for(const scene of ['shield-return','wolfMaster','wolfFaces']){
+ for(const scene of ['shield-return','wolfMaster','wolfFaces','dent0','dent1','dent2','dent3']){
   const file=resolve(scene,'Wolf').file
   assert(fs.readFileSync(path.join(__dirname,'..',file)).toString('ascii',8,12)==='WEBP')
  }
