@@ -674,7 +674,7 @@ html.calmUI *,html.calmUI *::before,html.calmUI *::after{animation:none!importan
 #worldUI .rehearsal{position:absolute;inset:0;background:#090914;pointer-events:auto;display:grid;place-items:center;container-type:size}
 #worldUI .practiceFrame{position:relative;width:min(100cqw,177.777cqh);aspect-ratio:16/9;overflow:hidden;container-type:inline-size}
 .practiceRoom{position:absolute;background:url("meridian-academy.png") center/100% 100%;image-rendering:pixelated}
-#worldUI .practiceRoom .academyActor{position:absolute;left:42.34375%;top:38.19444%;width:18.4375%}
+#worldUI .practiceRoom .academyActor{position:absolute;left:39.53125%;top:38.19444%;width:18.4375%}
 .practiceShadow{position:absolute;background:#36141d66;top:69.5833%;height:2.2222%;border-radius:50%}
 #worldUI .practiceFrame button{min-height:0;padding:1.2cqw 2cqw;font-size:2.4cqw}
 #worldUI .practiceFrame .exitPractice{position:absolute;top:3%;right:2%}
@@ -823,7 +823,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./rehearsal-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./waltz-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -2054,7 +2054,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6J.2B · A Dance Unfinished</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6J.2C.1 · A Dance Unfinished</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -2166,11 +2166,11 @@ function leaveInn(){
  if(mode!=='world'||s.started||!['intro','The Time Bandit'].includes(panel)||training||testOrigin)return
  s.started=true;s.intro=true;spawn(0,12,14);save();roam();if(!saveOK)return saveWarning();toast('Tap to walk. Tap a person or sign to interact.')}
 function sheet(name,body,back='openMenu()',kind=''){
- leaveDuet();toast('');panel=name;hold='';goal=null;route=[]
+ endWaltz();leaveDuet();toast('');panel=name;hold='';goal=null;route=[]
  ui().innerHTML='<section class="sheet '+kind+'"><div class=lineup><h2>'+name+'</h2>'+btn('‹ Back',back)+'</div>'+body+'</section>'
 }
 function say(name,text,extra='',back='roam()'){sheet(name,'<p>'+text+'</p><div class=stack>'+extra+'</div>',back,'center')}
-function roam(){leaveDuet();enterWorld();panel='';lastHud='';hud()}
+function roam(){endWaltz();leaveDuet();enterWorld();panel='';lastHud='';hud()}
 // A device preference shared across journeys, independent of Adventure Pace.
 const trackerKey='sections.questTracker',trackerModes=['Compact','Expanded','Hidden']
 let trackerMode='Compact'
@@ -2738,18 +2738,119 @@ const rehearsal=[
  [2,3,'Young Vela','Seven.'],
  [2,3,'Young Lily','See? I’ve got time for one more—']
 ]
+// Pose indices follow the full-body cells in waltz-cast.webp at eight frames per second.
+function waltzPoses(i){
+ const q=i-6,t=q%12
+ if(i<6)return [[0,0,1,1,2,2][i],0,0,2]
+ if(q>=144){
+  const k=q-144
+  return [[4,4,3,3][k]??0,[2,2,1,1,4,6,6][k]??7,4,[2,3,4,5,1,2,3,4,5,1][k]??2]
+ }
+ return [[4,4,3,3,1,1,0,0,1,1,2,2][t],[2,1,4,3,5,4,6,7,4,1,3,0][t],
+  q<72?([1,2,2,1][t]??0):3,q<48?2:[2,2,1,0,1,2,3,4,5,5,1,2][t]]
+}
+function paintWaltz(canvas,image,i){
+ const g=canvas.getContext('2d'),poses=waltzPoses(i)
+ g.imageSmoothingEnabled=false
+ let sx=0
+ for(const [k,w] of [264,354,114,132].entries()){
+  g.drawImage(image,sx,330*poses[k],w,330,sx+(k?576:0),0,w,330)
+  sx+=w
+ }
+}
+let waltzRun,waltzArt
+function silenceWaltz(){
+ if(waltzRun?.source){
+  waltzRun.source.stop()
+  waltzRun.source.disconnect()
+  waltzRun.source=null
+ }
+}
+function endWaltz(){
+ silenceWaltz()
+ waltzRun=null
+}
+function scoreWaltz(r){
+ if(!r.buffer||r!==waltzRun||!ac||ac!==r.audio||r.source||r.paused!=null||motionReduced())return
+ const offset=(performance.now()-r.start)/1000
+ if(offset>=r.buffer.duration)return
+ const voice=ac.createBufferSource()
+ voice.buffer=r.buffer
+ voice.connect(ac.destination)
+ voice.start(0,Math.max(0,offset))
+ r.source=voice
+}
+function pauseWaltz(){
+ const r=waltzRun
+ if(!r||r.paused!=null)return
+ r.paused=performance.now()
+ silenceWaltz()
+}
+function resumeWaltz(){
+ const r=waltzRun
+ if(!r||document.hidden||r.paused==null)return
+ r.start+=performance.now()-r.paused
+ r.paused=null
+ scoreWaltz(r)
+}
+document.addEventListener('visibilitychange',()=>document.hidden?pauseWaltz():resumeWaltz())
+window.addEventListener('pagehide',pauseWaltz)
+window.addEventListener('pageshow',resumeWaltz)
+function tickWaltz(r){
+ if(waltzRun!==r)return
+ if(!r.canvas.isConnected){endWaltz();return}
+ if(r.paused==null){
+  const calm=motionReduced()
+  if(calm)silenceWaltz()
+  const i=calm?0:Math.min(167,Math.max(0,Math.floor((performance.now()-r.start)/125)))
+  if(i!==r.last&&waltzArt.naturalWidth===864){
+   paintWaltz(r.canvas,waltzArt,i)
+   r.last=i
+  }
+  if(i===167||calm){
+   if(r.last===i)return
+   if(waltzArt.complete)return
+  }
+ }
+ requestAnimationFrame(()=>tickWaltz(r))
+}
+function playWaltz(beat){
+ const canvas=$('waltzCast')
+ if(!canvas?.isConnected)return
+ if(beat&&waltzRun){
+  waltzRun.canvas=canvas
+  if(waltzRun.last>=0)paintWaltz(canvas,waltzArt,waltzRun.last)
+  return
+ }
+ endWaltz()
+ if(!waltzArt||waltzArt.complete&&!waltzArt.naturalWidth){
+  waltzArt=new Image()
+  waltzArt.src='waltz-cast.webp'
+ }
+ const r=waltzRun={canvas,audio:ac,start:performance.now(),last:-1}
+ if(document.hidden)pauseWaltz()
+ tickWaltz(r)
+ if(r.audio&&!motionReduced())fetch('waltz.m4a').then(res=>{
+  if(!res.ok)throw Error('Missing waltz')
+  return res.arrayBuffer()
+ }).then(bytes=>r.audio.decodeAudioData(bytes)).then(buffer=>{
+  r.buffer=buffer
+  scoreWaltz(r)
+ }).catch(()=>{}) // Silent playback still allows every manual cue.
+}
 function practiceShot(beat,replay){
  const [shot,pose,name,line]=rehearsal[beat]
- const zoom=[1,1.21,1.77][shot],x=[660,779,630][shot]
- const room='width:'+100*zoom+'%;height:'+100*zoom+'%;left:'+(x-660*zoom)/12.8+'%;top:'+509*(1-zoom)/7.2+'%'
- const shadow=pose===3?'left:46.71875%;width:6.5625%':'left:46.25%;width:10.625%'
+ const zoom=[1,1.32,1.76][shot],x=[624,812,688][shot]
+ const room='width:'+100*zoom+'%;height:'+100*zoom+'%;left:'+(x-624*zoom)/12.8+'%;top:'+509*(1-zoom)/7.2+'%'
+ const shadow=pose===3?'left:43.90625%;width:6.5625%':'left:43.4375%;width:10.625%'
  leaveDuet();toast('');panel=lilyActs[2][0];hold='';goal=null;route=[]
  ui().innerHTML='<section class="rehearsal"><div class="practiceFrame">'+
-  '<div class="practiceRoom" style="'+room+'"><div class="practiceShadow" style="'+shadow+'"></div>'+academyActor('',lilyStoryPoses[pose])+'</div>'+
+  '<div class="practiceRoom" style="'+room+'"><canvas id="waltzCast" width="1440" height="330" style="margin:0;position:absolute;left:0;top:33.33333%;width:100%;height:40.74074%;image-rendering:pixelated"></canvas><div class="practiceShadow" style="'+shadow+'"></div>'+academyActor('',lilyStoryPoses[pose])+'</div>'+
   '<div class="practicePlace">MERIDIAN DANCE ACADEMY · YEARS EARLIER</div>'+
   btn('‹ Back',replay?'personalPage(1)':'roam()','exitPractice')+
   '<div class="practiceText"><div aria-live="polite">'+name+'<span>'+line+'</span></div>'+
   btn('Next','danceScene(2,7,'+replay+','+(beat+1)+')','go')+'</div></div></section>'
+ playWaltz(beat)
 }
 let lilyCursor
 function danceScene(n,j=0,replay=false,beat=0){
@@ -6583,7 +6684,7 @@ let s,mode='home',sel=0,line=0,b=null,fx=null,busy=false,ac,saveOK=true
 const fresh=()=>({...defaults(),storyPace:false,saveVersion:saveFormat,wolfTree:1,lilyTree:1,keanuTree:1,ermagerdTree:1,suspenseTree:1,chapter:0,xp:0,sp:[2,2,2,2,2],nodes:[4,4,4,4,4],ally:[0,1,2,3,4],cache:false,won:false})
 s=fresh();reconcileSkills(s)
 function save(){if(s.started)writeSlot(0)}
-function music(){if(ac){stopDuetSound();stopQuestVoice();ac.close();ac=null}else{ac=new AudioContext();tone(523);tone(784,.12)}$('sound').innerText=ac?'Sound on':'Sound off'}
+function music(){if(ac){silenceWaltz();stopDuetSound();stopQuestVoice();ac.close();ac=null}else{ac=new AudioContext();tone(523);tone(784,.12)}$('sound').innerText=ac?'Sound on':'Sound off'}
 function tone(f,d=0){if(!ac)return;let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+d;o.type='triangle';o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.13,t);g.gain.exponentialRampToValueAtTime(.001,t+.32);o.start(t);o.stop(t+.33)}
 const level=()=>simulated||thresholds.filter(v=>v<=s.xp).length,has=(i,k)=>k===2||!!(s.nodes[i]&(1<<k))
 const initialStats=[[21,24,9,10,16,10],[18,10,24,7,10,21],[17,13,16,17,12,15],[7,9,12,26,22,14],[13,14,11,21,20,11]]

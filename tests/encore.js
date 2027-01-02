@@ -5,7 +5,7 @@ async()=>{
    const before=JSON.stringify(s)
    for(const [beat,pose] of ['neutral','conversation','plie','arabesque','arabesque'].entries()){
     const frame=ui().innerHTML
-    ok(frame.includes('practiceRoom')&&frame.includes('data-pose="'+pose+'"'),'practice pose')
+    ok(frame.includes('waltzCast')&&frame.includes('practiceRoom')&&frame.includes('data-pose="'+pose+'"'),'practice pose')
     ok(frame.includes('danceScene(2,7,'+replay+','+(beat+1)+')'),'manual rehearsal')
     danceScene(2,7,replay,beat+1)
    }
