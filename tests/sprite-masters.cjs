@@ -14,6 +14,10 @@ const masters={
 }
 const illustrated=(x,y,w,h)=>({file:'gilt-art.webp',rect:[x,y,w,h]})
 const scenes={
+ innPanel0:{style:'illustration',poses:{Mercenary:{file:'accusation-0.webp',rect:[0,0,965,399]}}},
+ innPanel1:{style:'illustration',poses:{Wolf:{file:'accusation-1.webp',rect:[0,0,965,399]}}},
+ innPanel2:{style:'illustration',poses:{Ermagerd:{file:'accusation-2.webp',rect:[0,0,965,399]}}},
+ innPanel3:{style:'illustration',poses:{Wolf:{file:'accusation-3.webp',rect:[0,0,965,399]}}},
  guildFriend:{style:'illustration',poses:{ShieldBearer:{file:'banter-1.webp',rect:[0,0,1122,463]}}},
  guildAxe:{style:'illustration',poses:{Wolf:{file:'banter-2.webp',rect:[0,0,1950,807]}}},
  ...Object.fromEntries([570,570,538,601].map((h,i)=>['dent'+i,{

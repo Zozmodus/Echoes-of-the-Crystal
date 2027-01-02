@@ -845,7 +845,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./banter-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./accusation-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -2076,7 +2076,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6J.1G.3 · The Weight of Duty</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6J.1G.4 · The Weight of Duty</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -4046,8 +4046,11 @@ const dutyScenes={
  ['Ermagerd','Axe?','lodge2'],
  ['Dismissed mercenary','You never told them? You used to laugh at anyone who hid behind a shield. Now you carry that one everywhere.','lodge3'],
  ['Wolf','I remember the Guild firing you. Didn’t think you’d still be taking escort work.','lodge4'],
- ['Dismissed mercenary','You couldn’t even protect your friend, Wolf. What makes you think you can protect these people? With a shield, of all things. You barely knew how to hold one.','lodge5'],
- ['Wolf','…We’re leaving.','lodge6']
+ ['Dismissed mercenary','You couldn’t even protect your friend, Wolf.','lodge5'],
+ ['Dismissed mercenary','What makes you think you can protect these people?','lodge6'],
+ ['Dismissed mercenary','With a shield, of all things. You barely knew how to hold one.','lodge7'],
+ ['Wolf','…We’re leaving.','lodge8'],
+ ['Frostpine Inn','Wolf heads for the door. Ermagerd follows.','lodge9']
  ],
  3:[
  ['Ermagerd','How long ago did you put down the axe?','talk0'],
@@ -4173,6 +4176,13 @@ const dentPanels=[
  ['dent-2.webp','At dawn Wolf struggles to balance behind the shield.'],
  ['dent-3.webp','Years later, Wolf traces the dent in its gold rim.']
 ]
+const innPanels=[
+ ["accusation-0.webp", "The mercenary smirks by the fire."],
+ ["accusation-1.webp", "Wolf tightens his grip on the rim of his shield."],
+ ["accusation-2.webp", "Ermagerd looks toward Wolf in concern."],
+ ["accusation-3.webp", "Wolf lowers his eyes and sets his jaw."]
+]
+const innLines=['lodge5','lodge6','lodge7','lodge8']
 const guildPanels=[
  ["banter-0.webp", "Wolf rests the great axe across his shoulder and grins at his friend."],
  ["banter-1.webp", "The knight tilts a closed silver visor and touches the chin guard."],
@@ -4215,6 +4225,8 @@ function dutyPage(n,j,replay=false){
  const cursor=dutyCursor={n,j,replay,t:performance.now()}
  const title=n===5?'The weight shared':dutySteps[n-2].objective
  const advance='dutyNext('+n+','+j+')'
+ const innCue=innLines.indexOf(art)
+ if(n===2&&innCue>=0)return illustratedDutyPage(cursor,who,words,advance,innPanels,[0,1,2,3],innCue,film)
  const cue=guildLines.indexOf(art)
  if(n===3&&cue>=0)return illustratedDutyPage(cursor,who,words,advance,guildPanels,guildShots,cue,film)
  if(art?.startsWith('dent'))return illustratedDutyPage(cursor,who,words,advance,dentPanels,[0,1,2,3],Number(art.slice(-1)))
@@ -10582,8 +10594,11 @@ const dutyFilms={
  lodge2:filmClip(lodgeFilm,204,246,211),
  lodge3:filmClip(lodgeFilm,246,370,300),
  lodge4:filmClip(lodgeFilm,370,482,400),
- lodge5:filmClip(lodgeFilm,482,666,580),
- lodge6:filmClip(lodgeFilm,666,816,694),
+ lodge5:filmClip(lodgeFilm,482,542,512),
+ lodge6:filmClip(lodgeFilm,542,601,571),
+ lodge7:filmClip(lodgeFilm,601,666,633),
+ lodge8:filmClip(lodgeFilm,666,693,679),
+ lodge9:filmClip(lodgeFilm,693,816,742),
  wreck:filmClip(passageFilm,0,48,35),
  rescue:filmClip(passageFilm,48,224,112),
  warning:filmClip(passageFilm,224,350,340),

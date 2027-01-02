@@ -134,3 +134,7 @@ Keep the original sparring action through the block and the animated salute and 
 Use banter-1.webp as the closed-visor reference for the shield bearer. Match the proportions, silver armor, cobalt cape and gold-rimmed shield in banter-3.webp and banter-4.webp. In banter-2.webp use the final enlarged double axe, with the shaft, ruby and spike on the same axis. The knight steps in front of Wolf for the last line.
 
 Run node tests/banter.cjs with the quest, shield-return, dent and offline checks. Confirm full art fits, the shared fourth panel carries two speakers, and the exchange doesn't alter quest or journal progress. Verify touch targets on a physical landscape phone separately.
+
+## Wolf · The Mercenary’s Accusation · 6J.1G.4
+
+Keep Frostpine Inn in chibi poses through Wolf’s reply about the Guild firing the mercenary. Use four manual illustrations for the accusation, shield grip, Ermagerd’s silent reaction and Wolf’s reply. The mercenary speaks over the first three panels. Hold until the player advances, then return to the chibi walkout at frame 693. The four cuts share the inn score. Verify both quest and journal paths with node tests/accusation.cjs.
