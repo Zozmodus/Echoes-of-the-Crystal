@@ -12,7 +12,7 @@
    playDuet=(canvas,cursor,clip)=>clips.push(clip)
    for(let j=0;j<cue;j++){
     showLesson(0,j,'memory')
-    ok(ui().innerHTML.includes('id=storyArt')&&clips[j]===dutyFilms['summit'+j]&&clips[j].movie===overlookFilm,'overlook memory '+j)
+    ok(j ? ui().innerHTML.includes('summit-'+(j-1)+'.webp')&&clips.length===1 : ui().innerHTML.includes('id=storyArt')&&clips[j]===dutyFilms['summit'+j]&&clips[j].movie===overlookFilm,'overlook memory '+j)
    }
    playDuet=play
    roam()

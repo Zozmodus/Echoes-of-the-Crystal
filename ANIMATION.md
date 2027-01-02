@@ -138,3 +138,7 @@ Run node tests/banter.cjs with the quest, shield-return, dent and offline checks
 ## Wolf · The Mercenary’s Accusation · 6J.1G.4
 
 Keep Frostpine Inn in chibi poses through Wolf’s reply about the Guild firing the mercenary. Use four manual illustrations for the accusation, shield grip, Ermagerd’s silent reaction and Wolf’s reply. The mercenary speaks over the first three panels. Hold until the player advances, then return to the chibi walkout at frame 693. The four cuts share the inn score. Verify both quest and journal paths with node tests/accusation.cjs.
+
+## Wolf · Frostpine Overlook · 6J.1G.5
+
+Keep frames 0–143 of the original overlook opening. Follow with nine manually advanced illustrations, summit-0.webp through summit-8.webp, using the original dialogue and music cues. Wolf stands ahead of Ermagerd in the final panel, recalling the shield bearer in banter-4.webp. Preserve the ability reveal after the last line, the story checkpoint and read-only Journal playback. Run node tests/summit.cjs and node tests/offline.cjs. Check touch targets and dialogue fit on a landscape phone.
