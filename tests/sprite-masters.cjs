@@ -56,7 +56,10 @@ if(require.main===module){
  assert.throws(()=>resolve('battle','Wolf','story'),/Wrong sprite/)
  const room=fs.readFileSync(path.join(__dirname,'../meridian-academy.png'))
  assert.deepEqual([room.readUInt32BE(16),room.readUInt32BE(20)],[1672,941])
- assert(html.includes('meridian-academy.png')&&html.includes("academyActor('',lilyStoryPoses[pose])"))
+ assert(html.includes('steps-pair.webp')&&html.includes('steps-hall.webp'))
+ // Full-body story cells, Vela in rows 0–1 and Lily in rows 2–3.
+ assert(html.includes('cell%8*384,(a*2+Math.floor(cell/8))*320,384,320'))
+ assert(html.includes('steps-hall.webp')&&html.includes("academyActor('',lilyStoryPoses[pose])"))
  assert.throws(()=>resolve('academy','Keanu'),/Missing story/)
  assert.deepEqual(resolve('academy','Lily'),cell('lily-story-v6',0,0,144,144))
  assert.deepEqual(resolve('market','Lily'),walk(1))

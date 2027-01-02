@@ -673,7 +673,7 @@ html.calmUI *,html.calmUI *::before,html.calmUI *::after{animation:none!importan
 
 #worldUI .rehearsal{position:absolute;inset:0;background:#090914;pointer-events:auto;display:grid;place-items:center;container-type:size}
 #worldUI .practiceFrame{position:relative;width:min(100cqw,177.777cqh);aspect-ratio:16/9;overflow:hidden;container-type:inline-size}
-.practiceRoom{position:absolute;background:url("meridian-academy.png") center/100% 100%;image-rendering:pixelated}
+.practiceRoom{position:absolute;background:url("steps-hall.webp") center/100% 100%;image-rendering:pixelated}
 #worldUI .practiceRoom .academyActor{position:absolute;left:39.53125%;top:38.19444%;width:18.4375%}
 .practiceShadow{position:absolute;background:#36141d66;top:69.5833%;height:2.2222%;border-radius:50%}
 #worldUI .practiceFrame button{min-height:0;padding:1.2cqw 2cqw;font-size:2.4cqw}
@@ -823,7 +823,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./waltz-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./steps-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -2054,7 +2054,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6J.2C.1 · A Dance Unfinished</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6J.2C.2 · A Dance Unfinished</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -2749,14 +2749,59 @@ function waltzPoses(i){
  return [[4,4,3,3,1,1,0,0,1,1,2,2][t],[2,1,4,3,5,4,6,7,4,1,3,0][t],
   q<72?([1,2,2,1][t]??0):3,q<48?2:[2,2,1,0,1,2,3,4,5,5,1,2][t]]
 }
+// Seven Steps shares the cast clock. Offsets locate the planted shoe at each cut.
+const academyCounts=[[6,30,54,78,102,126,150],[6,30,54,78,100,122,144]]
+const academyMoves=[
+ [[0,0],[6,1],[10,2],[14,3],[19,13]],
+ [[0,3],[4,2],[8,1],[12,2],[16,3],[20,4]],
+ [[0,5,-12],[4,6,-32],[8,7,-33],[12,11,-33],[16,3,-32],[20,13,-32]],
+ [[0,4,-32],[4,5,-44],[7,6,-59],[9,8,-59],[11,9,-59],[13,10,-59],[15,11,-59],[19,12,-59]],
+ [[0,13,-59],[4,3,-59],[8,2,-59],[12,3,-59],[16,7,-59]],
+ [[0,6,-59],[2,8,-59],[4,9,-59],[6,10,-59],[8,11,-59],[11,12,-59],[15,13,-59],[18,14,-59]],
+ [[0,15,-59]]
+]
+function academyStep(i,a){
+ const times=academyCounts[a],j=times.filter(t=>t<=i).length-1
+ const [,pose,offset=0]=j<0?[0,0]:academyMoves[j].filter(m=>m[0]<=i-times[j]).pop()
+ const cell=a?pose:({6:10,8:9,9:8})[pose]??pose
+ return {cell,x:(a?484:291)+offset,reverse:!a&&pose===10}
+}
+let stepsHall,stepsPair
+function loadStepArt(){
+ if(!stepsHall||stepsHall.complete&&!stepsHall.naturalWidth){
+  stepsHall=new Image();stepsHall.src='steps-hall.webp'
+ }
+ if(!stepsPair||stepsPair.complete&&!stepsPair.naturalWidth){
+  stepsPair=new Image();stepsPair.src='steps-pair.webp'
+ }
+}
 function paintWaltz(canvas,image,i){
  const g=canvas.getContext('2d'),poses=waltzPoses(i)
- g.imageSmoothingEnabled=false
+ const [left,width]=i<30?[0,960]:i<78?[137,584]:i<102?[0,731]:[130,470]
+ const scale=1440/width
+ g.save()
+ g.translate(-left*scale,595-382*scale)
+ g.scale(scale,scale)
+ // Fill the narrow band above the wide shot with the upper cornice.
+ g.drawImage(stepsHall,0,0,1440,2,0,-16,960,17)
+ g.drawImage(stepsHall,0,0,960,540)
  let sx=0
- for(const [k,w] of [264,354,114,132].entries()){
-  g.drawImage(image,sx,330*poses[k],w,330,sx+(k?576:0),0,w,330)
+ if(image.naturalWidth===864)for(const [k,w] of [264,354,114,132].entries()){
+  g.drawImage(image,sx,330*poses[k],w,330,(sx+(k?576:0))/1.5,180,w/1.5,220)
   sx+=w
  }
+ g.imageSmoothingEnabled=false
+ for(let a=0;a<2;a++){
+  const {cell,x,reverse}=academyStep(i,a)
+  const radius=cell===4||cell===5?49:cell>=6&&cell<=11||cell>13?19:33
+  g.fillStyle='#44142160';g.beginPath();g.ellipse(x,382,radius,4,0,0,Math.PI*2);g.fill()
+  g.save();g.translate(x,382)
+  if(reverse)g.scale(-1,1)
+  g.drawImage(stepsPair,cell%8*384,(a*2+Math.floor(cell/8))*320,384,320,-110,-183,220,183)
+  g.restore()
+ }
+ g.restore()
+ if(canvas.nextElementSibling)canvas.nextElementSibling.hidden=i>=30
 }
 let waltzRun,waltzArt
 function silenceWaltz(){
@@ -2802,14 +2847,15 @@ function tickWaltz(r){
  if(r.paused==null){
   const calm=motionReduced()
   if(calm)silenceWaltz()
-  const i=calm?0:Math.min(167,Math.max(0,Math.floor((performance.now()-r.start)/125)))
-  if(i!==r.last&&waltzArt.naturalWidth===864){
+  const i=calm?[0,23,38,150,167][r.beat]:Math.min(167,Math.max(0,Math.floor((performance.now()-r.start)/125)))
+  if((i!==r.last||r.noCast&&waltzArt.naturalWidth===864)&&stepsHall.naturalWidth===1440&&stepsPair.naturalWidth===3072){
+   r.noCast=waltzArt.naturalWidth!==864
    paintWaltz(r.canvas,waltzArt,i)
    r.last=i
   }
   if(i===167||calm){
-   if(r.last===i)return
-   if(waltzArt.complete)return
+   if(r.last===i&&!r.noCast)return
+   if(waltzArt.complete&&stepsHall.complete&&stepsPair.complete)return
   }
  }
  requestAnimationFrame(()=>tickWaltz(r))
@@ -2819,7 +2865,9 @@ function playWaltz(beat){
  if(!canvas?.isConnected)return
  if(beat&&waltzRun){
   waltzRun.canvas=canvas
-  if(waltzRun.last>=0)paintWaltz(canvas,waltzArt,waltzRun.last)
+  waltzRun.beat=beat
+  if(motionReduced()&&waltzRun.last>=0)waltzRun.last=[0,23,38,150,167][beat]
+  if(waltzRun.last>=0&&stepsHall.naturalWidth&&stepsPair.naturalWidth)paintWaltz(canvas,waltzArt,waltzRun.last)
   return
  }
  endWaltz()
@@ -2827,7 +2875,8 @@ function playWaltz(beat){
   waltzArt=new Image()
   waltzArt.src='waltz-cast.webp'
  }
- const r=waltzRun={canvas,audio:ac,start:performance.now(),last:-1}
+ loadStepArt()
+ const r=waltzRun={canvas,beat,audio:ac,start:performance.now(),last:-1}
  if(document.hidden)pauseWaltz()
  tickWaltz(r)
  if(r.audio&&!motionReduced())fetch('waltz.m4a').then(res=>{
@@ -2845,7 +2894,8 @@ function practiceShot(beat,replay){
  const shadow=pose===3?'left:43.90625%;width:6.5625%':'left:43.4375%;width:10.625%'
  leaveDuet();toast('');panel=lilyActs[2][0];hold='';goal=null;route=[]
  ui().innerHTML='<section class="rehearsal"><div class="practiceFrame">'+
-  '<div class="practiceRoom" style="'+room+'"><canvas id="waltzCast" width="1440" height="330" style="margin:0;position:absolute;left:0;top:33.33333%;width:100%;height:40.74074%;image-rendering:pixelated"></canvas><div class="practiceShadow" style="'+shadow+'"></div>'+academyActor('',lilyStoryPoses[pose])+'</div>'+
+  '<div class="practiceRoom" style="'+room+'"><div class="practiceShadow" style="'+shadow+'"></div>'+academyActor('',lilyStoryPoses[pose])+'</div>'+
+  '<canvas id="waltzCast" width="1440" height="810" style="margin:0;position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated"></canvas>'+
   '<div class="practicePlace">MERIDIAN DANCE ACADEMY · YEARS EARLIER</div>'+
   btn('‹ Back',replay?'personalPage(1)':'roam()','exitPractice')+
   '<div class="practiceText"><div aria-live="polite">'+name+'<span>'+line+'</span></div>'+
@@ -2858,6 +2908,7 @@ function danceScene(n,j=0,replay=false,beat=0){
  if(replay?personalStage(1)<(n===5?5:n+1):s.zone!==3||personalStage(1)!==n||n===5)return
  lilyCursor={owner:s,n,j,replay}
  if(n===2&&j===7&&Number.isInteger(beat)&&beat>=0&&beat<rehearsal.length)return practiceShot(beat,replay)
+ if(n===2&&j===0)loadStepArt()
  const [title,lines]=lilyActs[n], [speaker,line,choice]=lines[j]
  let words=line
  if(choice&&choice!=='fixed'){
