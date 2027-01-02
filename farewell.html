@@ -696,6 +696,8 @@ html.calmUI *,html.calmUI *::before,html.calmUI *::after{animation:none!importan
 .wolfHome .dutyDialogue{flex:1}
 #worldUI .dentFrame .dentArt{position:absolute;inset:0 0 auto;width:100%;height:72.78%;padding:0;border:0;border-radius:0;background:#080817;color:#ffedc8;cursor:pointer}
 #worldUI .dentArt img{display:block;width:100%;height:100%;object-fit:contain;image-rendering:auto}
+#worldUI .dentFrame .personalHead{display:block;margin:0;flex:1}
+#worldUI .dentFrame .dentArt:disabled{opacity:1;filter:none;cursor:default}
 .dentFrame .dutyDialogue{flex:1}
 .dentNav{position:absolute;top:3%;left:2%;display:flex;gap:1cqw;align-items:center;border-radius:1cqw;background:#101327de;color:#ffda80;padding-right:1cqw}
 .dentNav small{font:1.9cqw Georgia,serif}
@@ -845,7 +847,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./accusation-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./summit-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -2076,7 +2078,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6J.1G.4 · The Weight of Duty</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6J.1G.5 · The Weight of Duty</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -3865,7 +3867,8 @@ function validLesson(id){
  return c&&c.owner===s&&c.id===id&&panel===c.title&&personalAllowed()&&personalLearned(c.i)
 }
 function nextLesson(id,delta=1){
- if(!validLesson(id)||![1,-1].includes(delta))return
+ if(validLesson(id)&&lessonCursor.i===0&&lessonCursor.j===9&&delta==='restart')delta=-9
+ else if(!validLesson(id)||![1,-1].includes(delta))return
  const {i,j,kind}=lessonCursor
  if(kind==='story'&&(s.pendingLesson?.[0]!==i||s.pendingLesson[1]!==j))return
  if(j+delta<0)return
@@ -3889,7 +3892,7 @@ function showLesson(i,j=0,kind='story'){
  if(row===undefined)return
  const id=++lessonSerial,story=kind==='story',last=single||j===rows.length-1
  const title=row?[wolfQuest,lilyActs[5][0],kitchenActs[6][0],inkActs[6][0],pineActs[7][0]][i]:kind==='pose'?'Victory pose':story?'Ability learned':'Ability memory'
- leaveDuet()
+ endWaltz();leaveDuet()
  lessonCursor={owner:s,id,i,j,kind,title}
  const next=btn(last?'Return to journal':row?'Next':'Continue','nextLesson('+id+')','wide go')
  const unsaved=story&&!saveOK?'<small role=status>Temporary · Not saved</small>':''
@@ -3898,6 +3901,7 @@ function showLesson(i,j=0,kind='story'){
  if(row){
   const [who,line,art]=row
   const summit=i===0?dutyFilms[art]:null
+  if(summit&&j>0)return summitPanel(j,'nextLesson('+id+')','nextLesson('+id+',-1)',"nextLesson("+id+",'restart')",lessonCursor,unsaved)
   const picture=summit||art==='read'||art==='bill'||art==='call'||art==='milk'
   const words=art==='angry'?lilyLines[line][0].toUpperCase():line
   ui().innerHTML='<section class="sheet broad journal epilogue"><div class=lineup><h2>'+title+'</h2>'+previous+'</div>'+
@@ -4192,6 +4196,21 @@ const guildPanels=[
 ]
 const guildLines=['shieldJoke','guess','edge','axeJoke','bigger','keepAlive']
 const guildShots=[0,1,2,3,3,4]
+const summitPanels=[["summit-0.webp", "Ermagerd smiles gently."], ["summit-1.webp", "Wolf studies the dent in the shield."], ["summit-2.webp", "Ermagerd raises an eyebrow."], ["summit-3.webp", "Wolf looks away sheepishly."], ["summit-4.webp", "Ermagerd laughs beside Wolf."], ["summit-5.webp", "Wolf gives him a knowing smile."], ["summit-6.webp", "Ermagerd leans closer."], ["summit-7.webp", "Wolf gazes toward the mountains."], ["summit-8.webp", "Wolf stands ahead of Ermagerd, shield raised like his friend before him."]]
+function summitPanel(j,advance,back,restart,lesson,unsaved=''){
+ const [who,line,art]=dutyScenes[5][j], [file,alt]=summitPanels[j-1]
+ const exit=!lesson&&j===summitPanels.length
+ const action=exit?'':advance
+ endWaltz();leaveDuet();toast('');panel=wolfQuest;hold='';goal=null;route=[]
+ ui().innerHTML='<section class="rehearsal"><div class="practiceFrame giltFrame dentFrame">'+
+ '<button class="dentArt" '+(exit?'disabled':'aria-label="'+alt+' Next" onclick="if(this.isConnected)'+advance+'"')+'>'+
+ '<img src="'+file+'" alt="'+alt+'" draggable="false" onerror="this.replaceWith(document.createTextNode(this.alt))"></button>'+
+ '<div class="dentNav">'+btn('‹ Back',back)+'<small>'+j+' / '+summitPanels.length+'</small>'+
+ (j===summitPanels.length?btn('Replay',restart):'')+'</div>'+
+ (unsaved||(!lesson||lesson.kind!=='story'?btn('Journal','personalPage(0)','exitPractice'):''))+
+ '<div class="practiceText giltWords"><div class='+(lesson?'personalHead':'dutyDialogue')+' aria-live="polite"'+dialogueTap(action)+'>'+who+'<span>'+line+'</span></div>'+btn(exit?'Finish':'Next',advance,'go')+'</div></div></section>'
+ guildScore(dutyFilms[art])
+}
 function guildScore(clip){
  if(!ac||motionReduced())return
  const {movie,start,end}=clip
@@ -4225,6 +4244,7 @@ function dutyPage(n,j,replay=false){
  const cursor=dutyCursor={n,j,replay,t:performance.now()}
  const title=n===5?'The weight shared':dutySteps[n-2].objective
  const advance='dutyNext('+n+','+j+')'
+ if(n===5&&j>0)return summitPanel(j,advance,'dutyPage(5,'+(j-1)+','+replay+')','dutyPage(5,0,'+replay+')',null)
  const innCue=innLines.indexOf(art)
  if(n===2&&innCue>=0)return illustratedDutyPage(cursor,who,words,advance,innPanels,[0,1,2,3],innCue,film)
  const cue=guildLines.indexOf(art)
