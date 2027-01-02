@@ -47,7 +47,7 @@ const env=require('./engine.cjs').environment(),run=s=>vm.runInNewContext(s,env)
  for(let i=0;i<4;i++){pos(i);click(get().match(/<div class=dutyDialogue[^>]+>/)[0])}
  pos(4);assert(get().includes('You were on another assignment.'))
  assert.equal(run('JSON.stringify(s)'),before);assert.equal(JSON.stringify(env.localStorage),slot)
- assert(!/setTimeout|setInterval|requestAnimationFrame/.test(html.split('function dentPage(')[1].split('function dutyPage(')[0]))
+ assert(!/setTimeout|setInterval|requestAnimationFrame/.test(html.split('function illustratedDutyPage(')[1].split('function dutyPage(')[0]))
  if(process.env.DENT_PREVIEW)fs.writeFileSync(process.env.DENT_PREVIEW,preview.toBuffer('image/jpeg'))
  console.log('PASS four manual panels, tap, stale tap, Back, Next, Replay, prior and next dialogue, save integrity')
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -13,5 +13,6 @@
  }
  ok(count===528&&scenes[4][1].includes('The Guild confirmed the disappearance.'),'timeline or dialogue')
  ok(duetFrame(1750,dutyFilms.returnShield)===232,'shield contact')
+ ok(duetFrame(1750-1e-10,dutyFilms.returnShield)===232&&duetFrame(1749.99,dutyFilms.returnShield)===231,'contact rounding')
  return {frames:count,pages:scenes.length}
 }

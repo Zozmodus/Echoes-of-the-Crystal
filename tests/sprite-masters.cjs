@@ -14,6 +14,8 @@ const masters={
 }
 const illustrated=(x,y,w,h)=>({file:'gilt-art.webp',rect:[x,y,w,h]})
 const scenes={
+ guildFriend:{style:'illustration',poses:{ShieldBearer:{file:'banter-1.webp',rect:[0,0,1122,463]}}},
+ guildAxe:{style:'illustration',poses:{Wolf:{file:'banter-2.webp',rect:[0,0,1950,807]}}},
  ...Object.fromEntries([570,570,538,601].map((h,i)=>['dent'+i,{
   style:'illustration',poses:{Wolf:{file:'dent-'+i+'.webp',rect:[0,0,1374,h]}}
  }])),
@@ -58,6 +60,9 @@ if(require.main===module){
   const file=resolve(scene,'Wolf').file
   assert(fs.readFileSync(path.join(__dirname,'..',file)).toString('ascii',8,12)==='WEBP')
  }
+ assert.equal(resolve('guildFriend','ShieldBearer').file,'banter-1.webp')
+ assert.equal(resolve('guildAxe','Wolf').file,'banter-2.webp')
+ assert.throws(()=>resolve('guildFriend','ShieldBearer','story'),/Wrong sprite/)
  const plates=rects('giltPanels')
  for(const [name,i] of [['Lily',2],['Vela',4],['Stranger',1]])assert.deepEqual(resolve('gilt',name),illustrated(...plates[i]))
  assert.throws(()=>resolve('gilt','Wolf'),/Missing illustration/)

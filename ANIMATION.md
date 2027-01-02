@@ -126,3 +126,11 @@ Run node tests/shield-return.cjs alongside tests/actual.cjs and tests/quest-rend
 After the Guild close-up, hold four illustrated panels on manual advance. The quiet bench, axe on its hooks, first morning of shield practice and present-day thumb on the dent replace the single narrated gate cue. Retain the original three sentences. Keep the last shot until a player chooses to continue, replay or go back. The following line belongs to Ermagerd at the gate.
 
 Use the approved Wolf illustration masters for both eras. Test with node tests/dent.cjs and node tests/shield-return.cjs. DENT_PREVIEW accepts a contact sheet output path. Check that the axe and boots fit, and the dent remains visible. Confirm the player can return to the preceding close-up without changing quest state.
+
+## Wolf · Axe and Shield · 6J.1G.3
+
+Keep the original sparring action through the block and the animated salute and departure after the exchange. Between them use the five approved Guild illustrations for six manual cues. Back returns to the previous line, Replay begins the exchange again, and Next after the last line continues to the two assignments. Keep the existing score boundaries and the unidentified speaker label.
+
+Use banter-1.webp as the closed-visor reference for the shield bearer. Match the proportions, silver armor, cobalt cape and gold-rimmed shield in banter-3.webp and banter-4.webp. In banter-2.webp use the final enlarged double axe, with the shaft, ruby and spike on the same axis. The knight steps in front of Wolf for the last line.
+
+Run node tests/banter.cjs with the quest, shield-return, dent and offline checks. Confirm full art fits, the shared fourth panel carries two speakers, and the exchange doesn't alter quest or journal progress. Verify touch targets on a physical landscape phone separately.

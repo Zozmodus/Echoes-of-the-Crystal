@@ -845,7 +845,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./dent-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./banter-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -2076,7 +2076,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6J.1G.2 · The Weight of Duty</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6J.1G.3 · The Weight of Duty</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -4173,18 +4173,40 @@ const dentPanels=[
  ['dent-2.webp','At dawn Wolf struggles to balance behind the shield.'],
  ['dent-3.webp','Years later, Wolf traces the dent in its gold rim.']
 ]
-function dentPage(cursor,words,art,advance){
+const guildPanels=[
+ ["banter-0.webp", "Wolf rests the great axe across his shoulder and grins at his friend."],
+ ["banter-1.webp", "The knight tilts a closed silver visor and touches the chin guard."],
+ ["banter-2.webp", "Wolf points proudly at the gleaming edge of his axe."],
+ ["banter-3.webp", "The knight leans on the shield as Wolf raises an eyebrow."],
+ ["banter-4.webp", "The knight steps in front of Wolf, shield raised. Wolf smiles."]
+]
+const guildLines=['shieldJoke','guess','edge','axeJoke','bigger','keepAlive']
+const guildShots=[0,1,2,3,3,4]
+function guildScore(clip){
+ if(!ac||motionReduced())return
+ const {movie,start,end}=clip
+ const r=waltzRun={start:performance.now(),audio:ac,from:start/duetRate,until:end/duetRate}
+ if(document.hidden)pauseWaltz()
+ if(!movie.audio)movie.audio=fetch(movie.file).then(res=>{
+  if(!res.ok)throw Error('Sound unavailable')
+  return res.arrayBuffer()
+ }).then(bytes=>r.audio.decodeAudioData(bytes)).catch(()=>{movie.audio=null})
+ movie.audio.then(buffer=>{if(buffer&&waltzRun===r){r.buffer=buffer;scoreWaltz(r)}})
+}
+function illustratedDutyPage(cursor,who,words,advance,panels,shots,i,clip){
+
  endWaltz();leaveDuet();toast('');panel=wolfQuest;hold='';goal=null;route=[]
- const {n,j,replay}=cursor,i=Number(art.slice(-1))
- const [file,description]=dentPanels[i]
+ const {n,j,replay}=cursor
+ const [file,description]=panels[shots[i]]
  const jump=k=>'dutyPage('+n+','+k+','+replay+')'
- const replayButton=i===3?btn('Replay',jump(j-i),'dentReplay'):''
+ const replayButton=i===shots.length-1?btn('Replay',jump(j-i),'dentReplay'):''
  ui().innerHTML='<section class="rehearsal"><div class="practiceFrame giltFrame dentFrame">'+
  '<button class="dentArt" aria-label="'+description+' Next" onclick="if(this.isConnected)'+advance+'">'+
  '<img src="'+file+'" alt="'+description+'" draggable="false" onerror="this.replaceWith(document.createTextNode(this.alt))"></button>'+
- '<div class="dentNav">'+btn('‹ Back',jump(j-1))+'<small>'+(i+1)+' / 4</small>'+replayButton+'</div>'+
+ '<div class="dentNav">'+btn('‹ Back',jump(j-1))+'<small>'+(i+1)+' / '+shots.length+'</small>'+replayButton+'</div>'+
  btn('Journal','personalPage(0)','exitPractice')+
- '<div class="practiceText giltWords"><div class=dutyDialogue aria-live="polite"'+dialogueTap(advance)+'>Wolf<span>'+words+'</span></div>'+btn('Next',advance,'go')+'</div></div></section>'
+ '<div class="practiceText giltWords"><div class=dutyDialogue aria-live="polite"'+dialogueTap(advance)+'>'+who+'<span>'+words+'</span></div>'+btn('Next',advance,'go')+'</div></div></section>'
+ if(clip)guildScore(clip)
 }
 function dutyPage(n,j,replay=false){
  if(!personalAllowed()||!personalReady(s,0)||!dutyScenes[n]?.[j]||(replay?!witnessedDuty(n):personalStage(0)!==n||n<5&&!dutySteps[n-2].ready()))return
@@ -4193,7 +4215,9 @@ function dutyPage(n,j,replay=false){
  const cursor=dutyCursor={n,j,replay,t:performance.now()}
  const title=n===5?'The weight shared':dutySteps[n-2].objective
  const advance='dutyNext('+n+','+j+')'
- if(art?.startsWith('dent'))return dentPage(cursor,words,art,advance)
+ const cue=guildLines.indexOf(art)
+ if(n===3&&cue>=0)return illustratedDutyPage(cursor,who,words,advance,guildPanels,guildShots,cue,film)
+ if(art?.startsWith('dent'))return illustratedDutyPage(cursor,who,words,advance,dentPanels,[0,1,2,3],Number(art.slice(-1)))
  if(art==='salute')loadWolfHome()
  if(['supper','returnShield','silence','missing'].includes(art))return wolfHomePage(cursor,who,words,art,advance)
  const body='<small>'+title+' · '+(j+1)+' / '+dutyScenes[n].length+'</small>'+
@@ -10579,7 +10603,8 @@ const dutyFilms={
  missing:filmClip(farewellFilm,408,528,450)
 }
 function duetFrame(ms,clip=dutyFilms.duel){
- return ms==null?clip.still:clip.start+Math.max(0,Math.min(clip.end-clip.start-1,Math.floor(ms*duetRate/1000)))
+ // Fractional animation timestamps can subtract to just below a frame boundary.
+ return ms==null?clip.still:clip.start+Math.max(0,Math.min(clip.end-clip.start-1,Math.floor(ms*duetRate/1000+1e-8)))
 }
 function duetImage(frame,movie=gateFilm){return movie.render(frame)}
 
