@@ -112,3 +112,11 @@ Use this fourth category for selected reveals, emotional turns and character com
 The Gilt Card is the reference. In gilt-art.webp the seven plates follow giltPanels in reading order. Plate 3 establishes young Lily’s plum hair, gold glasses, slight mustache, build and coat. Plate 5 establishes young Vela’s auburn bun, ribbon and teal dress. Plate 2 establishes the stranger’s hat, teal coat and the ballet card. Check plates 4 and 7 for continuity. Keep illustrated masters separate from sprites. Leave other characters pending until approved.
 
 Review all 16 whole-frame handoff poses starting at y=1260, in two rows of eight with a 320 by 312 stride and 312 square frames. Check the closing door, bow, both hands meeting at the card, release and raised card. Reduced motion uses frame 10 (zero-based). The four original memory rows each have two manual stops. The score follows the stops. The following evening stays in its existing presentation.
+
+## Wolf · Master D and The Shield That Came Home · 6J.1G.1
+
+[Wolf across both eras](wolf-illustration.webp) sets the facial angles, build, axe, cape and shield. [Wolf’s expressions](wolf-expressions.webp) uses four columns with younger Wolf in the top two rows and the present-day paladin below. These are reference sheets only. The game caches the [three finished panels](wolf-home.webp). Use those panels as the final color reference for younger Wolf, with black metal beneath deep crimson plates at the collar, arms and waist. Keep the friend’s visor closed and leave their fate open.
+
+At the southern gate, retain the full farewell walk, then hold on the remembered smile. Play the clerk's complete placement clip before the dented rim and Wolf's face. Use the original speech text and manual advance for each cut. The original score and story poses back the two reaction shots if art is unavailable. The farewell plate falls back to the mutual salute. Keep the journal sequence identical.
+
+Run node tests/shield-return.cjs alongside tests/actual.cjs and tests/quest-render.cjs. Use WOLF_REVIEW for a local contact sheet. Review cue order, frame 232 at contact, late art after Next, saved quest state and reduced motion. Physical phone verification is pending.

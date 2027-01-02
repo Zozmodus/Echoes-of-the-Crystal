@@ -1,6 +1,8 @@
 ()=>{
  const ok=(v,msg)=>{if(!v)throw Error(msg)}
- const scenes=dutyScenes[3].slice(9,14)
+ const sequence=dutyScenes[3].slice(9,15)
+ ok(sequence.map(x=>x[2]).join()==='salute,depart,supper,returnShield,silence,missing','manual sequence')
+ const scenes=sequence.filter(x=>x[2]!=='supper')
  let count=0
  for(const [,words,art] of scenes){
   const clip=dutyFilms[art]

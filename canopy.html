@@ -690,6 +690,10 @@ html.calmUI *,html.calmUI *::before,html.calmUI *::after{animation:none!importan
 .giltTitle>div>span{font:4.7cqw Georgia,serif;margin-top:1.5cqw}
 .giltTitle .go{position:absolute;bottom:6%;right:6%}
 .giltFrame .exitPractice{z-index:2}
+#worldUI .wolfHome canvas{position:absolute;inset:0;width:100%;height:72.78%;margin:0;image-rendering:auto}
+#worldUI .wolfHome #dutyArt{image-rendering:pixelated}
+#worldUI .wolfHome .homeReplay{position:absolute;left:2%;top:3%;font-size:1.85cqw}
+.wolfHome .dutyDialogue{flex:1}
 .practiceText.quietBeat{background:none;border:none}
 .practiceText.eighthText span{font-size:2.3cqw;line-height:1.12}
 .eighthText>div{max-width:80%}
@@ -835,7 +839,7 @@ async function prepareGame(){
     offlineNote('Offline setup failed · '+e.data.offlineError)
    }
   })
-  const reg=await navigator.serviceWorker.register('./gilt-worker.js',{updateViaCache:'none'})
+  const reg=await navigator.serviceWorker.register('./shield-return-worker.js',{updateViaCache:'none'})
   if(reg.installing||reg.waiting||!reg.active){
    await new Promise((resolve,reject)=>{
     let w=reg.installing||reg.waiting
@@ -2066,7 +2070,7 @@ function developerMenu(home=labHome){
  if(!toolsOn||testOrigin||mode!=='world'||pendingFight||training)return
  labHome=home
  const back=home?'showTitleScreen()':'openMenu()'
- sheet('Developer Tools','<p>Build 6J.2D · A Dance Unfinished</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
+ sheet('Developer Tools','<p>Build 6J.1G.1 · The Weight of Duty</p><small>Practice uses a temporary party. No journey rewards or saves.</small><div class=stack>'+
  btn('Battle Lab','openLab()','go')+btn(home?'Return to title':'Return to journey',back)+btn('Disable developer mode','disableTools()')+'</div>',back,'center')
 }
 function disableTools(){
@@ -4049,8 +4053,9 @@ const dutyScenes={
  ['???','And you know what that axe needs?','axeJoke'],
  ['Wolf','A bigger edge?','bigger'],
  ['???','Someone standing in front of it to keep its owner alive.','keepAlive'],
- ['Two assignments','The orders took us in opposite directions. My friend drew the dangerous job.','salute'],
- ['Wolf','We promised to settle the argument over supper.','depart'],
+ ['Two assignments','The orders took us in opposite directions.','salute'],
+ ['Two assignments','My friend drew the dangerous job.','depart'],
+ ['Wolf','We promised to settle the argument over supper.','supper'],
  ['The Guild hall','A clerk laid the shield on the table. Snowmelt dripped from the lower rim.','returnShield'],
  ['Wolf','I came back. My friend didn’t.','silence'],
  ['Wolf','The Guild confirmed the disappearance. Only the shield came home.','missing'],
@@ -4118,6 +4123,41 @@ let dutyCursor=null
 function dialogueTap(action){
  return action?' style="cursor:pointer" onclick="if(this.isConnected){'+action+'}"':''
 }
+const wolfHomePanels=[[1,2,1120,462],[1,469,1120,462],[1,937,1120,462]]
+let wolfHomeArt
+function loadWolfHome(){
+ if(!wolfHomeArt||wolfHomeArt.complete&&!wolfHomeArt.naturalWidth){
+  wolfHomeArt=new Image()
+  wolfHomeArt.src='wolf-home.webp'
+ }
+ return wolfHomeArt
+}
+function wolfHomePage(cursor,who,words,art,advance){
+ endWaltz();leaveDuet();toast('');panel=wolfQuest;hold='';goal=null;route=[]
+ const {n,j,replay}=cursor
+ const plate=['supper','silence','missing'].indexOf(art)
+ const film=dutyFilms[art]
+ const image=loadWolfHome()
+ const replayCue='dutyPage('+n+','+j+','+replay+')'
+ ui().innerHTML='<section class="rehearsal"><div class="practiceFrame giltFrame wolfHome">'+
+ '<canvas id="dutyArt" width="480" height="200" aria-label="'+who+'"></canvas>'+
+ (plate>=0?'<canvas id="wolfPlate" width="1120" height="462" aria-label="'+['Wolf smiles back at his friend','Snowmelt on the dented shield','Wolf looks down in disbelief'][plate]+'"></canvas>':'')+
+ btn('‹ Back','personalPage(0)','exitPractice')+
+ (film?btn('Replay memory',replayCue,'homeReplay'):'')+
+ '<div class="practiceText giltWords"><div class=dutyDialogue'+dialogueTap(advance)+'>'+who+'<span>'+words+'</span></div>'+btn('Next',advance,'go')+'</div></div></section>'
+ const stage=$('dutyArt')
+ if(!stage?.isConnected)return
+ if(film)playDuet(stage,cursor,film)
+ else stage.getContext('2d').drawImage(duetImage(68,farewellFilm),0,0)
+ if(plate<0)return
+ const c=$('wolfPlate')
+ function show(){
+  if(cursor!==dutyCursor||!c?.isConnected||image.naturalWidth!==1122||image.naturalHeight!==1402)return
+  c.getContext('2d').drawImage(image,...wolfHomePanels[plate],0,0,1120,462)
+ }
+ if(image.complete)show()
+ else image.addEventListener('load',show,{once:true})
+}
 function dutyPage(n,j,replay=false){
  if(!personalAllowed()||!personalReady(s,0)||!dutyScenes[n]?.[j]||(replay?!witnessedDuty(n):personalStage(0)!==n||n<5&&!dutySteps[n-2].ready()))return
  const [who,words,art]=dutyScenes[n][j],end=j===dutyScenes[n].length-1
@@ -4125,6 +4165,8 @@ function dutyPage(n,j,replay=false){
  const cursor=dutyCursor={n,j,replay,t:performance.now()}
  const title=n===5?'The weight shared':dutySteps[n-2].objective
  const advance='dutyNext('+n+','+j+')'
+ if(art==='salute')loadWolfHome()
+ if(['supper','returnShield','silence','missing'].includes(art))return wolfHomePage(cursor,who,words,art,advance)
  const body='<small>'+title+' · '+(j+1)+' / '+dutyScenes[n].length+'</small>'+
   (art?'<canvas id=dutyArt width=640 height=240 style="width:100%;display:block;image-rendering:pixelated;margin-top:8px"></canvas>':'')+
   '<div class=dutyDialogue'+dialogueTap(end?'':advance)+'>'+
